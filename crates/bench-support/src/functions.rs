@@ -125,7 +125,7 @@ pub fn exponent([(x0, y0), (x1, y1)]: [(f64, f64); 2]) -> f64 {
 ///
 /// `sizes` holds
 /// the input size of each run and `reports` its reports, one per stage. Only a function with
-/// [`FLOOR`] of its stage at the largest size is judged, and only between sizes where it ran at all.
+/// `FLOOR` of its stage at the largest size is judged, and only between sizes where it ran at all.
 #[must_use]
 pub fn steep(sizes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<Steep> {
     let Some(last) = reports.last() else {
