@@ -2,32 +2,14 @@
 
 ## Left to do
 
-- [ ] New cars (M2)
-  - [ ] Vehicle Forge installed package (`package.json`): its `own_body` path is left out, and with
-        it `omitVisuals`, `importedWheelAssembly`, `donorWheelCatalog`, `componentCatalog` and its
-        one painted appearance (Autoport paints every copied appearance). Port of
-        `research/startup_family.py` `extend` (own_body), `startup_component.py` `prepare`/`finish`,
-        `component_catalog.py` `link_donor_info`, `startup_weights.py` `compact` (~800 lines): clone
-        the donor's body visual row (`77f2b89e`), body part row (`0caef606`) and the group's part
-        list; rewrite each preset's weighted component groups (`3aace08d`/`6442e507`), nulling roof,
-        option, plate, wheel and Deviant-front groups; pick the appearance with the fewest drawables
-        holding the private body part; set `plateType` to `VPT_NONE`; link the package's
-        `vehicleinfostr` against the donor's component catalog and merge 6-9 schema types and their
-        pools into the table; compact the weights for schafter3/italirsx; validate the spawn.
-        Keys named so far: `chassis` (body group), `bumper_f`, `induction`. Unnamed title hashes:
-        plate group `a239ac32`, default-spawn tags `518e5c1c`, `4f9263bb`, `cc751d74` (and the
-        Deviant's `61cf93d6`, `68090f3c`), Deviant front parts `bdf5723a`, `b4335eb6`, `a148b8e1`,
-        rear caliper `84d34f89`. Pinned byte positions: the schafter3 and italirsx component
-        catalogs read from `levels.rpf` at 73,902,698,496 (10 zlib streams) and 74,050,953,216 (6),
-        checked by SHA-256 (`component_catalog.py` `donor_catalog`). Waiting on VISE #625 (generic package
-        folders), which would make this a mapping onto row clones and new entries instead of a port
+- [ ] Vehicle Forge installed package (`package.json`): its `own_body` path (and with it `omitVisuals`,
+      `importedWheelAssembly`, `donorWheelCatalog`, `componentCatalog`) is left out. Waits on VISE #625
+      (generic package folders), which makes it a mapping onto row clones and new entries instead of a
+      port of Vehicle Forge's `research/startup_*.py`
 - [ ] Car mod IR, left:
   - [ ] readers: Czft class sheet (the stock class sheet of `group=` is not in the local title). A V
         mod's `vehicles.meta`, `carvariations.meta` and `carcols.meta` rows are read as XML
         (`TableId::V`), but no title table takes them yet
-  - [ ] car copies' add-on files (new cars' data files, `stream/` files) are `Car` assets that
-        `carcopy::install_merged` sorts into new and stock by the title's names; labels and stock
-        files replaced whole are rows (`read::rows::vicerpf_rows`)
   - [ ] a dry run of a converted add-on with its own handling row on the local title (whether
         `psin_fragment` takes the handling list car copy's patch makes, and the game loading the
         linked row)
@@ -38,11 +20,9 @@
         is not null (points at the samplers): [openrage #201](https://github.com/ragetools/openrage/issues/201),
         open with the fix in its diff.
         buffalo6 and asterope2 as donors: their models are not in the local title copy
-- [ ] Hosts: PengVIn's VISE port to 1.2.1 (byte ranges, add by key, `.needs`):
-      [PR #428](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/428)
 - [ ] Dry run of the R8 on the local title: blocked on its donor's `core_bvh4.rpf` entries (nested archive
       `49ee96575cb0f264`), not in the local copy (Bugatti, Golf GTI, 205 and Constellation load)
-- [ ] VISE upstream (Autoport needs 1.2.1: #611 byte ranges, #613 add by key, #614 `.needs`)
+- [ ] VISE upstream
   - [ ] #615 (shared-table merge at startup): [PR #624](https://github.com/letilav0/VISE/pull/624); once merged, write `tables/tables.json` from
         `&[Car]` in place of whole tables in `stream/_shared/`
   - [ ] generic package folders for add-ons ([#625](https://github.com/letilav0/VISE/issues/625), takes in
@@ -55,10 +35,10 @@
         to vise-textures `.dgtex` replacements (DGTX v2: key, pool record, BC data) in Autoport
 - [ ] Formats at 🟡 to 🟢:
   - [ ] s21 (folder, DLL, `.s21diff`) and OpenSix Lite: entries added by key (in the game: below); s21 tints need the tints proposal (above)
-  - [ ] Czft `car.txt`: the class sheet reader (above)
-  - [ ] Vehicle Forge: the `own_body` port (above)
   - [ ] vicerpf replacement: a new entry made like a stock one (`<entry>.like`) that is a resource with no
         `RSC8` head: its sizes are not known, so it is left out
+- [ ] Catalogue: room for more add-on rows. The Principe Multivia's are refused ("the new rows do not fit
+      in the table"), so it stays out of the package
 - [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
 - [ ] Rename "title" to "game" everywhere (identifiers, docs, logs), with a conventions check.
@@ -74,7 +54,7 @@
 - vise-vfs reads a `0x<key>` stem as the archive's name key: Golf R's `0x<key>.zft` files replace their entries.
 - s21 tints: the signature check found once and turned off (VISE and PengVIn), and `overrides/g/common.rpf`
   rebuilt whole loaded with the cars' tints.
-- With VISE #613: the Golf GTI's and the 205's wheel `addon/0x<key>.zdr` files register as new entries, and
+- The Golf GTI's and the 205's wheel `addon/0x<key>.zdr` files register as new entries, and
   the 157-car pack's 402 `add` lines' `.zdr`.
 - An E pack and vise-vfs replacements in the same archive.
 - Audio metadata `.rel` files in `overrides/audio/config/` are read, two sound packs' merged one too.
