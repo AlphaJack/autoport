@@ -685,9 +685,9 @@ fn every_layout_end_to_end() {
         .zip([0x11, 0x22, 0x33, 0x44])
         .map(|(a, b)| a ^ b)
         .collect();
-    assert_eq!(at("levels.rpf", 0x400), Some(xor));
+    assert_eq!(at("levels.rpf", 0x400).as_deref(), Some(&xor[..]));
     let pxor: Vec<u8> = w.packs_rpf[512..520].iter().map(|a| a ^ 1).collect();
-    assert_eq!(at("packs.rpf", 512), Some(pxor));
+    assert_eq!(at("packs.rpf", 512).as_deref(), Some(&pxor[..]));
     assert_eq!(at("levels.rpf", 1280).as_deref(), Some(&b"0123456789"[..]));
     assert_eq!(served.len(), 7);
 

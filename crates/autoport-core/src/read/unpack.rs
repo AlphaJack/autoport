@@ -468,7 +468,7 @@ pub(crate) mod tests {
             host.put(&path, zip(&[(bad, b"x")]));
             assert!(unpack(&host, &path, cache).is_err());
         }
-        assert_eq!(host.list(&cache).unwrap(), [] as [std::path::PathBuf; 0]);
+        assert_eq!(host.list(&cache).unwrap(), Vec::<PathBuf>::new());
         assert!(!host.exists(Path::new("evil.txt")));
     }
 }
