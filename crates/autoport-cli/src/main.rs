@@ -169,6 +169,17 @@ fn run(args: RunArgs) -> ExitCode {
         return map_ranges(&packs, &plan, title);
     }
     print!("{}", report::render(&packs, &plan));
+    if title.is_none()
+        && plan
+            .clashes
+            .iter()
+            .any(|c| matches!(c.why, plan::Why::Bytes { .. }))
+    {
+        // which ranges fall in a table two cars may share is known only from the game's archives
+        println!(
+            "clashes on bytes: without --game-folder, two cars changing one table count as a clash; with it, they share the table"
+        );
+    }
     lap(clock.as_mut(), "report");
     // the new cars' shared tables and the vehicle pool (`copies.rs`)
     let mut shared = title
