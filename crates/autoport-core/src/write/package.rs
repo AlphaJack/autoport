@@ -870,8 +870,7 @@ mod tests {
         let built = dir.join("rebuilt");
         host.put(&built.join("elegy_hi.zft"), b"m".as_slice());
         host.put(&built.join(".inputs"), b"i".as_slice());
-        let mut c =
-            crate::model::Component::new(Format::PatchesTxt, dir.join("patches.txt"), "r34");
+        let mut c = Component::new(Format::PatchesTxt, dir.join("patches.txt"), "r34");
         c.replaces.push("elegy".into());
         c.support = Support::Planned("needs the title");
         let mut packs = vec![Pack {

@@ -319,7 +319,10 @@ mod tests {
             <Item><handlingName>B</handlingName></Item></a>";
         let r = read(&mut car(), "x", &[file("handling.meta", handling)]);
         assert!(matches!(r, Err(Error::Which(n)) if n == ["A", "B"]));
-        assert_eq!(read(&mut car(), "x", &[]).unwrap(), Vec::<String>::new());
+        assert_eq!(
+            read::<&str, &[u8]>(&mut car(), "x", &[]).unwrap(),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

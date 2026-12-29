@@ -1212,6 +1212,8 @@ fn tables(path: &str, bytes: Vec<u8>, out: &mut Install) {
 
 #[cfg(test)]
 mod tests {
+    use vicerpf_cars::modpack::resource_file;
+
     use super::*;
     use crate::files::Memory;
 

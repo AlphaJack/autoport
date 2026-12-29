@@ -185,6 +185,7 @@ pub fn update(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files::Files as _;
 
     fn add(id: &str, shown: Option<&str>) -> Addon {
         Addon {
