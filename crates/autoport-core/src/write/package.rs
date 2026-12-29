@@ -582,7 +582,7 @@ pub fn write(
 /// Packs past VISE's caps are left out ([`fit`]).
 ///
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
-/// those that go into the rebuilt catalogue are declared, and the table is staged as
+/// those that go into the rebuilt catalogue are declared and staged, and the table is staged as
 /// [`CATALOGUE`]; without, they are declared with no catalogue rows (no car). `script` is the
 /// package's Luau entry (`spawn_menu.rs`).
 #[must_use]
@@ -633,18 +633,8 @@ fn fitted(
             ..Package::default()
         };
     }
-    // Add-ons also get their startup declarations (`changeset.rs`) and catalogue rows.
-    let mut declared = crate::read::changeset::declare(files, ID);
-    let (table, addons) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
-        Some(stock) => {
-            let built = stock.build(&declared.vehicles);
-            declared.keep(&built.added, ID);
-            declared.refused.extend(built.refused);
-            (built.file, built.added)
-        }
-        None => (None, Vec::new()),
-    };
-    let mut stamp = stamp(host, files, script);
+    let (declared, table, addons, files) = catalogued(files, catalogue);
+    let mut stamp = stamp(host, &files, script);
     if let Some(t) = &table {
         writeln!(stamp, "{CATALOGUE}\t{}", sha256_hex(t)).ok();
     }
@@ -698,6 +688,45 @@ fn fitted(
         leftover: Some(old),
         written,
     }
+}
+
+/// The declarations (`changeset.rs`) and catalogue rows of the add-ons among `files`, with the
+/// catalogue table, the add-ons it took, and `files` less the add-ons it had no room for.
+fn catalogued(
+    files: &[Staged],
+    catalogue: Option<&crate::write::catalogue::Stock>,
+) -> (
+    crate::read::changeset::Declared,
+    Option<Vec<u8>>,
+    Vec<String>,
+    Vec<Staged>,
+) {
+    let mut declared = crate::read::changeset::declare(files, ID);
+    let (table, addons, left) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
+        Some(stock) => {
+            let built = stock.build(&declared.vehicles);
+            let left: Vec<String> = declared
+                .vehicles
+                .iter()
+                .filter(|v| !built.added.contains(v))
+                .cloned()
+                .collect();
+            declared.keep(&built.added, ID);
+            declared.refused.extend(built.refused);
+            (built.file, built.added, left)
+        }
+        None => (None, Vec::new(), Vec::new()),
+    };
+    // an add-on with no catalogue row stays out whole: vise-vfs registers its models from the
+    // stream folder anyway, and the game crashes on a car with no row
+    let files: Vec<Staged> = files
+        .iter()
+        .filter(|f| {
+            crate::read::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
+        })
+        .cloned()
+        .collect();
+    (declared, table, addons, files)
 }
 
 /// `ops`, then the swap of the built package `work` in at `dest`, the one there moved to `old`;
@@ -995,6 +1024,9 @@ mod tests {
             .join("sdk_addons")
             .join("lonely.zft");
         assert!(!host.exists(&lonely));
+        let staged = root.join("stream").join("p_1").join("addon");
+        assert!(!host.exists(&staged.join("lonely.zft")));
+        assert!(host.exists(&staged.join("mycar.zft")));
         assert!(
             write(&host, packages, &files, Some(&stock), None)
                 .unwrap()
