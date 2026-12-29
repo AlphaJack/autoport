@@ -59,7 +59,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
         files,
         notes,
         requests,
-    } = addons(&mut game, &car, &src).unwrap();
+    } = addons(&mut game, &car, &src, Over::Tables).unwrap();
     // the texture its list would add, in a `.needs` sidecar instead
     assert_eq!(requests, [name_hash("bcps_badge")]);
     assert_eq!(
@@ -72,6 +72,37 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
     assert_eq!(&info[4..], &fixture::S21_INFO[4..]);
     assert!(!notes.iter().any(|n| n.contains("S21PTCH1")));
     assert!(matches!(src.read("../x"), Err(Error::NotInCar(_))));
+}
+
+/// A loader's shared grafts replace stock entries by their names, made like themselves; a new
+/// entry among them has no car to add it.
+#[test]
+fn shared_grafts_replace_stock_entries_by_name() {
+    let host = Memory::new();
+    let dir = fixture::s21_title(&host, "s21_grafts");
+    let shared = dir.join("packs").join("LNcarLoader").join("shared");
+    let archive = hex_of("levels/vehicles/fast");
+    let json = serde_json::json!({ "grafts": [
+        { "file": "levels.rpf", "archive": archive, "name": hex_of("fast_hi"),
+          "ty": fixture::MODEL, "like": null, "virt": 0, "needs": [hex_of("wheel_badge")],
+          "path": "fast_hi.zft" },
+        { "file": "levels.rpf", "archive": archive, "name": hex_of("new_hi"),
+          "ty": fixture::MODEL, "like": hex_of("fast_hi"), "path": "new_hi.zft" }
+    ]});
+    host.put(&shared.join(s21::SHARED_JSON), json.to_string());
+    host.put(&shared.join("fast_hi.zft"), [7u8; 32]);
+    host.put(&shared.join("new_hi.zft"), [7u8; 32]);
+    let mut game = Game::fixture(&host, &dir);
+    let c = component(Format::S21Grafts, shared, "wheel");
+    let (car, src) = car_of(&host, &c).unwrap();
+    let Addons {
+        files,
+        notes,
+        requests,
+    } = addons(&mut game, &car, &src, Over::Loose).unwrap();
+    assert_eq!(files.keys().collect::<Vec<_>>(), ["fast_hi.zft"]);
+    assert!(requests.contains(&name_hash("wheel_badge")));
+    assert!(notes.iter().any(|n| n.starts_with("new_hi.zft: left out")));
 }
 
 #[test]
@@ -181,7 +212,7 @@ fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     let mut game = Game::fixture(&host, &dir);
     let c = component(Format::S21, car_dir, "bcps");
     let (car, src) = car_of(&host, &c).unwrap();
-    let Addons { files, notes, .. } = addons(&mut game, &car, &src).unwrap();
+    let Addons { files, notes, .. } = addons(&mut game, &car, &src, Over::Tables).unwrap();
     assert!(files.contains_key("0x00000000deadbeef.zft"));
     let by_key: Vec<_> = notes.iter().filter(|n| n.contains("by key")).collect();
     assert_eq!(by_key.len(), 1);

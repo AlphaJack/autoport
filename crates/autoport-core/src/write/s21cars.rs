@@ -180,11 +180,24 @@ impl Source {
     }
 }
 
-/// The car of an s21 component, and where its files are.
+/// The car of an s21 component, and where its files are. A loader's shared grafts are a car with
+/// no name and nothing but its grafts.
 fn car_of(fs: &dyn crate::files::Files, c: &Component) -> R<(s21::Car, Source)> {
     let src = Source::of(fs, c)?;
-    let json = src.read(JSON)?;
-    let car = s21::read(&String::from_utf8_lossy(&json))?;
+    let car = if c.format == Format::S21Grafts {
+        let json = src.read(s21::SHARED_JSON)?;
+        s21::Car {
+            name: String::new(),
+            grafts: s21::read_grafts(&String::from_utf8_lossy(&json))?,
+            parts: Vec::new(),
+            unknown_parts: Vec::new(),
+            register: None,
+            patches: Vec::new(),
+        }
+    } else {
+        let json = src.read(JSON)?;
+        s21::read(&String::from_utf8_lossy(&json))?
+    };
     Ok((car, src))
 }
 
@@ -267,15 +280,35 @@ struct Addons {
     requests: Vec<u64>,
 }
 
-/// The car's new entries as loose files ([`Addons`]).
-fn addons(game: &mut Game, car: &s21::Car, src: &Source) -> R<Addons> {
+/// What a graft without a `like` makes: a car's go with the shared tables
+/// ([`read_car`]); a loader's shared grafts are stock entries replaced by loose files of their
+/// names.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Over {
+    Tables,
+    Loose,
+}
+
+/// The car's new entries as loose files ([`Addons`]); with [`Over::Loose`], its stock entries
+/// replaced whole instead, each made like itself.
+fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons> {
     let name = car.name.to_ascii_lowercase();
     let mut out = Addons::default();
     let mut lists: BTreeMap<usize, title::Lists> = BTreeMap::new();
     let mut by_key = Vec::new();
     for g in &car.grafts {
-        let Some(like) = opt_hex(g.like.as_ref())? else {
-            continue; // an entry replaced whole: with the shared tables
+        let like = match (opt_hex(g.like.as_ref())?, over) {
+            (Some(like), Over::Tables) => like,
+            (None, Over::Loose) => hex(&g.name)?,
+            // an entry replaced whole: with the shared tables
+            (None, Over::Tables) => continue,
+            (Some(_), Over::Loose) => {
+                out.notes.push(format!(
+                    "{}: left out, a new entry with no car to add it",
+                    g.path
+                ));
+                continue;
+            }
         };
         let file = src.read(&g.path)?;
         let mut bytes = graft_bytes(game, g, file)?;
@@ -404,7 +437,7 @@ pub fn build(
                 }
             }
             let made = match c.format {
-                Format::S21 | Format::S21Dll => built_car(
+                Format::S21 | Format::S21Dll | Format::S21Grafts => built_car(
                     host,
                     c,
                     Folders {
@@ -414,10 +447,15 @@ pub fn build(
                     &mut game,
                 )
                 .map(|(n, cached)| {
-                    if cached {
-                        format!("s21 car built earlier ({n} add-on files)")
+                    let what = if c.format == Format::S21Grafts {
+                        "s21 shared grafts"
                     } else {
-                        format!("s21 car: {n} add-on files")
+                        "s21 car"
+                    };
+                    if cached {
+                        format!("{what} built earlier ({n} files)")
+                    } else {
+                        format!("{what}: {n} files")
                     }
                 }),
                 Format::S21Shared => shared_lists(host, c, &cars, &out),
@@ -440,6 +478,13 @@ pub fn build(
         pack.components.extend(added);
     }
     log
+}
+
+/// Autoport's own files in a built folder (`.inputs`, `.requests` ...), which the package leaves
+/// out.
+fn is_bookkeeping(f: &Path) -> bool {
+    f.file_name()
+        .is_some_and(|n| n.to_string_lossy().starts_with('.'))
 }
 
 /// Where a car is built from and into: the title's folder, and the car's own under the cache.
@@ -528,7 +573,12 @@ fn built_car(
     let mut paths = title_paths(title_dir, &car);
     paths.extend(src.paths(c));
     let inputs = stamp(host, &paths);
-    let addon = out.join(ADDON);
+    // a car's new entries are add-ons; shared grafts replace stock entries by name
+    let (over, addon) = if c.format == Format::S21Grafts {
+        (Over::Loose, out.to_path_buf())
+    } else {
+        (Over::Tables, out.join(ADDON))
+    };
     if host
         .read_string(&out.join(STAMP))
         .is_ok_and(|s| s == inputs)
@@ -540,13 +590,14 @@ fn built_car(
             .lines()
             .map(|l| hex(l).and_then(|v| u32::try_from(v).map_err(|_| Error::Hex(l.to_owned()))))
             .collect::<R<_>>()?;
-        return Ok((scan::files_under(host, &addon).len(), true));
+        let own = scan::files_under(host, &addon);
+        return Ok((own.iter().filter(|f| !is_bookkeeping(f)).count(), true));
     }
     let g = match game {
         Some(g) => g,
         None => game.insert(Game::open(host, title_dir)?),
     };
-    let made = addons(g, &car, &src)?;
+    let made = addons(g, &car, &src, over)?;
     let records = record_names(g, &car, &src)?;
     let mut ops = vec![Op::Remove(out.to_path_buf()), Op::Dir(addon.clone())];
     ops.extend(made.files.iter().map(|(name, bytes)| Op::Write {

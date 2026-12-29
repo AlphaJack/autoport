@@ -31,6 +31,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
 | [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
 | [s21 shared lists (`.s21diff`)](#s21-shared-lists-s21diff) | Add-on | Declarative | [zVipeer's Fast and Furious Pack](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) | 🟡 [^s21] |
+| [s21 shared grafts (`shared/shared.json`)](#s21-shared-grafts-sharedsharedjson) | Replacement | Declarative | [Grotti Carbonizzare steering wheel](https://libertycity.net/files/gta-6/251815-grotti-carbonizzare-steering-wheel.html) | 🟢 |
 | [Sound banks (`audio.rpf`)](#sound-banks-audiorpf) | Replacement | Imperative | [Ducati Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) | 🟢 |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
 | [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | none found yet | 🟡 [^carcopy] |
@@ -269,6 +270,18 @@ A car is `mods/<car>/s21car.json`:
   as byte ranges.
 - A folder with `.s21diff` files and no `s21car.json` changes another car's shared lists
   (the Mustang ships `dials.s21diff` for `andfurious`, `conste`, ...).
+
+#### s21 shared grafts (`shared/shared.json`)
+
+- `mods/s21carloader/shared/shared.json`, or LNcarLoader's `mods/LNcarLoader/shared/shared.json`: a
+  `grafts` list as in `s21car.json`, applied whatever cars are on (s21build `main.rs`). LNcarLoader
+  (`LNcarLoader.dll`, `LNbuild.exe`) is s21carloader's successor and reads the same folder.
+- A graft with `"like": null` replaces the stock entry `name` of type `ty` whole: its file has no
+  `RSC8` header, `virt` is its virtual block's size, `needs` adds textures to the stock entry's list.
+  The Carbonizzare steering wheel ships `carbonizzare_hi.zft` and `carbonizzare_mid.zft` this way.
+- Autoport stages each as a loose file of the stock entry's name in the pack's `stream/` folder, under
+  the stock entry's `RSC8` header with the graft's sizes; the stock list and the `needs` go in its
+  `.needs` sidecar. A graft with a `like` (a new entry with no car to add it) is left out (logged).
 
 #### s21 DLL (`.dll`)
 
