@@ -271,7 +271,7 @@ fn grafts_of(v: &Value) -> Result<Vec<Graft>, Error> {
         .collect()
 }
 
-/// The grafts of a `shared.json` ([`grafts_of`]).
+/// The grafts of a `shared.json`, as `grafts_of` reads them.
 ///
 /// # Errors
 /// The text is not JSON, or its `grafts` do not read.

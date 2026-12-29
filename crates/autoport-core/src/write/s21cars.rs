@@ -27,6 +27,7 @@ use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Edit, Game, Keyed};
+use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
@@ -487,13 +488,6 @@ pub fn build(
     log
 }
 
-/// Autoport's own files in a built folder (`.inputs`, `.requests` ...), which the package leaves
-/// out.
-fn is_bookkeeping(f: &Path) -> bool {
-    f.file_name()
-        .is_some_and(|n| n.to_string_lossy().starts_with('.'))
-}
-
 /// Where a car is built from and into: the title's folder, and the car's own under the cache.
 #[derive(Clone, Copy)]
 struct Folders<'a> {
@@ -597,8 +591,7 @@ fn built_car(
             .lines()
             .map(|l| hex(l).and_then(|v| u32::try_from(v).map_err(|_| Error::Hex(l.to_owned()))))
             .collect::<R<_>>()?;
-        let own = scan::files_under(host, &addon);
-        return Ok((own.iter().filter(|f| !is_bookkeeping(f)).count(), true));
+        return Ok((rebuild::built_files(host, &addon), true));
     }
     let g = match game {
         Some(g) => g,
