@@ -53,35 +53,22 @@
   - [ ] tints without rebuilding `common.rpf` ([#627](https://github.com/letilav0/VISE/issues/627))
   - [ ] s21 `.s21patch` livery patches of `.ttpf` pools: VISE refuses ranges on pools, so convert them
         to vise-textures `.dgtex` replacements (DGTX v2: key, pool record, BC data) in Autoport
-  - [ ] s21 plugin DLLs (code, such as `r8.dll`): no declarative equivalent, stay unsupported
-- [ ] vicerpf: VISE's `vise-vicerpf` (MIT, VISE Studio) is another copy of vicerpf 0.16.0's `src/` (models,
-      textures, `.ttpf`, a trimmed `pso` and `texttable`; no car copy, patches or mod packs) over crates.io
-      `vicerpf-core` 0.16.0, unpublished and with a git dependency: not one to take. Its `psin.rs` is
-      ours byte for byte. To shrink ours: upstream Autoport's `vicerpf-core` changes (entry patches and
-      additions, reads through a source, the `.reads` log) to vicerpf and depend on crates.io
-      `vicerpf-core`, in place of the 0.2.1 copy
 - [ ] Formats at 🟡 to 🟢:
   - [ ] s21 (folder, DLL, `.s21diff`) and OpenSix Lite: entries added by key (in the game: below); s21 tints need the tints proposal (above)
   - [ ] Czft `car.txt`: the class sheet reader (above)
   - [ ] Vehicle Forge: the `own_body` port (above)
-  - [ ] OASIS add-on: install its `_handlinginfo` (read already) as the car's own handling row, as a Czft
-        add-on's (`s21cars::handling_rows`)
   - [ ] vicerpf replacement: a new entry made like a stock one (`<entry>.like`) that is a resource with no
         `RSC8` head: its sizes are not known, so it is left out
 - [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
-- [ ] Types left: Vehicle Forge's own checks (`read::forge::checks::package`) return text
-      (`ForgeFault::Check`); `RowSet`'s bytes are
-      `Vec<u8>`, so `rows::vicerpf_rows` copies each whole entry (`resource_file` takes a `Vec`); the
-      messages check reads `Refused(..)` calls, and refusals are now written by `Display` impls it
-      does not read
-- [ ] Rename "title" to "game" everywhere (identifiers, docs, logs), with a conventions check; after
-      the running agents land. `carcopy::Game` needs a new name first
+- [ ] Types left: `RowSet`'s bytes are `Vec<u8>`, so `rows::vicerpf_rows` copies each whole entry
+      (`resource_file` takes a `Vec`)
+- [ ] Rename "title" to "game" everywhere (identifiers, docs, logs), with a conventions check.
+      `carcopy::Game` needs a new name first
 - [ ] Time `autoport load --timings` on real packs locally once builds are allowed, then
       `std::thread::scope` where the time goes
 - [ ] GitHub: variable `LIBERTYCITY_FILE_ID` after the first manual libertycity.net upload
 - [ ] Release (M7, M8): `release.yml` not run on GitHub yet; tag and assets
-- [ ] Delete this file: fold what is left into code comments and FORMATS.md
 
 ## To check in the game
 
