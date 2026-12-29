@@ -37,11 +37,8 @@
         is not null (points at the samplers): [openrage #201](https://github.com/ragetools/openrage/issues/201),
         open with the fix in its diff.
         buffalo6 and asterope2 as donors: their models are not in the local title copy
-- [ ] Hosts: one VISE plugin for both platforms
-  - [ ] PengVIn's VISE port with upstream #588:
-        [PR #387](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/387), approved,
-        superseded by the port to 1.2.1 (`repos/_prs/pengvin-vise-121.md`); then `autoport-pengvin` keeps
-        only the signature check, the launch's work and `vise:register_plugin`
+- [ ] Hosts: PengVIn's VISE port to 1.2.1 (byte ranges, add by key, `.needs`):
+      [PR #428](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/428)
 - [ ] Dry run of the R8 on the local title: blocked on its donor's `core_bvh4.rpf` entries (nested archive
       `49ee96575cb0f264`), not in the local copy (Bugatti, Golf GTI, 205 and Constellation load)
 - [ ] VISE upstream (Autoport needs 1.2.1: #611 byte ranges, #613 add by key, #614 `.needs`)
@@ -52,7 +49,6 @@
         and a `vehicles` list in `vise.mod.json` for the model pool and the menu; would replace
         `write/catalogue.rs`, the shared tables of `copies.rs`, `spawn_menu.rs`, `addon_list.rs` and the
         s21-format pieces
-  - [ ] `vise-bundle.json` features for each capability ([#626](https://github.com/letilav0/VISE/issues/626), [PR #628](https://github.com/letilav0/VISE/pull/628))
   - [ ] tints without rebuilding `common.rpf` ([#627](https://github.com/letilav0/VISE/issues/627))
   - [ ] s21 `.s21patch` livery patches of `.ttpf` pools: VISE refuses ranges on pools, so convert them
         to vise-textures `.dgtex` replacements (DGTX v2: key, pool record, BC data) in Autoport
@@ -71,8 +67,6 @@
         add-on's (`s21cars::handling_rows`)
   - [ ] vicerpf replacement: a new entry (`<entry>.like`) staged as `addon/<name>` or `addon/0x<key>`, built
         from its `like` entry as s21 grafts are; its very large files load as byte ranges
-- [ ] First CI run: nothing since the sans-IO, IR, types, byte-range, bench and `ranges/`/`.needs` commits
-      was compiled; `Cargo.lock` was edited by hand (autoport-io, bench-support)
 - [ ] Quadratic functions the scaling bench found: `overlay::owner_of` (scans every earlier run, so
       `tables::lay` grows with the square of the changed runs) and `report::render` (searches the
       plan's lists once per component, listed in the bench's `UNMEASURED`)
@@ -87,10 +81,8 @@
       the running agents land. `carcopy::Game` needs a new name first
 - [ ] Time `autoport load --timings` on real packs locally once builds are allowed, then
       `std::thread::scope` where the time goes
-- [ ] GitHub: the branch ruleset (needs the first push and passing checks); secrets
-      `RELEASE_PLZ_TOKEN`, `GTAHUB_TOKEN`, `LIBERTYCITY_AGENT_KEY`; variable `LIBERTYCITY_FILE_ID` after the
-      first manual libertycity.net upload
-- [ ] Release (M7, M8): CI `windows` job and `release.yml` not run on GitHub yet; tag and assets
+- [ ] GitHub: variable `LIBERTYCITY_FILE_ID` after the first manual libertycity.net upload
+- [ ] Release (M7, M8): `release.yml` not run on GitHub yet; tag and assets
 - [ ] Delete this file: fold what is left into code comments and FORMATS.md
 
 ## To check in the game
