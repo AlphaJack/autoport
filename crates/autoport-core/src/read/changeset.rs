@@ -124,15 +124,38 @@ pub(crate) fn rename_paths(bytes: &mut [u8], car: &str) {
     }
 }
 
-/// Whether `name` (lower case) is a car copy's data file: `<car>_<file>.zmt`, `<file>` one of
+/// The car of a car copy's data file `name` (lower case): `<car>_<file>.zmt`, `<file>` one of
 /// [`CAR_FILES`].
-fn is_car_file(name: &str) -> bool {
-    name.strip_suffix(".zmt").is_some_and(|stem| {
-        CAR_FILES.iter().any(|f| {
-            stem.strip_suffix(f)
-                .is_some_and(|car| car.len() > 1 && car.ends_with('_'))
-        })
+fn car_file_car(name: &str) -> Option<&str> {
+    let stem = name.strip_suffix(".zmt")?;
+    CAR_FILES.iter().find_map(|f| {
+        stem.strip_suffix(f)
+            .and_then(|car| car.strip_suffix('_'))
+            .filter(|car| !car.is_empty())
     })
+}
+
+/// Whether `rel` is in a folder named `addon` (any case).
+fn in_addon(rel: &Path) -> bool {
+    rel.parent()
+        .and_then(Path::file_name)
+        .is_some_and(|n| n.eq_ignore_ascii_case("addon"))
+}
+
+/// The vehicle a package file `rel` is part of, when it is an add-on's: a model or table of its
+/// set ([`vehicle_of`]) or a car copy's data file, lower case.
+#[must_use]
+pub fn addon_vehicle(rel: &str) -> Option<String> {
+    let rel = Path::new(rel);
+    let name = rel
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|_| in_addon(rel))?
+        .to_ascii_lowercase();
+    vehicle_of(&name)
+        .map(|(stem, _)| stem)
+        .or_else(|| car_file_car(&name))
+        .map(str::to_owned)
 }
 
 /// The vehicle a file name belongs to and whether it is a model (`.zft`) or a table (`.zmt`).
@@ -163,11 +186,7 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
     let mut sets: BTreeMap<String, BTreeMap<&'static str, Vec<&Staged>>> = BTreeMap::new();
     for f in files {
         let rel = Path::new(&f.rel);
-        let in_addon = rel
-            .parent()
-            .and_then(Path::file_name)
-            .is_some_and(|n| n.eq_ignore_ascii_case("addon"));
-        if !in_addon {
+        if !in_addon(rel) {
             continue;
         }
         let Some(name) = rel.file_name().and_then(|n| n.to_str()) else {
@@ -186,7 +205,7 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
                 .or_default()
                 .push(f),
             // a car copy's other data files, which its content list names (`carcopy.rs`)
-            None if is_car_file(&lower) => {}
+            None if car_file_car(&lower).is_some() => {}
             None => out
                 .refused
                 .push(format!("{name}: not part of an add-on vehicle set")),

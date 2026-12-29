@@ -582,7 +582,7 @@ pub fn write(
 /// Packs past VISE's caps are left out ([`fit`]).
 ///
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
-/// those that go into the rebuilt catalogue are declared, and the table is staged as
+/// those that go into the rebuilt catalogue are declared and staged, and the table is staged as
 /// [`CATALOGUE`]; without, they are declared with no catalogue rows (no car). `script` is the
 /// package's Luau entry (`spawn_menu.rs`).
 #[must_use]
@@ -635,16 +635,31 @@ fn fitted(
     }
     // Add-ons also get their startup declarations (`changeset.rs`) and catalogue rows.
     let mut declared = crate::read::changeset::declare(files, ID);
-    let (table, addons) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
+    let (table, addons, left) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
         Some(stock) => {
             let built = stock.build(&declared.vehicles);
+            let left: Vec<String> = declared
+                .vehicles
+                .iter()
+                .filter(|v| !built.added.contains(v))
+                .cloned()
+                .collect();
             declared.keep(&built.added, ID);
             declared.refused.extend(built.refused);
-            (built.file, built.added)
+            (built.file, built.added, left)
         }
-        None => (None, Vec::new()),
+        None => (None, Vec::new(), Vec::new()),
     };
-    let mut stamp = stamp(host, files, script);
+    // an add-on with no catalogue row stays out whole: vise-vfs registers its models from the
+    // stream folder anyway, and the game crashes on a car with no row
+    let files: Vec<Staged> = files
+        .iter()
+        .filter(|f| {
+            crate::read::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
+        })
+        .cloned()
+        .collect();
+    let mut stamp = stamp(host, &files, script);
     if let Some(t) = &table {
         writeln!(stamp, "{CATALOGUE}\t{}", sha256_hex(t)).ok();
     }
@@ -995,6 +1010,9 @@ mod tests {
             .join("sdk_addons")
             .join("lonely.zft");
         assert!(!host.exists(&lonely));
+        let staged = root.join("stream").join("p_1").join("addon");
+        assert!(!host.exists(&staged.join("lonely.zft")));
+        assert!(host.exists(&staged.join("mycar.zft")));
         assert!(
             write(&host, packages, &files, Some(&stock), None)
                 .unwrap()
