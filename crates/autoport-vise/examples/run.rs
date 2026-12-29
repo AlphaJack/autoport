@@ -18,7 +18,4 @@ fn main() {
     for (level, line) in done.lines {
         println!("{level:?} {line}");
     }
-    if !done.requests.is_empty() {
-        println!("texture names to ask the game for: {}", done.requests.len());
-    }
 }

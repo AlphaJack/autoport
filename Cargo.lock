@@ -139,7 +139,6 @@ name = "autoport-pengvin"
 version = "0.0.1"
 dependencies = [
  "autoport-core",
- "autoport-io",
  "autoport-vise",
  "pengvin-mod",
  "serde_json",

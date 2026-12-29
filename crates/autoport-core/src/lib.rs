@@ -25,7 +25,6 @@ pub mod report;
 pub mod session;
 pub mod signature;
 pub mod span;
-pub mod streamer;
 pub mod text;
 pub mod vise;
 pub mod write;

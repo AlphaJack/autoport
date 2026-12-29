@@ -413,8 +413,8 @@ fn textures(
     }
     if !names.is_empty() {
         c.notes.push(format!(
-            "{} texture name(s) Czft only asks the game to load: Autoport's plugin asks for them \
-             (1.0.2.1 only)",
+            "{} texture name(s) Czft only asks the game to load: listed in the package's .needs \
+             sidecars for vise-vfs to hold",
             names.len()
         ));
     }

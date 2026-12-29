@@ -541,7 +541,7 @@ fn read_opensix(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             .push(format!("{} archive entries redirected", s.redirects.len()));
         if !s.adds.is_empty() {
             c.notes.push(format!(
-                "{} new entries (`add` lines), staged as `addon/0x<key>`: they need a VISE that adds streamed files by key",
+                "{} new entries (`add` lines), staged by key as `addon/0x<key>`",
                 s.adds.len()
             ));
         }

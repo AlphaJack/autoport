@@ -1,10 +1,11 @@
-//! Byte ranges vise-vfs serves from the package's `ranges/ranges.json` (`vise.byte_ranges.v1`,
-//! VISE after 1.2.0; `plugins/vise-vfs/README.md`, "Byte ranges").
+//! Byte ranges vise-vfs serves from the package's `ranges/ranges.json` (`vise.byte_ranges.v1`;
+//! `plugins/vise-vfs/README.md`, "Byte ranges").
 //!
-//! With such a VISE a range pack's bytes go to the title as they are, where an older one needs its
-//! archive entries rebuilt as files ([`crate::load::rebuild_ranges`]); so do the tables new cars
-//! share in title files too large to stage whole. Each range carries the SHA-256 of the title's
-//! bytes it replaces (`expect_sha256`), so vise-vfs skips it after a game update.
+//! A range pack's bytes go to the title as they are, and so do the tables new cars share in title
+//! files too large to stage whole. What vise-vfs does not take (a texture pool, past its budget)
+//! has its archive entries rebuilt as files instead ([`crate::load::rebuild_ranges`]). Each range
+//! carries the SHA-256 of the title's bytes it replaces (`expect_sha256`), so vise-vfs skips it
+//! after a game update.
 
 use std::collections::BTreeMap;
 use std::fmt;

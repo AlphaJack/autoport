@@ -1,8 +1,7 @@
 //! One start, minus the host.
 //!
 //! Read the packs, rebuild what needs the title, plan, stage the VISE package and say what loaded.
-//! Hosts (the `PengVIn` mod, the VISE plugin) add their settings, log and, where they can,
-//! byte-range serving.
+//! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their settings and log.
 
 use std::io;
 use std::path::Path;
@@ -103,7 +102,7 @@ impl Session {
         &self.packs[at.pack].components[at.component]
     }
 
-    /// Kept components a host serves as byte ranges of the title's files ([`Session::raw`]), in
+    /// Kept components that change the game's files by byte ranges ([`Session::raw`]), in
     /// priority order.
     #[must_use]
     pub fn ranges(&self) -> Vec<At> {
@@ -120,16 +119,16 @@ impl Session {
             .collect()
     }
 
-    /// The byte ranges a host serves for `at`: its cars' ([`crate::ir::Car::raw`]), without those
+    /// The byte ranges of `at`: its cars' ([`crate::ir::Car::raw`]), without those
     /// of the tables merged for several cars.
     #[must_use]
     pub fn raw(&self, at: At) -> Vec<&Range> {
         self.plan.raw(at).collect()
     }
 
-    /// For hosts that cannot serve byte ranges: rebuilds the archive entries each ready range
-    /// component not yet served changes as loose files, so [`Session::write_package`] stages them
-    /// (and [`Session::ranges`] no longer lists them). Lines for the log.
+    /// For what [`Session::ranges_in_package`] left out: rebuilds the archive entries each ready
+    /// range component not yet loaded changes as loose files, so [`Session::write_package`] stages
+    /// them (and [`Session::ranges`] no longer lists them). Lines for the log.
     pub fn stage_ranges(&mut self, host: &dyn Host, title: &Path, cache: Cache<'_>) -> Vec<String> {
         crate::load::rebuild_ranges(
             host,
@@ -141,8 +140,8 @@ impl Session {
         )
     }
 
-    /// For a VISE whose vise-vfs serves byte ranges from the package (`write/ranges.rs`): the
-    /// ranges of each ready range component that checks out against the title in `title`, and the
+    /// The byte ranges vise-vfs serves from the package (`write/ranges.rs`): the ranges of each
+    /// ready range component that checks out against the title in `title`, and the
     /// shared tables' in title files not staged whole, staged as the package's `ranges/` (kept in
     /// `cache`). A component left out here (a decoded range, a texture pool, a range that does not
     /// check out, past vise-vfs's budget) is for [`Session::stage_ranges`]. Lines for the log.
@@ -221,24 +220,11 @@ impl Session {
         log
     }
 
-    /// For hosts without vise-vfs: the changed tables new cars share, as byte ranges of the title's
-    /// files. Tables that could not be put in their stock room are not among them (the log says
-    /// which); the VISE package has them all.
-    #[must_use]
-    #[doc(hidden)]
-    pub fn shared_ranges(&self) -> &[crate::write::apply::Serve] {
-        &self.shared.serve
-    }
-
-    /// The title files rebuilt whole ([`crate::write::copies::Shared::unsigned`]: `common.rpf` with
-    /// the s21 cars' tints) staged and served in place of their stock file's byte ranges when
-    /// `check` is the host turning the title's signature check off (`signature.rs`); else left
-    /// out. A line for the log when there are any.
-    pub fn unsigned(
-        &mut self,
-        fs: &dyn Files,
-        check: &Result<String, crate::signature::Error>,
-    ) -> Option<String> {
+    /// The game files rebuilt whole ([`crate::write::copies::Shared::unsigned`]: `common.rpf` with
+    /// the s21 cars' tints) staged in place of their stock file's byte ranges when `check` is the
+    /// host turning the game's signature check off (`signature.rs`); else left out. A line for the
+    /// log when there are any.
+    pub fn unsigned(&mut self, check: &Result<String, crate::signature::Error>) -> Option<String> {
         let files = std::mem::take(&mut self.shared.unsigned);
         if files.is_empty() {
             return None;
@@ -255,31 +241,16 @@ impl Session {
         };
         let shared = &mut self.shared;
         for u in files {
-            let bytes = match fs.read(&u.staged.src) {
-                Ok(b) => b,
-                Err(e) => return Some(format!("{}: {e}", u.staged.src.display())),
-            };
             shared.staged.retain(|s| s.rel != u.staged.rel);
             shared.serve.retain(|s| s.file != u.file);
-            shared.serve.push(crate::write::apply::Serve {
-                file: u.file,
-                offset: 0,
-                bytes,
-            });
             shared.staged.push(u.staged);
         }
         Some(format!("{names} rebuilt whole loaded: {off}"))
     }
 
-    /// The host serves `at`'s ranges.
-    pub fn served(&mut self, at: At) {
-        self.loaded.push(at);
-    }
-
     /// Writes the VISE package into `packages` (VISE's `packages` folder), or removes it when
     /// nothing is left to stage. `None` when there was nothing to stage and no package to remove.
-    /// With `needs` (a VISE whose vise-vfs reads them), models get `.needs` sidecars
-    /// ([`package::needs`]) in place of [`Session::texture_requests`].
+    /// Models get `.needs` sidecars ([`package::needs`]).
     ///
     /// # Errors
     /// A disk error; the previous package then stays as it was.
@@ -287,15 +258,10 @@ impl Session {
         &mut self,
         host: &dyn Host,
         packages: &Path,
-        needs: bool,
     ) -> io::Result<Option<(usize, Written)>> {
         let cars = package::cars(host, &self.packs, &self.plan);
         let mut files = package::stage(&cars);
-        let sidecars = if needs {
-            package::needs(&self.packs, &self.plan, &files)
-        } else {
-            std::collections::BTreeMap::new()
-        };
+        let sidecars = package::needs(&self.packs, &self.plan, &files);
         let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
         host.apply(&changes)?;
         files.extend(staged);
@@ -343,23 +309,6 @@ impl Session {
                 Err(e)
             }
         }
-    }
-
-    /// Stock texture names the kept components need asked for (`streamer.rs`), each once.
-    #[must_use]
-    pub fn texture_requests(&self) -> Vec<u64> {
-        let mut names = Vec::new();
-        for &at in &self.plan.kept {
-            for &n in &self.component(at).requests {
-                if !names.contains(&n) {
-                    names.push(n);
-                }
-            }
-        }
-        if names.len() > crate::streamer::MAX_NAMES {
-            names.clear();
-        }
-        names
     }
 
     /// The new models of what loaded, in priority order, each once (`0x...` keys, whose name

@@ -10,7 +10,12 @@ use std::ffi::c_void;
 use autoport_core::signature::{self, Error, Section};
 use autoport_core::span::Span;
 
-use crate::textures::Image;
+/// The game image VISE matched, from `vise_plugin_start_early`.
+#[derive(Debug, Clone, Copy)]
+pub struct Image {
+    pub base: usize,
+    pub size: usize,
+}
 
 /// `MEMORY_BASIC_INFORMATION` (64-bit).
 #[repr(C)]

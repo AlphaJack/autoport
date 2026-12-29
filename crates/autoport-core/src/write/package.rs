@@ -5,7 +5,7 @@
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
 //! title's vehicle catalogue, that table rebuilt with their rows (`catalogue.rs`), staged whole as
-//! [`CATALOGUE`]. With a VISE that serves them, byte ranges go in `ranges/` (`ranges.rs`).
+//! [`CATALOGUE`]. Byte ranges go in `ranges/` (`ranges.rs`).
 //!
 //! The folder is rebuilt beside the old one and swapped in, so VISE never sees half of it. Files are
 //! hard links to the unpacked pack when the disk allows, copies otherwise.
@@ -24,15 +24,11 @@ use crate::plan::{self, Plan};
 use crate::write::spawn_menu;
 
 pub use crate::vise::ID;
-/// The first VISE whose vise-vfs reads `packages/<id>/` (VISE's CHANGELOG, 1.0.0: "Core, Luau,
-/// VFS, and Textures"); 0.9.1 read packages in Core and Luau only.
-pub const MIN_VISE: [u32; 3] = [1, 0, 0];
+/// The first VISE whose vise-vfs reads all Autoport writes: byte ranges from `ranges/`, `.needs`
+/// sidecars and new streamed files by key (`addon/0x<key>`).
+pub const MIN_VISE: [u32; 3] = [1, 2, 1];
 
-/// The last VISE release whose vise-vfs reads neither byte ranges from packages (`ranges/`) nor
-/// `<model>.needs` sidecars: both were merged after it.
-pub const LAST_RELEASE: [u32; 3] = [1, 2, 0];
-
-/// The three numbers VISE `version` starts with (`1.2.0`, or `1.1.0-pengvin.1` for `PengVIn`'s port).
+/// The three numbers VISE `version` starts with (`1.2.1`, or `1.2.1-pengvin.1` for `PengVIn`'s port).
 fn release(version: &str) -> Option<[u32; 3]> {
     let core = version.split(['-', '+']).next()?;
     let mut parts = core.split('.').map(|p| p.parse::<u32>().ok());
@@ -46,15 +42,8 @@ fn release(version: &str) -> Option<[u32; 3]> {
 /// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it does not start with three
 /// numbers.
 #[must_use]
-pub fn vise_reads_packages(version: &str) -> Option<bool> {
+pub fn vise_supported(version: &str) -> Option<bool> {
     Some(release(version)? >= MIN_VISE)
-}
-
-/// Whether VISE `version` is later than [`LAST_RELEASE`]; `None` when it does not start
-/// with three numbers.
-#[must_use]
-pub fn vise_after_last_release(version: &str) -> Option<bool> {
-    Some(release(version)? > LAST_RELEASE)
 }
 /// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
 /// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
@@ -363,12 +352,11 @@ pub const MAX_NEEDS: usize = 4096;
 /// The models a `.needs` sidecar goes beside.
 const NEEDS_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
 
-/// A `.needs` sidecar beside each staged model of a pack with stock textures to hold.
+/// A `.needs` sidecar (vise-vfs) beside each staged model of a pack with stock textures to hold.
 ///
-/// vise-vfs, VISE after [`LAST_RELEASE`]: each staged model of a pack whose kept components have stock textures to hold (`Component::requests`, which an older
-/// VISE gets through [`crate::streamer`]), by its place in the package: every key of the pack, one a
-/// line. A loose model has no texture list of its own; the sidecar adds to the one vise-vfs keeps.
-/// A pack with more than [`MAX_NEEDS`] keys gets none.
+/// The pack's kept components name them (`Component::requests`). By its place in the package:
+/// every key of the pack, one a line. A loose model has no texture list of its own; the sidecar
+/// adds to the one vise-vfs keeps. A pack with more than [`MAX_NEEDS`] keys gets none.
 #[must_use]
 pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, Vec<u8>> {
     // each pack's keys, by its folder under `stream/`
@@ -785,14 +773,13 @@ mod tests {
     }
 
     #[test]
-    fn knows_the_vise_that_reads_packages() {
-        assert_eq!(vise_reads_packages("1.0.0"), Some(true));
-        assert_eq!(vise_reads_packages("1.1.0-pengvin.1"), Some(true));
-        assert_eq!(vise_reads_packages("0.9.10"), Some(false));
-        assert_eq!(vise_reads_packages("dev"), None);
-        assert_eq!(vise_after_last_release("1.2.0"), Some(false));
-        assert_eq!(vise_after_last_release("1.2.1"), Some(true));
-        assert_eq!(vise_after_last_release("1.10.0-pengvin.1"), Some(true));
+    fn knows_the_supported_vise() {
+        assert_eq!(vise_supported("1.2.1"), Some(true));
+        assert_eq!(vise_supported("1.2.1-pengvin.1"), Some(true));
+        assert_eq!(vise_supported("1.10.0"), Some(true));
+        assert_eq!(vise_supported("1.2.0"), Some(false));
+        assert_eq!(vise_supported("1.2.0-pengvin.3"), Some(false));
+        assert_eq!(vise_supported("dev"), None);
     }
 
     #[test]

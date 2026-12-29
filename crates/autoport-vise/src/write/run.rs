@@ -5,12 +5,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
-use autoport_core::model::{Pack, Range};
+use autoport_core::model::Pack;
 use autoport_core::plan::Order;
 use autoport_core::session::{self, Session};
 use autoport_core::signature;
 use autoport_core::text::{MIB_SHIFT, filled_lines};
-use autoport_core::write::apply::{self, Serve};
 use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
 use vise_plugin::LogLevel;
@@ -35,12 +34,10 @@ _priority; priority 0 to 100). Changes apply at the next start, or after the pag
 /// Lines for VISE's log, in order.
 pub type Lines = Vec<(LogLevel, String)>;
 
-/// What a launch did: its lines, the stock texture names to ask the game for
-/// (`autoport_core::streamer`), and whether the package changed.
+/// What a launch did: its lines, and whether the package changed.
 #[derive(Debug, Default)]
 pub struct Done {
     pub lines: Lines,
-    pub requests: Vec<u64>,
     /// The package was written anew or removed: a VISE that already read `packages/` reads it
     /// again only when told (PengVIn's port: `vise:rescan`).
     pub changed: bool,
@@ -87,7 +84,7 @@ pub struct Layout {
     pub vise: Vise,
 }
 
-/// Which VISE, and how it says whether it reads packages.
+/// Which VISE, and where its version is found.
 #[derive(Debug, Clone)]
 pub enum Vise {
     /// Windows: the runner folder, with `vise-bundle.json` and other car loaders' folders.
@@ -113,28 +110,6 @@ impl Layout {
     }
 }
 
-/// A host that serves byte ranges of the title's files (`PengVIn`). Without one, range packs are
-/// rebuilt as loose files and staged.
-pub trait Ranges {
-    /// Serves all of one component's ranges (`raw`: its cars', [`Session::raw`]) or none. A line
-    /// for the log, or why not.
-    ///
-    /// # Errors
-    /// Why the ranges are not served.
-    fn component(
-        &mut self,
-        pack: &str,
-        raw: &[&Range],
-        title: &Path,
-        cache: Cache<'_>,
-    ) -> Result<String, String>;
-    /// Serves the new cars' shared tables as ranges. A line for the log, or why not.
-    ///
-    /// # Errors
-    /// Why the ranges are not served.
-    fn shared(&mut self, serve: &[Serve]) -> Result<String, String>;
-}
-
 #[expect(
     clippy::disallowed_methods,
     reason = "the host: VISE's folders come from the environment"
@@ -150,7 +125,7 @@ fn env_path(k: &str) -> Option<PathBuf> {
 #[must_use]
 pub fn run(runner_dir: &Path, process: &Process) -> Done {
     let layout = Layout::windows(runner_dir, env_path("LOCALAPPDATA"));
-    run_with(&layout, process, &env_path, None)
+    run_with(&layout, process, &env_path)
 }
 
 /// Lines collected for `vise.log` and `autoport.log`.
@@ -181,19 +156,13 @@ fn said_saved(out: &mut Out, saved: std::io::Result<bool>, data: &Path) {
     }
 }
 
-/// One launch in `layout`, with the environment `env` and, on a host that serves byte ranges,
-/// `ranges`.
+/// One launch in `layout`, with the environment `env`.
 #[must_use]
 #[expect(
     clippy::disallowed_methods,
     reason = "the host: the cars folder, its README and the metadata file"
 )]
-pub fn run_with(
-    layout: &Layout,
-    process: &Process,
-    env: &dyn Fn(&str) -> Option<PathBuf>,
-    ranges: Option<&mut dyn Ranges>,
-) -> Done {
+pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option<PathBuf>) -> Done {
     let mut out = Out::default();
     let data = &layout.data;
     let cars = data.join("cars");
@@ -206,7 +175,7 @@ pub fn run_with(
     }
     fs::write(cars.join("README.txt"), README).ok();
 
-    let reads = reads_packages(&mut out, layout);
+    let supported = supported(&mut out, layout);
 
     let mut settings = Settings::load(data);
     if let Some(e) = &settings.error {
@@ -232,19 +201,11 @@ pub fn run_with(
     );
     opened(&mut out, &mut s, &owned, process);
     if let Ok(t) = &title {
-        if let Some(r) = ranges {
-            serve(&mut out, &mut s, r, t, Cache(&cache));
-        } else {
-            let mut lines = if reads.ranges {
-                s.ranges_in_package(&Disk, t, Cache(&cache))
-            } else {
-                Vec::new()
-            };
-            // the rest: archive entries rebuilt as loose files
-            lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
-            for line in lines {
-                out.say(LogLevel::Info, line);
-            }
+        let mut lines = s.ranges_in_package(&Disk, t, Cache(&cache));
+        // what vise-vfs does not take as ranges: archive entries rebuilt as loose files
+        lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
+        for line in lines {
+            out.say(LogLevel::Info, line);
         }
     }
     said_saved(&mut out, saved, data);
@@ -255,8 +216,8 @@ pub fn run_with(
         }
     }
     let mut changed = false;
-    if reads.packages {
-        changed = write_package(&mut out, &mut s, layout, reads.needs);
+    if supported {
+        changed = write_package(&mut out, &mut s, layout);
         list_addons(&mut out, layout.addon_list.as_deref(), data, &s.addons());
     }
     if let Err(e) = fs::write(data.join(metadata::FILE), s.metadata()) {
@@ -265,12 +226,6 @@ pub fn run_with(
     write_log(&mut out, data);
     Done {
         lines: out.0,
-        // a VISE that reads `.needs` holds them itself
-        requests: if reads.needs {
-            Vec::new()
-        } else {
-            s.texture_requests()
-        },
         changed,
         data: data.clone(),
         packs: choices,
@@ -291,7 +246,7 @@ fn opened(out: &mut Out, s: &mut Session, owned: &[String], process: &Process) {
         .signature
         .clone()
         .unwrap_or(Err(signature::Error::NoImage));
-    if let Some(line) = s.unsigned(&Disk, &check) {
+    if let Some(line) = s.unsigned(&check) {
         let level = if check.is_ok() {
             LogLevel::Info
         } else {
@@ -327,96 +282,45 @@ fn write_log(out: &mut Out, data: &Path) {
     }
 }
 
-fn serve(out: &mut Out, s: &mut Session, r: &mut dyn Ranges, title: &Path, cache: Cache<'_>) {
-    for at in s.ranges() {
-        let (id, c) = (&s.packs[at.pack].id, s.component(at));
-        let served = r.component(id, &s.raw(at), title, cache);
-        match served {
-            Ok(line) => {
-                out.say(LogLevel::Info, format!("{id} / {}: {line}", c.label));
-                s.served(at);
-            }
-            Err(why) => out.say(
-                LogLevel::Warn,
-                format!(
-                    "{id} / {}: not loaded: {}",
-                    c.label,
-                    apply::explain(&Disk, why, &s.packs, at.pack, c)
-                ),
-            ),
-        }
-    }
-    // for a title without vise-vfs
-    if !s.shared_ranges().is_empty() {
-        match r.shared(s.shared_ranges()) {
-            Ok(line) => out.say(LogLevel::Info, format!("shared tables: {line}")),
-            Err(why) => out.say(LogLevel::Warn, format!("shared tables: not loaded: {why}")),
-        }
-    }
-}
-
-/// What this VISE reads from Autoport's package.
-#[derive(Debug, Clone, Copy, Default)]
-struct Reads {
-    packages: bool,
-    /// Byte ranges (`ranges/`), on Windows: `PengVIn` serves Autoport's own.
-    ranges: bool,
-    /// `<model>.needs` sidecars, in place of asking the texture streamer.
-    needs: bool,
-}
-
-/// What this VISE reads; with the warnings about where (`Layout::notes`) when it reads packages.
-fn reads_packages(out: &mut Out, layout: &Layout) -> Reads {
-    let reads = vise_reads_packages(out, &layout.vise);
-    if reads.packages {
+/// Whether this VISE is one Autoport writes for ([`package::MIN_VISE`] or later); with the
+/// warnings about where it reads (`Layout::notes`) when it is.
+fn supported(out: &mut Out, layout: &Layout) -> bool {
+    let ok = vise_supported(out, &layout.vise);
+    if ok {
         for note in &layout.notes {
             out.say(LogLevel::Warn, note);
         }
     }
-    reads
+    ok
 }
 
-fn vise_reads_packages(out: &mut Out, vise: &Vise) -> Reads {
+fn vise_supported(out: &mut Out, vise: &Vise) -> bool {
     let runner_dir = match vise {
         Vise::Runner(r) => r,
         Vise::Port(version) => {
             let v = version.as_deref().unwrap_or("of unknown version");
-            if package::vise_reads_packages(v) == Some(false) {
-                let [a, b, c] = package::MIN_VISE;
-                out.say(
-                    LogLevel::Error,
-                    format!(
-                        "VISE {v}: does not read packages; update VISE to {a}.{b}.{c} or later"
-                    ),
-                );
-                return Reads::default();
+            if package::vise_supported(v) == Some(false) {
+                out.say(LogLevel::Error, runner::Old(v).to_string());
+                return false;
             }
             out.say(LogLevel::Info, format!("VISE {v}"));
-            return Reads {
-                packages: true,
-                ..Reads::default()
-            };
+            return true;
         }
     };
-    match runner::reads_packages(runner_dir) {
-        Ok(bundle) => {
+    match runner::version(runner_dir) {
+        Ok(version) => {
             out.say(
                 LogLevel::Info,
-                bundle.as_ref().map_or_else(
-                    || "no vise-bundle.json: assuming this VISE reads packages".to_owned(),
-                    |b| format!("VISE {}", b.version),
+                version.map_or_else(
+                    || "no vise-bundle.json: assuming this VISE is recent enough".to_owned(),
+                    |v| format!("VISE {v}"),
                 ),
             );
-            Reads {
-                packages: true,
-                // without a bundle, files rebuilt from ranges load on any VISE
-                ranges: bundle.as_ref().is_some_and(|b| b.ranges),
-                needs: bundle.is_some_and(|b| b.needs),
-            }
+            true
         }
         Err(e) => {
             out.say(LogLevel::Error, e.to_string());
-            Reads::default()
+            false
         }
     }
 }
@@ -475,10 +379,10 @@ fn report(out: &mut Out, s: &Session, no_title: bool) {
 }
 
 /// Writes `<packages>/autoport/`, or removes it when nothing is staged. Whether it changed.
-fn write_package(out: &mut Out, s: &mut Session, layout: &Layout, needs: bool) -> bool {
+fn write_package(out: &mut Out, s: &mut Session, layout: &Layout) -> bool {
     let (packages, data) = (&layout.packages, &layout.data);
     let dir = packages.join(package::ID);
-    let written = s.write_package(&Disk, packages, needs);
+    let written = s.write_package(&Disk, packages);
     if let Ok(Some((_, w))) = &written {
         for line in &w.merged {
             out.say(LogLevel::Info, line);
@@ -575,7 +479,7 @@ mod tests {
         fs::create_dir_all(&runner).unwrap();
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.0.0","features":["packages"]}"#,
+            r#"{"version":"1.2.1","features":["packages"]}"#,
         )
         .unwrap();
         let stream = runner
@@ -589,12 +493,7 @@ mod tests {
         let none = |_: &str| None;
         let run_with_env =
             |runner: &Path, process: &Process, env: &dyn Fn(&str) -> Option<PathBuf>| {
-                run_with(
-                    &Layout::windows(runner, env("LOCALAPPDATA")),
-                    process,
-                    env,
-                    None,
-                )
+                run_with(&Layout::windows(runner, env("LOCALAPPDATA")), process, env)
             };
 
         let lines = run_with_env(&runner, &Process::default(), &none).lines;
@@ -631,10 +530,10 @@ mod tests {
         let _lines = run_with_env(&runner, &Process::default(), &none);
         assert!(!pkg.exists());
 
-        // A VISE without packages: nothing written there.
+        // An older VISE: nothing written there.
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"0.1.0","features":[]}"#,
+            r#"{"version":"1.2.0","features":["packages"]}"#,
         )
         .unwrap();
         fs::write(runner.join("autoport").join("settings.json"), "{}").unwrap();

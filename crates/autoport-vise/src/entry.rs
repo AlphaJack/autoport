@@ -64,7 +64,7 @@ fn take() -> Option<Done> {
 }
 
 /// VISE's entry point, `vise_plugin_init`: logs the launch's work and starts what needs the
-/// host (the page in VISE Menu; on Windows, the texture requests).
+/// host (the page in VISE Menu).
 ///
 /// # Safety
 /// `host` and `info` are null or valid, per VISE's contract.
@@ -86,11 +86,10 @@ pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginIn
         let Some(checked) = (unsafe { Host::from_ptr(host) }) else {
             return ERR_ABI_MISMATCH;
         };
-        let mut done = take().unwrap_or_else(system::late);
+        let done = take().unwrap_or_else(system::late);
         for (level, line) in &done.lines {
             checked.log(*level, line);
         }
-        system::after(checked, host, &mut done.requests);
         // SAFETY: VISE keeps `host` valid until shutdown.
         unsafe { crate::menu::ffi::start(checked, host, &done) };
         OK

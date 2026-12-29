@@ -1,11 +1,11 @@
-//! The runner folder VISE is installed in, and whether that VISE reads packages.
+//! The runner folder VISE is installed in, and whether that VISE is one Autoport writes for.
 
 use std::path::{Path, PathBuf};
 use std::{fmt, fs, io};
 
 use autoport_core::write::package;
 
-/// Why VISE in the runner folder is not known to read packages.
+/// Why VISE in the runner folder is not one Autoport writes for.
 #[derive(Debug)]
 pub enum Error {
     /// `vise-bundle.json` can't be read.
@@ -15,9 +15,8 @@ pub enum Error {
         file: PathBuf,
         source: serde_json::Error,
     },
-    /// This VISE's bundle does not list the feature, or its vise-vfs is older than
-    /// [`package::MIN_VISE`].
-    NoPackages { version: String },
+    /// This VISE is older than [`package::MIN_VISE`].
+    Old { version: String },
 }
 
 impl fmt::Display for Error {
@@ -25,18 +24,27 @@ impl fmt::Display for Error {
         match self {
             Self::Read { file, source } => write!(f, "{}: {source}", file.display()),
             Self::Json { file, source } => write!(f, "{}: {source}", file.display()),
-            Self::NoPackages { version } => {
-                let [a, b, c] = package::MIN_VISE;
-                write!(
-                    f,
-                    "VISE {version}: does not read packages; update VISE to {a}.{b}.{c} or later"
-                )
-            }
+            Self::Old { version } => write!(f, "{}", Old(version)),
         }
     }
 }
 
 impl std::error::Error for Error {}
+
+/// The refusal of a VISE older than [`package::MIN_VISE`], on either host.
+#[derive(Debug)]
+pub struct Old<'a>(pub &'a str);
+
+impl fmt::Display for Old<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let [a, b, c] = package::MIN_VISE;
+        write!(
+            f,
+            "VISE {}: too old for Autoport; update VISE to {a}.{b}.{c} or later",
+            self.0
+        )
+    }
+}
 
 /// The runner folder: the nearest folder above `module` (this plugin's file, which may be a
 /// copy under `plugins\.vise-hot\`) that holds `vise_core.dll` or `vise-bundle.json`.
@@ -53,42 +61,18 @@ pub fn runner_dir(module: &Path) -> Option<PathBuf> {
 autoport_core::names! {
     /// A key of `vise-bundle.json`.
     BundleKey {
-        Features = "features",
         Version = "version",
     }
 }
 
-/// The feature that says VISE reads packages.
-const PACKAGES: &str = "packages";
-
-/// The `vise-bundle.json` features that would name byte ranges in packages and `.needs` sidecars
-/// (none does yet; the list is VISE's capability contract, unknown entries ignored).
-pub const RANGES_FEATURE: &str = "byte_ranges";
-pub const NEEDS_FEATURE: &str = "needs";
-
-/// A VISE that reads packages, from its `vise-bundle.json`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Bundle {
-    pub version: String,
-    /// Its vise-vfs serves a package's `ranges/` ([`RANGES_FEATURE`] listed, or a release after
-    /// [`package::LAST_RELEASE`]).
-    pub ranges: bool,
-    /// Its vise-vfs reads `<model>.needs` sidecars ([`NEEDS_FEATURE`], or the same release).
-    pub needs: bool,
-}
-
-/// Whether VISE in `runner` reads `packages\<id>\`, its version, and whether it serves byte ranges.
-///
-/// VISE's contract is the
-/// `"packages"` entry in `vise-bundle.json`'s `features` (`docs/launcher-integration.md` section
-/// 1); vise-vfs reads them from [`package::MIN_VISE`] on, so an older version is refused too.
+/// The version of VISE in `runner`, from its `vise-bundle.json`, when it is [`package::MIN_VISE`]
+/// or later (or does not start with three numbers).
 ///
 /// # Errors
-/// The bundle file is there and does not list the feature or names an older VISE, or cannot be
-/// read. Without a bundle file (a VISE built from source) the answer is `Ok(None)`: unknown, go
-/// ahead.
+/// The bundle file names an older VISE, or cannot be read. Without a bundle file (a VISE built
+/// from source) the answer is `Ok(None)`: unknown, go ahead.
 #[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
-pub fn reads_packages(runner: &Path) -> Result<Option<Bundle>, Error> {
+pub fn version(runner: &Path) -> Result<Option<String>, Error> {
     let file = runner.join("vise-bundle.json");
     let text = match fs::read_to_string(&file) {
         Ok(t) => t,
@@ -99,25 +83,14 @@ pub fn reads_packages(runner: &Path) -> Result<Option<Bundle>, Error> {
         Ok(j) => j,
         Err(source) => return Err(Error::Json { file, source }),
     };
-    let listed = |feature: &str| {
-        json[BundleKey::Features.as_str()]
-            .as_array()
-            .is_some_and(|f| f.iter().any(|x| x == feature))
-    };
     let version = json[BundleKey::Version.as_str()]
         .as_str()
-        .unwrap_or("unknown version");
-    let newer = package::vise_after_last_release(version) == Some(true);
-    if listed(PACKAGES) && package::vise_reads_packages(version) != Some(false) {
-        Ok(Some(Bundle {
-            version: version.to_owned(),
-            ranges: listed(RANGES_FEATURE) || newer,
-            needs: listed(NEEDS_FEATURE) || newer,
-        }))
+        .unwrap_or("of unknown version")
+        .to_owned();
+    if package::vise_supported(&version) == Some(false) {
+        Err(Error::Old { version })
     } else {
-        Err(Error::NoPackages {
-            version: version.to_owned(),
-        })
+        Ok(Some(version))
     }
 }
 
@@ -130,53 +103,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn finds_the_runner_and_the_feature() {
+    fn finds_the_runner_and_its_version() {
         let dir = std::env::temp_dir().join(format!("autoport-runner-{}", std::process::id()));
         fs::remove_dir_all(&dir).ok();
         let hot = dir.join("plugins").join(".vise-hot");
         fs::create_dir_all(&hot).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), None);
-        assert!(matches!(reads_packages(&dir), Ok(None)));
+        assert!(matches!(version(&dir), Ok(None)));
 
-        fs::write(dir.join("vise-bundle.json"), r#"{"version":"0.2.0"}"#).unwrap();
+        fs::write(dir.join("vise-bundle.json"), r#"{"version":"1.2.0"}"#).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), Some(dir.clone()));
         assert_eq!(
             runner_dir(&dir.join("plugins").join("autoport.asi")),
             Some(dir.clone())
         );
         assert!(
-            reads_packages(&dir)
+            version(&dir)
                 .unwrap_err()
                 .to_string()
-                .contains("0.2.0")
-        );
-
-        // packages read by Core and Luau, not yet by vise-vfs
-        fs::write(
-            dir.join("vise-bundle.json"),
-            r#"{"version":"0.9.8","features":["packages"]}"#,
-        )
-        .unwrap();
-        assert!(
-            reads_packages(&dir)
-                .unwrap_err()
-                .to_string()
-                .contains("1.0.0 or later")
+                .contains("1.2.1 or later")
         );
         fs::write(
             dir.join("vise-bundle.json"),
-            "\u{feff}{\"version\":\"1.2.0\",\"features\":[\"x\",\"packages\"]}",
+            "\u{feff}{\"version\":\"1.2.1\",\"features\":[\"packages\"]}",
         )
         .unwrap();
-        let bundle = reads_packages(&dir).unwrap().unwrap();
-        assert_eq!((bundle.version.as_str(), bundle.ranges), ("1.2.0", false));
-        fs::write(
-            dir.join("vise-bundle.json"),
-            r#"{"version":"1.2.1","features":["packages"]}"#,
-        )
-        .unwrap();
-        let bundle = reads_packages(&dir).unwrap().unwrap();
-        assert!(bundle.ranges && bundle.needs);
+        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.1"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }

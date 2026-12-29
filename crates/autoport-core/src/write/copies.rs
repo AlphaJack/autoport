@@ -701,15 +701,16 @@ pub fn catalogue_inputs(
 pub struct Shared {
     /// Files for the VISE package.
     pub staged: Vec<Staged>,
-    /// The same tables as byte ranges of the title's files, for hosts without vise-vfs (only
-    /// tables whose decoded size stays the same; `rechunk.rs`).
+    /// The same tables as byte ranges of the game's files (only tables whose decoded size stays
+    /// the same; `rechunk.rs`), for the package's `ranges/` where their game file is too large to
+    /// stage whole (`Session::ranges_in_package`).
     pub serve: Vec<Serve>,
     pub log: Vec<String>,
     /// The vehicle catalogue decoded, when s21 cars changed it: the package builds car copies'
     /// rows over it, so both go in one table ([`catalogue::Stock::over`]).
     pub catalogue: Option<Vec<u8>>,
-    /// Title files rebuilt whole, their table changed: staged and served in place of their byte
-    /// ranges only when the host turned the title's signature check off
+    /// Title files rebuilt whole, their table changed: staged in place of their byte ranges only
+    /// when the host turned the game's signature check off
     /// ([`crate::session::Session::unsigned`]).
     pub unsigned: Vec<Unsigned>,
 }

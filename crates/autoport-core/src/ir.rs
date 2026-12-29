@@ -71,7 +71,7 @@ pub struct Car {
     /// their archive entries where the host serves no ranges). A component's ranges are on its
     /// first car only, so they are served once.
     pub raw: Vec<Range>,
-    /// Stock textures the title's texture streamer is asked to keep, by name hash.
+    /// Stock textures vise-vfs is asked to hold (`.needs` sidecars), by name hash.
     pub needs: Vec<u64>,
     /// The 32-bit names of the records it puts in the title's vehicle register (its own kits,
     /// texts and the rest), compared for clashes (`plan.rs`).
@@ -335,7 +335,7 @@ impl Car {
     }
 
     /// Car `id` of component `c`, its rows the title's own, with the component's ranges, texture
-    /// requests and records.
+    /// needs and records.
     fn from_component(id: &str, kind: Kind, c: &Component) -> Self {
         Self {
             raw: c.ranges.clone(),
