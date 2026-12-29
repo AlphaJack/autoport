@@ -956,10 +956,10 @@ fn installed(
                 } else {
                     out.tables.insert(name, bytes.clone());
                 }
-            } else if let Some(new) = path.strip_suffix(rows::LIKE) {
-                if let Some((name, b)) = like_entry(game, new, files, bytes, &mut out.left_out) {
-                    addons.insert(name, b);
-                }
+            } else if let Some(new) = path.strip_suffix(rows::LIKE)
+                && let Some((name, b)) = like_entry(game, new, files, bytes, &mut out.left_out)
+            {
+                addons.insert(name, b);
             }
             // any other file: read into the cars' rows, `merged.whole`
         }
