@@ -138,9 +138,10 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// The metadata file a path names by its base name, any case (`data/Handling.meta` -> `Handling`).
+/// The metadata file a path names by its base name, any case (`data/Handling.meta` -> `Handling`). An
+/// archive's entry is named `<archive>:<entry>` (`dlc.rpf:handling.meta`).
 fn file_of(path: &str) -> Option<MetaFile> {
-    let base = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let base = path.rsplit(['/', '\\', ':']).next().unwrap_or(path);
     MetaFile::of(&base.to_ascii_lowercase())
 }
 
@@ -276,6 +277,15 @@ mod tests {
 
     fn file(name: &str, text: &str) -> (String, Vec<u8>) {
         (name.to_owned(), text.as_bytes().to_vec())
+    }
+
+    #[test]
+    fn an_archive_s_entry_by_its_own_name() {
+        assert_eq!(
+            file_of(r"C:\mods\dlc.rpf:Handling.meta"),
+            Some(MetaFile::Handling)
+        );
+        assert_eq!(file_of("dlc.rpf:vehicles.meta"), Some(MetaFile::Vehicles));
     }
 
     #[test]
