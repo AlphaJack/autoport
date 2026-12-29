@@ -352,10 +352,11 @@ pub const MAX_NEEDS: usize = 4096;
 /// The models a `.needs` sidecar goes beside.
 const NEEDS_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
 
-/// A `.needs` sidecar (vise-vfs) beside each staged model of a pack whose kept components have
-/// stock textures to hold (`Component::requests`), by its place in the package: every key of the
-/// pack, one a line. A loose model has no texture list of its own; the sidecar adds to the one vise-vfs keeps.
-/// A pack with more than [`MAX_NEEDS`] keys gets none.
+/// A `.needs` sidecar (vise-vfs) beside each staged model of a pack with stock textures to hold.
+///
+/// The pack's kept components name them (`Component::requests`). By its place in the package:
+/// every key of the pack, one a line. A loose model has no texture list of its own; the sidecar
+/// adds to the one vise-vfs keeps. A pack with more than [`MAX_NEEDS`] keys gets none.
 #[must_use]
 pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, Vec<u8>> {
     // each pack's keys, by its folder under `stream/`
