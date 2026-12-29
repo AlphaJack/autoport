@@ -285,7 +285,8 @@ A car is `mods/<car>/s21car.json`:
 
 #### s21 DLL (`.dll`)
 
-- `mods/<car>.dll` is an empty on/off switch (about 14 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
+- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert` writes
+  is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
 - A car packed in a DLL: its data section holds each file's name followed by its
   bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
   length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
