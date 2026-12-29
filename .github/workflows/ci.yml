@@ -67,9 +67,16 @@ jobs:
         run: cargo doc --workspace --no-deps --locked
       - name: Build
         run: cargo build --workspace --release --locked
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-nextest
       # Every member, crates/conventions too: the code conventions, read from the sources.
       - name: Test
-        run: cargo test --workspace --release --locked
+        run: cargo nextest run --workspace --release --locked
+      # nextest does not run doctests.
+      - name: Doctests
+        run: cargo test --workspace --release --locked --doc
       - name: The mod exports only its entry
         run: |
           exports=$(nm -D --defined-only target/release/libautoport.so | awk '{print $3}')
@@ -144,8 +151,12 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-nextest
       - name: Test
-        run: cargo test --workspace --exclude pengvin-mod --locked
+        run: cargo nextest run --workspace --exclude pengvin-mod --locked
       - name: Build the plugin
         run: cargo build -p autoport-vise --release --locked
 
