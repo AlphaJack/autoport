@@ -7,7 +7,7 @@ use syn::visit::{self, Visit};
 use super::support::is_test;
 
 /// Names that may start a line with a capital, besides acronyms and names with another capital (`VISE`, `PengVIn`).
-const NAMES: [&str; 2] = ["Autoport", "Vehicle"];
+const NAMES: [&str; 3] = ["Autoport", "Czft", "Vehicle"];
 
 /// The prefix that marks Autoport's lines in a log other mods write to too.
 const SOURCE: &str = "autoport: ";
