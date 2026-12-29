@@ -506,7 +506,7 @@ fn read_s21_shared(pack: &mut Pack, files: &[PathBuf], s21_dirs: &BTreeSet<PathB
     }
 }
 
-/// `<loader>/shared/shared.json`, `<loader>` s21carloader's or LNcarLoader's own folder.
+/// `<loader>/shared/shared.json`, `<loader>` s21carloader's or `LNcarLoader`'s own folder.
 fn is_shared_grafts(f: &Path) -> bool {
     let dir = f.parent();
     let named = |d: Option<&Path>, names: &[&str]| {

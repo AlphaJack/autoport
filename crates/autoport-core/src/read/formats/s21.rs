@@ -226,11 +226,11 @@ fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
 pub const SHARED_JSON: &str = "shared.json";
 /// The folder, in s21carloader's own, of grafts given whatever cars are on.
 pub const SHARED_DIR: &str = "shared";
-/// The folders s21carloader and LNcarLoader keep their own files in, below `mods\`, lowercase.
+/// The folders s21carloader and `LNcarLoader` keep their own files in, below `mods\`, lowercase.
 pub const LOADER_DIRS: [&str; 2] = ["s21carloader", "lncarloader"];
 
 /// The grafts of a description: `s21car.json`, or the `shared.json` of s21carloader's (and
-/// LNcarLoader's) `shared` folder, grafts given whatever cars are on (s21build `main.rs`).
+/// `LNcarLoader`'s) `shared` folder, grafts given whatever cars are on (s21build `main.rs`).
 ///
 /// # Errors
 /// `grafts` is not a list of grafts this reader knows.

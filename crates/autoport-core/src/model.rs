@@ -21,7 +21,7 @@ pub enum Format {
     S21,
     /// `.s21diff` files dropped into another s21 car's folder (shared lists such as dials).
     S21Shared,
-    /// The grafts of s21carloader's or LNcarLoader's `shared/shared.json`: stock entries replaced.
+    /// The grafts of s21carloader's or `LNcarLoader`'s `shared/shared.json`: stock entries replaced.
     S21Grafts,
     /// vise-vfs loose files (`mods/stream/...`, `mods/<mount>/...`).
     ViseStream,

@@ -174,7 +174,7 @@ fn switched_off_s21_cars() {
     assert!(!off(&scan(&host, "p", dir)));
 }
 
-/// LNcarLoader's `shared/shared.json`: stock entries replaced by the files beside it, not loose
+/// `LNcarLoader`'s `shared/shared.json`: stock entries replaced by the files beside it, not loose
 /// models; the bundled loader is not loaded.
 #[test]
 fn a_loader_s_shared_grafts() {

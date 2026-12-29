@@ -289,6 +289,23 @@ enum Over {
     Loose,
 }
 
+/// The entry graft `g` is made like: with [`Over::Loose`] its own; `None` for one another writer
+/// takes (a car's entry replaced whole goes with the shared tables), or left out (noted).
+fn like_of(g: &Graft, over: Over, notes: &mut Vec<String>) -> R<Option<u64>> {
+    Ok(match (opt_hex(g.like.as_ref())?, over) {
+        (Some(like), Over::Tables) => Some(like),
+        (None, Over::Loose) => Some(hex(&g.name)?),
+        (None, Over::Tables) => None,
+        (Some(_), Over::Loose) => {
+            notes.push(format!(
+                "{}: left out, a new entry with no car to add it",
+                g.path
+            ));
+            None
+        }
+    })
+}
+
 /// The car's new entries as loose files ([`Addons`]); with [`Over::Loose`], its stock entries
 /// replaced whole instead, each made like itself.
 fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons> {
@@ -297,18 +314,8 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
     let mut lists: BTreeMap<usize, title::Lists> = BTreeMap::new();
     let mut by_key = Vec::new();
     for g in &car.grafts {
-        let like = match (opt_hex(g.like.as_ref())?, over) {
-            (Some(like), Over::Tables) => like,
-            (None, Over::Loose) => hex(&g.name)?,
-            // an entry replaced whole: with the shared tables
-            (None, Over::Tables) => continue,
-            (Some(_), Over::Loose) => {
-                out.notes.push(format!(
-                    "{}: left out, a new entry with no car to add it",
-                    g.path
-                ));
-                continue;
-            }
+        let Some(like) = like_of(g, over, &mut out.notes)? else {
+            continue;
         };
         let file = src.read(&g.path)?;
         let mut bytes = graft_bytes(game, g, file)?;
