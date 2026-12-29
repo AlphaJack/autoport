@@ -276,7 +276,10 @@ fn pairs(f: &[u8]) -> R<Vec<(u32, u32)>> {
     f.as_chunks::<PAIR>()
         .0
         .iter()
-        .map(|p| Ok((rd32(p, 0)?, rd32(p, U32)?)))
+        .map(|p| {
+            let first = rd32(p, 0)?;
+            Ok((first, rd32(p, U32)?))
+        })
         .collect()
 }
 
@@ -302,8 +305,10 @@ fn fragment(f: &[u8]) -> R<Fragment> {
         "a fragment of the wrong length",
     )?;
     let fixes_at = at + PAIR * nr;
-    let records = pairs(span(f, at..fixes_at)?)?;
-    let fixes = pairs(span(f, fixes_at..f.len())?)?;
+    let records = span(f, at..fixes_at)?;
+    let records = pairs(records)?;
+    let fixes = span(f, fixes_at..f.len())?;
+    let fixes = pairs(fixes)?;
     Ok(Fragment {
         types,
         records,
@@ -418,8 +423,10 @@ pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
         out.extend(q.to_le_bytes());
     }
     pad(&mut out, PAGE);
-    put64(&mut out, BLOCKS_AT, address(tab)?)?;
-    put16(&mut out, BLOCK_COUNT_AT, u16_of(rows.len())?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut out, BLOCKS_AT, blocks_at)?;
+    let block_count = u16_of(rows.len())?;
+    put16(&mut out, BLOCK_COUNT_AT, block_count)?;
     let n = u32_of(list.len())?;
     put32(&mut out, b.root + ROOT_COUNT, n)?;
     put32(&mut out, b.root + ROOT_CAPACITY, n)?;
@@ -751,7 +758,8 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
         put32(&mut z, tab + ROW * j, *t)?;
         let n = u32_of(content[j].len())?;
         put32(&mut z, tab + ROW * j + ROW_SIZE, n)?;
-        put64(&mut z, tab + ROW * j + ROW_ADDRESS, address(pos[&j])?)?;
+        let at = address(pos[&j])?;
+        put64(&mut z, tab + ROW * j + ROW_ADDRESS, at)?;
     }
     for &o in &l {
         let i = r
@@ -825,9 +833,12 @@ fn close(out: &[u8], mut z: Vec<u8>, ends: &Closing<'_>) -> R<Vec<u8>> {
         let v = moved(v)?;
         put64(&mut z, o, v)?;
     }
-    put64(&mut z, BLOCKS_AT, address(tab)?)?;
-    put16(&mut z, BLOCK_COUNT_AT, u16_of(blocks)?)?;
-    put64(&mut z, ROOT_HEAD_AT, address(root)?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut z, BLOCKS_AT, blocks_at)?;
+    let block_count = u16_of(blocks)?;
+    put16(&mut z, BLOCK_COUNT_AT, block_count)?;
+    let root_at = address(root)?;
+    put64(&mut z, ROOT_HEAD_AT, root_at)?;
     for (head, count, step, at) in [
         (SCHEMAS_AT, SCHEMA_COUNT_AT, SCHEMA_ROW, SCHEMA_FIELDS),
         (ENUMS_AT, ENUM_COUNT_AT, ENUM_ROW, ENUM_POINTER),
@@ -910,7 +921,8 @@ pub fn walk_merge(d: &[u8], entries: &[Vec<u8>]) -> R<Vec<u8>> {
         out.extend(u32_of(s)?.to_le_bytes());
         out.extend(o.to_le_bytes());
     }
-    put64(&mut out, BLOCKS_AT, address(tab)?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut out, BLOCKS_AT, blocks_at)?;
     put16(&mut out, BLOCK_COUNT_AT, WALK_BLOCKS)?;
     put64(&mut out, root, 1)?;
     put64(&mut out, root + WALK_REF, u64::from(WALK_BLOCKS))?;

@@ -565,6 +565,7 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
+    use autoport_core::names::SettingKey;
     use autoport_core::plan;
 
     #[test]
@@ -620,7 +621,7 @@ mod tests {
         );
 
         // Turned off in settings.json: the package goes away at the next launch.
-        let key = plan::setting_key("celta", autoport_core::names::SettingKey::On);
+        let key = plan::setting_key("celta", SettingKey::On);
         let s = fs::read_to_string(runner.join("autoport").join("settings.json")).unwrap();
         fs::write(
             runner.join("autoport").join("settings.json"),

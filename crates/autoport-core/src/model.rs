@@ -207,6 +207,11 @@ pub enum CopySource {
 }
 
 impl Component {
+    /// The models it adds, as text.
+    pub fn add_names(&self) -> impl Iterator<Item = &str> {
+        self.adds.iter().map(String::as_str)
+    }
+
     pub fn new(format: Format, path: PathBuf, label: impl Into<String>) -> Self {
         Self {
             format,

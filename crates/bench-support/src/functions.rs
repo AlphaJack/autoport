@@ -115,9 +115,9 @@ fn totals(report: &str) -> Option<u64> {
         .ok()
 }
 
-/// `k` in `y ~ x^k` between two points.
+/// `k` in `y ~ x^k` between two points `(x, y)`, in order.
 #[must_use]
-pub fn exponent((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> f64 {
+pub fn exponent([(x0, y0), (x1, y1)]: [(f64, f64); 2]) -> f64 {
     (y1 / y0).log(x1 / x0)
 }
 
@@ -153,7 +153,7 @@ pub fn steep(sizes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<Steep> {
                 .windows(2)
                 .zip(counts.windows(2))
                 .filter(|(_, c)| c[0] > 0.0 && c[1] > 0.0)
-                .map(|(s, c)| exponent((s[0], c[0]), (s[1], c[1])))
+                .map(|(s, c)| exponent([(s[0], c[0]), (s[1], c[1])]))
                 .fold(0.0, f64::max);
             if steepest > limit {
                 out.push(Steep {
@@ -249,7 +249,7 @@ mod tests {
 
     #[test]
     fn the_exponent_of_linear_and_quadratic_growth() {
-        assert!((exponent((10.0, 50.0), (100.0, 500.0)) - 1.0).abs() < 1e-9);
-        assert!((exponent((10.0, 50.0), (100.0, 5000.0)) - 2.0).abs() < 1e-9);
+        assert!((exponent([(10.0, 50.0), (100.0, 500.0)]) - 1.0).abs() < 1e-9);
+        assert!((exponent([(10.0, 50.0), (100.0, 5000.0)]) - 2.0).abs() < 1e-9);
     }
 }

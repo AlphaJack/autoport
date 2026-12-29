@@ -3,7 +3,7 @@
 //!
 //! Handling values are read only where they have a name on both sides and the same unit. The
 //! title's handling fields have no V names of their own (their schema hashes are not `joaat` of
-//! the V names); Vehicle Forge names five of them ([`crate::ir::named`]), and its own V importer
+//! the V names); Vehicle Forge names five of them (`crate::ir::named`), and its own V importer
 //! (`studio/gta5_convert.py`) reads `fMass`, `fInitialDriveForce`, `fBrakeForce`, `fSteeringLock`
 //! and `fSuspensionRaise` but carries only `fMass` over, as it is (kilograms on both sides: the
 //! title's stock masses are 1,660-2,250). The others' units in the title are not known (its

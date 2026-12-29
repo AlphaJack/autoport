@@ -327,7 +327,8 @@ pub fn handling(
         key: newcar::HANDLING_NAME,
     };
     let list = of.name;
-    let (stock, pack) = (table_xml(table.stock)?, table_xml(table.pack)?);
+    let stock = table_xml(table.stock)?;
+    let pack = table_xml(table.pack)?;
     let d = table_diff::diff(&table_diff::rows(&stock, of)?, table_diff::rows(&pack, of)?);
     let mut log = Vec::new();
     if !d.changed.is_empty() {

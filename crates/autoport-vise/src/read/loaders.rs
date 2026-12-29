@@ -110,6 +110,7 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
+    use autoport_core::cache::Cache;
     use autoport_core::plan::Order;
     use autoport_core::session::open;
 
@@ -131,13 +132,9 @@ mod tests {
         .unwrap();
         fs::write(vodka.join("a.bin"), b"abcd").unwrap();
         let cache = root.join("cache");
-        let s = open(
-            &autoport_io::Disk,
-            &cars,
-            autoport_core::cache::Cache(&cache),
-            None,
-            |_| Order::default(),
-        );
+        let s = open(&autoport_io::Disk, &cars, Cache(&cache), None, |_| {
+            Order::default()
+        });
 
         let mods = runner.join("mods");
         fs::create_dir_all(mods.join("carloader")).unwrap();

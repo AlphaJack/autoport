@@ -280,7 +280,7 @@ fn growth(path: &Phased, sizes: &[usize], runs: &[Counts]) -> Result<Vec<Growth>
         let n = axis(size);
         if let Some((n0, y0)) = &before {
             for (g, (y0, y1)) in growths.iter_mut().zip(y0.iter().zip(&counts)) {
-                g.steepest = g.steepest.max(exponent((*n0, *y0), (n, *y1)));
+                g.steepest = g.steepest.max(exponent([(*n0, *y0), (n, *y1)]));
             }
         }
         for (g, c) in growths.iter_mut().zip(&counts) {

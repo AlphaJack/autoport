@@ -155,7 +155,7 @@ fn redirect(line: &str) -> Option<Redirect> {
         (_, "-") | ("-", _) => return None,
         _ => {
             let [kind] = hex(kind)?[..] else { return None };
-            let items = hex(items).filter(|i| !i.is_empty() && i.len() % ITEM == 0)?;
+            let items = hex(items).filter(|i| whole_items(i))?;
             Some((u32::from_str_radix(row_at, HEX).ok()?, kind, items))
         }
     };
@@ -167,6 +167,11 @@ fn redirect(line: &str) -> Option<Redirect> {
     })
 }
 
+/// Whether `items` is one or more whole items.
+fn whole_items(items: &[u8]) -> bool {
+    !items.is_empty() && items.len() % ITEM == 0
+}
+
 /// The add on `line`, None when it is not one (as `larp_addons.cpp` `Load` checks it).
 fn add(line: &str) -> Option<Add> {
     let f: Vec<&str> = line.split_ascii_whitespace().collect();
@@ -176,7 +181,7 @@ fn add(line: &str) -> Option<Add> {
     let [kind] = hex(kind)?[..] else { return None };
     let items = match *items {
         "-" if kind == 0 => Vec::new(),
-        _ => hex(items).filter(|i| !i.is_empty() && i.len() % ITEM == 0)?,
+        _ => hex(items).filter(|i| whole_items(i))?,
     };
     let values = values
         .iter()

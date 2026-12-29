@@ -631,7 +631,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     };
     let stream = files_under(fs, dir)
         .into_iter()
-        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.parent() == Some(dir)));
+        .find_map(|x| ancestor_named(&x, "stream").filter(|s| crate::files::directly_in(s, dir)));
     let entries: Vec<String> = files_under(fs, dir)
         .iter()
         .filter(|x| x.as_path() != f && stream.as_ref().is_none_or(|s| !x.starts_with(s)))
@@ -1256,10 +1256,7 @@ fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<
         c.support = Support::Planned(COPY);
         out.push(c);
     }
-    let covered: BTreeSet<&str> = out
-        .iter()
-        .flat_map(|c| c.adds.iter().map(String::as_str))
-        .collect();
+    let covered: BTreeSet<&str> = out.iter().flat_map(Component::add_names).collect();
     (!out.is_empty() && covered.into_iter().eq(adds.iter().map(String::as_str))).then_some(out)
 }
 

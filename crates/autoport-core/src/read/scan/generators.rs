@@ -11,6 +11,7 @@ use crate::files::Files;
 use crate::model::{CarCopy, Component, CopySource, ForgeFault, Format, Pack, Refusal, Support};
 use crate::names::{ForgeKey, ProjectKey};
 use crate::read::forge::Manifest;
+use crate::read::forge::json::field;
 
 /// The project inside a `.vadd`.
 pub(super) const FORGE_PROJECT: &str = "vehicle.json";
@@ -29,12 +30,12 @@ pub(super) fn read_forge_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("vadd"));
     let project = json_of(fs, f, vadd.then_some(FORGE_PROJECT)).filter(|p| {
-        json_at(p, ProjectKey::Schema).as_u64() == Some(PROJECT_SCHEMA)
-            && json_at(p, ProjectKey::Model).is_string()
+        field(p, ProjectKey::Schema).as_u64() == Some(PROJECT_SCHEMA)
+            && field(p, ProjectKey::Model).is_string()
     });
     let model = project
         .as_ref()
-        .and_then(|p| json_at(p, ProjectKey::Model).as_str())
+        .and_then(|p| field(p, ProjectKey::Model).as_str())
         .map(str::to_ascii_lowercase);
     if model.is_none()
         && !f
@@ -55,7 +56,7 @@ pub(super) fn read_forge_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     c.adds.extend(model);
     if let Some(template) = project
         .as_ref()
-        .and_then(|p| json_at(p, ProjectKey::Template).as_str())
+        .and_then(|p| field(p, ProjectKey::Template).as_str())
     {
         c.notes.push(format!(
             "Vehicle Forge project over the template {template}"
@@ -63,11 +64,6 @@ pub(super) fn read_forge_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     }
     c.support = Support::Planned("needs Vehicle Forge's compiler");
     pack.components.push(c);
-}
-
-/// The value of `key` in the object `v`; null when it has none.
-fn json_at(v: &serde_json::Value, key: ProjectKey) -> &serde_json::Value {
-    &v[key.as_str()]
 }
 
 /// The JSON of `f`, or of its zip entry `entry` (at most [`MAX_PROJECT`] bytes). `None` when it
@@ -111,13 +107,13 @@ pub(super) fn read_oasis_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("oasis"));
     let Some(project) = json_of(fs, f, zipped.then_some(OASIS_PROJECT)).filter(|p| {
-        json_at(p, ProjectKey::Version).as_u64() == Some(OASIS_VERSION)
-            && json_at(p, ProjectKey::Module) == OASIS_MODULE
+        field(p, ProjectKey::Version).as_u64() == Some(OASIS_VERSION)
+            && field(p, ProjectKey::Module) == OASIS_MODULE
     }) else {
         return;
     };
-    let values = json_at(json_at(&project, ProjectKey::Settings), ProjectKey::Values);
-    let id = json_at(values, ProjectKey::Id)
+    let values = field(field(&project, ProjectKey::Settings), ProjectKey::Values);
+    let id = field(values, ProjectKey::Id)
         .as_str()
         .filter(|id| crate::vise::valid(id))
         .map(str::to_owned);
@@ -150,14 +146,14 @@ pub(super) fn read_oasis(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     }) else {
         return;
     };
-    let id = json_at(&doc, ProjectKey::Id)
+    let id = field(&doc, ProjectKey::Id)
         .as_str()
         .filter(|id| crate::vise::valid(id));
     let (Some(id), Some(dir)) = (id, f.parent()) else {
         return;
     };
-    if json_at(&doc, ProjectKey::Version).as_u64() != Some(WORKSHOP_VERSION)
-        || json_at(&doc, ProjectKey::Route) != WORKSHOP_ADDON
+    if field(&doc, ProjectKey::Version).as_u64() != Some(WORKSHOP_VERSION)
+        || field(&doc, ProjectKey::Route) != WORKSHOP_ADDON
     {
         return;
     }

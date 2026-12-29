@@ -1,11 +1,9 @@
-//! Fields of the manifest's JSON objects.
+//! Fields of JSON objects, by a name of `crate::names`.
 
 use serde_json::Value as Json;
 
-use crate::names::ForgeKey;
-
-/// The value of `key` in `object`, one of the manifest's objects; null when it has none.
+/// The value of `key` in `object`; null when it has none.
 #[must_use]
-pub fn field(object: &Json, key: ForgeKey) -> &Json {
-    &object[key.as_str()]
+pub fn field(object: &Json, key: impl AsRef<str>) -> &Json {
+    &object[key.as_ref()]
 }

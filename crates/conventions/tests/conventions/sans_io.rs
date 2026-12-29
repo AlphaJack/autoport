@@ -1,5 +1,5 @@
 //! The core and the converter are sans-IO: they read through `autoport_core::files::Files` and
-//! return their writes as `Changes`. Only the host crates and `autoport-io` touch the disk, the
+//! return their writes as `Changes`. Only the host crates and the IO edge (`crates/autoport-io/`) touch the disk, the
 //! environment and processes.
 
 /// The crates that do no I/O of their own.

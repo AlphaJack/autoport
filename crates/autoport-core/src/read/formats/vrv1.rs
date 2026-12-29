@@ -356,12 +356,12 @@ pub(crate) mod tests {
         );
         // another title's bytes are refused
         let other = |_: &Block| Ok(zlib(b"something else"));
-        let mut bad = crate::files::MemorySink {
+        let mut other_sink = crate::files::MemorySink {
             files: &files,
-            root: "bad".into(),
+            root: "other".into(),
         };
         assert!(
-            build(&files, path, &mut bad, other)
+            build(&files, path, &mut other_sink, other)
                 .unwrap_err()
                 .to_string()
                 .contains("not the stock")

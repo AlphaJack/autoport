@@ -14,7 +14,7 @@ use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
 use autoport_core::files::Files as _;
 use autoport_core::ir::{self, Asset, Car, ModelName, Named, Origin};
-use autoport_core::read::title::{OpenError, Title, loose};
+use autoport_core::read::title::{Error as TitleError, OpenError, Title, loose};
 use autoport_core::read::v_meta;
 use autoport_core::write::{carcopy, s21cars};
 use bytes::Bytes;
@@ -108,7 +108,7 @@ enum Failure {
 /// Why an entry of the title does not read.
 #[derive(Debug)]
 enum EntryError {
-    Title(autoport_core::read::title::Error),
+    Title(TitleError),
     Absent,
     /// More than one entry has its name.
     Twice,
