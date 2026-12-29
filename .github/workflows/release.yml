@@ -80,7 +80,7 @@ jobs:
           cp target/$t/release/autoport autoport
       - name: The command line tool is static and runs
         run: |
-          file autoport | grep -q 'statically linked'
+          file autoport | grep -qE 'statically linked|static-pie linked'
           ./autoport --version
       - name: Package
         env:
