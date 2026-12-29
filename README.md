@@ -27,6 +27,8 @@ Autoport needs VISE 1.2.1 or later, and on Linux PengVIn 0.3.1 or later (mod ABI
    ```
 4. Start the game from your launcher. Autoport will generate the `<runner>\packages\autoport\` folder and log what was loaded or ignored to `<runner>\autoport\autoport.log`. Each pack can be turned off or given a priority on Autoport's page in VISE Menu or in `<runner>\autoport\settings.json`.
 
+With Tequila, VISE runs in `tequila-win64\native\`: that is the runner folder, so `autoport.asi` goes in `native\plugins\` and cars in `native\autoport\cars\`.
+
 If `vise-vfs.ini` sets `packages_dir`, the package goes there instead. If VISE Manager turned the package off (`packages\.disabled\autoport\`), Autoport leaves it off.
 
 To uninstall, remove the script `plugins\autoport.asi`, the mod folder `autoport\` and the generated package `packages\autoport\`.
