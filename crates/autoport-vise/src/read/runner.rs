@@ -54,8 +54,23 @@ pub fn runner_dir(module: &Path) -> Option<PathBuf> {
     module
         .ancestors()
         .skip(1)
-        .find(|d| d.join("vise_core.dll").is_file() || d.join("vise-bundle.json").is_file())
+        .find(|d| d.join("vise_core.dll").is_file() || d.join(BUNDLE).is_file())
         .map(Path::to_path_buf)
+}
+
+/// VISE's file that names its version.
+const BUNDLE: &str = "vise-bundle.json";
+
+/// VISE's `vise-bundle.json`: in `runner`, else in the `mods` folder beside it, where Tequila's mod
+/// manager keeps it when VISE runs in its `native` folder.
+#[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
+fn bundle_file(runner: &Path) -> PathBuf {
+    let own = runner.join(BUNDLE);
+    let beside = runner
+        .parent()
+        .map(|up| up.join("mods").join(BUNDLE))
+        .filter(|f| !own.is_file() && f.is_file());
+    beside.unwrap_or(own)
 }
 
 autoport_core::names! {
@@ -73,7 +88,7 @@ autoport_core::names! {
 /// from source) the answer is `Ok(None)`: unknown, go ahead.
 #[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
 pub fn version(runner: &Path) -> Result<Option<String>, Error> {
-    let file = runner.join("vise-bundle.json");
+    let file = bundle_file(runner);
     let text = match fs::read_to_string(&file) {
         Ok(t) => t,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -111,7 +126,7 @@ mod tests {
         assert_eq!(runner_dir(&hot.join("autoport.asi")), None);
         assert!(matches!(version(&dir), Ok(None)));
 
-        fs::write(dir.join("vise-bundle.json"), r#"{"version":"1.2.0"}"#).unwrap();
+        fs::write(dir.join(BUNDLE), r#"{"version":"1.2.0"}"#).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), Some(dir.clone()));
         assert_eq!(
             runner_dir(&dir.join("plugins").join("autoport.asi")),
@@ -124,11 +139,28 @@ mod tests {
                 .contains("1.2.1 or later")
         );
         fs::write(
-            dir.join("vise-bundle.json"),
+            dir.join(BUNDLE),
             "\u{feff}{\"version\":\"1.2.1\",\"features\":[\"packages\"]}",
         )
         .unwrap();
         assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.1"));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn finds_the_bundle_beside_tequila_s_native_folder() {
+        let dir = std::env::temp_dir().join(format!("autoport-tequila-{}", std::process::id()));
+        fs::remove_dir_all(&dir).ok();
+        let (native, mods) = (dir.join("native"), dir.join("mods"));
+        fs::create_dir_all(&native).unwrap();
+        fs::create_dir_all(&mods).unwrap();
+        fs::write(native.join("vise_core.dll"), b"").unwrap();
+        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.1"}"#).unwrap();
+        assert_eq!(
+            runner_dir(&native.join("plugins").join("autoport.asi")),
+            Some(native.clone())
+        );
+        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.1"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }

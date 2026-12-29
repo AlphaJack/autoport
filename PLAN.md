@@ -96,8 +96,6 @@
 ## To check in the game
 
 - PengVIn: the port takes the plugin from `vise:register_plugin` and logs its lines.
-- VISE: `autoport.asi`'s init returns before `vise-vfs.asi` loads, `GetModuleFileNameW` on the game image,
-  the package picked up.
 - vise-vfs reads a `0x<key>` stem as the archive's name key: Golf R's `0x<key>.zft` files replace their entries.
 - s21 tints: the signature check found once and turned off (VISE and PengVIn), and `overrides/g/common.rpf`
   rebuilt whole loaded with the cars' tints.
