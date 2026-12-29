@@ -1,7 +1,7 @@
 //! The entry points' part on Linux: the work is done by Autoport's `PengVIn` mod before the port
-//! calls the plugin, and the mod asks for the textures itself.
+//! calls the plugin.
 
-use vise_plugin::{Host, HostApiV1, LogLevel};
+use vise_plugin::LogLevel;
 
 use crate::write::run::Done;
 
@@ -15,6 +15,3 @@ pub(super) fn late() -> Done {
         ..Done::default()
     }
 }
-
-/// Nothing: the `PengVIn` mod took the texture names.
-pub(super) const fn after(_host: Host<'_>, _raw: *const HostApiV1, _names: &mut Vec<u64>) {}

@@ -40,13 +40,11 @@
 - [ ] Hosts: one VISE plugin for both platforms
   - [ ] PengVIn's VISE port with upstream #588:
         [PR #387](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/387), approved,
-        waiting on their in-game test. Next: upstream's vise-vfs features after 1.2.0, ranges through
-        `register_vfs_override` (`repos/_prs/pengvin-vise-main.md`); then drop `autoport-pengvin`'s
-        own range serving
+        superseded by the port to 1.2.1 (`repos/_prs/pengvin-vise-121.md`); then `autoport-pengvin` keeps
+        only the signature check, the launch's work and `vise:register_plugin`
 - [ ] Dry run of the R8 on the local title: blocked on its donor's `core_bvh4.rpf` entries (nested archive
       `49ee96575cb0f264`), not in the local copy (Bugatti, Golf GTI, 205 and Constellation load)
-- [ ] VISE upstream. On main, in no release yet: #611 (byte ranges), #613 (add by key), #614 (`.needs`);
-      Autoport writes `ranges/` and `.needs` for a VISE after 1.2.0 (`write/ranges.rs`, `package::needs`)
+- [ ] VISE upstream (Autoport needs 1.2.1: #611 byte ranges, #613 add by key, #614 `.needs`)
   - [ ] #615 (shared-table merge at startup): [PR #624](https://github.com/letilav0/VISE/pull/624); once merged, write `tables/tables.json` from
         `&[Car]` in place of whole tables in `stream/_shared/`
   - [ ] generic package folders for add-ons ([#625](https://github.com/letilav0/VISE/issues/625), takes in
@@ -54,8 +52,7 @@
         and a `vehicles` list in `vise.mod.json` for the model pool and the menu; would replace
         `write/catalogue.rs`, the shared tables of `copies.rs`, `spawn_menu.rs`, `addon_list.rs` and the
         s21-format pieces
-  - [ ] `vise-bundle.json` features for each capability ([#626](https://github.com/letilav0/VISE/issues/626)); then drop the
-        `version > 1.2.0` fallback in `read/runner.rs`
+  - [ ] `vise-bundle.json` features for each capability ([#626](https://github.com/letilav0/VISE/issues/626), [PR #628](https://github.com/letilav0/VISE/pull/628))
   - [ ] tints without rebuilding `common.rpf` ([#627](https://github.com/letilav0/VISE/issues/627))
   - [ ] s21 `.s21patch` livery patches of `.ttpf` pools: VISE refuses ranges on pools, so convert them
         to vise-textures `.dgtex` replacements (DGTX v2: key, pool record, BC data) in Autoport
@@ -67,15 +64,13 @@
       additions, reads through a source, the `.reads` log) to vicerpf and depend on crates.io
       `vicerpf-core`, in place of the 0.2.1 copy
 - [ ] Formats at 🟡 to 🟢:
-  - [ ] s21 (folder, DLL, `.s21diff`) and OpenSix Lite: entries added by key load with a VISE release after
-        1.2.0 (in the game: below); s21 tints need the tints proposal (above)
+  - [ ] s21 (folder, DLL, `.s21diff`) and OpenSix Lite: entries added by key (in the game: below); s21 tints need the tints proposal (above)
   - [ ] Czft `car.txt`: the class sheet reader (above)
   - [ ] Vehicle Forge: the `own_body` port (above)
   - [ ] OASIS add-on: install its `_handlinginfo` (read already) as the car's own handling row, as a Czft
         add-on's (`s21cars::handling_rows`)
   - [ ] vicerpf replacement: a new entry (`<entry>.like`) staged as `addon/<name>` or `addon/0x<key>`, built
-        from its `like` entry as s21 grafts are; its very large files load as byte ranges with a VISE after
-        1.2.0
+        from its `like` entry as s21 grafts are; its very large files load as byte ranges
 - [ ] First CI run: nothing since the sans-IO, IR, types, byte-range, bench and `ranges/`/`.needs` commits
       was compiled; `Cargo.lock` was edited by hand (autoport-io, bench-support)
 - [ ] Quadratic functions the scaling bench found: `overlay::owner_of` (scans every earlier run, so
@@ -84,7 +79,7 @@
 - [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
 - [ ] Types left: Vehicle Forge's own checks (`read::forge::checks::package`) return text
-      (`ForgeFault::Check`); VISE's `Ranges` trait returns `Result<String, String>`; `RowSet`'s bytes are
+      (`ForgeFault::Check`); `RowSet`'s bytes are
       `Vec<u8>`, so `rows::vicerpf_rows` copies each whole entry (`resource_file` takes a `Vec`); the
       messages check reads `Refused(..)` calls, and refusals are now written by `Display` impls it
       does not read
@@ -100,8 +95,7 @@
 
 ## To check in the game
 
-- PengVIn: byte ranges served by `register_vfs_override`; the port takes the plugin from `vise:register_plugin`
-  and logs its lines.
+- PengVIn: the port takes the plugin from `vise:register_plugin` and logs its lines.
 - VISE: `autoport.asi`'s init returns before `vise-vfs.asi` loads, `GetModuleFileNameW` on the game image,
   the package picked up.
 - vise-vfs reads a `0x<key>` stem as the archive's name key: Golf R's `0x<key>.zft` files replace their entries.
@@ -111,9 +105,8 @@
   the 157-car pack's 402 `add` lines' `.zdr`.
 - An E pack and vise-vfs replacements in the same archive.
 - Audio metadata `.rel` files in `overrides/audio/config/` are read, two sound packs' merged one too.
-- The texture streamer requests for `.ctex` name-only textures and s21 add-ons' lists (`streamer.rs`).
-- A VISE after 1.2.0: a range pack served from `ranges/ranges.json` (and skipped by `expect_sha256` on another
-  game version); `.needs` sidecars holding the same textures as `streamer.rs`'s requests.
+- A range pack served from `ranges/ranges.json` (and skipped by `expect_sha256` on another game version);
+  `.needs` sidecars holding `.ctex` name-only textures and s21 add-ons' lists.
 - An s21 graft's audio metadata in `overrides/audio/config/` (the Constellation's `game_common`).
 - New cars (car copy, s21): vise-vfs finds loose type-11 add-ons from the content list's `<car>_vehicleinfo`
   items and `<car>_<file>` sheets; `vehiclehandling` is read through the stream replacement or the path;

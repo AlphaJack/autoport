@@ -15,7 +15,7 @@ Example: [BMW M4 Competition (replaces Cypher)](https://gta6-mods.fr/bmw-m4-comp
 
 With Autoport you skip all of that!
 
-Autoport needs VISE 1.0.0 or later, the first whose file loader reads packages, and on Linux PengVIn 0.3.1 or later (mod ABI 1.6).
+Autoport needs VISE 1.2.1 or later, and on Linux PengVIn 0.3.1 or later (mod ABI 1.6).
 
 ### Windows (VISE)
 

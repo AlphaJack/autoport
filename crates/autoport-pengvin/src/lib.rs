@@ -1,34 +1,25 @@
-//! `Autoport` for `PengVIn`: the byte ranges VISE can't serve, and the VISE plugin handed to
-//! `PengVIn`'s port of VISE.
+//! `Autoport` for `PengVIn`: the VISE plugin handed to `PengVIn`'s port of VISE, with the work
+//! the port gives a plugin no place for.
 //!
-//! At init the mod does the launch's work of the VISE plugin (`autoport_vise::write::run`, the
-//! same as on Windows: packs, settings, the VISE package, the add-on list) with this mod serving
-//! the range packs, then hands the plugin's `vise_plugin_init` to the port with
-//! `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and sends
-//! `vise:rescan` when the package changed after the port read `packages/`. A rescan from VISE
-//! Menu (`autoport_vise::menu`) serves no new ranges: they wait for the next start.
-//!
-//! `register_vfs_override` (PengVIn 0.3.3, `pengvin-hle/src/modules/dstorage.rs`) splices raw
-//! bytes into `DirectStorage` reads; ranges stack, the newest wins where they overlap, and a read
-//! past a file's end works only if one override covers all of it. vise-vfs serves an entry it
-//! replaces from the loose file, so a range inside that entry is not read; the plan keeps one
-//! pack per car, so both never aim at one entry.
+//! At init, before the game reads its archives, the mod turns the game's archive signature check
+//! off through `PengVIn`'s mod ABI (`signature.rs`; rebuilt archives load only with it off) and does
+//! the launch's work of the VISE plugin (`autoport_vise::write::run`, the same as on Windows: packs,
+//! settings, the VISE package with its byte ranges and `.needs` sidecars, the add-on list): the
+//! port has no `vise_plugin_start_early`. Then it hands the plugin's `vise_plugin_init` to the port
+//! with `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and
+//! sends `vise:rescan` when the package changed after the port read `packages/`.
 #![cfg(target_os = "linux")]
 #![deny(unsafe_code)]
 
 pub mod signature;
-pub mod textures;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::{fmt, fs, io};
 
-use autoport_core::cache::Cache;
-use autoport_core::model::Range;
-use autoport_core::write::apply::{self, Serve};
 use autoport_vise::entry::{self, Early};
 use autoport_vise::menu::ffi::set_rerun;
-use autoport_vise::write::run::{self, Layout, Process, Ranges, Vise};
+use autoport_vise::write::run::{self, Layout, Process, Vise};
 use pengvin_mod::events::{EVENT_EXCLUDE_SELF, Events};
 use pengvin_mod::{Host, LogLevel, NativeMod, Utf8, declare_mod};
 
@@ -77,97 +68,6 @@ fn emit_registration() {
 #[expect(unsafe_code, reason = "the event bus's callback ABI")]
 unsafe extern "C" fn on_ready(_user: usize, _name: Utf8, _payload: Utf8) {
     std::panic::catch_unwind(emit_registration).ok();
-}
-
-#[derive(Debug)]
-struct Refused {
-    file: String,
-    offset: u64,
-}
-
-impl fmt::Display for Refused {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "PengVIn refused the override for {} at 0x{:x}",
-            self.file, self.offset
-        )
-    }
-}
-
-/// Serves ranges through `PengVIn`, keeping their handles.
-struct Served {
-    host: Host,
-    handles: Vec<u64>,
-}
-
-impl Served {
-    /// Registers every range or none: their count, or the refused one.
-    fn all(&mut self, serve: &[Serve]) -> Result<usize, Refused> {
-        let world = self.host.world();
-        let mut handles = Vec::with_capacity(serve.len());
-        for s in serve {
-            if let Some(h) = world.register_vfs_override(&s.file, s.offset, &s.bytes) {
-                handles.push(h);
-            } else {
-                for h in handles {
-                    let _ = world.unregister_vfs_override(h);
-                }
-                return Err(Refused {
-                    file: s.file.clone(),
-                    offset: s.offset,
-                });
-            }
-        }
-        let n = handles.len();
-        self.handles.extend(handles);
-        Ok(n)
-    }
-}
-
-impl Ranges for Served {
-    fn component(
-        &mut self,
-        _pack: &str,
-        raw: &[&Range],
-        title: &Path,
-        cache: Cache<'_>,
-    ) -> Result<String, String> {
-        let p = apply::prepare(&autoport_io::Disk, raw.iter().copied(), title, cache)
-            .map_err(|e| e.to_string())?;
-        let n = self.all(&p.serve).map_err(|e| e.to_string())?;
-        Ok(format!(
-            "serving {n} ranges ({} already on disk)",
-            p.already_on_disk
-        ))
-    }
-
-    fn shared(&mut self, serve: &[Serve]) -> Result<String, String> {
-        self.all(serve)
-            .map(|n| format!("serving {n} ranges"))
-            .map_err(|e| e.to_string())
-    }
-}
-
-/// Ranges on a rescan from VISE Menu: `PengVIn` takes overrides at start.
-struct AtStart;
-
-const AT_START: &str = "byte ranges are served at start: restart the game";
-
-impl Ranges for AtStart {
-    fn component(
-        &mut self,
-        _: &str,
-        _: &[&Range],
-        _: &Path,
-        _: Cache<'_>,
-    ) -> Result<String, String> {
-        Err(AT_START.into())
-    }
-
-    fn shared(&mut self, _: &[Serve]) -> Result<String, String> {
-        Err(AT_START.into())
-    }
 }
 
 /// `version = "..."` of a `mod.toml`.
@@ -219,28 +119,7 @@ impl fmt::Display for InitError {
 
 struct Autoport {
     host: Host,
-    handles: Mutex<Vec<u64>>,
-    textures: Option<textures::Request>,
     ready: Mutex<Option<u64>>,
-}
-
-/// The request for the stock textures the kept packs name (`autoport_core::streamer`), when
-/// there are any.
-fn texture_request(host: Host, names: Vec<u64>) -> Option<textures::Request> {
-    if names.is_empty() {
-        return None;
-    }
-    let count = names.len();
-    match textures::Request::new(host, names) {
-        Ok(r) => Some(r),
-        Err(e) => {
-            host.log(
-                LogLevel::Warn,
-                &format!("autoport: {count} texture names not asked for: {e}"),
-            );
-            None
-        }
-    }
 }
 
 impl Autoport {
@@ -264,34 +143,26 @@ impl Autoport {
             signature: Some(signature::off(host)),
             ..Process::default()
         };
-        let mut served = Served {
-            host,
-            handles: Vec::new(),
-        };
         let none = |_: &str| None;
         let layout = layout(host, &data);
-        let mut done = run::run_with(&layout, &process, &none, Some(&mut served));
+        let done = run::run_with(&layout, &process, &none);
         // vise-vfs is told through VISE Menu (`menu/ffi.rs`)
         set_rerun(Box::new(move || {
-            run::run_with(&layout, &process, &|_: &str| None, Some(&mut AtStart))
+            run::run_with(&layout, &process, &|_: &str| None)
         }));
         host.log(
             LogLevel::Info,
             &format!(
-                "autoport: {} ranges served; what loaded is in VISE's log and {}",
-                served.handles.len(),
+                "autoport: what loaded is in VISE's log and {}",
                 data.join(run::LOG_FILE).display()
             ),
         );
         if done.changed {
             host.events().emit(RESCAN, "{}", 0);
         }
-        let textures = texture_request(host, std::mem::take(&mut done.requests));
         entry::started(Early::Done(done));
         Ok(Self {
             host,
-            handles: Mutex::new(served.handles),
-            textures,
             ready: Mutex::new(None),
         })
     }
@@ -315,25 +186,9 @@ impl NativeMod for Autoport {
         Ok(())
     }
 
-    fn tick(&self, _frame: u32, _dt: f64, _player_ready: bool) {
-        if let Some(line) = self.textures.as_ref().and_then(|t| t.tick(self.host)) {
-            self.host.log(LogLevel::Info, &format!("autoport: {line}"));
-        }
-    }
-
     fn shutdown(&self) {
         if let Some(h) = self.ready.lock().ok().and_then(|mut r| r.take()) {
             self.host.events().unsubscribe(h);
-        }
-        let world = self.host.world();
-        let handles = std::mem::take(
-            &mut *self
-                .handles
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
-        for h in handles {
-            let _ = world.unregister_vfs_override(h);
         }
     }
 }

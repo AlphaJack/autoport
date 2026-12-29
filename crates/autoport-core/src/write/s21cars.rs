@@ -263,7 +263,7 @@ struct Addons {
     /// What is left out.
     notes: Vec<String>,
     /// The texture names their lists would name: their donor's and their own `needs`. A loose file
-    /// carries no list, so the host asks the title's texture streamer for them (`streamer.rs`).
+    /// carries no list, so they go in the package's `.needs` sidecars (`package::needs`).
     requests: Vec<u64>,
 }
 
@@ -337,7 +337,7 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source) -> R<Addons> {
     }
     if !by_key.is_empty() {
         out.notes.push(format!(
-            "{}: names not known, staged as `addon/0x<key>`: they need a VISE that adds streamed files by key",
+            "{}: names not known, staged by key as `addon/0x<key>`",
             by_key.join(", ")
         ));
     }

@@ -55,8 +55,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#oasis-vicar)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
-[^vicerpf]: The mod loads; a file the game doesn't already have is left out, as is a very large file on
-    Windows with VISE 1.2.0 or older ([details](#vicerpf-vicerpf-modjson-listetxt)).
+[^vicerpf]: The mod loads; a file the game doesn't already have is left out, as is a very large file where
+    VISE can't serve byte ranges ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
 [^nodonor]: New cars with no stock car to build on: nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
@@ -295,7 +295,7 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   vehicle catalogue (`lights_and_vehicleinfo`), so the cars' records are its rows. The tints list
   has no name or type to stage it by, and does not fit its room in `common.rpf` (6.6 MB), so
   `common.rpf` is rebuilt whole with it (vicerpf `rebuild`, its table written anew in the clear) and
-  staged as `overrides/g/common.rpf` (on Linux also served as one byte range). The title loads it
+  staged as `overrides/g/common.rpf`. The title loads it
   only with its signature check off: at start the plugin finds `8A 42 08 A8 01 0F 94 C2 E9` once in
   the title image's executable sections and writes `30 D2 90` at +5 (s21carloader's loader,
   `signature_check_off`; `crates/autoport-core/src/signature.rs`); found other than once, or not
@@ -303,9 +303,8 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   Constellation's `game_common` audio metadata) is staged at the path the title opens it by
   (`overrides/audio/config/game_common.dat581.rel`, as for sound banks);
 - the texture names a new entry's list would hold (its donor's list in the title's index, plus
-  its `needs`): a loose file carries no list, so the plugins ask the title's texture streamer for
-  them, as for Czft's name-only textures (`streamer.rs`, 1.0.2.1 only); a VISE after 1.2.0 gets
-  them as `.needs` sidecars instead. The Golf GTI's 9 and the
+  its `needs`): a loose file carries no list, so they are written as `.needs` sidecars, as for
+  Czft's name-only textures. The Golf GTI's 9 and the
   205's 1 `needs` are keys of `data/ttdb/vehicles/` pools (checked on 1.0.2.1).
 
 On Linux this goes through PengVIn's port of VISE. New entries known only by key, as the Golf GTI's
@@ -364,22 +363,19 @@ higher priority pack's winning where two overlap (the log says where; `write/ove
 <data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
 <data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)
 <data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path
-<data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (VISE after 1.2.0, below)
-<data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs (VISE after 1.2.0)
+<data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (below)
+<data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 ```
 
-With a VISE released after 1.2.0 (its `vise-bundle.json` version), Windows gets two more things:
+Autoport needs VISE 1.2.1 or later (its `vise-bundle.json` version) and also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the title, each with `expect_sha256`, the SHA-256
   of the title's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
   ranges in title files too large to stage whole. Data files are cut at 64 MiB and named by their
   SHA-256; at most 512 MiB in all. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
-  packs past the budget are rebuilt as files, as on older VISE.
+  packs past the budget are rebuilt as files.
 - `<model>.needs` beside each `.zft`, `.zdr` and `.zdd` of a pack: the stock texture keys its kept
-  components need held (Czft's name-only textures, s21 add-ons' lists), one per line, in place of the
-  plugin asking the texture streamer at fixed 1.0.2.1 addresses (`streamer.rs`).
-
-PengVIn's port of VISE is 1.2.0: Autoport serves its own ranges there and asks the texture streamer.
+  components need held (Czft's name-only textures, s21 add-ons' lists), one per line.
 
 `<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
 bytes). How it is written and swapped in: `crates/autoport-core/src/write/package.rs`.
@@ -561,8 +557,8 @@ the path and the 16-byte record (address bits cleared, as vise's `stream_texture
 the pieces must be that pool's chunks one after the other from the record's address, with the same
 decoded sizes (else: another title version, the component is refused). Alignment: 64 KiB when the
 record's mode bits 1-4 are 0, else 4 KiB. Checked on 1.0.2.1: the Bugatti's `vitello.ctex` and the
-Charger's `buffalo6.ctex` match their pools' chunks exactly. Name-only textures are asked of the
-title's texture streamer by the plugins, as Czft's loader does (`crates/autoport-core/src/read/streamer.rs`).
+Charger's `buffalo6.ctex` match their pools' chunks exactly. Name-only textures go into the
+model's `.needs` sidecar, so vise-vfs holds them.
 
 A `carloader/` folder with `.ctex` and no model (the Bugatti Chiron, an s21 add-on, ships
 `carloader/vitello.ctex`: its car draws with the Vitello's textures, its readme says the car has
@@ -634,7 +630,7 @@ The Leon is `car copy akane leon --shown 'SEAT Leon'` (vicerpf 0.15.0, its insta
 A mod with no new car: its entries go in the title's tables at start with the car copies' and are
 staged as theirs are; of two mods replacing one entry whole, the higher priority one's is kept. Left out
 (logged): a path the title has no entry at (a new entry, `<entry>.like`), and an entry with no name or type
-to stage it by in a title file over 64 MiB (PengVIn and a VISE after 1.2.0 serve it, as byte ranges).
+to stage it by in a title file over 64 MiB (vise-vfs serves it, as byte ranges).
 
 ### New cars (vicerpf's `car copy`)
 
@@ -698,7 +694,7 @@ size plus their number (never lowered; `gameconfig.rs`).
 
 ### Whole tables as byte ranges
 
-For hosts without vise-vfs (`Session::shared_ranges`, served by PengVIn). An entry's chunks keep
+For tables in title files too large to stage whole, written to `ranges/ranges.json`. An entry's chunks keep
 their stock stored + pad bytes: each changed chunk is recompressed (zlib best, else zopfli 15
 passes), padded to exactly its stored size, else to stored + pad, with empty non-final deflate
 blocks after the zlib header (5 bytes stored, 6 bytes fixed + stored; Vehicle Forge
@@ -719,7 +715,7 @@ E39 both change `levels.rpf/53d561442fb2f882/f2ca2e00dbf7dfeb` (752,328 bytes de
 After planning (`write/tables.rs`), each table more than one kept car changes is decoded with each
 car's bytes, and the stock table gets every car's changed bytes, lowest priority first (the higher
 priority car's win where two change the same byte; the log names them). It is served with the
-[whole tables](#whole-tables-as-byte-ranges): as byte ranges recompressed in its stock room (PengVIn)
+[whole tables](#whole-tables-as-byte-ranges): as byte ranges recompressed in its stock room (`ranges/ranges.json`)
 and as `stream/_tables/<name>.zmt` (vise-vfs). The cars' own ranges of it are taken out. A table that
 can't be merged (a car's is another size, or the merge doesn't fit its stock room) keeps only the
 highest priority car's ranges of it. Kept in `cache/_tables/` until a car sharing a table, its files

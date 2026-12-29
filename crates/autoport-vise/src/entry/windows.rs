@@ -1,6 +1,6 @@
 //! The plugin's exports on Windows: `vise_plugin_start_early` starts the launch's work on a
 //! thread as soon as VISE has found the game, and `vise_plugin_init` waits for it, so the package
-//! is complete before `vise-vfs.asi` loads. Without the early call (older VISE) init does the
+//! is complete before `vise-vfs.asi` loads. Without the early call init does the
 //! work itself.
 
 use std::ffi::{OsString, c_void};
@@ -10,12 +10,12 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use autoport_core::signature;
-use vise_plugin::{Host, HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
+use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
 
 use super::Early;
 use crate::menu::ffi::set_rerun;
 use crate::read::runner;
-use crate::textures::{self, Image};
+use crate::signature::Image;
 use crate::write::run::{self, Done, Process};
 
 #[link(name = "kernel32")]
@@ -30,8 +30,6 @@ const PATH_START: usize = 1024;
 /// UTF-16 units past which a module's file name is given up on.
 const PATH_MAX: usize = 32 * 1024;
 
-/// The game image VISE matched, from the early call.
-static IMAGE: Mutex<Option<Image>> = Mutex::new(None);
 /// The signature check turned off in it, from the early call ([`crate::signature::off`]).
 static SIGNATURE: Mutex<Option<Result<String, signature::Error>>> = Mutex::new(None);
 
@@ -112,15 +110,8 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
                 .ok()
                 .zip(usize::try_from(i.image_size).ok())
                 .filter(|&(b, _)| b != 0)
-                .map(|(base, size)| Image {
-                    base,
-                    size,
-                    timestamp: i.coff_timestamp,
-                })
+                .map(|(base, size)| Image { base, size })
         });
-        if let Ok(mut slot) = IMAGE.lock() {
-            *slot = image;
-        }
         // before the game reads its archives: rebuilt ones load only with it off
         if let (Some(image), Ok(mut slot)) = (image, SIGNATURE.lock()) {
             *slot = Some(crate::signature::off(image));
@@ -160,19 +151,8 @@ pub unsafe extern "C" fn vise_plugin_init(
     unsafe { super::plugin_init(host, info) }
 }
 
-/// The work when VISE did not call `vise_plugin_start_early` (an older VISE).
+/// The work when VISE did not call `vise_plugin_start_early`.
 pub(super) fn late() -> Done {
     set_rerun(Box::new(|| work(None)));
     work(None)
-}
-
-/// Starts the texture requests `names` (`textures.rs`), with a line for the log.
-pub(super) fn after(host: Host<'_>, raw: *const HostApiV1, names: &mut Vec<u64>) {
-    if names.is_empty() {
-        return;
-    }
-    let names = std::mem::take(names);
-    let image = IMAGE.lock().ok().and_then(|i| *i);
-    let line = textures::start(host, raw, image, names);
-    host.log(LogLevel::Info, &format!("autoport: {line}"));
 }

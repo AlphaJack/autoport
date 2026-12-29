@@ -60,7 +60,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
         notes,
         requests,
     } = addons(&mut game, &car, &src).unwrap();
-    // the texture its list would add, asked of the streamer instead
+    // the texture its list would add, in a `.needs` sidecar instead
     assert_eq!(requests, [name_hash("bcps_badge")]);
     assert_eq!(
         files.keys().collect::<Vec<_>>(),
