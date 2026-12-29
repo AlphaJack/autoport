@@ -189,10 +189,6 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &["package::made", "package::needs"],
     ),
     (
-        "the report of a load, not one of its stages: it looks each component up in the lists of the plan, a cost quadratic in the components",
-        &["report::render"],
-    ),
-    (
         "explains one refused component: one walk over the packs per refusal",
         &["apply::explain", "apply::made_over"],
     ),

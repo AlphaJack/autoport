@@ -7,7 +7,7 @@
 //!   calls) and turned into the car IR (`Car::of`), the plan (`plan::plan`), the staging of the kept components
 //!   (`package::collect`, with `package::cars` and `package::stage`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
-//!   and `changeset::declare` for its add-ons) and `cars-metadata.json` (`metadata::render`)
+//!   and `changeset::declare` for its add-ons), `cars-metadata.json` (`metadata::render`) and the report (`report::render`)
 //! - `ranges`: the plan of packs that change ranges of the title, some of them the same
 //! - `table`: a table several cars change, merged (`tables::lay`)
 //!
@@ -30,6 +30,7 @@ use autoport_core::ir::Car;
 use autoport_core::load;
 use autoport_core::plan;
 use autoport_core::read::unpack;
+use autoport_core::report;
 use autoport_core::write::{metadata, package, tables};
 use bench_support::{ExitCode, Phased, Work, callgrind, phase};
 
@@ -83,6 +84,7 @@ fn packs(n: usize) -> Work {
         let packages = Path::new(shapes::PACKAGES);
         phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;
         phase(|| black_box(metadata::render(&packs, &plan.kept)))?;
+        phase(|| black_box(report::render(&packs, &plan)))?;
         Some(())
     })
 }
@@ -114,7 +116,7 @@ const PATHS: &[Phased] = &[
     },
     Phased {
         name: "packs",
-        phases: &["read", "ir", "plan", "stage", "write", "metadata"],
+        phases: &["read", "ir", "plan", "stage", "write", "metadata", "report"],
         prepare: packs,
     },
     Phased {

@@ -68,9 +68,6 @@
         add-on's (`s21cars::handling_rows`)
   - [ ] vicerpf replacement: a new entry made like a stock one (`<entry>.like`) that is a resource with no
         `RSC8` head: its sizes are not known, so it is left out
-- [ ] Quadratic functions the scaling bench found: `overlay::owner_of` (scans every earlier run, so
-      `tables::lay` grows with the square of the changed runs) and `report::render` (searches the
-      plan's lists once per component, listed in the bench's `UNMEASURED`)
 - [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
 - [ ] Types left: Vehicle Forge's own checks (`read::forge::checks::package`) return text

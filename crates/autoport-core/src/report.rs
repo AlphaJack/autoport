@@ -32,30 +32,73 @@ fn short_list(names: &[String]) -> String {
     s
 }
 
+/// Where a component is in the plan's lists.
+#[derive(Debug, Clone, Copy, Default)]
+struct Place {
+    kept: bool,
+    hidden: bool,
+    waiting: bool,
+    /// The first clash that skipped it, by its index in [`Plan::clashes`].
+    clash: Option<usize>,
+}
+
+/// Sets one of a [`Place`]'s flags.
+type Mark = fn(&mut Place);
+
+/// The place of the component `at` points to.
+fn place(places: &mut [Vec<Place>], at: At) -> Option<&mut Place> {
+    places.get_mut(at.pack)?.get_mut(at.component)
+}
+
+/// Each component's [`Place`], by pack and component: each list of the plan walked once.
+fn places(packs: &[Pack], plan: &Plan) -> Vec<Vec<Place>> {
+    let mut out: Vec<Vec<Place>> = packs
+        .iter()
+        .map(|p| vec![Place::default(); p.components.len()])
+        .collect();
+    let lists: [(&[At], Mark); 3] = [
+        (&plan.kept, |p| p.kept = true),
+        (&plan.hidden, |p| p.hidden = true),
+        (&plan.waiting, |p| p.waiting = true),
+    ];
+    for (list, mark) in lists {
+        for &a in list {
+            if let Some(p) = place(&mut out, a) {
+                mark(p);
+            }
+        }
+    }
+    for (i, cl) in plan.clashes.iter().enumerate() {
+        if let Some(p) = place(&mut out, cl.skipped) {
+            p.clash = p.clash.or(Some(i));
+        }
+    }
+    out
+}
+
 #[must_use]
 pub fn render(packs: &[Pack], plan: &Plan) -> String {
     let mut s = String::new();
     writeln!(s, "Autoport: {} pack(s)", packs.len()).ok();
+    let places = places(packs, plan);
+    let mut off = vec![false; packs.len()];
+    for &i in &plan.off {
+        if let Some(o) = off.get_mut(i) {
+            *o = true;
+        }
+    }
     for (i, p) in packs.iter().enumerate() {
-        let off = if plan.off.contains(&i) {
-            " (turned off)"
-        } else {
-            ""
-        };
+        let off = if off[i] { " (turned off)" } else { "" };
         writeln!(s, "\n== {}{off}", p.id).ok();
         for (c, comp) in p.components.iter().enumerate() {
-            let at = At {
-                pack: i,
-                component: c,
-            };
-            let state = if plan.hidden.contains(&at) {
+            let place = places[i][c];
+            let state = if place.hidden {
                 "loads, hidden: it adds a car you own".to_owned()
-            } else if plan.kept.contains(&at) {
+            } else if place.kept {
                 "loads".to_owned()
-            } else if let (true, Support::Planned(m)) = (plan.waiting.contains(&at), &comp.support)
-            {
+            } else if let (true, Support::Planned(m)) = (place.waiting, &comp.support) {
                 format!("not yet: {m}")
-            } else if let Some(cl) = plan.clashes.iter().find(|x| x.skipped == at) {
+            } else if let Some(cl) = place.clash.map(|x| &plan.clashes[x]) {
                 format!("skipped: {}, kept {}", cl.why, name(packs, cl.kept))
             } else if let Support::Refused(w) = &comp.support {
                 format!("skipped: {w}")
