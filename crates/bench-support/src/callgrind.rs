@@ -1,4 +1,6 @@
-//! How the cost of each stage grows with its input. [`main`] fails when a stage costs more than
+//! How the cost of each stage grows with its input.
+//!
+//! [`main`] fails when a stage costs more than
 //! `n^MAX_EXPONENT`, or a function of the core does on its own. So a quadratic stage shows on the
 //! change that adds it.
 //!
@@ -69,7 +71,6 @@ impl fmt::Display for Failed {
 
 /// Checks every path at every size. When callgrind runs it with `--measure` it runs one path at one
 /// size. Names on the command line (`cargo bench --bench scaling -- cars`) check only those paths.
-#[must_use]
 pub fn main(paths: &[Phased], sizes: &[usize]) -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
@@ -279,7 +280,7 @@ fn growth(path: &Phased, sizes: &[usize], runs: &[Counts]) -> Result<Vec<Growth>
         let n = axis(size);
         if let Some((n0, y0)) = &before {
             for (g, (y0, y1)) in growths.iter_mut().zip(y0.iter().zip(&counts)) {
-                g.steepest = g.steepest.max(exponent((*n0, *y0), (n, *y1)));
+                g.steepest = g.steepest.max(exponent([(*n0, *y0), (n, *y1)]));
             }
         }
         for (g, c) in growths.iter_mut().zip(&counts) {

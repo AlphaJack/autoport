@@ -1,6 +1,9 @@
-//! The names that packs and mods spell: a V car mod's metadata files, their XML elements and attributes, the
-//! handling fields Vehicle Forge names, and an `s21car.json`'s keys and part kinds. Each name is written once, in a call of `names!` below; code looks one up by its
-//! variant, never by a string: a misspelled variant does not compile, a misspelled string finds nothing.
+//! The names that packs and mods spell.
+//!
+//! A V car mod's metadata files, their XML elements and attributes, the handling fields Vehicle
+//! Forge names, and an `s21car.json`'s keys and part kinds. Each name is written once, in a call of
+//! `names!` below; code looks one up by its variant, never by a string: a misspelled variant does
+//! not compile, a misspelled string finds nothing.
 
 /// What every enum of `names!` has besides its text. A trait, so that an enum of `names!` that is not public
 /// need not use every one.

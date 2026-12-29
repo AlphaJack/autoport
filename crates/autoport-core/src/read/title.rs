@@ -433,8 +433,7 @@ pub fn open_archive(files: &Shared, exe: &Exe, path: &Path) -> anyhow::Result<Ar
     let len = files.meta(path)?.len;
     let label = path
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let src = Arc::new(crate::files::Source {
         files: Arc::clone(files),
         path: path.to_path_buf(),

@@ -1843,7 +1843,19 @@ fn place(doc: &Doc, d: &[u8], virt: usize, a: &Arr, items: &[u8]) -> Result<(Vec
     let count = items.len() / a.stride;
     ensure!(a.ty == 92 || count <= 0xFFFF, "an array of this kind holds at most 65,535 items");
     let bi = (a.refr & 0xF_FFFF) as usize;
-    let (mut out, nv, moved_to, (from, by)) = append(doc, d, virt, bi, items, doc.unit(bi))?;
+    let off = (a.refr >> 20 & 0xF_FFFF_FFFF) as usize;
+    let old = a.count * a.stride;
+    // Autoport: a list that ends its PSIN block and keeps its items first grows in place, its reference as it was, so
+    // the table reads as the stock one with rows appended (s21build's PSIN fragments)
+    let in_place = d.starts_with(b"PSIN")
+        && !matches!(a.ty, 82 | 113)
+        && doc.blocks.get(bi.wrapping_sub(1)).is_some_and(|&(_, at, len)| off + old == len && items.get(..old) == d.get(at + off..at + len));
+    let (mut out, nv, moved_to, (from, by)) = if in_place {
+        let (out, nv, _, moved) = append(doc, d, virt, bi, &items[old..], 1)?;
+        (out, nv, off, moved)
+    } else {
+        append(doc, d, virt, bi, items, doc.unit(bi))?
+    };
     let h = if a.at >= from { a.at + by } else { a.at };
     let r = (a.refr & 0xFF00_0000_0000_0000) | (moved_to as u64) << 20 | bi as u64;
     // the walk reads the count, not the capacity after it: a damaged file may end before it
@@ -2399,6 +2411,8 @@ pub mod tests {
             p.extend((b.len() as u32).to_le_bytes());
             p.extend([0xAA; 8]);
         }
+        // the head is padded as the game's files are, which ends the rows for s21build
+        p.resize(p.len().next_multiple_of(16), 0x70);
         for (_, b) in blocks {
             p.resize(p.len().next_multiple_of(16), 0);
             p.extend(b);

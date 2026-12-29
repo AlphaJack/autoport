@@ -223,8 +223,7 @@ fn write_entry(
     host: &dyn Host,
     title: &Title,
     out: &Path,
-    archive: usize,
-    entry: &Entry,
+    (archive, entry): (usize, &Entry),
     name: &str,
     data: &[u8],
     done: &mut Rebuilt,
@@ -334,7 +333,7 @@ fn changed_chunks(
     let mut changed = BTreeMap::new();
     for s in serve {
         let mut at = s.offset;
-        let mut rest = s.bytes.as_slice();
+        let mut rest: &[u8] = &s.bytes;
         while !rest.is_empty() {
             let (i, len) = pool
                 .stored_chunk(at)
@@ -510,7 +509,15 @@ pub fn rebuild_patches(
             name: name.clone(),
             error,
         })?;
-        write_entry(host, title, out, at.archive, e, &name, &decoded, &mut done)?;
+        write_entry(
+            host,
+            title,
+            out,
+            (at.archive, e),
+            &name,
+            &decoded,
+            &mut done,
+        )?;
     }
     finish(host, out, done, &inputs)
 }
@@ -578,9 +585,9 @@ pub fn rebuild_ranges(
             .iter_mut()
             .find(|(a, e, _)| *a == archive && e.name == entry.name)
         {
-            v.push((s.offset, s.bytes));
+            v.push((s.offset, s.bytes.to_vec()));
         } else {
-            groups.push((archive, entry, vec![(s.offset, s.bytes)]));
+            groups.push((archive, entry, vec![(s.offset, s.bytes.to_vec())]));
         }
     }
     fresh(host, out)?;
@@ -596,7 +603,7 @@ pub fn rebuild_ranges(
                     name: name.clone(),
                     error,
                 })?;
-        write_entry(host, title, out, archive, &e, &name, &decoded, &mut done)?;
+        write_entry(host, title, out, (archive, &e), &name, &decoded, &mut done)?;
     }
     // the pack's ranges change these entries together: leaving one out would load half a change
     if !done.skipped.is_empty() {
@@ -622,6 +629,22 @@ fn check_stock(fs: &dyn Files, path: &Path, a: &AppendedFile) -> Result<(), Rebu
 pub const ADDON: &str = "addon";
 /// Bumped when the same inputs rebuild to other files.
 const REDIRECTS_VERSION: &str = "redirects 2";
+
+/// The redirects of archive `id` as patches of its table of contents.
+fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
+    redirects
+        .iter()
+        .filter(|r| r.archive == id)
+        .map(|r| TocPatch {
+            record_at: r.record_at,
+            record: &r.record,
+            row: r
+                .row
+                .as_ref()
+                .map(|(at, kind, items)| (*at, *kind, &items[..])),
+        })
+        .collect()
+}
 
 /// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
 /// read from the title's files with the pack's data appended.
@@ -686,18 +709,7 @@ pub fn rebuild_redirects(
                 ar.label.clone(),
             )
             .map_err(Error::Archive)?;
-            let patches: Vec<TocPatch<'_>> = redirects
-                .iter()
-                .filter(|r| r.archive == id)
-                .map(|r| TocPatch {
-                    record_at: r.record_at,
-                    record: &r.record,
-                    row: r
-                        .row
-                        .as_ref()
-                        .map(|(at, kind, items)| (*at, *kind, &items[..])),
-                })
-                .collect();
+            let patches = toc_patches(redirects, id);
             for (_, e) in ar
                 .patched_entries(&title.exe, &patches)
                 .map_err(Error::Archive)?
@@ -710,7 +722,7 @@ pub fn rebuild_redirects(
                         name: name.clone(),
                         error: Error::Archive(error),
                     })?;
-                write_entry(host, title, out, i, &e, &name, &data, &mut done)?;
+                write_entry(host, title, out, (i, &e), &name, &data, &mut done)?;
             }
             for add in adds.iter().filter(|a| a.archive == id) {
                 write_added(host, title, &ar, i, add, out, &mut done)?;
@@ -753,8 +765,7 @@ fn write_added(
         host,
         title,
         &out.join(ADDON),
-        archive,
-        &e,
+        (archive, &e),
         &name,
         &data,
         done,
@@ -766,26 +777,36 @@ mod tests {
     use super::*;
     use crate::files::Memory;
 
-    /// A redirect to a copy of `fast`'s model appended to `levels.rpf` rebuilds that model, an add
-    /// of the same data under a new key stages it by key, and a changed title file is refused.
-    #[test]
-    fn rebuilds_redirected_entries() {
+    /// What [`rebuilds_redirected_entries`] reads: a title whose `levels.rpf` has a known id, a
+    /// redirect of the car's model to a copy of it appended there, and an add of it under `added`.
+    struct Redirected {
+        dir: std::path::PathBuf,
+        key: u64,
+        added: u64,
+        entry: Entry,
+        stock: Vec<u8>,
+        title: Title,
+        redirect: Redirect,
+        add: Add,
+        file: AppendedFile,
+    }
+
+    fn redirected(host: &Memory) -> Redirected {
         use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
         const ID: u64 = 0x0123_4567_89AB_CDEF;
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "opensix");
+        let dir = crate::fixture::title(host, "opensix");
         let key = crate::hash::name_hash(crate::fixture::CAR);
         let levels = dir.join("levels.rpf");
         let mut bytes = Vec::from(host.read(&levels).unwrap());
         // the test archives share one id; the title's are told apart by it
         let base = {
-            let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+            let mut title_ro = Title::with_exe(host, &dir, crate::fixture::exe());
             let (arc, _) = title_ro.find("levels.rpf", key).unwrap();
             usize::try_from(title_ro.archives[arc].base).unwrap()
         };
         bytes[base + 0x10..base + 0x18].copy_from_slice(&ID.to_le_bytes());
         host.put(&levels, bytes.clone());
-        let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+        let mut title_ro = Title::with_exe(host, &dir, crate::fixture::exe());
         let (arc, entry) = title_ro.find("levels.rpf", key).unwrap();
         let stock = title_ro.read_entry(arc, &entry).unwrap();
         let ar = &title_ro.archives[arc];
@@ -828,13 +849,42 @@ mod tests {
                 (COL_NAME, added.to_le_bytes().into()),
             ],
         };
-        let mut file = AppendedFile {
+        let file = AppendedFile {
             file: "levels.rpf".into(),
             size: at,
             header: bytes[..opensix::HEADER_LEN].try_into().unwrap(),
             at,
             data: vec![data],
         };
+        Redirected {
+            dir,
+            key,
+            added,
+            entry,
+            stock,
+            title: title_ro,
+            redirect,
+            add,
+            file,
+        }
+    }
+
+    /// A redirect to a copy of `fast`'s model appended to `levels.rpf` rebuilds that model, an add
+    /// of the same data under a new key stages it by key, and a changed title file is refused.
+    #[test]
+    fn rebuilds_redirected_entries() {
+        let host = Memory::new();
+        let Redirected {
+            dir,
+            key,
+            added,
+            entry,
+            stock,
+            title: title_ro,
+            redirect,
+            add,
+            mut file,
+        } = redirected(&host);
         let comp =
             crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
@@ -895,9 +945,14 @@ mod tests {
         assert_eq!(again.read_entry(a, &e).unwrap(), new);
         let (h, he) = again.find("data.rpf", handling).unwrap();
         assert_eq!(again.read_entry(h, &he).unwrap(), stock);
-        // a nested archive is not a file of its own
+        // a nested archive is not a file of its own (both languages have the table: take the first)
         let lang = crate::hash::name_hash("global");
-        let (n, ne) = again.find("data.rpf", lang).unwrap();
+        let (n, ne) = again
+            .entries("data.rpf")
+            .unwrap()
+            .into_iter()
+            .find(|(_, e)| e.name == lang)
+            .unwrap();
         assert!(matches!(
             again.rebuild_file(n, vec![(ne, Vec::new())]),
             Err(Error::Nested(_))

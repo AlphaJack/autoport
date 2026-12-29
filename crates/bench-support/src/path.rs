@@ -17,7 +17,9 @@ pub struct Phased {
     pub prepare: fn(usize) -> Work,
 }
 
-/// Runs one stage of a [`Phased`] work and returns what it returns. callgrind counts each stage
+/// Runs one stage of a [`Phased`] work and returns what it returns.
+///
+/// callgrind counts each stage
 /// apart: each runs in `measured_phase`, whose exact name `--dump-after` expects (it accepts no
 /// pattern). `None` only if `measured_phase` did not run it, which it always does.
 #[must_use]

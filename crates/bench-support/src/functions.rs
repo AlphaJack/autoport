@@ -1,5 +1,6 @@
-//! The cost of each function in a callgrind report, and the functions whose own cost grows faster
-//! than their input allows. A stage adds up every function, so a function that grows as n^2 hides
+//! The cost of each function in a callgrind report.
+//!
+//! And the functions whose own cost grows faster than their input allows. A stage adds up every function, so a function that grows as n^2 hides
 //! there until it outweighs the linear work around it. Its own cost shows the growth at once,
 //! whatever its share.
 
@@ -114,15 +115,17 @@ fn totals(report: &str) -> Option<u64> {
         .ok()
 }
 
-/// `k` in `y ~ x^k` between two points.
+/// `k` in `y ~ x^k` between two points `(x, y)`, in order.
 #[must_use]
-pub fn exponent((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> f64 {
+pub fn exponent([(x0, y0), (x1, y1)]: [(f64, f64); 2]) -> f64 {
     (y1 / y0).log(x1 / x0)
 }
 
-/// The functions whose own cost grew faster than `limit` between two sizes in a row. `sizes` holds
+/// The functions whose own cost grew faster than `limit` between two sizes in a row.
+///
+/// `sizes` holds
 /// the input size of each run and `reports` its reports, one per stage. Only a function with
-/// [`FLOOR`] of its stage at the largest size is judged, and only between sizes where it ran at all.
+/// `FLOOR` of its stage at the largest size is judged, and only between sizes where it ran at all.
 #[must_use]
 pub fn steep(sizes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<Steep> {
     let Some(last) = reports.last() else {
@@ -150,7 +153,7 @@ pub fn steep(sizes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<Steep> {
                 .windows(2)
                 .zip(counts.windows(2))
                 .filter(|(_, c)| c[0] > 0.0 && c[1] > 0.0)
-                .map(|(s, c)| exponent((s[0], c[0]), (s[1], c[1])))
+                .map(|(s, c)| exponent([(s[0], c[0]), (s[1], c[1])]))
                 .fold(0.0, f64::max);
             if steepest > limit {
                 out.push(Steep {
@@ -246,7 +249,7 @@ mod tests {
 
     #[test]
     fn the_exponent_of_linear_and_quadratic_growth() {
-        assert!((exponent((10.0, 50.0), (100.0, 500.0)) - 1.0).abs() < 1e-9);
-        assert!((exponent((10.0, 50.0), (100.0, 5000.0)) - 2.0).abs() < 1e-9);
+        assert!((exponent([(10.0, 50.0), (100.0, 500.0)]) - 1.0).abs() < 1e-9);
+        assert!((exponent([(10.0, 50.0), (100.0, 5000.0)]) - 2.0).abs() < 1e-9);
     }
 }

@@ -11,6 +11,7 @@
 //! hard links to the unpacked pack when the disk allows, copies otherwise.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -178,7 +179,7 @@ pub fn fit(
 ) -> (Vec<Staged>, Vec<LeftOut>) {
     let mut units: Vec<(&str, Vec<&Staged>)> = Vec::new();
     // where each unit is in `units`: one lookup per file, however many packs
-    let mut index = std::collections::BTreeMap::new();
+    let mut index = BTreeMap::new();
     for f in files {
         let u = unit(&f.rel);
         let i = *index.entry(u).or_insert_with(|| {
@@ -251,8 +252,9 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     out
 }
 
-/// The package's files from `cars` (priority order): each car's whole files, by their place in
-/// the package; of two at one place, the first keeps it. Parts of files and archive entries are
+/// The package's files from `cars` (priority order).
+///
+/// Each car's whole files, by their place in the package; of two at one place, the first keeps it. Parts of files and archive entries are
 /// not staged (vise-vfs takes whole files).
 #[must_use]
 pub fn stage(cars: &[Car]) -> Vec<Staged> {
@@ -285,7 +287,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
     let wanted = |f: &Path, rel: &Path| match c.format {
         _ if c.built.is_some() => built(rel),
         // V resources beside the title's ones (RSC7) are no use to vise-vfs.
-        Format::ViseStream => !crate::read::scan::is_v_resource(f),
+        Format::ViseStream => !crate::read::scan::is_v_resource(fs, f),
         Format::CzftReplace => {
             rel.extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("zft"))
@@ -293,7 +295,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         }
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => {
-            rel.parent() == Some(Path::new("")) && crate::read::scan::is_resource(f)
+            rel.parent() == Some(Path::new("")) && crate::read::scan::is_resource(fs, f)
         }
         Format::ViseTextures => {
             rel.parent() == Some(Path::new(""))
@@ -355,15 +357,15 @@ pub fn stages(c: &Component) -> bool {
             ))
 }
 
-/// A model's texture list's extension: `<model>.needs`.
-pub const NEEDS: &str = "needs";
+pub use crate::vise::NEEDS;
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;
 /// The models a `.needs` sidecar goes beside.
 const NEEDS_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
 
-/// A `.needs` sidecar (vise-vfs, VISE after [`LAST_RELEASE`]) beside each staged model of a
-/// pack whose kept components have stock textures to hold (`Component::requests`, which an older
+/// A `.needs` sidecar beside each staged model of a pack with stock textures to hold.
+///
+/// vise-vfs, VISE after [`LAST_RELEASE`]: each staged model of a pack whose kept components have stock textures to hold (`Component::requests`, which an older
 /// VISE gets through [`crate::streamer`]), by its place in the package: every key of the pack, one a
 /// line. A loose model has no texture list of its own; the sidecar adds to the one vise-vfs keeps.
 /// A pack with more than [`MAX_NEEDS`] keys gets none.
@@ -391,8 +393,10 @@ pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, 
             (
                 folder,
                 k.iter()
-                    .map(|n| format!("{n:016x}\n"))
-                    .collect::<String>()
+                    .fold(String::new(), |mut s, n| {
+                        writeln!(s, "{n:016x}").ok();
+                        s
+                    })
                     .into_bytes(),
             )
         })
@@ -417,8 +421,9 @@ pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, 
 /// Hex digits of the SHA-256 of a made file's place in the package, its name in the cache.
 const MADE_NAME_HEX: usize = 16;
 
-/// Files Autoport makes for the package (`files`, by their place in it), kept in the cache folder
-/// `dir` for the package to link: the changes that bring `dir` to them (a file whose bytes differ
+/// Files Autoport makes for the package (`files`, by their place in it).
+///
+/// Kept in the cache folder `dir` for the package to link: the changes that bring `dir` to them (a file whose bytes differ
 /// written, one no longer made removed, the rest left alone so the package stays unchanged) and
 /// the files to stage.
 #[must_use]
@@ -517,7 +522,6 @@ const STAMP: &str = ".autoport-stamp";
 /// Each file's place, source, size and time, the manifest and the script: equal stamps, equal
 /// packages.
 fn stamp(host: &dyn Files, files: &[Staged], script: Option<&str>) -> String {
-    use std::fmt::Write as _;
     let mut out = manifest(files.len(), script);
     out.push('\n');
     if let Some(s) = script {
@@ -654,7 +658,6 @@ fn fitted(
     };
     let mut stamp = stamp(host, files, script);
     if let Some(t) = &table {
-        use std::fmt::Write as _;
         writeln!(stamp, "{CATALOGUE}\t{}", sha256_hex(t)).ok();
     }
     let written = Written {
@@ -702,6 +705,16 @@ fn fitted(
             });
         }
     }
+    Package {
+        changes: swap(host, ops, [work, dest, old.clone()]),
+        leftover: Some(old),
+        written,
+    }
+}
+
+/// `ops`, then the swap of the built package `work` in at `dest`, the one there moved to `old`;
+/// the undo puts the old one back when the swap fails half-way.
+fn swap(host: &dyn Files, mut ops: Vec<Op>, [work, dest, old]: [PathBuf; 3]) -> Changes {
     if host.exists(&dest) {
         ops.push(Op::Rename {
             from: dest.clone(),
@@ -712,20 +725,15 @@ fn fitted(
         from: work.clone(),
         to: dest.clone(),
     });
-    Package {
-        changes: Changes {
-            ops,
-            // the old package back in place when the swap fails half-way
-            undo: vec![
-                Op::Remove(work),
-                Op::Rename {
-                    from: old.clone(),
-                    to: dest,
-                },
-            ],
-        },
-        leftover: Some(old),
-        written,
+    Changes {
+        ops,
+        undo: vec![
+            Op::Remove(work),
+            Op::Rename {
+                from: old,
+                to: dest,
+            },
+        ],
     }
 }
 
@@ -862,8 +870,7 @@ mod tests {
         let built = dir.join("rebuilt");
         host.put(&built.join("elegy_hi.zft"), b"m".as_slice());
         host.put(&built.join(".inputs"), b"i".as_slice());
-        let mut c =
-            crate::model::Component::new(Format::PatchesTxt, dir.join("patches.txt"), "r34");
+        let mut c = Component::new(Format::PatchesTxt, dir.join("patches.txt"), "r34");
         c.replaces.push("elegy".into());
         c.support = Support::Planned("needs the title");
         let mut packs = vec![Pack {

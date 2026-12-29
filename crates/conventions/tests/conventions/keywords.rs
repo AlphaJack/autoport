@@ -7,7 +7,7 @@
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
 
-use super::support::{all_sources, is_test, is_test_file, relative, root};
+use super::support::{all_sources, is_test, is_test_file, relative};
 
 /// The enums whose text no other string spells: other files say `MetaTag` texts such as `id` for other things.
 const SPELLED_ONCE: [&str; 2] = ["MetaFile", "HandlingName"];
@@ -20,11 +20,12 @@ const JSON_LOOKUPS: [&str; 2] = ["get", "get_mut"];
 const JSON_POINTER: &str = "pointer";
 
 fn names_file() -> std::path::PathBuf {
-    root()
-        .join("crates")
-        .join("autoport-core")
-        .join("src")
-        .join("names.rs")
+    // the core's: the one crate with a `names!` module
+    super::support::crate_dirs()
+        .into_iter()
+        .map(|dir| dir.join("src").join("names.rs"))
+        .find(|f| f.is_file())
+        .unwrap()
 }
 
 /// The text of every variant of the enums `enums`, from the `names!` lists of `text`.

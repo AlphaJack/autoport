@@ -1,6 +1,8 @@
-//! The host's files as the core sees them: read through [`Files`], written as [`Changes`] that the
-//! host applies (`autoport-io` on disk). The core itself never opens a file, so it runs the same
-//! over a folder, an in-memory one ([`Memory`]) or a host's own file system.
+//! The host's files as the core sees them.
+//!
+//! Read through [`Files`], written as [`Changes`] that the host applies (on disk: the IO edge crate). The
+//! core itself never opens a file, so it runs the same over a folder, an in-memory one ([`Memory`])
+//! or a host's own file system.
 
 use std::collections::BTreeMap;
 use std::io::{self, Read, Seek, Write};
@@ -10,6 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use bytes::Bytes;
+use vicerpf_core::rpf::Source as RpfSource;
 
 use crate::error::FileError;
 
@@ -94,7 +97,24 @@ pub trait Files: Send + Sync + std::fmt::Debug {
     }
 
     /// These files, kept by what reads long after opening (the title's archives).
-    fn shared(&self) -> Shared;
+    fn shared(&self) -> Arc<dyn Files>;
+}
+
+/// `path` and the folders it is in, but the empty one.
+fn folders(path: &Path) -> impl Iterator<Item = &Path> {
+    path.ancestors().filter(|d| !d.as_os_str().is_empty())
+}
+
+/// Where a path is.
+pub trait Located {
+    /// Whether it is in the folder `dir` itself, not in one of its folders.
+    fn directly_in(&self, dir: &Path) -> bool;
+}
+
+impl Located for Path {
+    fn directly_in(&self, dir: &Path) -> bool {
+        self.parent() == Some(dir)
+    }
 }
 
 /// A shared [`Files`]: what the title's archives keep, as they read long after opening.
@@ -107,7 +127,7 @@ pub struct Source {
     pub path: PathBuf,
 }
 
-impl vicerpf_core::rpf::Source for Source {
+impl RpfSource for Source {
     fn read_at(&self, off: u64, len: usize) -> anyhow::Result<Vec<u8>> {
         Ok(self.files.read_at(&self.path, off, len)?.into())
     }
@@ -243,11 +263,7 @@ impl Memory {
     /// `path` holding `bytes`, with its folders, the bytes shared.
     pub fn put_bytes(&self, path: &Path, bytes: Bytes) {
         let mut files = self.lock();
-        for dir in path
-            .ancestors()
-            .skip(1)
-            .filter(|d| !d.as_os_str().is_empty())
-        {
+        for dir in folders(path).skip(1) {
             files.insert(dir.to_path_buf(), None);
         }
         files.insert(path.to_path_buf(), Some(bytes));
@@ -256,7 +272,7 @@ impl Memory {
     /// The folder `path`, with its parents.
     pub fn put_dir(&self, path: &Path) {
         let mut files = self.lock();
-        for dir in path.ancestors().filter(|d| !d.as_os_str().is_empty()) {
+        for dir in folders(path) {
             files.insert(dir.to_path_buf(), None);
         }
     }
@@ -321,6 +337,7 @@ impl Memory {
                         v,
                     );
                 }
+                drop(files);
             }
         }
         Ok(())
@@ -355,7 +372,7 @@ impl Files for Memory {
             .range::<Path, _>((Bound::Excluded(dir), Bound::Unbounded))
             .map(|(p, _)| p)
             .take_while(|p| p.starts_with(dir))
-            .filter(|p| p.parent() == Some(dir))
+            .filter(|p| p.directly_in(dir))
             .cloned()
             .collect())
     }

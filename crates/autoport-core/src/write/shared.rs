@@ -197,7 +197,7 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
             (apply, virt)
         }
         RowSet::Diff { bytes, virt } => {
-            let apply: Apply = Box::new(move |stock: &[u8]| s21build::diff_apply(&bytes, stock));
+            let apply: Apply = Box::new(move |stock: &[u8]| s21build::S21Diff(&bytes).apply(stock));
             (apply, virt)
         }
         _ => return None,

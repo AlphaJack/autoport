@@ -205,8 +205,7 @@ impl Plan {
         self.cars
             .get(at.pack)
             .and_then(|p| p.get(at.component))
-            .map(Vec::as_slice)
-            .unwrap_or_default()
+            .map_or(&[], Vec::as_slice)
     }
 
     /// The cars of component `at`, to change.
@@ -214,8 +213,7 @@ impl Plan {
         self.cars
             .get_mut(at.pack)
             .and_then(|p| p.get_mut(at.component))
-            .map(Vec::as_mut_slice)
-            .unwrap_or_default()
+            .map_or(&mut [], Vec::as_mut_slice)
     }
 
     /// The byte ranges of component `at`'s cars.

@@ -83,6 +83,7 @@ fn mapped(path: &Path) -> io::Result<Bytes> {
     // SAFETY: the map is read only; see above for a file changed while mapped.
     let map = Bytes::from_owner(unsafe { memmap2::Mmap::map(&file) }?);
     maps.insert(path.to_path_buf(), map.clone());
+    drop(maps);
     Ok(map)
 }
 
@@ -128,7 +129,7 @@ fn apply(op: &Op, applied: &mut Applied) -> io::Result<()> {
                 Err(e) => {
                     applied.copied_bytes += fs::copy(from, at)?;
                     applied.copied += 1;
-                    applied.link_error.get_or_insert(e.to_string());
+                    applied.link_error.get_or_insert_with(|| e.to_string());
                 }
             }
             Ok(())

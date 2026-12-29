@@ -2,6 +2,7 @@
 //! The Markdown docs may show a status as a coloured dot, the one exception.
 
 use std::fs;
+use std::path::Path;
 
 use super::support::{crate_dirs, relative, root};
 
@@ -37,7 +38,11 @@ fn offending(file: &str, text: &str, kind: Kind) -> Vec<String> {
         .enumerate()
         .filter(|(_, line)| {
             in_tests |= kind == Kind::Code && line.trim() == "#[cfg(test)]";
-            let shown: String = if kind == Kind::Prose && file.ends_with(".md") {
+            let shown: String = if kind == Kind::Prose
+                && Path::new(file)
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+            {
                 line.chars().filter(|c| !STATUS_DOTS.contains(c)).collect()
             } else {
                 (*line).to_owned()

@@ -1,5 +1,6 @@
-//! XML text, such as a V mod's `.meta` files and the tables as vicerpf shows them: the one module that parses it.
-//! Reading and writing go through here, so one parser reads every document the same way, and writers edit the text
+//! XML text, such as a V mod's `.meta` files and the tables as vicerpf shows them.
+//!
+//! The one module that parses it. Reading and writing go through here, so one parser reads every document the same way, and writers edit the text
 //! at the ranges it found.
 
 pub use roxmltree::{Document, Error, Node};

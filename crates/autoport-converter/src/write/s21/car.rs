@@ -293,11 +293,11 @@ pub fn tints(
     car: Renaming<'_>,
     renamed: &BTreeMap<u32, String>,
 ) -> Result<Option<Vec<u8>>, Refused> {
-    let Renaming { donor, name } = car;
     const START: &str = "<recipeCombinations>";
     const END: &str = "</tints>";
     const ITEM: (&str, &str) = ("<Item>", "</Item>");
     const VEHICLE: (&str, &str) = ("<vehicleName>", "</vehicleName>");
+    let Renaming { donor, name } = car;
     let unlaid = || Refused::TintsUnlaid;
     let want = format!("{}{donor}{}", VEHICLE.0, VEHICLE.1);
     let Some(at) = list.to_ascii_lowercase().find(&want.to_ascii_lowercase()) else {
@@ -362,9 +362,10 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
     hits
 }
 
-/// The add-on `car` (its name, its donor, its own s21 parts: `ir::s21::parts`) in `class`, else
-/// the donor's class looked up, with the converted `models` by suffix (`_hi`, `_mid` and none),
-/// the light points to 1/`grain`. With a handling part of its own, its records name that row.
+/// The add-on `car` in `class`, else the donor's class looked up.
+///
+/// The car is its name, its donor and its own s21 parts (`ir::s21::parts`), with the converted
+/// `models` by suffix (`_hi`, `_mid` and none), the light points to 1/`grain`. With a handling part of its own, its records name that row.
 ///
 /// # Errors
 /// A title file can't be read, the car is no add-on over a donor, it has catalogue records of its

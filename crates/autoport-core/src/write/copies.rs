@@ -4,7 +4,7 @@
 //! Before planning, [`build`] makes each waiting car-copy component's vicerpf mod files (a vicerpf
 //! mod folder; an installer's `liste.txt` over `car copy`; the models and own records of a Czft
 //! add-on, a `.bikepack` or a Vehicle Forge add-on, over `car copy` of its donor) and its
-//! add-on files. After planning, [`shared`] puts the kept ones into the title's tables together and
+//! add-on files. After planning, [`shared()`] puts the kept ones into the title's tables together and
 //! raises the vehicle model pool. FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
@@ -18,7 +18,7 @@ use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
 use crate::error::{self, FileError};
-use crate::files::{Files as _, Host, Op};
+use crate::files::{Host, Op};
 use crate::ir::{Asset, Base, Car, Kind, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, Support};
 use crate::plan::Plan;
@@ -196,10 +196,7 @@ pub fn whole_file(rel: &str) -> Option<&str> {
         .strip_prefix('/')
 }
 
-/// The host's files: `Files` here is a pack's files by path.
-type Fs = dyn crate::files::Files;
-
-fn stamp(fs: &Fs, paths: &[PathBuf]) -> String {
+fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
     format!("{VERSION}\n{}", crate::read::memo::file_stamps(fs, paths))
 }
 
@@ -215,7 +212,7 @@ fn write_files<'a>(root: &'a Path, files: &'a Files) -> impl Iterator<Item = Op>
     })
 }
 
-fn read_files(fs: &Fs, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
+fn read_files(fs: &dyn crate::files::Files, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
     for f in scan::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
@@ -229,7 +226,7 @@ fn read_files(fs: &Fs, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
 }
 
 /// A vicerpf mod folder's files; Autoport's own (`.autoport-unpacked`) are no part of the mod.
-fn folder_files(fs: &Fs, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
+fn folder_files(fs: &dyn crate::files::Files, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     Ok(read_files(fs, dir)?
         .into_iter()
         .filter(|(rel, _)| !rel.split('/').any(|p| p.starts_with('.')))
@@ -240,6 +237,49 @@ fn folder_files(fs: &Fs, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
 /// with the car copies.
 fn no_car_mod(c: &Component) -> bool {
     c.copy.is_none() && c.format == Format::Vicerpf
+}
+
+/// A zipped bike pack's files (`c.path`) over the copy's `files`: its own models and records, and
+/// its manifest's handling and shape.
+fn zip_files(
+    fs: &dyn crate::files::Files,
+    c: &Component,
+    copy: &CarCopy,
+    mut files: BTreeMap<String, Vec<u8>>,
+) -> R<BTreeMap<String, Vec<u8>>> {
+    let mut manifest = None;
+    unpack::zip_entries(fs, &c.path, |name, is_dir, r| {
+        let file = name.rsplit('/').next().unwrap_or(name);
+        let of = CarFile {
+            car: &copy.name,
+            file,
+        };
+        let at = own_model(of)
+            .map(|m| format!("stream/{m}"))
+            .or_else(|| own_record(of, &files));
+        if is_dir || (at.is_none() && name != bikepack::MANIFEST) {
+            return Ok(true);
+        }
+        let mut b = Vec::new();
+        r.take(MAX_ENTRY)
+            .read_to_end(&mut b)
+            .map_err(|source| Error::ZipEntry {
+                name: name.to_owned(),
+                source,
+            })?;
+        match at {
+            Some(at) => {
+                files.insert(at, b);
+            }
+            None => manifest = Some(b),
+        }
+        Ok::<_, Error>(true)
+    })?;
+    if let Some(m) = manifest {
+        bikepack::handling(&mut files, &m).map_err(Error::Bikepack)?;
+        bikepack::shape(&mut files, &copy.name, &m).map_err(Error::Bikepack)?;
+    }
+    Ok(files)
 }
 
 /// The vicerpf mod files of `c`; what of the pack is left out goes in `log`.
@@ -304,40 +344,8 @@ fn mod_files(
             Ok(files)
         }
         CopySource::ZipModels => {
-            let mut files = made(game)?;
-            let mut manifest = None;
-            unpack::zip_entries(game.files(), &c.path, |name, is_dir, r| {
-                let file = name.rsplit('/').next().unwrap_or(name);
-                let of = CarFile {
-                    car: &copy.name,
-                    file,
-                };
-                let at = own_model(of)
-                    .map(|m| format!("stream/{m}"))
-                    .or_else(|| own_record(of, &files));
-                if is_dir || (at.is_none() && name != bikepack::MANIFEST) {
-                    return Ok(true);
-                }
-                let mut b = Vec::new();
-                r.take(MAX_ENTRY)
-                    .read_to_end(&mut b)
-                    .map_err(|source| Error::ZipEntry {
-                        name: name.to_owned(),
-                        source,
-                    })?;
-                match at {
-                    Some(at) => {
-                        files.insert(at, b);
-                    }
-                    None => manifest = Some(b),
-                }
-                Ok::<_, Error>(true)
-            })?;
-            if let Some(m) = manifest {
-                bikepack::handling(&mut files, &m).map_err(Error::Bikepack)?;
-                bikepack::shape(&mut files, &copy.name, &m).map_err(Error::Bikepack)?;
-            }
-            Ok(files)
+            let files = made(game)?;
+            zip_files(game.files(), c, copy, files)
         }
         CopySource::Recipe => recipe_files(game, &c.path, copy),
         CopySource::Liste => {
@@ -441,7 +449,7 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
     Ok(files)
 }
 
-fn read_capped(fs: &Fs, path: &Path, max: u64) -> R<Vec<u8>> {
+fn read_capped(fs: &dyn crate::files::Files, path: &Path, max: u64) -> R<Vec<u8>> {
     let mut b = Vec::new();
     fs.open(path)
         .and_then(|f| f.take(max.saturating_add(1)).read_to_end(&mut b))
@@ -649,12 +657,12 @@ const PIECE: &str = ".catalogue.s21reg";
 const RECORDS: &str = ".catalogue.records";
 
 /// The names of a built copy's own catalogue records ([`RECORDS`]); none when it has none.
-fn own_names(fs: &Fs, out: &Path) -> Vec<u32> {
+fn own_names(fs: &dyn crate::files::Files, out: &Path) -> Vec<u32> {
     let text = fs.read_string(&out.join(RECORDS)).unwrap_or_default();
     text.lines().filter_map(|l| l.parse().ok()).collect()
 }
 
-/// Each kept car copy's catalogue inputs into `stock`, from its [`built_car`].
+/// Each kept car copy's catalogue inputs into `stock`, from its built car (`built_car`).
 ///
 /// The donor of rows it clones, whether it has its own handling row to link ([`catalogue::AddOn::handling`]), and
 /// its own catalogue values ([`catalogue::AddOn::sets`]).
@@ -718,26 +726,14 @@ pub struct Unsigned {
 /// The package folder the shared files go in.
 const FOLDER: &str = "_shared";
 
-/// Puts the kept car-copy components in the title's tables together, and raises the vehicle model
-/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
-#[must_use]
-pub fn shared(
-    host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    title_dir: &Path,
-    cache: Cache<'_>,
-) -> Shared {
-    let mut out = Shared::default();
+/// The models the kept components add (sorted, once each), and the components that are new cars.
+fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
     let kept: Vec<&Component> = plan
         .kept
         .iter()
         .map(|at| &packs[at.pack].components[at.component])
         .collect();
-    let mut added: Vec<&str> = kept
-        .iter()
-        .flat_map(|c| c.adds.iter().map(String::as_str))
-        .collect();
+    let mut added: Vec<&str> = kept.iter().flat_map(|c| c.add_names()).collect();
     added.sort_unstable();
     added.dedup();
     let cars = NewCars {
@@ -752,6 +748,21 @@ pub fn shared(
             .filter(|c| s21cars::is_s21(c))
             .collect(),
     };
+    (added, cars)
+}
+
+/// Puts the kept car-copy components in the title's tables together, and raises the vehicle model
+/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
+#[must_use]
+pub fn shared(
+    host: &dyn Host,
+    packs: &[Pack],
+    plan: &Plan,
+    title_dir: &Path,
+    cache: Cache<'_>,
+) -> Shared {
+    let mut out = Shared::default();
+    let (added, cars) = new_cars(packs, plan);
     if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() {
         return out;
     }
@@ -775,7 +786,7 @@ pub fn shared(
         let ranges: Files = out
             .serve
             .iter()
-            .map(|s| (format!("{}@{:x}", s.file, s.offset), s.bytes.clone()))
+            .map(|s| (format!("{}@{:x}", s.file, s.offset), s.bytes.to_vec()))
             .collect();
         let (rebuilt_dir, serve_dir) = (dir.join(UNSIGNED), dir.join(SERVE));
         let mut ops = vec![Op::Remove(dir.clone())];
@@ -824,7 +835,12 @@ struct NewCars<'a> {
 }
 
 /// What [`shared`] is made from, to tell whether its cache is current.
-fn shared_inputs(fs: &Fs, title_dir: &Path, added: &[&str], cars: &NewCars<'_>) -> String {
+fn shared_inputs(
+    fs: &dyn crate::files::Files,
+    title_dir: &Path,
+    added: &[&str],
+    cars: &NewCars<'_>,
+) -> String {
     let NewCars { copies, s21 } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -859,7 +875,7 @@ const LOG: &str = ".log";
 const UNSIGNED: &str = ".unsigned";
 
 /// The title files rebuilt whole under `dir`, by their path in the package.
-fn unsigned(fs: &Fs, dir: &Path) -> Vec<Unsigned> {
+fn unsigned(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Unsigned> {
     scan::files_under(fs, dir)
         .into_iter()
         .filter_map(|src| {
@@ -877,7 +893,7 @@ fn unsigned(fs: &Fs, dir: &Path) -> Vec<Unsigned> {
 const CATALOGUE: &str = ".catalogue";
 
 /// What [`shared`] wrote to `dir` before.
-fn cached(fs: &Fs, dir: &Path) -> R<Shared> {
+fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     let mut out = Shared::default();
     for f in scan::files_under(fs, dir) {
         let Ok(rel) = f.strip_prefix(dir) else {
@@ -1021,7 +1037,11 @@ fn rebuilt(game: &Game, title_dir: &Path, by_archive: ByArchive, log: &mut Vec<S
 }
 
 /// The title file at `path` with `patches` laid over it, when it is at most [`WHOLE_MAX`].
-fn whole(fs: &Fs, path: &Path, patches: &title::Patches) -> io::Result<Option<Vec<u8>>> {
+fn whole(
+    fs: &dyn crate::files::Files,
+    path: &Path,
+    patches: &title::Patches,
+) -> io::Result<Option<Vec<u8>>> {
     let size = fs.meta(path)?.len;
     if size > WHOLE_MAX {
         return Ok(None);
@@ -1059,7 +1079,7 @@ fn handling_info(copy: &CarCopy) -> String {
 
 /// Whether the built copy in `built` has a `handlinginfo` of its own among its add-on files, so
 /// a handling row cloned from its donor's.
-fn own_handling_info(fs: &Fs, built: &Path, copy: &CarCopy) -> bool {
+fn own_handling_info(fs: &dyn crate::files::Files, built: &Path, copy: &CarCopy) -> bool {
     fs.is_file(&built.join(ADDON).join(handling_info(copy)))
 }
 
@@ -1071,7 +1091,7 @@ fn own_handling_info(fs: &Fs, built: &Path, copy: &CarCopy) -> bool {
 ///
 /// # Errors
 /// Its records do not read.
-fn built_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
+fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car> {
     let mut car = Car::of(c)
         .into_iter()
         .next()
@@ -1105,7 +1125,7 @@ fn built_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
 
 /// A built copy's car ([`built_car`]) with its vicerpf mod's files ([`MOD`]) as its assets and
 /// their patches as its rows.
-fn copy_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
+fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car> {
     let mut car = built_car(fs, c, built)?;
     car.assets = mod_assets(fs, &built.join(MOD))?;
     // its streamed files (models) are no rows
@@ -1121,7 +1141,7 @@ fn copy_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
 }
 
 /// The files under `root` (a vicerpf mod folder) as assets, by their path in it.
-fn mod_assets(fs: &Fs, root: &Path) -> R<Vec<Named>> {
+fn mod_assets(fs: &dyn crate::files::Files, root: &Path) -> R<Vec<Named>> {
     let mut out = Vec::new();
     for f in scan::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
@@ -1224,256 +1244,4 @@ fn pool(game: &mut Game, added: usize) -> R<(String, usize, Entry, Vec<u8>, u32)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::files::Memory;
-
-    #[test]
-    fn own_files_are_the_models_and_the_texture_dictionary() {
-        for f in ["Mine.zft", "mine_mid.zft", "mine_HI.zft", "mine.ztd"] {
-            assert_eq!(
-                own_model(CarFile {
-                    car: "mine",
-                    file: f
-                }),
-                Some(f.to_ascii_lowercase())
-            );
-        }
-        for f in ["mine_hi.ztd", "other.zft", "mine.zmt", "mine_lo.zft"] {
-            assert_eq!(
-                own_model(CarFile {
-                    car: "mine",
-                    file: f
-                }),
-                None
-            );
-        }
-    }
-    use crate::model::Format;
-    use vicerpf_cars::texttable;
-    use vicerpf_core::hash::joaat;
-
-    /// Kept car copies give the catalogue their donors, a handling row when they have a
-    /// `handlinginfo` of their own, and a Vehicle Forge add-on's catalogue values.
-    #[test]
-    fn copies_give_the_catalogue_donors_and_handling() {
-        let host = Memory::new();
-        let dir = PathBuf::from("catin");
-        let comp = |name: &str| {
-            let built = dir.join(name);
-            host.put_dir(&built.join(ADDON));
-            let mut c = Component::new(Format::BikePack, dir.join(name), name);
-            c.copy = Some(CarCopy {
-                name: name.into(),
-                shown: name.into(),
-                donor: Some("donor1".into()),
-                source: CopySource::ZipModels,
-            });
-            c.built = Some(built);
-            c
-        };
-        let (with, without, own) = (comp("withrow"), comp("norow"), comp("ownrows"));
-        host.put(&dir.join("ownrows").join(PIECE), *b"S21REG01");
-        host.put(&dir.join("ownrows").join(RECORDS), "42\nnot a name\n7");
-        assert_eq!(own_names(&host, &dir.join("ownrows")), [0x2a, 7]);
-        assert_eq!(own_names(&host, &dir.join("norow")), Vec::<u32>::new());
-        let info = dir
-            .join("withrow")
-            .join(ADDON)
-            .join("withrow_handlinginfo.zmt");
-        host.put(&info, *b"h");
-        let manifest = dir.join("withrow").join(crate::read::forge::MANIFEST);
-        host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
-        let packs = vec![Pack {
-            id: "p".into(),
-            root: dir.clone(),
-            components: vec![with, without, own],
-            skipped: Vec::new(),
-            errors: Vec::new(),
-        }];
-        let plan = Plan {
-            kept: (0..3)
-                .map(|component| crate::plan::At { pack: 0, component })
-                .collect(),
-            ..Plan::default()
-        };
-        let mut stock = catalogue::Stock::synthetic(&[]);
-        catalogue_inputs(&host, &packs, &plan, &mut stock);
-        assert_eq!(stock.donors["withrow"], "donor1");
-        assert_eq!(stock.donors["norow"], "donor1");
-        // its own records go in the catalogue, not a clone of its donor's
-        assert!(!stock.donors.contains_key("ownrows"));
-        assert_eq!(stock.handling.iter().collect::<Vec<_>>(), ["withrow"]);
-        assert_eq!(stock.sets.keys().collect::<Vec<_>>(), ["withrow"]);
-    }
-
-    /// A `.bikepack`'s models and data files, in its `bike/` folder, over `car copy` of its `base`,
-    /// and its handling values in the copied record.
-    #[test]
-    fn a_bikepack_s_models_over_the_copy() {
-        use vicerpf_cars::newcar::tests::MASS;
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "bikepack_models");
-        let mut game = Game::fixture(&host, &dir);
-        let zip = dir.join("bike.bikepack");
-        let mass = format!(
-            r#"{{"handling": {{"{}/{}": [1234.5]}}}}"#,
-            &MASS[0][3..],
-            &MASS[1][3..]
-        );
-        host.put(
-            &zip,
-            unpack::tests::zip(&[
-                (b"pack.json", mass.as_bytes()),
-                (b"bike/mybike.zft", b"own model"),
-                (b"bike/MyBike_hi.zft", b"own hi model"),
-                (b"bike/other.zft", b"not this car's"),
-                (b"bike/vehicleinfo.zmt", b"own record"),
-                (b"bike/nothing.zmt", b"no record of a car"),
-            ]),
-        );
-        let mut c = Component::new(Format::BikePack, zip, "My Bike");
-        let copy = CarCopy {
-            name: "mybike".into(),
-            shown: "My Bike".into(),
-            donor: Some(crate::fixture::CAR.into()),
-            source: CopySource::ZipModels,
-        };
-        c.copy = Some(copy.clone());
-        let files = mod_files(&mut game, &c, &copy, &mut Vec::new()).unwrap();
-        assert_eq!(files["stream/mybike.zft"], b"own model");
-        assert_eq!(files["stream/mybike_hi.zft"], b"own hi model");
-        // the copy's own `_mid` stays, and nothing of another car comes in
-        assert!(files.contains_key("stream/mybike_mid.zft"));
-        assert!(
-            !files
-                .keys()
-                .any(|k| k.contains("other") || k.contains("nothing"))
-        );
-        assert_eq!(
-            files[&carcopy::record_path(CarFile {
-                car: "mybike",
-                file: "vehicleinfo"
-            })],
-            b"own record"
-        );
-        let handling = String::from_utf8_lossy(&files[&bikepack::patch_path()]).into_owned();
-        assert!(handling.contains(">1234.5<"), "{handling}");
-    }
-
-    /// A vicerpf mod with no new car: its patch put in the title's table, staged as the car
-    /// copies' tables are; an entry the title doesn't have is logged.
-    #[test]
-    fn a_vicerpf_mod_with_no_car_changes_the_title_s_tables() {
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "nocar_mod");
-        let mut game = Game::fixture(&host, &dir);
-        let made = carcopy::copy(
-            &mut game,
-            Renaming {
-                donor: crate::fixture::CAR,
-                name: "nocarx",
-            },
-            None,
-        )
-        .unwrap();
-        let packs_dir = dir.join("packs");
-        let m = packs_dir.join("nocar");
-        let patch = bikepack::patch_path();
-        let files = [
-            ("vicerpf-mod.json", br#"{"name": "nocar"}"#.to_vec()),
-            (patch.as_str(), made.files[&patch].clone()),
-            ("data.rpf/data/nothing.zmt", b"no such entry".to_vec()),
-        ];
-        for (rel, bytes) in files {
-            host.put(&m.join(rel), bytes);
-        }
-        let packs = [scan::scan(&host, "nocar", &m)];
-        let c = &packs[0].components[0];
-        assert!(c.copy.is_none() && no_car_mod(c), "{c:?}");
-        let files = folder_files(&host, &c.path).unwrap();
-        let i = carcopy::install(&mut game, &[&files], Vec::new()).unwrap();
-        assert!(i.tables.contains_key("vehiclehandling.zmt"));
-        assert!(
-            i.left_out
-                .iter()
-                .any(|l| l.starts_with("data.rpf/data/nothing.zmt: ")),
-            "{:?}",
-            i.left_out
-        );
-    }
-
-    /// A Czft add-on's own handling row, from the installer's whole table, in the copied record.
-    #[test]
-    fn a_czft_add_on_s_own_handling_row() {
-        use vicerpf_cars::newcar::tests::{MASS, handled};
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "czft_handling");
-        let mut game = Game::fixture(&host, &dir);
-        let car = dir.join("car").join("czcar");
-        host.put_dir(&car);
-        let own: &[_] = &[(MASS, 1000.0)];
-        let mine: &[_] = &[(MASS, 1234.5)];
-        let table = handled(&[
-            ("fast", 11, "", own),
-            ("other", 12, "", own),
-            ("fast", 13, "", own),
-            ("czcar", 14, "", mine),
-        ]);
-        host.put(&dir.join("car").join("vehiclehandling.zmt"), table);
-        let mut c = Component::new(Format::CzftAddon, car, "czcar");
-        let copy = CarCopy {
-            name: "czcar".into(),
-            shown: "czcar".into(),
-            donor: Some(crate::fixture::CAR.into()),
-            source: CopySource::Models,
-        };
-        c.copy = Some(copy.clone());
-        let mut log = Vec::new();
-        let files = mod_files(&mut game, &c, &copy, &mut log).unwrap();
-        let handling = String::from_utf8_lossy(&files[&bikepack::patch_path()]).into_owned();
-        assert!(handling.contains(">1234.5<"), "{handling}");
-        assert_eq!(
-            log,
-            [
-                // the row's own number (the fixture's second field) and its mass
-                "vehiclehandling.zmt: 1 values and 1 fields of its own"
-            ]
-        );
-    }
-
-    /// An installed Vehicle Forge add-on's `handlingOverrides`, in the copied record, and its own
-    /// name among the copy's labels.
-    #[test]
-    fn a_forge_add_on_s_handling_overrides() {
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "forge_overrides");
-        let mut game = Game::fixture(&host, &dir);
-        let car = dir.join("forgecar");
-        host.put_dir(&car);
-        let key = |k: &str| format!("{:08x}", hash::joaat_exact(k));
-        let manifest = serde_json::json!({"modelId": "forgecar",
-            "handlingOverrides": {"fMass": 1234.5}, "labelVersion": 1,
-            "identity": {"name": "Forge Car", "manufacturer": ""},
-            "localization": {key("vsdk_name_forgecar"): "Forge Car", key("vsdk_make_forgecar"): ""}});
-        host.put(
-            &car.join(crate::read::forge::MANIFEST),
-            manifest.to_string(),
-        );
-        let mut c = Component::new(Format::ViseStream, car, "forgecar");
-        let copy = CarCopy {
-            name: "forgecar".into(),
-            shown: "forgecar".into(),
-            donor: Some(crate::fixture::CAR.into()),
-            source: CopySource::Models,
-        };
-        c.copy = Some(copy.clone());
-        let files = mod_files(&mut game, &c, &copy, &mut Vec::new()).unwrap();
-        let handling = String::from_utf8_lossy(&files[&bikepack::patch_path()]).into_owned();
-        assert!(handling.contains(">1234.5<"), "{handling}");
-        let labels = &files[&carcopy::labels::english()];
-        let labels = texttable::from_json(labels).unwrap();
-        let name = joaat("vsdk_name_forgecar");
-        assert!(labels.contains(&(name, "Forge Car".into())), "{labels:?}");
-    }
-}
+mod tests;

@@ -7,13 +7,18 @@
 )]
 
 use std::fs;
+use std::io::Write as _;
 use std::path::PathBuf;
 
 use autoport_core::files::{Changes, Files as _, Host as _, Op};
 use autoport_io::Disk;
 
 fn dir(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("autoport-io-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!(
+        "{}-{name}-{}",
+        env!("CARGO_PKG_NAME"),
+        std::process::id()
+    ));
     fs::remove_dir_all(&d).ok();
     d
 }
@@ -37,12 +42,14 @@ fn links_are_the_same_file() {
     assert_eq!((applied.linked, applied.copied), (1, 0));
     assert_eq!(&Disk.read(&at).unwrap()[..], b"model");
     assert!(fs::symlink_metadata(&at).unwrap().is_file());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt as _;
-        let inode = |p: &PathBuf| fs::metadata(p).unwrap().ino();
-        assert_eq!(inode(&at), inode(&from));
-    }
+    // one file under two names: a write through one shows through the other (in place, same
+    // length: `at` is mapped, and Windows refuses to truncate a mapped file)
+    fs::OpenOptions::new()
+        .write(true)
+        .open(&from)
+        .and_then(|mut f| f.write_all(b"MODEL"))
+        .unwrap();
+    assert_eq!(fs::read(&at).unwrap(), b"MODEL");
     fs::remove_dir_all(&d).ok();
 }
 

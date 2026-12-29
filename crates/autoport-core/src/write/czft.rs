@@ -187,8 +187,8 @@ fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<St
             continue;
         };
         let item = Versions {
-            from: &t.xml,
-            to: &r.xml,
+            from: t.xml,
+            to: r.xml,
         };
         let (kept, other): (Vec<Change>, Vec<Change>) = table_diff::changes(item)?
             .into_iter()
@@ -203,7 +203,7 @@ fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<St
             ));
             edits.push((
                 t.at.clone(),
-                table_diff::put(&t.xml, &kept.iter().collect::<Vec<_>>())?,
+                table_diff::put(t.xml, &kept.iter().collect::<Vec<_>>())?,
             ));
         }
     }
@@ -327,7 +327,8 @@ pub fn handling(
         key: newcar::HANDLING_NAME,
     };
     let list = of.name;
-    let (stock, pack) = (table_xml(table.stock)?, table_xml(table.pack)?);
+    let stock = table_xml(table.stock)?;
+    let pack = table_xml(table.pack)?;
     let d = table_diff::diff(&table_diff::rows(&stock, of)?, table_diff::rows(&pack, of)?);
     let mut log = Vec::new();
     if !d.changed.is_empty() {
@@ -356,7 +357,7 @@ pub fn handling(
         };
         let row = Versions {
             from: copied,
-            to: &own.xml,
+            to: own.xml,
         };
         let Own { set, whole, left } = own_values(row)?;
         let item = table_diff::put(copied, &whole.iter().collect::<Vec<_>>())?;
@@ -422,8 +423,8 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
                 .and_then(|h| u32::from_str_radix(h, crate::read::formats::text::HEX).ok())
                 .ok_or_else(|| Error::Type(r.ty.clone()))?;
         let record_row = Versions {
-            from: &theirs[k].xml,
-            to: &r.xml,
+            from: theirs[k].xml,
+            to: r.xml,
         };
         for c in table_diff::changes(record_row)? {
             if let (Some(path), Some(values)) = (c.path(), c.numbers.clone()) {

@@ -26,7 +26,7 @@ use crate::plan::{At, Plan};
 use crate::read::title::Error as TitleError;
 use crate::read::title::{Hit, Patches, TABLE, Title, loose};
 use crate::write::apply::Serve;
-use crate::write::overlay::{changed, owner_of};
+use crate::write::overlay::{Change, Owners, changed};
 use crate::write::rebuild::RewriteError;
 
 /// The cache folder the merged tables are written to, and their package folder under `stream/`.
@@ -88,17 +88,20 @@ pub fn lay(
     writers: &[(String, Vec<u8>)],
 ) -> Result<(Vec<u8>, Vec<Overlap>), Unmerged> {
     let mut out = stock.to_vec();
-    let mut owner: Vec<(std::ops::Range<usize>, &str)> = Vec::new();
+    let mut owner = Owners::default();
     let mut overlaps = Vec::new();
     for (name, table) in writers.iter().rev() {
-        let runs = changed(stock, table).ok_or_else(|| Unmerged::Size(name.clone()))?;
+        let runs =
+            changed(Change { stock, new: table }).ok_or_else(|| Unmerged::Size(name.clone()))?;
         for r in &runs {
             out[r.clone()].copy_from_slice(&table[r.clone()]);
-            if let Some((o, low)) = owner_of(&owner, r) {
-                overlaps.push((r.start.max(o.start), name.clone(), (*low).to_owned()));
+            if let Some((o, low)) = owner.first(r) {
+                overlaps.push((r.start.max(o.start), name.clone(), low.to_owned()));
             }
         }
-        owner.extend(runs.into_iter().map(|r| (r, name.as_str())));
+        for r in runs {
+            owner.add(r, name);
+        }
     }
     Ok((out, overlaps))
 }
@@ -409,9 +412,9 @@ fn groups(
                 });
             let g = &mut groups[i];
             if let Some((_, p)) = g.writers.iter_mut().find(|(w, _)| *w == at) {
-                p.push((s.offset, s.bytes));
+                p.push((s.offset, s.bytes.to_vec()));
             } else {
-                g.writers.push((at, vec![(s.offset, s.bytes)]));
+                g.writers.push((at, vec![(s.offset, s.bytes.to_vec())]));
             }
         }
     }

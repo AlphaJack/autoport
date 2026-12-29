@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use crate::error::{FileError, at};
-use crate::files::{Files, Host, Op};
+use crate::files::{Host, Op};
 use crate::hash::name_hash;
 use crate::vise::valid;
 
@@ -138,18 +138,18 @@ pub struct Folders<'a> {
     pub data: &'a Path,
 }
 
-/// Puts `added` in the list under `at.local` and takes out the rows put there at the last start,
-/// which [`WRITTEN`] in `at.data` records. `None` when there was nothing to put in or take out.
+/// Puts `added` in the list under `folders.local` and takes out the rows put there at the last start,
+/// which [`WRITTEN`] in `folders.data` records. `None` when there was nothing to put in or take out.
 ///
 /// # Errors
 /// The list or the record can't be read or written. VISE reads the legacy file only while the
 /// current one is absent, and a read error does not fall back: neither does this.
 pub fn update(
     host: &dyn Host,
-    at: Folders<'_>,
+    folders: Folders<'_>,
     added: &[Addon],
 ) -> Result<Option<Updated>, FileError> {
-    let Folders { local, data } = at;
+    let Folders { local, data } = folders;
     let written = data.join(WRITTEN);
     let before: BTreeSet<String> =
         crate::text::filled_lines(&host.read_string(&written).unwrap_or_default())
@@ -185,6 +185,7 @@ pub fn update(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files::Files as _;
 
     fn add(id: &str, shown: Option<&str>) -> Addon {
         Addon {

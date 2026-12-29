@@ -8,6 +8,9 @@
 //! sits in); names from ragetools/vi-data and VISE (MIT). The list is upstream's `VEHICLES`, split in two
 //! files in its own order (`road.rs`, `other.rs`) to stay under the size limit.
 
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
 mod other;
 mod road;
 
@@ -128,13 +131,17 @@ pub fn vehicles_in(category: VehicleCategory) -> impl Iterator<Item = &'static V
 
 #[must_use]
 pub fn vehicle_by_model(name: &str) -> Option<&'static Vehicle> {
+    static BY_MODEL: OnceLock<BTreeMap<&'static str, &'static Vehicle>> = OnceLock::new();
     let target = match name {
         "blista" => "blista2",
         other => other,
     };
-    VEHICLES
-        .iter()
-        .find(|v| v.model.eq_ignore_ascii_case(target))
+    let by_model = BY_MODEL.get_or_init(|| VEHICLES.iter().map(|v| (v.model, v)).collect());
+    if target.bytes().any(|b| b.is_ascii_uppercase()) {
+        by_model.get(target.to_ascii_lowercase().as_str()).copied()
+    } else {
+        by_model.get(target).copied()
+    }
 }
 
 #[cfg(test)]

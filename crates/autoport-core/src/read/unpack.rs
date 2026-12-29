@@ -450,7 +450,7 @@ pub(crate) mod tests {
                 .unwrap(),
             b"{}"
         );
-        assert_eq!(host.list(&cache).unwrap(), [out.clone()]);
+        assert_eq!(host.list(&cache).unwrap(), std::slice::from_ref(&out));
         // Second call reuses the folder.
         assert_eq!(unpack(&host, &path, cache).unwrap(), out);
     }
@@ -459,16 +459,16 @@ pub(crate) mod tests {
     fn zip_slip_refused() {
         let host = crate::files::Memory::new();
         let cache = Cache(Path::new("cache"));
-        let bad: [(&str, &[u8]); 2] = [
+        let escaping: [(&str, &[u8]); 2] = [
             ("bad.zip", b"../evil.txt"),
             ("bad2.zip", b"ok/..\\..\\evil.txt"),
         ];
-        for (name, bad) in bad {
+        for (name, entry) in escaping {
             let path = Path::new("packs").join(name);
-            host.put(&path, zip(&[(bad, b"x")]));
+            host.put(&path, zip(&[(entry, b"x")]));
             assert!(unpack(&host, &path, cache).is_err());
         }
-        assert!(host.list(&cache).unwrap().is_empty());
+        assert_eq!(host.list(&cache).unwrap(), Vec::<PathBuf>::new());
         assert!(!host.exists(Path::new("evil.txt")));
     }
 }

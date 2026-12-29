@@ -9,7 +9,7 @@ use std::{fmt, io};
 mod generators;
 mod names;
 
-use crate::files::Files;
+use crate::files::{Files, Located as _};
 use crate::model::{
     CarCopy, Component, CopySource, Format, Pack, PackError, Range, Refusal, Skipped, SkippedFile,
     Support,
@@ -122,7 +122,7 @@ impl Below for Path {
     }
 
     fn carloader_dir(&self, root: &Path) -> Option<PathBuf> {
-        let named = |a: &Path, n: &str| a.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n));
+        let named = |a: &Self, n: &str| a.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n));
         self.ancestors()
             .skip(1)
             .take_while(|a| a.starts_with(root) && *a != root)
@@ -130,7 +130,7 @@ impl Below for Path {
                 named(a, "carloader")
                     || (named(a, "cars") && a.parent().is_some_and(|p| named(p, "carsvimod")))
             })
-            .map(Path::to_path_buf)
+            .map(Self::to_path_buf)
     }
 }
 
@@ -573,7 +573,7 @@ fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         r.files,
         r.donors.join(" and ")
     ));
-    let shown = f.parent().and_then(installer_shown);
+    let shown = f.parent().and_then(|d| installer_shown(fs, d));
     c.support = match (r.car(), r.donors.first()) {
         (Some(car), Some(donor)) => {
             c.copy = Some(CarCopy {
@@ -631,7 +631,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     };
     let stream = files_under(fs, dir)
         .into_iter()
-        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.parent() == Some(dir)));
+        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.directly_in(dir)));
     let entries: Vec<String> = files_under(fs, dir)
         .iter()
         .filter(|x| x.as_path() != f && stream.as_ref().is_none_or(|s| !x.starts_with(s)))
@@ -648,7 +648,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let mut adds: BTreeSet<String> = m.cars.iter().map(|c| c.name.clone()).collect();
     for x in stream
         .as_deref()
-        .map_or_else(Vec::new, |s| files_under(fs, fs, s))
+        .map_or_else(Vec::new, |s| files_under(fs, s))
     {
         if let Some(model) = model_stem(&x).filter(|_| ext(&x) == "zft") {
             if stock_or_part(&model) {
@@ -1012,12 +1012,12 @@ fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
 }
 
 /// Whether `f` is an `RSC8` resource (what vise-vfs streams).
-pub(crate) fn is_resource(f: &Path) -> bool {
+pub(crate) fn is_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC8")
 }
 
 /// Whether `f` is a V `RSC7` resource (`.yft`, `.ytd`, `.ydr`): not the title's.
-pub(crate) fn is_v_resource(f: &Path) -> bool {
+pub(crate) fn is_v_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC7")
 }
 
@@ -1040,7 +1040,7 @@ fn read_loose(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf], s21_dirs: &BTr
         let Some(dir) = f.parent() else { continue };
         match ext(f).as_str() {
             "dgtex" => *textures.entry(dir.to_path_buf()).or_default() += 1,
-            "zft" if is_resource(f) => {
+            "zft" if is_resource(fs, f) => {
                 if let Some(m) = model_stem(f).filter(|m| stock_or_part(m)) {
                     models.entry(dir.to_path_buf()).or_default().insert(m);
                 }
@@ -1162,7 +1162,7 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let files = files_under(fs, stream);
     // Only RSC8 resources are the title's; a `stream` folder of V ones (a FiveM resource's
     // `.yft`/`.ytd`, RSC7) and none of the title's has nothing vise-vfs could serve.
-    if !files.iter().any(|f| is_resource(f)) && files.iter().any(|f| is_v_resource(f)) {
+    if !files.iter().any(|f| is_resource(fs, f)) && files.iter().any(|f| is_v_resource(fs, f)) {
         let label = folder_label(pack, stream);
         let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
         c.support = Support::Refused(Refusal::VResources);
@@ -1256,10 +1256,7 @@ fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<
         c.support = Support::Planned(COPY);
         out.push(c);
     }
-    let covered: BTreeSet<&str> = out
-        .iter()
-        .flat_map(|c| c.adds.iter().map(String::as_str))
-        .collect();
+    let covered: BTreeSet<&str> = out.iter().flat_map(Component::add_names).collect();
     (!out.is_empty() && covered.into_iter().eq(adds.iter().map(String::as_str))).then_some(out)
 }
 

@@ -192,14 +192,77 @@ impl std::fmt::Display for Unmerged {
     }
 }
 
-/// The first of `owners` (bytes and who changed them) whose bytes overlap `r`.
-pub(crate) fn owner_of<'a>(
-    owners: &'a [(Range<usize>, &'a str)],
-    r: &Range<usize>,
-) -> Option<&'a (Range<usize>, &'a str)> {
-    owners
-        .iter()
-        .find(|(o, _)| o.start < r.end && r.start < o.end)
+/// Byte ranges and who changed them, in the order they were added.
+///
+/// Each byte is kept as a segment labelled with the first range that covered it, so the first range
+/// overlapping a query is found among the segments it overlaps, not by scanning every range.
+#[derive(Debug, Default)]
+pub(crate) struct Owners<'a> {
+    /// Disjoint segments by start.
+    segments: BTreeMap<usize, Segment<'a>>,
+    added: usize,
+}
+
+#[derive(Debug)]
+struct Segment<'a> {
+    end: usize,
+    /// When its range was added.
+    order: usize,
+    range: Range<usize>,
+    name: &'a str,
+}
+
+impl<'a> Owners<'a> {
+    /// Adds `r`, changed by `name`: the bytes no earlier range covers become its segments.
+    pub(crate) fn add(&mut self, r: Range<usize>, name: &'a str) {
+        let order = self.added;
+        self.added += 1;
+        let mut at = r.start;
+        if let Some((_, s)) = self.segments.range(..=at).next_back() {
+            at = at.max(s.end);
+        }
+        let covered: Vec<(usize, usize)> = self
+            .segments
+            .range(at..r.end)
+            .map(|(&start, s)| (start, s.end))
+            .collect();
+        let mut gaps = Vec::new();
+        for (start, end) in covered {
+            if start > at {
+                gaps.push(at..start);
+            }
+            at = at.max(end);
+        }
+        if at < r.end {
+            gaps.push(at..r.end);
+        }
+        for g in gaps {
+            self.segments.insert(
+                g.start,
+                Segment {
+                    end: g.end,
+                    order,
+                    range: r.clone(),
+                    name,
+                },
+            );
+        }
+    }
+
+    /// The first added range overlapping `r`, and who changed it.
+    pub(crate) fn first(&self, r: &Range<usize>) -> Option<(&Range<usize>, &'a str)> {
+        let before = self
+            .segments
+            .range(..r.start)
+            .next_back()
+            .filter(|(_, s)| s.end > r.start);
+        before
+            .into_iter()
+            .chain(self.segments.range(r.start..r.end))
+            .map(|(_, s)| s)
+            .min_by_key(|s| s.order)
+            .map(|s| (&s.range, s.name))
+    }
 }
 
 /// The lowest priority writer's file (stock bytes with its ranges) with each higher one's ranges
@@ -209,12 +272,10 @@ fn laid(fs: &dyn Files, writers: &[Writer]) -> Result<(Vec<u8>, Vec<Overlap>), U
         return Ok((Vec::new(), Vec::new()));
     };
     let mut bytes = Vec::from(fs.read(&base.file).map_err(Unmerged::Read)?);
-    let mut owner: Vec<(Range<usize>, &str)> = base
-        .ranges
-        .iter()
-        .flatten()
-        .map(|r| (r.clone(), base.name.as_str()))
-        .collect();
+    let mut owner = Owners::default();
+    for r in base.ranges.iter().flatten() {
+        owner.add(r.clone(), &base.name);
+    }
     let mut overlaps = Vec::new();
     for w in higher.iter().rev() {
         let Some(ranges) = &w.ranges else {
@@ -229,11 +290,13 @@ fn laid(fs: &dyn Files, writers: &[Writer]) -> Result<(Vec<u8>, Vec<Overlap>), U
                 return Err(Unmerged::PastEnd(w.name.clone()));
             };
             bytes[r.clone()].copy_from_slice(new);
-            if let Some((o, low)) = owner_of(&owner, r) {
-                overlaps.push((r.start.max(o.start), w.name.clone(), (*low).to_owned()));
+            if let Some((o, low)) = owner.first(r) {
+                overlaps.push((r.start.max(o.start), w.name.clone(), low.to_owned()));
             }
         }
-        owner.extend(ranges.iter().map(|r| (r.clone(), w.name.as_str())));
+        for r in ranges {
+            owner.add(r.clone(), &w.name);
+        }
     }
     Ok((bytes, overlaps))
 }
@@ -244,10 +307,40 @@ mod tests {
     use crate::files::Memory;
 
     #[test]
+    fn the_first_added_owner_of_a_range_is_found() {
+        let mut o = Owners::default();
+        o.add(10..20, "low");
+        o.add(5..30, "mid");
+        o.add(40..50, "high");
+        assert_eq!(o.first(&(25..26)), Some((&(5..30), "mid")));
+        assert_eq!(o.first(&(0..12)), Some((&(10..20), "low")));
+        assert_eq!(o.first(&(19..45)), Some((&(10..20), "low")));
+        assert_eq!(o.first(&(30..40)), None);
+    }
+
+    #[test]
     fn finds_changed_runs() {
-        assert_eq!(changed(b"abcdef", b"aXcYYf"), Some(vec![1..2, 3..5]));
-        assert_eq!(changed(b"abc", b"abc"), Some(vec![]));
-        assert_eq!(changed(b"abc", b"ab"), None);
+        assert_eq!(
+            changed(Change {
+                stock: b"abcdef",
+                new: b"aXcYYf"
+            }),
+            Some(vec![1..2, 3..5])
+        );
+        assert_eq!(
+            changed(Change {
+                stock: b"abc",
+                new: b"abc"
+            }),
+            Some(vec![])
+        );
+        assert_eq!(
+            changed(Change {
+                stock: b"abc",
+                new: b"ab"
+            }),
+            None
+        );
     }
 
     #[test]

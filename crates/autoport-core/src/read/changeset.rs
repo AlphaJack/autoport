@@ -175,10 +175,7 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
         };
         let lower = name.to_ascii_lowercase();
         // a model's texture list (`package::needs`), beside it
-        if rel
-            .extension()
-            .is_some_and(|e| e == crate::write::package::NEEDS)
-        {
+        if rel.extension().is_some_and(|e| e == crate::vise::NEEDS) {
             continue;
         }
         match vehicle_of(&lower) {

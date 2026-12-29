@@ -14,8 +14,9 @@ use std::path::{Path, PathBuf};
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
+use crate::error::HandlingError;
 use crate::error::{self, FileError};
-use crate::files::{Files as _, Host, Op, Shared as FilesOf};
+use crate::files::{Host, Op, Shared as FilesOf};
 use crate::hash::name_hash;
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Format, Pack, Support};
@@ -24,7 +25,7 @@ use crate::read::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::read::formats::s21::{self, Graft};
 use crate::read::register::Renaming;
 use crate::read::rows;
-use crate::write::bikepack::{HandlingError, patch_path, set_handling};
+use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Edit, Game, Keyed};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
@@ -451,11 +452,11 @@ struct Folders<'a> {
 /// The car's `S21PTCH1` texture patches as same-length byte ranges of the title's files, each
 /// checked against the title's own bytes (s21build `patch_build`); their bytes are copied to `dir`.
 fn patches(host: &dyn Host, c: &Component, at: Folders<'_>) -> R<Option<Component>> {
+    use sha2::{Digest, Sha256};
     let Folders {
         title: title_dir,
         out: dir,
     } = at;
-    use sha2::{Digest, Sha256};
     let (car, src) = car_of(host, c)?;
     if car.patches.is_empty() {
         return Ok(None);

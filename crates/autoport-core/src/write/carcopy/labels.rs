@@ -6,7 +6,7 @@
 //! its own path for vise-vfs's loose mount instead, with the labels of every car put in (a car's
 //! own labels for that language, else its American English ones). The language archives are the
 //! nested archives of `data.rpf` that hold a `global` text table; their names are tried from
-//! [`LANGUAGES`] (the title stores only name keys).
+//! `LANGUAGES` (the title stores only name keys).
 
 use std::collections::BTreeMap;
 

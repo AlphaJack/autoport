@@ -163,6 +163,24 @@ impl Out {
     }
 }
 
+/// Logs whether the settings file got the new packs.
+fn said_saved(out: &mut Out, saved: std::io::Result<bool>, data: &Path) {
+    match saved {
+        Ok(true) => out.say(
+            LogLevel::Info,
+            format!(
+                "added new packs to {}",
+                data.join(crate::read::settings::FILE).display()
+            ),
+        ),
+        Ok(false) => {}
+        Err(e) => out.say(
+            LogLevel::Warn,
+            format!("{}: {e}", crate::read::settings::FILE),
+        ),
+    }
+}
+
 /// One launch in `layout`, with the environment `env` and, on a host that serves byte ranges,
 /// `ranges`.
 #[must_use]
@@ -214,36 +232,22 @@ pub fn run_with(
     );
     opened(&mut out, &mut s, &owned, process);
     if let Ok(t) = &title {
-        match ranges {
-            Some(r) => serve(&mut out, &mut s, r, t, Cache(&cache)),
-            None => {
-                let mut lines = if reads.ranges {
-                    s.ranges_in_package(&Disk, t, Cache(&cache))
-                } else {
-                    Vec::new()
-                };
-                // the rest: archive entries rebuilt as loose files
-                lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
-                for line in lines {
-                    out.say(LogLevel::Info, line);
-                }
+        if let Some(r) = ranges {
+            serve(&mut out, &mut s, r, t, Cache(&cache));
+        } else {
+            let mut lines = if reads.ranges {
+                s.ranges_in_package(&Disk, t, Cache(&cache))
+            } else {
+                Vec::new()
+            };
+            // the rest: archive entries rebuilt as loose files
+            lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
+            for line in lines {
+                out.say(LogLevel::Info, line);
             }
         }
     }
-    match saved {
-        Ok(true) => out.say(
-            LogLevel::Info,
-            format!(
-                "added new packs to {}",
-                data.join(crate::read::settings::FILE).display()
-            ),
-        ),
-        Ok(false) => {}
-        Err(e) => out.say(
-            LogLevel::Warn,
-            format!("{}: {e}", crate::read::settings::FILE),
-        ),
-    }
+    said_saved(&mut out, saved, data);
     report(&mut out, &s, title.is_err());
     if let Vise::Runner(runner) = &layout.vise {
         for w in crate::read::loaders::twice(runner, &s) {
@@ -561,6 +565,7 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
+    use autoport_core::names::SettingKey;
     use autoport_core::plan;
 
     #[test]
@@ -616,7 +621,7 @@ mod tests {
         );
 
         // Turned off in settings.json: the package goes away at the next launch.
-        let key = plan::setting_key("celta", autoport_core::names::SettingKey::On);
+        let key = plan::setting_key("celta", SettingKey::On);
         let s = fs::read_to_string(runner.join("autoport").join("settings.json")).unwrap();
         fs::write(
             runner.join("autoport").join("settings.json"),

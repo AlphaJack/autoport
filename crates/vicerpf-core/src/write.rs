@@ -20,7 +20,7 @@ pub use crate::rpf::needs;
 use crate::rpf::{align, array_runs, chunk_desc, chunk_word, rd16, rd32, rd64, Archive, Chunk, Header, RawValues, COL_CHUNKS, COL_CIPHER, COL_DIGEST, COL_HASH32, COL_LOC, COL_LOC_ALT, COL_LOC_RSC, COL_NAME};
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::Write;
 
 /// New contents for the entry named `name` of type `ty` (replacing it, or added when there is none).
 pub struct Change {

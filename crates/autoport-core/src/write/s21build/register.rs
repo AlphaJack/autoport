@@ -273,8 +273,13 @@ struct Fragment {
 
 /// The `(u32, u32)` pairs that make up `f`.
 fn pairs(f: &[u8]) -> R<Vec<(u32, u32)>> {
-    f.chunks_exact(PAIR)
-        .map(|p| Ok((rd32(p, 0)?, rd32(p, U32)?)))
+    f.as_chunks::<PAIR>()
+        .0
+        .iter()
+        .map(|p| {
+            let first = rd32(p, 0)?;
+            Ok((first, rd32(p, U32)?))
+        })
         .collect()
 }
 
@@ -300,8 +305,10 @@ fn fragment(f: &[u8]) -> R<Fragment> {
         "a fragment of the wrong length",
     )?;
     let fixes_at = at + PAIR * nr;
-    let records = pairs(span(f, at..fixes_at)?)?;
-    let fixes = pairs(span(f, fixes_at..f.len())?)?;
+    let records = span(f, at..fixes_at)?;
+    let records = pairs(records)?;
+    let fixes = span(f, fixes_at..f.len())?;
+    let fixes = pairs(fixes)?;
     Ok(Fragment {
         types,
         records,
@@ -339,6 +346,32 @@ pub fn record_names(schemas: &Schemas, f: &[u8]) -> R<Vec<u32>> {
     Ok(out)
 }
 
+/// Moves a fragment's references (`fixes`: block, offset) to its blocks' places from `base`.
+fn relocate(data: &mut [Vec<u8>], fixes: &[(u32, u32)], base: usize) -> R<()> {
+    let blocks = data.len();
+    for &(bt, bo) in fixes {
+        let bt = us(bt)?;
+        let bo = us(bo)?;
+        let block = data
+            .get_mut(bt)
+            .ok_or(Error::Register("a fix-up outside the fragment"))?;
+        let v = rd64(block, bo)?;
+        let to = us(v & REF_BLOCK)?;
+        check(
+            (1..=blocks).contains(&to),
+            "a reference outside the fragment",
+        )?;
+        let at = us(v >> REF_SHIFT)?;
+        let moved = Ref {
+            block: to - 1 + base,
+            at,
+        }
+        .value()?;
+        put64(block, bo, moved)?;
+    }
+    Ok(())
+}
+
 /// `reg` with every fragment's records added after its own (s21build `merge`).
 ///
 /// # Errors
@@ -366,27 +399,7 @@ pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
             return Err(Error::UnknownType(*t));
         }
         let mut data: Vec<Vec<u8>> = fr.types.iter().map(|x| x.1.clone()).collect();
-        let blocks = data.len();
-        for &(bt, bo) in &fr.fixes {
-            let bt = us(bt)?;
-            let bo = us(bo)?;
-            let block = data
-                .get_mut(bt)
-                .ok_or(Error::Register("a fix-up outside the fragment"))?;
-            let v = rd64(block, bo)?;
-            let to = us(v & REF_BLOCK)?;
-            check(
-                (1..=blocks).contains(&to),
-                "a reference outside the fragment",
-            )?;
-            let at = us(v >> REF_SHIFT)?;
-            let moved = Ref {
-                block: to - 1 + base,
-                at,
-            }
-            .value()?;
-            put64(block, bo, moved)?;
-        }
+        relocate(&mut data, &fr.fixes, base)?;
         for &(ti, at) in &fr.records {
             let block = us(ti)? + base;
             let at = us(at)?;
@@ -410,8 +423,10 @@ pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
         out.extend(q.to_le_bytes());
     }
     pad(&mut out, PAGE);
-    put64(&mut out, BLOCKS_AT, address(tab)?)?;
-    put16(&mut out, BLOCK_COUNT_AT, u16_of(rows.len())?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut out, BLOCKS_AT, blocks_at)?;
+    let block_count = u16_of(rows.len())?;
+    put16(&mut out, BLOCK_COUNT_AT, block_count)?;
     let n = u32_of(list.len())?;
     put32(&mut out, b.root + ROOT_COUNT, n)?;
     put32(&mut out, b.root + ROOT_CAPACITY, n)?;
@@ -743,7 +758,8 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
         put32(&mut z, tab + ROW * j, *t)?;
         let n = u32_of(content[j].len())?;
         put32(&mut z, tab + ROW * j + ROW_SIZE, n)?;
-        put64(&mut z, tab + ROW * j + ROW_ADDRESS, address(pos[&j])?)?;
+        let at = address(pos[&j])?;
+        put64(&mut z, tab + ROW * j + ROW_ADDRESS, at)?;
     }
     for &o in &l {
         let i = r
@@ -817,9 +833,12 @@ fn close(out: &[u8], mut z: Vec<u8>, ends: &Closing<'_>) -> R<Vec<u8>> {
         let v = moved(v)?;
         put64(&mut z, o, v)?;
     }
-    put64(&mut z, BLOCKS_AT, address(tab)?)?;
-    put16(&mut z, BLOCK_COUNT_AT, u16_of(blocks)?)?;
-    put64(&mut z, ROOT_HEAD_AT, address(root)?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut z, BLOCKS_AT, blocks_at)?;
+    let block_count = u16_of(blocks)?;
+    put16(&mut z, BLOCK_COUNT_AT, block_count)?;
+    let root_at = address(root)?;
+    put64(&mut z, ROOT_HEAD_AT, root_at)?;
     for (head, count, step, at) in [
         (SCHEMAS_AT, SCHEMA_COUNT_AT, SCHEMA_ROW, SCHEMA_FIELDS),
         (ENUMS_AT, ENUM_COUNT_AT, ENUM_ROW, ENUM_POINTER),
@@ -902,7 +921,8 @@ pub fn walk_merge(d: &[u8], entries: &[Vec<u8>]) -> R<Vec<u8>> {
         out.extend(u32_of(s)?.to_le_bytes());
         out.extend(o.to_le_bytes());
     }
-    put64(&mut out, BLOCKS_AT, address(tab)?)?;
+    let blocks_at = address(tab)?;
+    put64(&mut out, BLOCKS_AT, blocks_at)?;
     put16(&mut out, BLOCK_COUNT_AT, WALK_BLOCKS)?;
     put64(&mut out, root, 1)?;
     put64(&mut out, root + WALK_REF, u64::from(WALK_BLOCKS))?;

@@ -11,7 +11,8 @@
 use serde_json::Value;
 use vicerpf_core::hash::joaat;
 
-use super::{Manifest, field};
+use super::Manifest;
+use super::json::field;
 use crate::names::{ForgeKey, HandlingName, Name as _};
 
 /// The donors Vehicle Forge builds from, and the seat layouts each takes (`LAYOUT_OPTIONS`).

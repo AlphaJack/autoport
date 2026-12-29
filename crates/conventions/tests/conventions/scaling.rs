@@ -143,6 +143,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         "reads, rebuilds or edits the title (its archives, tables and executable), which the bench does not build: timed on a real title with `autoport load --timings`",
         &[
             "apply::prepare",
+            "apply::refusal",
             "carcopy::install_merged",
             "carcopy::read_assets",
             "copies::build",
