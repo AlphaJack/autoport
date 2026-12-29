@@ -19,7 +19,8 @@
         Deviant's `61cf93d6`, `68090f3c`), Deviant front parts `bdf5723a`, `b4335eb6`, `a148b8e1`,
         rear caliper `84d34f89`. Pinned byte positions: the schafter3 and italirsx component
         catalogs read from `levels.rpf` at 73,902,698,496 (10 zlib streams) and 74,050,953,216 (6),
-        checked by SHA-256 (`component_catalog.py` `donor_catalog`). Waiting on the user's go
+        checked by SHA-256 (`component_catalog.py` `donor_catalog`). Waiting on VISE #625 (generic package
+        folders), which would make this a mapping onto row clones and new entries instead of a port
 - [ ] Car mod IR, left:
   - [ ] readers: Czft class sheet (the stock class sheet of `group=` is not in the local title). A V
         mod's `vehicles.meta`, `carvariations.meta` and `carcols.meta` rows are read as XML
