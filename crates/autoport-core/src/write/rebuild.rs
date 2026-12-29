@@ -945,9 +945,14 @@ mod tests {
         assert_eq!(again.read_entry(a, &e).unwrap(), new);
         let (h, he) = again.find("data.rpf", handling).unwrap();
         assert_eq!(again.read_entry(h, &he).unwrap(), stock);
-        // a nested archive is not a file of its own
+        // a nested archive is not a file of its own (both languages have the table: take the first)
         let lang = crate::hash::name_hash("global");
-        let (n, ne) = again.find("data.rpf", lang).unwrap();
+        let (n, ne) = again
+            .entries("data.rpf")
+            .unwrap()
+            .into_iter()
+            .find(|(_, e)| e.name == lang)
+            .unwrap();
         assert!(matches!(
             again.rebuild_file(n, vec![(ne, Vec::new())]),
             Err(Error::Nested(_))

@@ -2399,6 +2399,8 @@ pub mod tests {
             p.extend((b.len() as u32).to_le_bytes());
             p.extend([0xAA; 8]);
         }
+        // the head is padded as the game's files are, which ends the rows for s21build
+        p.resize(p.len().next_multiple_of(16), 0x70);
         for (_, b) in blocks {
             p.resize(p.len().next_multiple_of(16), 0);
             p.extend(b);
