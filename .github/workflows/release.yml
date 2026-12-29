@@ -63,32 +63,27 @@ jobs:
         run: |
           p=$PWD/target/pgo-profiles
           cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --cargo-profile release --locked --target x86_64-unknown-linux-gnu --config "target.'cfg(all())'.rustflags=['-Cprofile-generate=$p']"
-      - name: Build the mod with PGO
-        run: cargo pgo optimize -- -p autoport-pengvin --locked --target x86_64-unknown-linux-gnu
+      # The mod and the command line tool in one build: both link glibc, like other PengVIn mods.
+      - name: Build the mod and the command line tool with PGO
+        run: |
+          t=x86_64-unknown-linux-gnu
+          cargo pgo optimize -- -p autoport-pengvin -p autoport-cli --locked --target $t
+          # not ./autoport: Package makes the mod's folder of that name
+          mkdir cli
+          cp target/$t/release/autoport cli/autoport
       - name: The mod exports only its entry
         run: |
           exports=$(nm -D --defined-only target/x86_64-unknown-linux-gnu/release/libautoport.so | awk '{print $3}')
           [ "$exports" = pengvin_mod_entry ]
       - name: glibc 2.38 or older, no missing libraries
         run: |
-          so=target/x86_64-unknown-linux-gnu/release/libautoport.so
-          newest=$(objdump -T "$so" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
-          [ "$(printf '%s\nGLIBC_2.38\n' "$newest" | sort -V | tail -1)" = GLIBC_2.38 ]
-          ! ldd "$so" | grep 'not found'
-      # The command line tool alone: static glibc.
-      - name: Build the command line tool with PGO
-        env:
-          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -C target-feature=+crt-static
-        run: |
-          t=x86_64-unknown-linux-gnu
-          cargo pgo optimize -- -p autoport-cli --locked --target $t
-          # not ./autoport: Package makes the mod's folder of that name
-          mkdir cli
-          cp target/$t/release/autoport cli/autoport
-      - name: The command line tool is static and runs
-        run: |
-          file cli/autoport | grep -qE 'statically linked|static-pie linked'
-          cli/autoport --version
+          for f in target/x86_64-unknown-linux-gnu/release/libautoport.so cli/autoport; do
+            newest=$(objdump -T "$f" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+            [ "$(printf '%s\nGLIBC_2.38\n' "$newest" | sort -V | tail -1)" = GLIBC_2.38 ]
+            if ldd "$f" | grep 'not found'; then exit 1; fi
+          done
+      - name: The command line tool runs
+        run: cli/autoport --version
       - name: Package
         env:
           VERSION: ${{ needs.version.outputs.version }}
