@@ -394,7 +394,7 @@ pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, 
                 folder,
                 k.iter()
                     .fold(String::new(), |mut s, n| {
-                        let _ = writeln!(s, "{n:016x}");
+                        writeln!(s, "{n:016x}").ok();
                         s
                     })
                     .into_bytes(),

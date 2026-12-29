@@ -280,6 +280,9 @@ impl Stock {
     }
 }
 
+/// A stock car's `vehicleinfo`, and its other metadata files by name.
+type OwnFiles = (Vec<u8>, Vec<(String, Vec<u8>)>);
+
 /// The title's files a car is copied from, and the checks of a new name.
 #[derive(Debug)]
 pub struct Game {
@@ -378,7 +381,7 @@ impl Game {
 
     /// The stock car `name`'s own metadata files: its `vehicleinfo` and those of
     /// [`newcar::OTHER_FILES`] it has.
-    fn own_files(&mut self, name: &str) -> R<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
+    fn own_files(&mut self, name: &str) -> R<OwnFiles> {
         let (meta, all) = self.metadata_archive()?;
         let t = &self.title;
         let file = |f: &str| {
