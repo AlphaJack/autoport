@@ -8,11 +8,11 @@ use proc_macro2::{TokenStream, TokenTree};
 const WORD: &str = "title";
 
 /// Each line with an identifier holding [`WORD`] in any case, but one right after a `.`.
-fn titled(tokens: TokenStream, found: &mut Vec<usize>) {
+fn misnamed(tokens: TokenStream, found: &mut Vec<usize>) {
     let mut after_dot = false;
     for tree in tokens {
         match &tree {
-            TokenTree::Group(group) => titled(group.stream(), found),
+            TokenTree::Group(group) => misnamed(group.stream(), found),
             TokenTree::Ident(ident)
                 if !after_dot && ident.to_string().to_lowercase().contains(WORD) =>
             {
@@ -26,12 +26,12 @@ fn titled(tokens: TokenStream, found: &mut Vec<usize>) {
 
 fn lines(source: &str) -> Vec<usize> {
     let mut found = Vec::new();
-    titled(source.parse().unwrap(), &mut found);
+    misnamed(source.parse().unwrap(), &mut found);
     found
 }
 
 #[test]
-fn the_game_is_never_called_the_title() {
+fn the_game_is_called_the_game() {
     let found: Vec<String> = super::support::all_sources()
         .iter()
         .flat_map(|(file, source)| {
