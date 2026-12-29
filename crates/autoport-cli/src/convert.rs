@@ -181,7 +181,7 @@ fn file_asset(p: &Path) -> Result<Named, Failure> {
     let len = autoport_io::Disk
         .meta(p)
         .map_err(|e| Failure::File(p.to_path_buf(), e))?
-        .len();
+        .len;
     let name = p.file_name().map_or_else(
         || p.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
