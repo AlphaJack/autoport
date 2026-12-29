@@ -221,6 +221,20 @@ fn world(name: &str) -> World {
     }
 }
 
+/// A copy of `w`'s title, in a folder named after `file`, with `bytes` in place of `file`: Windows
+/// writes no file that is mapped, and the title's are, once read.
+fn title_with(w: &World, file: &str, bytes: &[u8]) -> PathBuf {
+    let title = w.dir.join(format!("Title-{file}"));
+    for (name, stock) in [
+        ("levels.rpf", &w.levels),
+        ("packs.rpf", &w.packs_rpf),
+        ("Audio.RPF", &w.audio),
+    ] {
+        write(&title, name, if name == file { bytes } else { stock });
+    }
+    title
+}
+
 /// One pack per layout. Range packs change disjoint bytes, except `zz-clash`, which replaces the
 /// same car as `kagasaki` and must lose to it.
 #[expect(clippy::too_many_lines, reason = "one pack per layout, in one place")]
@@ -694,25 +708,22 @@ fn every_layout_end_to_end() {
     // A title that is not the stock one stops the component.
     let mut changed = w.levels.clone();
     changed[0x100] ^= 0xff;
-    fs::write(w.title.join("levels.rpf"), &changed).unwrap();
     assert!(
         apply::prepare(
             &Disk,
             &find(&packs, "kagasaki", Format::RangeDat).ranges,
-            &w.title,
+            &title_with(&w, "levels.rpf", &changed),
             Cache(&cache)
         )
         .is_err()
     );
-    fs::write(w.title.join("levels.rpf"), &w.levels).unwrap();
     let mut other = w.packs_rpf.clone();
     other[0] ^= 1;
-    fs::write(w.title.join("packs.rpf"), &other).unwrap();
     assert!(
         apply::prepare(
             &Disk,
             &find(&packs, "trailblazer", Format::XorDelta).ranges,
-            &w.title,
+            &title_with(&w, "packs.rpf", &other),
             Cache(&cache)
         )
         .is_err()
