@@ -956,6 +956,10 @@ fn installed(
                 } else {
                     out.tables.insert(name, bytes.clone());
                 }
+            } else if let Some(new) = path.strip_suffix(rows::LIKE)
+                && let Some((name, b)) = like_entry(game, new, files, bytes, &mut out.left_out)
+            {
+                addons.insert(name, b);
             }
             // any other file: read into the cars' rows, `merged.whole`
         }
@@ -1020,6 +1024,53 @@ fn replace_whole(
         s.virt = virt;
     }
     stock.insert(path.to_owned(), s);
+}
+
+/// A vicerpf mod's new entry `new` among `files`, made like the stock entry its `<new>.like`
+/// (`like`) names: an add-on file by its name. vise-vfs reads a resource's sizes from its `RSC8`
+/// head, so a resource without one is left out, as is one the title has no `like` entry for, or of
+/// another type.
+fn like_entry(
+    game: &mut Game,
+    new: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+    like: &[u8],
+    left_out: &mut Vec<String>,
+) -> Option<(String, Vec<u8>)> {
+    let Some(bytes) = files.get(new) else {
+        left_out.push(format!("{new}{}: left out; no {new} beside it", rows::LIKE));
+        return None;
+    };
+    let like = String::from_utf8_lossy(like);
+    let like = like.trim();
+    let at = if like.contains('/') {
+        like.to_owned()
+    } else {
+        let dir = new.rsplit_once('/').map_or("", |(d, _)| d);
+        format!("{dir}/{like}")
+    };
+    let stock = match game.stock(&at) {
+        Ok(s) => s,
+        Err(e) => {
+            left_out.push(format!("{new}: left out; made like {at}: {e}"));
+            return None;
+        }
+    };
+    let ext = |p: &str| p.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    if ext(new) != ext(&at) {
+        left_out.push(format!(
+            "{new}: left out; not of the type of {at}, which it is made like"
+        ));
+        return None;
+    }
+    if stock.rsc.is_some() && read_loose(bytes).is_err() {
+        left_out.push(format!(
+            "{new}: left out; a resource with no RSC8 head, from which vise-vfs reads its sizes"
+        ));
+        return None;
+    }
+    let name = new.rsplit('/').next().unwrap_or(new).to_owned();
+    Some((name, bytes.clone()))
 }
 
 /// What a mod's `stream/` file is in place of.

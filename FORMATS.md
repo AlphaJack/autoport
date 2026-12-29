@@ -55,8 +55,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#oasis-vicar)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
-[^vicerpf]: The mod loads; a file the game doesn't already have is left out, as is a very large file where
-    VISE can't serve byte ranges ([details](#vicerpf-vicerpf-modjson-listetxt)).
+[^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
+    head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
 [^nodonor]: New cars with no stock car to build on: nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
@@ -628,9 +628,12 @@ The Leon is `car copy akane leon --shown 'SEAT Leon'` (vicerpf 0.15.0, its insta
 33 such lines. Autoport makes the folder the same way at start, checking every line's SHA-256.
 
 A mod with no new car: its entries go in the title's tables at start with the car copies' and are
-staged as theirs are; of two mods replacing one entry whole, the higher priority one's is kept. Left out
-(logged): a path the title has no entry at (a new entry, `<entry>.like`), and an entry with no name or type
-to stage it by in a title file over 64 MiB (vise-vfs serves it, as byte ranges).
+staged as theirs are; of two mods replacing one entry whole, the higher priority one's is kept. A new entry
+made like a stock one (`<entry>.like`, the stock entry's name or path) goes in the package as an add-on file
+by its name (`addon/<name>`): a loose resource with its `RSC8` head, from which vise-vfs reads its sizes, or
+any file when the stock entry is no resource. Left out (logged): such an entry of another type than its
+stock one or a resource without its head, a path the title has no entry at and no `.like` for, and an
+entry with no name or type to stage it by in a title file over 64 MiB (vise-vfs serves it, as byte ranges).
 
 ### New cars (vicerpf's `car copy`)
 

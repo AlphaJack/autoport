@@ -66,8 +66,8 @@
   - [ ] Vehicle Forge: the `own_body` port (above)
   - [ ] OASIS add-on: install its `_handlinginfo` (read already) as the car's own handling row, as a Czft
         add-on's (`s21cars::handling_rows`)
-  - [ ] vicerpf replacement: a new entry (`<entry>.like`) staged as `addon/<name>` or `addon/0x<key>`, built
-        from its `like` entry as s21 grafts are; its very large files load as byte ranges
+  - [ ] vicerpf replacement: a new entry made like a stock one (`<entry>.like`) that is a resource with no
+        `RSC8` head: its sizes are not known, so it is left out
 - [ ] Quadratic functions the scaling bench found: `overlay::owner_of` (scans every earlier run, so
       `tables::lay` grows with the square of the changed runs) and `report::render` (searches the
       plan's lists once per component, listed in the bench's `UNMEASURED`)
