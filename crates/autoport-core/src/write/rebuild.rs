@@ -777,26 +777,36 @@ mod tests {
     use super::*;
     use crate::files::Memory;
 
-    /// A redirect to a copy of `fast`'s model appended to `levels.rpf` rebuilds that model, an add
-    /// of the same data under a new key stages it by key, and a changed title file is refused.
-    #[test]
-    fn rebuilds_redirected_entries() {
+    /// What [`rebuilds_redirected_entries`] reads: a title whose `levels.rpf` has a known id, a
+    /// redirect of the car's model to a copy of it appended there, and an add of it under `added`.
+    struct Redirected {
+        dir: std::path::PathBuf,
+        key: u64,
+        added: u64,
+        entry: Entry,
+        stock: Vec<u8>,
+        title: Title,
+        redirect: Redirect,
+        add: Add,
+        file: AppendedFile,
+    }
+
+    fn redirected(host: &Memory) -> Redirected {
         use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
         const ID: u64 = 0x0123_4567_89AB_CDEF;
-        let host = Memory::new();
-        let dir = crate::fixture::title(&host, "opensix");
+        let dir = crate::fixture::title(host, "opensix");
         let key = crate::hash::name_hash(crate::fixture::CAR);
         let levels = dir.join("levels.rpf");
         let mut bytes = Vec::from(host.read(&levels).unwrap());
         // the test archives share one id; the title's are told apart by it
         let base = {
-            let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+            let mut title_ro = Title::with_exe(host, &dir, crate::fixture::exe());
             let (arc, _) = title_ro.find("levels.rpf", key).unwrap();
             usize::try_from(title_ro.archives[arc].base).unwrap()
         };
         bytes[base + 0x10..base + 0x18].copy_from_slice(&ID.to_le_bytes());
         host.put(&levels, bytes.clone());
-        let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+        let mut title_ro = Title::with_exe(host, &dir, crate::fixture::exe());
         let (arc, entry) = title_ro.find("levels.rpf", key).unwrap();
         let stock = title_ro.read_entry(arc, &entry).unwrap();
         let ar = &title_ro.archives[arc];
@@ -839,13 +849,42 @@ mod tests {
                 (COL_NAME, added.to_le_bytes().into()),
             ],
         };
-        let mut file = AppendedFile {
+        let file = AppendedFile {
             file: "levels.rpf".into(),
             size: at,
             header: bytes[..opensix::HEADER_LEN].try_into().unwrap(),
             at,
             data: vec![data],
         };
+        Redirected {
+            dir,
+            key,
+            added,
+            entry,
+            stock,
+            title: title_ro,
+            redirect,
+            add,
+            file,
+        }
+    }
+
+    /// A redirect to a copy of `fast`'s model appended to `levels.rpf` rebuilds that model, an add
+    /// of the same data under a new key stages it by key, and a changed title file is refused.
+    #[test]
+    fn rebuilds_redirected_entries() {
+        let host = Memory::new();
+        let Redirected {
+            dir,
+            key,
+            added,
+            entry,
+            stock,
+            title: title_ro,
+            redirect,
+            add,
+            mut file,
+        } = redirected(&host);
         let comp =
             crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");

@@ -450,7 +450,7 @@ pub(crate) mod tests {
                 .unwrap(),
             b"{}"
         );
-        assert_eq!(host.list(&cache).unwrap(), [out.clone()]);
+        assert_eq!(host.list(&cache).unwrap(), std::slice::from_ref(&out));
         // Second call reuses the folder.
         assert_eq!(unpack(&host, &path, cache).unwrap(), out);
     }
@@ -468,7 +468,7 @@ pub(crate) mod tests {
             host.put(&path, zip(&[(bad, b"x")]));
             assert!(unpack(&host, &path, cache).is_err());
         }
-        assert!(host.list(&cache).unwrap().is_empty());
+        assert_eq!(host.list(&cache).unwrap(), [] as [std::path::PathBuf; 0]);
         assert!(!host.exists(Path::new("evil.txt")));
     }
 }

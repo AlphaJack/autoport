@@ -130,9 +130,14 @@ mod tests {
         )
         .unwrap();
         fs::write(vodka.join("a.bin"), b"abcd").unwrap();
-        let s = open(&autoport_io::Disk, &cars, &root.join("cache"), None, |_| {
-            Order::default()
-        });
+        let cache = root.join("cache");
+        let s = open(
+            &autoport_io::Disk,
+            &cars,
+            autoport_core::cache::Cache(&cache),
+            None,
+            |_| Order::default(),
+        );
 
         let mods = runner.join("mods");
         fs::create_dir_all(mods.join("carloader")).unwrap();

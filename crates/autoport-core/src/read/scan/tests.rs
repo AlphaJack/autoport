@@ -67,7 +67,7 @@ fn forge_installed_package() {
         "donor": "phoenix", "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
         "files": files, "startupBody": "00", "vehicleClass": "SPORT", "omitVisuals": ["aerial_lr_mnt_02"]});
     host.put(&car.join("package.json"), doc.to_string());
-    let pack = scan(&host, "forge", &dir);
+    let pack = scan(&host, "forge", dir);
     assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
     let c = &pack.components[0];
     assert_eq!(c.copy.as_ref().unwrap().donor.as_deref(), Some("phoenix"));
@@ -80,13 +80,13 @@ fn forge_installed_package() {
     let mut number = doc.clone();
     number["vehicleClass"] = 3.into();
     host.put(&car.join("package.json"), number.to_string());
-    let pack = scan(&host, "forge", &dir);
+    let pack = scan(&host, "forge", dir);
     assert!(
         matches!(&pack.components[0].support, Support::Refused(why) if why.to_string().contains("vehicleClass"))
     );
     host.put(&car.join("package.json"), doc.to_string());
     host.put(&car.join("mycar_hi.zft"), "RSC8 changed");
-    let pack = scan(&host, "forge", &dir);
+    let pack = scan(&host, "forge", dir);
     assert!(
         matches!(&pack.components[0].support, Support::Refused(Refusal::Forge(why)) if why.contains(&ForgeFault::NotListed("mycar_hi.zft".into())))
     );
@@ -104,7 +104,7 @@ fn loose_models_textures_and_blocks() {
     host.put(&files.join("luzes").join("4096.antes"), b"old!");
     host.put(&files.join("luzes").join("4096.bmw"), b"new!");
     host.put(&files.join("luzes").join("8192.bmw"), b"lone");
-    let pack = scan(&host, "car", &dir);
+    let pack = scan(&host, "car", dir);
     let of = |f| pack.components.iter().find(|c| c.format == f).unwrap();
     assert_eq!(of(Format::LooseModels).replaces, ["furia"]);
     assert_eq!(of(Format::ViseTextures).support, Support::Ready);
@@ -139,7 +139,7 @@ fn v_stream_folder_is_refused() {
         host.put(&res.join("stream").join("car.yft"), b"RSC7\xa2...");
         host.put(&res.join("fxmanifest.lua"), "fx_version 'cerulean'");
     }
-    let pack = scan(&host, "car", &dir);
+    let pack = scan(&host, "car", dir);
     assert_eq!(pack.components.len(), 2);
     assert!(
         pack.components
@@ -167,11 +167,11 @@ fn switched_off_s21_cars() {
         r#"{"name": "mycar", "grafts": []}"#,
     );
     let off = |pack: &Pack| pack.components[0].support == Support::Refused(Refusal::SwitchedOff);
-    assert!(!off(&scan(&host, "p", &dir)));
+    assert!(!off(&scan(&host, "p", dir)));
     host.put(&dir.join("mycar.disabled"), b"");
-    assert!(off(&scan(&host, "p", &dir)));
+    assert!(off(&scan(&host, "p", dir)));
     host.put(&dir.join("mycar.dll"), b"");
-    assert!(!off(&scan(&host, "p", &dir)));
+    assert!(!off(&scan(&host, "p", dir)));
 }
 
 /// One car in two editions side by side: the package has one folder per pack, so only the
@@ -185,7 +185,7 @@ fn same_files_in_two_stream_folders() {
         host.put(&stream.join("akane.zft"), body);
     }
     host.put(&dir.join("A").join("stream").join("akane.ytd"), b"RSC7....");
-    let pack = scan(&host, "car", &dir);
+    let pack = scan(&host, "car", dir);
     let streams: Vec<_> = pack
         .components
         .iter()

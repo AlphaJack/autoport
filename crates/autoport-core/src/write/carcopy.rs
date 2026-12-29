@@ -1239,7 +1239,7 @@ mod tests {
             named(
                 "zip",
                 Asset::Zip {
-                    zip: path.clone(),
+                    zip: path,
                     entry: "e".into(),
                 },
             ),
