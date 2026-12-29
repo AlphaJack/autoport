@@ -79,7 +79,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
 #[test]
 fn shared_grafts_replace_stock_entries_by_name() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_grafts");
+    let dir = fixture::s21_game(&host, "s21_grafts");
     let shared = dir.join("packs").join("LNcarLoader").join("shared");
     let archive = hex_of("levels/vehicles/fast");
     let json = serde_json::json!({ "grafts": [
