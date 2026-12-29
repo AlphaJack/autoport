@@ -114,7 +114,7 @@ pub enum Kind {
     Copied,
     /// `C`: `car copy` output with a diff.
     CopiedDiff,
-    /// `M`: a stock entry of the title with a diff.
+    /// `M`: a stock entry of the game with a diff.
     StockDiff,
 }
 

@@ -1,4 +1,4 @@
-//! The title's `data/gameconfig` (a PSIN table in `data.rpf`): the vehicle model pool, raised when
+//! The game's `data/gameconfig` (a PSIN table in `data.rpf`): the vehicle model pool, raised when
 //! enabled add-ons need room (350 in 1.0.2.1).
 //!
 //! Fleet 50 raises it to 400 at a fixed position, a
@@ -12,7 +12,7 @@ use std::fmt;
 
 use vicerpf_core::hash::joaat;
 
-/// The table's archive and name in the title.
+/// The table's archive and name in the game.
 pub const ARCHIVE: &str = "data.rpf";
 /// The table's name, as hashed for its entry key.
 pub const NAME: &str = "data/gameconfig";
@@ -114,7 +114,7 @@ pub(crate) fn checksum(d: &mut [u8]) {
 #[cfg(test)]
 #[expect(
     clippy::redundant_pub_crate,
-    reason = "`pub(crate)`: the synthetic table, for the test title"
+    reason = "`pub(crate)`: the synthetic table, for the test game"
 )]
 pub(crate) mod tests {
     use super::*;
@@ -145,15 +145,15 @@ pub(crate) mod tests {
         assert!(vehicle_pool(&table(&[(k, 350), (k, 350)])).is_err());
     }
 
-    /// The test title's table (`crate::fixture`), read from its archive: 350 models, the checksum
+    /// The test game's table (`crate::fixture`), read from its archive: 350 models, the checksum
     /// this module writes is the stored one, and the raised table goes back into the archive's chunks.
     #[test]
-    fn title_table() {
+    fn game_table() {
         let host = crate::files::Memory::new();
-        let dir = crate::fixture::title(&host, "gameconfig");
-        let mut title = crate::read::title::Title::with_exe(&host, &dir, crate::fixture::exe());
-        let (archive, entry) = title.find(ARCHIVE, crate::hash::name_hash(NAME)).unwrap();
-        let stock = title.read_entry(archive, &entry).unwrap();
+        let dir = crate::fixture::game(&host, "gameconfig");
+        let mut game = crate::read::game::Archives::with_exe(&host, &dir, crate::fixture::exe());
+        let (archive, entry) = game.find(ARCHIVE, crate::hash::name_hash(NAME)).unwrap();
+        let stock = game.read_entry(archive, &entry).unwrap();
         assert_eq!(
             vehicle_pool(&stock).unwrap().1,
             crate::fixture::VEHICLE_MODELS
@@ -171,7 +171,7 @@ pub(crate) mod tests {
                 .all(|i| (at..at + 4).contains(&i) || (chks..chks + 4).contains(&i))
         );
         // as byte ranges: the changed chunks fit their stock room and read back raised
-        let (file, patches) = title.rewrite_entry(archive, &entry, &raised).unwrap();
+        let (file, patches) = game.rewrite_entry(archive, &entry, &raised).unwrap();
         assert_eq!(file, ARCHIVE);
         assert_ne!(patches.len(), 0);
     }

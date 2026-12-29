@@ -213,7 +213,7 @@ fn texts(p: &Psin, at: (usize, usize)) -> R<Vec<String>> {
 /// `merge`).
 ///
 /// # Errors
-/// Not the title's car list, or a name of more than 15 bytes.
+/// Not the game's car list, or a name of more than 15 bytes.
 pub fn merge(data: &[u8], cars: &[String]) -> R<Vec<u8>> {
     let mut p = parse(data)?;
     let have = texts(&p, CARS)?;
@@ -247,7 +247,7 @@ pub fn merge(data: &[u8], cars: &[String]) -> R<Vec<u8>> {
 /// The cars a car list names (s21build `names`).
 ///
 /// # Errors
-/// Not the title's car list.
+/// Not the game's car list.
 pub fn names(data: &[u8]) -> R<Vec<String>> {
     texts(&parse(data)?, CARS)
 }
@@ -482,7 +482,7 @@ pub fn tints_merge(base: &[u8], parts: &[Vec<u8>]) -> R<Vec<u8>> {
     Ok(out)
 }
 
-/// The title's tints without each line's indentation: room for the cars in the same size
+/// The game's tints without each line's indentation: room for the cars in the same size
 /// (s21build `main.rs`).
 #[must_use]
 pub fn tints_unindented(own: &[u8]) -> Vec<u8> {

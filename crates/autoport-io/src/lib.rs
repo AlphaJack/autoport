@@ -40,7 +40,7 @@ impl Files for Disk {
         fs::read(path).map(Bytes::from)
     }
 
-    /// A slice of the file's map: the title is read in many small pieces.
+    /// A slice of the file's map: the game is read in many small pieces.
     fn read_at(&self, path: &Path, off: u64, len: usize) -> io::Result<Bytes> {
         let map = mapped(path)?;
         let piece = usize::try_from(off)
@@ -68,7 +68,7 @@ impl Files for Disk {
 
 /// The file at `path`, mapped once and kept for the life of the process: it is what is read, in
 /// many small pieces, and mapping it for each cost more than reading it. A file changed while
-/// mapped shows its new bytes; Autoport writes no file it reads this way (the title's).
+/// mapped shows its new bytes; Autoport writes no file it reads this way (the game's).
 #[expect(clippy::disallowed_methods, reason = "the edge: the disk itself")]
 fn mapped(path: &Path) -> io::Result<Bytes> {
     static MAPS: OnceLock<Mutex<BTreeMap<PathBuf, Bytes>>> = OnceLock::new();

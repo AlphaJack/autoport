@@ -1,4 +1,4 @@
-//! The title's archives, read with vicerpf-core (keys from the title's own executable): which
+//! The game's archives, read with vicerpf-core (keys from the game's own executable): which
 //! resource a byte of an archive belongs to, and that resource's decoded data. Read-only.
 
 use std::collections::BTreeMap;
@@ -14,7 +14,7 @@ use crate::files::{Files, Shared};
 mod errors;
 pub use errors::{Error, OpenError};
 
-/// The executable that holds the archives' keys, in the title folder.
+/// The executable that holds the archives' keys, in the game folder.
 pub const EXE: &str = "game_scarlett_master.exe";
 
 /// A data table's entry type (`.zmt`): data many cars share (the handling rows, what hazey's
@@ -42,11 +42,11 @@ const NIBBLE_BITS: u32 = 4;
 /// Bytes of an entry of unknown type shown in the note that skips it.
 pub(crate) const HEAD_SHOWN: usize = 4;
 
-/// Texture names entries list, by (key, type): [`Title::lists`].
+/// Texture names entries list, by (key, type): [`Archives::lists`].
 pub type Lists = BTreeMap<(u64, Option<u8>), Vec<u64>>;
 
-/// The title's archives, opened as they are needed (nested ones too).
-pub struct Title {
+/// The game's archives, opened as they are needed (nested ones too).
+pub struct Archives {
     pub(crate) exe: Exe,
     files: Shared,
     dir: PathBuf,
@@ -55,16 +55,16 @@ pub struct Title {
     by_start: BTreeMap<(String, u64), usize>,
 }
 
-impl std::fmt::Debug for Title {
+impl std::fmt::Debug for Archives {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Title")
+        f.debug_struct("Archives")
             .field("dir", &self.dir)
             .field("archives", &self.archives.len())
             .finish_non_exhaustive()
     }
 }
 
-/// What a byte of a title file belongs to.
+/// What a byte of a game file belongs to.
 #[derive(Debug, Clone)]
 pub enum Hit {
     /// The stored bytes of `entry`, which start at `start` in the file.
@@ -82,7 +82,7 @@ pub(crate) fn chunked(e: &Entry) -> u64 {
     e.chunks.iter().map(|c| u64::from(c.stored + c.pad)).sum()
 }
 
-/// The chunk of a resource that starts at a given byte of a title file.
+/// The chunk of a resource that starts at a given byte of a game file.
 #[derive(Debug, Clone)]
 pub struct ChunkAt {
     pub(crate) archive: usize,
@@ -98,13 +98,13 @@ impl ChunkAt {
     }
 }
 
-impl Title {
-    /// The title in `dir`.
+impl Archives {
+    /// The game in `dir`.
     ///
     /// # Errors
     /// No executable there, or vicerpf cannot read its keys.
     pub fn open(files: &dyn Files, dir: &Path) -> Result<Self, OpenError> {
-        let path = find_title_file(files, dir, EXE).ok_or(OpenError::NoExe)?;
+        let path = find_game_file(files, dir, EXE).ok_or(OpenError::NoExe)?;
         let read = |off: u64, len: usize| -> anyhow::Result<Vec<u8>> {
             Ok(files.read_at(&path, off, len)?.into())
         };
@@ -120,7 +120,7 @@ impl Title {
         })
     }
 
-    /// The title in `dir`, read with `exe` (tests: a keyless one, for plaintext archives).
+    /// The game in `dir`, read with `exe` (tests: a keyless one, for plaintext archives).
     #[cfg(test)]
     pub(crate) fn with_exe(files: &dyn Files, dir: &Path, exe: Exe) -> Self {
         Self {
@@ -149,7 +149,7 @@ impl Title {
         }
         let ar = match parent {
             None => {
-                let path = find_title_file(&*self.files, &self.dir, file)
+                let path = find_game_file(&*self.files, &self.dir, file)
                     .ok_or_else(|| Error::NotFound(file.to_owned()))?;
                 open_archive(&self.files, &self.exe, &path)
             }
@@ -206,7 +206,7 @@ impl Title {
     /// `<mount>/config/<name>.dat<n>.rel`, the form whose name hash is the entry's key. `<n>` is the
     /// file's first `u32` (its type, as in a `.dat151.rel`), `<name>` one of the names in the
     /// archive's manifest (an untyped text entry of `<group>:<name>:<kind>` lines), `<mount>` the
-    /// title file's stem (`audio.rpf` -> `audio`). FORMATS.md -> "Sound banks".
+    /// game file's stem (`audio.rpf` -> `audio`). FORMATS.md -> "Sound banks".
     #[must_use]
     pub fn rel_path(&self, archive: usize, entry: &Entry, data: &[u8]) -> Option<String> {
         let n = u32::from_le_bytes(data.get(..U32)?.try_into().ok()?);
@@ -310,10 +310,10 @@ impl Title {
         Ok(out)
     }
 
-    /// The decoded data of `entry` of `archive` (from [`Title::find`]).
+    /// The decoded data of `entry` of `archive` (from [`Archives::find`]).
     ///
     /// # Errors
-    /// The title's bytes do not decode.
+    /// The game's bytes do not decode.
     pub fn read_entry(&self, archive: usize, entry: &Entry) -> Result<Vec<u8>, Error> {
         self.archives[archive]
             .read(&self.exe, entry)
@@ -337,7 +337,7 @@ impl Title {
             .collect())
     }
 
-    /// The files the title is read from.
+    /// The files the game is read from.
     #[must_use]
     pub fn files(&self) -> &dyn Files {
         &*self.files
@@ -353,7 +353,7 @@ impl Title {
     /// archives.
     ///
     /// # Errors
-    /// The file is no archive, or no chunk starts there (another title version).
+    /// The file is no archive, or no chunk starts there (another game version).
     pub fn chunk_at(&mut self, file: &str, offset: u64) -> Result<ChunkAt, Error> {
         let Hit::Entry {
             archive,
@@ -388,7 +388,7 @@ impl Title {
     /// The decoded data of the resource `at` belongs to.
     ///
     /// # Errors
-    /// The title's bytes do not decode.
+    /// The game's bytes do not decode.
     pub fn read(&self, at: &ChunkAt) -> Result<Vec<u8>, Error> {
         self.archives[at.archive]
             .read(&self.exe, &at.entry)
@@ -396,7 +396,7 @@ impl Title {
     }
 
     /// The decoded data of `entry` of `archive` with `patches` (file offset, raw bytes) laid over
-    /// its stored bytes, as the title would read them with the pack applied.
+    /// its stored bytes, as the game would read them with the pack applied.
     ///
     /// # Errors
     /// The patched bytes do not decode with the entry's own chunk table.
@@ -441,10 +441,10 @@ pub fn open_archive(files: &Shared, exe: &Exe, path: &Path) -> anyhow::Result<Ar
     Archive::open_source(exe, src, path, 0, len, label)
 }
 
-/// `name` under `dir`, matching each part without case, as the title's files on Linux may be
+/// `name` under `dir`, matching each part without case, as the game's files on Linux may be
 /// named in any case.
 #[must_use]
-pub fn find_title_file(files: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
+pub fn find_game_file(files: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
     let mut at = dir.to_path_buf();
     for part in name.split('/').filter(|p| !p.is_empty()) {
         let direct = at.join(part);
@@ -494,7 +494,7 @@ impl Source for Overlay {
     }
 }
 
-/// `data` in place of `inner`'s bytes from `at` on: a title file with `OpenSix` Lite's data appended.
+/// `data` in place of `inner`'s bytes from `at` on: a game file with `OpenSix` Lite's data appended.
 pub(crate) struct Appended {
     pub(crate) inner: Arc<dyn Source>,
     pub(crate) at: u64,
@@ -556,7 +556,7 @@ impl Source for Parts {
 
 /// The loose file vise-vfs takes for `entry` with decoded `data`.
 ///
-/// A resource gets the header of the title's loose files: `RSC8`, the version (`(system & 15) << 4
+/// A resource gets the header of the game's loose files: `RSC8`, the version (`(system & 15) << 4
 /// | (graphics & 15)`, the low nibbles of its two size words), `1f 00 00`, then the two words as
 /// the archive's index stores them. Other entries are their decoded bytes.
 ///

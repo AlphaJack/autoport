@@ -1,4 +1,4 @@
-//! Changed tables as byte ranges of the title's archives, for hosts without vise-vfs.
+//! Changed tables as byte ranges of the game's archives, for hosts without vise-vfs.
 //!
 //! Each changed chunk is recompressed into its stock stored + pad bytes, so the archive's index
 //! stays as it is. FORMATS.md -> "Whole tables as byte ranges".
@@ -89,7 +89,7 @@ pub fn pad_zlib(stream: &[u8], size: usize) -> R<Vec<u8>> {
 }
 
 /// The room for an entry's stream: the bytes it stores, and the padding after them that the
-/// title's reader inflates into.
+/// game's reader inflates into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Room {
     pub stored: usize,

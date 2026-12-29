@@ -20,7 +20,7 @@ use crate::read::settings::Settings;
 use crate::write::run::Choice;
 
 pub const PAGE: &str = "autoport";
-pub const TITLE: &str = "Autoport";
+pub const HEADING: &str = "Autoport";
 pub const ABOUT: &str = "Car packs: turn each on or off and set its priority (saved to settings.json; applies at the next start or after Rescan)";
 pub const RESCAN: &str = "Rescan car packs";
 pub const RESCAN_ABOUT: &str = "Read the car packs and settings.json again and rewrite the VISE package, then ask vise-vfs to read it";

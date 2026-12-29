@@ -1,8 +1,8 @@
-//! Why the catalogue can't be read from the title, understood, or extended.
+//! Why the catalogue can't be read from the game, understood, or extended.
 
 use std::fmt;
 
-use crate::read::title::{self, OpenError};
+use crate::read::game::{self, OpenError};
 
 use super::{ARCHIVE, NAME};
 
@@ -41,9 +41,9 @@ impl fmt::Display for Readback {
 #[derive(Debug)]
 pub enum Error {
     Open(OpenError),
-    Title(title::Error),
+    Archives(game::Error),
     NotZmt,
-    /// The title's table is not one the writer understands.
+    /// The game's table is not one the writer understands.
     InTable(Box<Self>),
     /// A read past the end of the table.
     PastEnd {
@@ -63,13 +63,13 @@ pub enum Error {
     RootVector,
     TypeTwice(u32),
     NoType(u32),
-    /// A row type of another size (another title version).
+    /// A row type of another size (another game version).
     RowSize {
         what: &'static str,
         size: usize,
         want: usize,
     },
-    /// A field of another type (another title version).
+    /// A field of another type (another game version).
     Field {
         what: &'static str,
         offset: usize,
@@ -160,7 +160,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Open(e) => write!(f, "{e}"),
-            Self::Title(e) => write!(f, "{e}"),
+            Self::Archives(e) => write!(f, "{e}"),
             Self::NotZmt => write!(f, "{NAME} in {ARCHIVE} is not a .zmt"),
             Self::InTable(e) => write!(f, "{NAME}: {e}"),
             Self::PastEnd { at } => write!(f, "read past the table at 0x{at:x}"),
@@ -176,11 +176,11 @@ impl fmt::Display for Error {
             Self::NoType(tag) => write!(f, "type {tag:08x} is not in the schema"),
             Self::RowSize { what, size, want } => write!(
                 f,
-                "{what} rows are {size} bytes, not {want} (another title version)"
+                "{what} rows are {size} bytes, not {want} (another game version)"
             ),
             Self::Field { what, offset } => write!(
                 f,
-                "{what} field at +{offset} is not what the writer expects (another title version)"
+                "{what} field at +{offset} is not what the writer expects (another game version)"
             ),
             Self::NotAPool(r) => write!(f, "reference 0x{r:x} is not a pool's"),
             Self::PastPool(r) => write!(f, "reference 0x{r:x} runs past its pool"),
@@ -246,9 +246,9 @@ impl From<OpenError> for Error {
     }
 }
 
-impl From<title::Error> for Error {
-    fn from(e: title::Error) -> Self {
-        Self::Title(e)
+impl From<game::Error> for Error {
+    fn from(e: game::Error) -> Self {
+        Self::Archives(e)
     }
 }
 

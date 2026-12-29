@@ -21,8 +21,8 @@ pub(crate) const ARCHIVE: &str = "cars.zip";
 const CLASH_EVERY: usize = 8;
 /// The bytes of each file in a pack or an archive.
 const FILE_BYTES: usize = 64;
-/// The title file each ranged component changes a range of.
-const TITLE_FILE: &str = "levels.rpf";
+/// The game file each ranged component changes a range of.
+const GAME_FILE: &str = "levels.rpf";
 /// The bytes of each ranged component's range: the ranges follow one another.
 const RANGE_LEN: u64 = 4096;
 /// The cars that change the shared table.
@@ -58,7 +58,7 @@ pub(crate) fn pack_folders(host: &Memory, n: usize) {
 }
 
 /// `n` packs of one range component each, as a range pack is read: it adds a car and changes its
-/// own range of the title, or the car of the pack before every [`CLASH_EVERY`].
+/// own range of the game, or the car of the pack before every [`CLASH_EVERY`].
 pub(crate) fn ranged_packs(n: usize) -> Vec<Pack> {
     (0..n)
         .map(|i| {
@@ -66,7 +66,7 @@ pub(crate) fn ranged_packs(n: usize) -> Vec<Pack> {
             let mut c = Component::new(Format::RangeDat, path.clone(), format!("car{i}"));
             c.adds.push(format!("addon{}", claimed(i)));
             c.ranges.push(Range {
-                file: TITLE_FILE.to_owned(),
+                file: GAME_FILE.to_owned(),
                 offset: u64::try_from(i).unwrap_or(u64::MAX) * RANGE_LEN,
                 len: RANGE_LEN,
                 raw: true,

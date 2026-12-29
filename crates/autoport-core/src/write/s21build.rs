@@ -1,10 +1,10 @@
-//! s21carloader's builder (`s21build`), ported: how it combines the s21 cars with the title's own
-//! tables. Pure functions over decoded bytes; `s21cars.rs` reads the title and stages the results.
+//! s21carloader's builder (`s21build`), ported: how it combines the s21 cars with the game's own
+//! tables. Pure functions over decoded bytes; `s21cars.rs` reads the game and stages the results.
 //!
 //! Origin: s21carloader 1.3 (s21build 6), `src/builder/src/{main,reg,vc}.rs`, MIT, Copyright (c)
 //! 2026 S21 (THIRD-PARTY.txt). Each function names the one it ports. What changed: errors are
 //! variants, not `anyhow` messages; numbers are named; maps are ordered (`BTreeMap`); reads past
-//! the end are errors, not panics. Placing grafts into the title's archives (`main.rs` `patch`) is
+//! the end are errors, not panics. Placing grafts into the game's archives (`main.rs` `patch`) is
 //! not ported: Autoport stages loose files instead (FORMATS.md -> "s21carloader car").
 
 mod bytes;
@@ -44,7 +44,7 @@ impl S21Diff<'_> {
     /// The stock entry `stock` with the file's changes (s21build `main.rs` `diff_apply`).
     ///
     /// # Errors
-    /// Not an `S21DIFF1` file, or one for other stock bytes (another title version), or a change
+    /// Not an `S21DIFF1` file, or one for other stock bytes (another game version), or a change
     /// outside the entry.
     pub fn apply(self, stock: &[u8]) -> R<Vec<u8>> {
         let d = self.0;
@@ -54,7 +54,7 @@ impl S21Diff<'_> {
         let size = rd64(d, DIFF_SIZE)?;
         if us(size)? != stock.len() || rd64(d, DIFF_FNV)? != fnv(stock) {
             return Err(Error::Diff(
-                "not the expected title entry (another title version?)",
+                "not the expected game entry (another game version?)",
             ));
         }
         let mut out = stock.to_vec();

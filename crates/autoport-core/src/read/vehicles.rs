@@ -4,7 +4,7 @@
 //! vendored `crates/pengvin-mod` leaves it out: the core and the Windows build do not depend on PengVIn
 //! (it needs `std::os::fd`).
 //!
-//! Every vehicle model of title 1.0.2.1 in the title's own categories (the archive each model's body
+//! Every vehicle model of game 1.0.2.1 in the game's own categories (the archive each model's body
 //! sits in); names from ragetools/vi-data and VISE (MIT). The list is upstream's `VEHICLES`, split in two
 //! files in its own order (`road.rs`, `other.rs`) to stay under the size limit.
 
@@ -77,7 +77,7 @@ impl VehicleCategory {
     }
 }
 
-/// Aircraft and boats the title files under Emergency & Military.
+/// Aircraft and boats the game files under Emergency & Military.
 const SERVICE_AIRCRAFT: [&str; 5] = ["cargobob", "crake", "lazer", "polmav", "valkyrie"];
 const SERVICE_BOATS: [&str; 1] = ["coastguard"];
 

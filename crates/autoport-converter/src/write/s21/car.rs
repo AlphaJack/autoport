@@ -22,8 +22,8 @@ use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
 use super::{Name, Refused, SUFFIXES, at64};
 
-/// An entry of the title: the entry `entry` of the archive `archive` (0: the file itself) of the
-/// title's `file`.
+/// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
+/// game's `file`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Entry<'a> {
     pub file: &'a str,
@@ -31,7 +31,7 @@ pub struct Entry<'a> {
     pub entry: u64,
 }
 
-/// Where the title's own files come from.
+/// Where the game's own files come from.
 pub trait Game {
     /// The entry `at`, decoded; `what` names it for messages.
     ///
@@ -66,7 +66,7 @@ const NAVMESHES: &str = "navmeshes.rpf";
 const COMMON: &str = "common.rpf";
 const VEHICLES: &str = "levels/americas/vehicles/";
 const SHAPE_FOLDER: &str = "_bvh";
-/// The car sheets' archive in `packs.rpf`, and the title's merged register in it.
+/// The car sheets' archive in `packs.rpf`, and the game's merged register in it.
 const SHEETS: u64 = 0x323d_f7ea_46ec_4c21;
 const MERGED: u64 = 0x6c51_5f36_5f7b_df08;
 /// The car files the car's record loads, `vehicleinfo` first.
@@ -102,7 +102,7 @@ const WORD: usize = 8;
 const HALF: usize = 4;
 /// The longest short name.
 pub const LONGEST: usize = 15;
-/// The title's class names, four-wheeled, the likeliest first.
+/// The game's class names, four-wheeled, the likeliest first.
 const CLASSES: [&str; 27] = [
     "cars_super",
     "cars_sport",
@@ -144,7 +144,7 @@ struct Graft {
     path: String,
 }
 
-/// Where the title keeps the model `<donor><suffix>` of `donor`, for [`Game::get`].
+/// Where the game keeps the model `<donor><suffix>` of `donor`, for [`Game::get`].
 #[must_use]
 #[doc(hidden)]
 pub fn model_entry(donor: &Donor, suffix: &str) -> Entry<'static> {
@@ -223,7 +223,7 @@ pub fn fnv(b: &[u8]) -> u64 {
         .fold(BASIS, |h, x| (h ^ u64::from(*x)).wrapping_mul(PRIME))
 }
 
-/// A file of the title, as the title has it and as the car changes it (the same length).
+/// A file of the game, as the game has it and as the car changes it (the same length).
 #[derive(Debug, Clone, Copy)]
 pub struct Change<'a> {
     pub old: &'a [u8],
@@ -368,7 +368,7 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
 /// `models` by suffix (`_hi`, `_mid` and none), the light points to 1/`grain`. With a handling part of its own, its records name that row.
 ///
 /// # Errors
-/// A title file can't be read, the car is no add-on over a donor, it has catalogue records of its
+/// A game file can't be read, the car is no add-on over a donor, it has catalogue records of its
 /// own (written from the donor's here), or the donor or the name can't be used.
 #[expect(
     clippy::too_many_lines,
@@ -411,7 +411,7 @@ pub fn make(
         let what = format!("{donor}/{k}");
         stock.push((k, g.get(sheet_entry(h64(&what)), &what)?));
     }
-    let merged = g.get(sheet_entry(MERGED), "the title's register of cars")?;
+    let merged = g.get(sheet_entry(MERGED), "the game's register of cars")?;
     for s in SUFFIXES {
         let m = models
             .get(s)
@@ -511,7 +511,7 @@ pub fn make(
         archive: 0,
         entry: TINTS,
     };
-    let recipes = g.get(tint_list, "the title's list of paint recipes")?;
+    let recipes = g.get(tint_list, "the game's list of paint recipes")?;
     let recipes = String::from_utf8_lossy(&recipes);
     let t = match tints(&recipes, renaming, &id.renamed)? {
         Some(t) => t,

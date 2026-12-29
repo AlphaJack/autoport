@@ -102,7 +102,7 @@ fn layout(host: Host, data: &Path) -> Layout {
 
 #[derive(Debug)]
 enum InitError {
-    /// PengVIn gave no data or title folder.
+    /// PengVIn gave no data or game folder.
     NoFolders,
     /// The data folder can't be made.
     Data { path: PathBuf, source: io::Error },
@@ -111,7 +111,7 @@ enum InitError {
 impl fmt::Display for InitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoFolders => f.write_str("PengVIn gave no data or title folder"),
+            Self::NoFolders => f.write_str("PengVIn gave no data or game folder"),
             Self::Data { path, source } => write!(f, "{}: {source}", path.display()),
         }
     }
@@ -130,16 +130,16 @@ impl Autoport {
     )]
     fn start(host: Host) -> Result<Self, InitError> {
         let data = PathBuf::from(host.data_dir());
-        let title = PathBuf::from(host.title_dir());
-        if data.as_os_str().is_empty() || title.as_os_str().is_empty() {
+        let game = PathBuf::from(host.title_dir());
+        if data.as_os_str().is_empty() || game.as_os_str().is_empty() {
             return Err(InitError::NoFolders);
         }
         if let Err(source) = fs::create_dir_all(&data) {
             return Err(InitError::Data { path: data, source });
         }
-        // during init, before the title reads its archives: rebuilt ones load only with it off
+        // during init, before the game reads its archives: rebuilt ones load only with it off
         let process = Process {
-            title: Some(title),
+            game: Some(game),
             signature: Some(signature::off(host)),
             ..Process::default()
         };

@@ -1,4 +1,4 @@
-//! Tables of the title (entry type [`TABLE`]) that several kept cars change: merged into one.
+//! Tables of the game (entry type [`TABLE`]) that several kept cars change: merged into one.
 //!
 //! Two cars can change the same table (hazey's S65 and M5 E39 both change one in `levels.rpf`, the
 //! one his loader calls the light dots). Their raw ranges overlap, but each only changes some of
@@ -23,8 +23,8 @@ use crate::error::FileError;
 use crate::files::{Files, Host, Op};
 use crate::model::{Pack, Staged};
 use crate::plan::{At, Plan};
-use crate::read::title::Error as TitleError;
-use crate::read::title::{Hit, Patches, TABLE, Title, loose};
+use crate::read::game::Error as GameError;
+use crate::read::game::{Archives, Hit, Patches, TABLE, loose};
 use crate::write::apply::Serve;
 use crate::write::overlay::{Change, Owners, changed};
 use crate::write::rebuild::RewriteError;
@@ -60,7 +60,7 @@ impl std::fmt::Display for Unmerged {
 #[derive(Debug)]
 enum MergeError {
     /// The stock table, or a car's, does not decode.
-    Title(TitleError),
+    Archives(GameError),
     Unmerged(Unmerged),
     /// The merged table does not fit the stock room as byte ranges.
     Rewrite(RewriteError),
@@ -70,7 +70,7 @@ enum MergeError {
 impl std::fmt::Display for MergeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Title(e) => write!(f, "{e}"),
+            Self::Archives(e) => write!(f, "{e}"),
             Self::Unmerged(e) => write!(f, "{e}"),
             Self::Rewrite(e) => write!(f, "{e}"),
             Self::File(e) => write!(f, "{e}"),
@@ -110,7 +110,7 @@ pub fn lay(
 struct Group {
     archive: usize,
     entry: Entry,
-    /// The title file and where the entry's stored bytes are in it.
+    /// The game file and where the entry's stored bytes are in it.
     file: String,
     start: u64,
     writers: Vec<(At, Patches)>,
@@ -135,12 +135,12 @@ struct Taken {
 /// the components' cars (`plan`'s [`crate::ir::Car::raw`]), and the merged tables are in the
 /// result.
 ///
-/// Made again only when a car sharing a table, its files or the title's change (`cache/_tables`).
+/// Made again only when a car sharing a table, its files or the game's change (`cache/_tables`).
 pub fn merge(
     host: &dyn Host,
     packs: &[Pack],
     plan: &mut Plan,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Merged {
     let sharing: Vec<At> = plan
@@ -155,7 +155,7 @@ pub fn merge(
         return Merged::default();
     }
     let dir = cache.join(FOLDER);
-    let inputs = stamp(host, packs, plan, &sharing, title_dir);
+    let inputs = stamp(host, packs, plan, &sharing, game_dir);
     if let Some((mut out, taken)) = cached(host, &dir, &inputs) {
         take(packs, plan, &sharing, &taken);
         out.log
@@ -164,7 +164,7 @@ pub fn merge(
     }
     // what is left of it is made again below
     crate::files::apply(host, &dir, vec![Op::Remove(dir.clone())]).ok();
-    let (mut out, taken) = fresh(host, packs, plan, &sharing, (title_dir, cache), &dir);
+    let (mut out, taken) = fresh(host, packs, plan, &sharing, (game_dir, cache), &dir);
     take(packs, plan, &sharing, &taken);
     if let Err(e) = save(host, &dir, &inputs, &out, &taken) {
         out.log.push(format!(
@@ -175,10 +175,10 @@ pub fn merge(
 }
 
 /// What the merge is made from: the cars sharing tables, in priority order, and the sizes and
-/// times of their files and the title's.
-fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], title_dir: &Path) -> String {
+/// times of their files and the game's.
+fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: &Path) -> String {
     let mut text = String::new();
-    let mut paths = vec![title_dir.join(crate::read::title::EXE)];
+    let mut paths = vec![game_dir.join(crate::read::game::EXE)];
     for &at in sharing {
         text.push_str(&label(packs, at));
         text.push('\n');
@@ -186,7 +186,7 @@ fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], title_dir:
         paths.extend(plan.raw(at).map(|r| r.data.path.clone()));
         paths.extend(
             plan.raw(at)
-                .filter_map(|r| crate::read::title::find_title_file(fs, title_dir, &r.file)),
+                .filter_map(|r| crate::read::game::find_game_file(fs, game_dir, &r.file)),
         );
     }
     paths.sort();
@@ -200,12 +200,12 @@ fn fresh(
     packs: &[Pack],
     plan: &Plan,
     sharing: &[At],
-    (title_dir, cache): (&Path, Cache<'_>),
+    (game_dir, cache): (&Path, Cache<'_>),
     dir: &Path,
 ) -> (Merged, Vec<Taken>) {
     let mut out = Merged::default();
     let mut taken = Vec::new();
-    let mut title = match Title::open(host, title_dir) {
+    let mut game = match Archives::open(host, game_dir) {
         Ok(t) => t,
         Err(e) => {
             out.log.push(format!("tables shared by cars: {e}"));
@@ -217,14 +217,14 @@ fn fresh(
         packs,
         plan,
         sharing,
-        &mut title,
-        (title_dir, cache),
+        &mut game,
+        (game_dir, cache),
         &mut out.log,
     );
     for g in groups.into_iter().filter(|g| g.writers.len() > 1) {
-        let key = format!("{}/{:016x}", title.label(g.archive), g.entry.name);
+        let key = format!("{}/{:016x}", game.label(g.archive), g.entry.name);
         let names: Vec<String> = g.writers.iter().map(|(at, _)| label(packs, *at)).collect();
-        let kept = match merged(host, &title, &g, &names, dir) {
+        let kept = match merged(host, &game, &g, &names, dir) {
             Ok((staged, serve, overlaps)) => {
                 out.log.push(format!(
                     "{key}: a table changed by {}: merged",
@@ -372,13 +372,13 @@ fn groups(
     packs: &[Pack],
     plan: &Plan,
     sharing: &[At],
-    title: &mut Title,
-    (title_dir, cache): (&Path, Cache<'_>),
+    game: &mut Archives,
+    (game_dir, cache): (&Path, Cache<'_>),
     log: &mut Vec<String>,
 ) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
     for &at in sharing {
-        let prepared = match crate::write::apply::prepare(host, plan.raw(at), title_dir, cache) {
+        let prepared = match crate::write::apply::prepare(host, plan.raw(at), game_dir, cache) {
             Ok(p) => p,
             Err(e) => {
                 log.push(format!("{}: tables not merged: {e}", label(packs, at)));
@@ -390,7 +390,7 @@ fn groups(
                 archive,
                 entry,
                 start,
-            }) = title.hit(&s.file, s.offset)
+            }) = game.hit(&s.file, s.offset)
             else {
                 continue;
             };
@@ -431,23 +431,23 @@ fn label(packs: &[Pack], at: At) -> String {
 /// `g`'s table merged: the loose file (written into `dir`), its byte ranges, the overlaps.
 fn merged(
     host: &dyn Host,
-    title: &Title,
+    game: &Archives,
     g: &Group,
     names: &[String],
     dir: &Path,
 ) -> Result<(Staged, Vec<Serve>, Vec<Overlap>), MergeError> {
-    let stock = title
+    let stock = game
         .read_entry(g.archive, &g.entry)
-        .map_err(MergeError::Title)?;
+        .map_err(MergeError::Archives)?;
     let mut writers = Vec::new();
     for ((_, patches), name) in g.writers.iter().zip(names) {
-        let table = title
+        let table = game
             .read_patched(g.archive, &g.entry, patches.clone())
-            .map_err(MergeError::Title)?;
+            .map_err(MergeError::Archives)?;
         writers.push((name.clone(), table));
     }
     let (bytes, overlaps) = lay(&stock, &writers).map_err(MergeError::Unmerged)?;
-    let (file, patches) = title
+    let (file, patches) = game
         .rewrite_entry(g.archive, &g.entry, &bytes)
         .map_err(MergeError::Rewrite)?;
     let serve = patches
@@ -458,12 +458,12 @@ fn merged(
             bytes: bytes.into(),
         })
         .collect();
-    let ext = title.ext(TABLE).unwrap_or("zmt");
+    let ext = game.ext(TABLE).unwrap_or("zmt");
     let name = crate::read::formats::patches_txt::resource_name(g.entry.name, [])
         .unwrap_or_else(|| format!("0x{:016x}", g.entry.name));
     let rel = format!("{name}.{ext}");
     let path = dir.join(&rel);
-    let data = loose(&g.entry, &bytes).map_err(MergeError::Title)?;
+    let data = loose(&g.entry, &bytes).map_err(MergeError::Archives)?;
     if host.read(&path).ok().as_deref() != Some(&data[..]) {
         crate::files::write(host, &path, data).map_err(MergeError::File)?;
     }

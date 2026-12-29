@@ -123,12 +123,12 @@ const BOUNDED: &[(&str, &[&str])] = &[
         &["vise::tables"],
     ),
     (
-        "one item: the bytes of a range, a file name of the title, the installer tables of a car folder or a list read up to its cap",
+        "one item: the bytes of a range, a file name of the game, the installer tables of a car folder or a list read up to its cap",
         &[
             "apply::load",
             "czft::tables",
             "opensix::read_list",
-            "title::find_title_file",
+            "game::find_game_file",
         ],
     ),
     (
@@ -140,7 +140,7 @@ const BOUNDED: &[(&str, &[&str])] = &[
 /// Functions whose input grows, that the bench does not measure yet, by why.
 const UNMEASURED: &[(&str, &[&str])] = &[
     (
-        "reads, rebuilds or edits the title (its archives, tables and executable), which the bench does not build: timed on a real title with `autoport load --timings`",
+        "reads, rebuilds or edits the game (its archives, tables and executable), which the bench does not build: timed on a real game with `autoport load --timings`",
         &[
             "apply::prepare",
             "apply::refusal",
@@ -149,8 +149,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "copies::build",
             "copies::catalogue_inputs",
             "copies::shared",
-            "from_title::build",
-            "from_title::build_car_textures",
+            "from_game::build",
+            "from_game::build_car_textures",
             "load::mark_tables",
             "load::rebuild_decoded",
             "load::rebuild_ranges",
@@ -181,7 +181,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &["addon_list::update", "memo::file_stamps", "owned::update"],
     ),
     (
-        "a whole start: its stages are measured here one by one, the title's with `autoport load --timings`",
+        "a whole start: its stages are measured here one by one, the game's with `autoport load --timings`",
         &["session::open"],
     ),
     (

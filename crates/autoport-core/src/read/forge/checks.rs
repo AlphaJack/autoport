@@ -5,8 +5,8 @@
 //! `vehicle_runtime/library.py` `check_build`, `compiler/handling_catalog.py` `validate` and
 //! `research/startup_family.py` `apply_class`.
 //!
-//! Not repeated: its pins of the title (the donors' stock year and make, the layout models' class
-//! and layout, the donor files' SHA-256). Autoport reads those values from the title instead.
+//! Not repeated: its pins of the game (the donors' stock year and make, the layout models' class
+//! and layout, the donor files' SHA-256). Autoport reads those values from the game instead.
 
 use serde_json::Value;
 use vicerpf_core::hash::joaat;

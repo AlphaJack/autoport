@@ -1,10 +1,10 @@
 //! Byte ranges vise-vfs serves from the package's `ranges/ranges.json` (`vise.byte_ranges.v1`;
 //! `plugins/vise-vfs/README.md`, "Byte ranges").
 //!
-//! A range pack's bytes go to the title as they are, and so do the tables new cars share in title
+//! A range pack's bytes go to the game as they are, and so do the tables new cars share in game
 //! files too large to stage whole. What vise-vfs does not take (a texture pool, past its budget)
 //! has its archive entries rebuilt as files instead ([`crate::load::rebuild_ranges`]). Each range
-//! carries the SHA-256 of the title's bytes it replaces (`expect_sha256`), so vise-vfs skips it
+//! carries the SHA-256 of the game's bytes it replaces (`expect_sha256`), so vise-vfs skips it
 //! after a game update.
 
 use std::collections::BTreeMap;
@@ -28,7 +28,7 @@ const SCHEMA: &str = "vise.byte_ranges.v1";
 pub const MAX_DATA: usize = 64 << MIB_SHIFT;
 /// vise-vfs's budget of range data, all packages together: ranges past it are skipped.
 pub const BUDGET: u64 = 512 << MIB_SHIFT;
-/// vise-vfs's longest title file path.
+/// vise-vfs's longest game file path.
 pub const MAX_PATH: usize = 250;
 /// Hex digits of a data file's SHA-256 in its name.
 const NAME_HEX: usize = 16;
@@ -42,7 +42,7 @@ pub struct Entry {
     pub file: String,
     pub offset: u64,
     pub bytes: Vec<u8>,
-    /// SHA-256 of the title's bytes the range replaces.
+    /// SHA-256 of the game's bytes the range replaces.
     pub stock_sha256: [u8; SHA_LEN],
 }
 
@@ -51,11 +51,11 @@ pub struct Entry {
 pub enum Error {
     /// A texture pool (`.ttpf`).
     Pool(String),
-    /// A title file path vise-vfs rejects.
+    /// A game file path vise-vfs rejects.
     Path(String),
-    /// The title file is not in the title folder.
+    /// The game file is not in the game folder.
     Missing(String),
-    /// The title file can't be read there.
+    /// The game file can't be read there.
     File(FileError),
 }
 
@@ -67,7 +67,7 @@ impl fmt::Display for Error {
                 "{file}: a texture pool, whose reads vise-textures serves"
             ),
             Self::Path(file) => write!(f, "{file}: a path vise-vfs does not take"),
-            Self::Missing(file) => write!(f, "{file} not found in the title folder"),
+            Self::Missing(file) => write!(f, "{file} not found in the game folder"),
             Self::File(e) => write!(f, "{e}"),
         }
     }
@@ -75,7 +75,7 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Whether vise-vfs serves ranges of title file `file`: not a texture pool, a relative path of at
+/// Whether vise-vfs serves ranges of game file `file`: not a texture pool, a relative path of at
 /// most [`MAX_PATH`] bytes with no drive, empty, `.` or `..` part.
 ///
 /// # Errors
@@ -99,15 +99,15 @@ pub fn check(file: &str) -> Result<(), Error> {
 }
 
 /// `serve` as vise-vfs's ranges: each cut into pieces of at most [`MAX_DATA`], with the SHA-256 of
-/// the bytes of the title in `title` each replaces.
+/// the bytes of the game in `game` each replaces.
 ///
 /// # Errors
-/// A range vise-vfs does not take ([`check`]), or its title file can't be read.
-pub fn entries(fs: &dyn Files, title: &Path, serve: &[Serve]) -> Result<Vec<Entry>, Error> {
+/// A range vise-vfs does not take ([`check`]), or its game file can't be read.
+pub fn entries(fs: &dyn Files, game: &Path, serve: &[Serve]) -> Result<Vec<Entry>, Error> {
     let mut out = Vec::new();
     for s in serve {
         check(&s.file)?;
-        let path = crate::read::title::find_title_file(fs, title, &s.file)
+        let path = crate::read::game::find_game_file(fs, game, &s.file)
             .ok_or_else(|| Error::Missing(s.file.clone()))?;
         let mut offset = s.offset;
         for piece in s.bytes.chunks(MAX_DATA) {
@@ -172,7 +172,7 @@ mod tests {
     use crate::files::Memory;
 
     #[test]
-    fn takes_title_paths_but_pools() {
+    fn takes_game_paths_but_pools() {
         assert!(check("levels.rpf").is_ok());
         assert!(check("x64/audio/sfx/RESIDENT.rpf").is_ok());
         assert!(matches!(
@@ -193,14 +193,14 @@ mod tests {
     #[test]
     fn manifest_names_the_stock_bytes() {
         let host = Memory::new();
-        let title = Path::new("title");
-        host.put(&title.join("levels.rpf"), b"0123456789".as_slice());
+        let game = Path::new("title");
+        host.put(&game.join("levels.rpf"), b"0123456789".as_slice());
         let serve = [Serve {
             file: "levels.rpf".into(),
             offset: 2,
             bytes: b"ab".to_vec().into(),
         }];
-        let got = entries(&host, title, &serve).unwrap();
+        let got = entries(&host, game, &serve).unwrap();
         assert_eq!(
             got[0].stock_sha256,
             <[u8; SHA_LEN]>::from(Sha256::digest(b"23"))
@@ -221,7 +221,7 @@ mod tests {
         assert!(matches!(
             entries(
                 &host,
-                title,
+                game,
                 &[Serve {
                     file: "gone.rpf".into(),
                     ..serve[0].clone()

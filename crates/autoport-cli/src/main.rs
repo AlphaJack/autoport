@@ -68,10 +68,10 @@ struct RunArgs {
 /// What `load` prints besides its report.
 #[derive(Debug, Args)]
 struct Print {
-    /// Print the title ranges the loading packs change, one `file offset length` per line.
+    /// Print the game ranges the loading packs change, one `file offset length` per line.
     #[arg(long = "print-ranges")]
     ranges: bool,
-    /// Print what each raw range hits in the title's archives (needs `--game-folder`).
+    /// Print what each raw range hits in the game's archives (needs `--game-folder`).
     #[arg(long = "print-map")]
     map: bool,
     /// Print to stderr how long each stage of the load took.
@@ -99,7 +99,7 @@ fn main() -> ExitCode {
 fn run(args: RunArgs) -> ExitCode {
     let RunArgs {
         dir,
-        game_folder: title,
+        game_folder: game,
         order,
         package: packages,
         files,
@@ -113,11 +113,11 @@ fn run(args: RunArgs) -> ExitCode {
     let mut clock = timings.then(Instant::now);
     let mut packs = load_packs(&Disk, &dir, Cache(&dir.join(CACHE_DIR)));
     lap(clock.as_mut(), "read");
-    if let Some(title) = &title {
-        for line in rebuild_decoded(&Disk, &mut packs, title, Cache(&dir.join(CACHE_DIR))) {
+    if let Some(game) = &game {
+        for line in rebuild_decoded(&Disk, &mut packs, game, Cache(&dir.join(CACHE_DIR))) {
             println!("{line}");
         }
-        for line in load::mark_tables(&Disk, &mut packs, title) {
+        for line in load::mark_tables(&Disk, &mut packs, game) {
             println!("{line}");
         }
         lap(clock.as_mut(), "rebuild");
@@ -129,11 +129,11 @@ fn run(args: RunArgs) -> ExitCode {
     let mut plan = plan::plan(&packs, &order);
     lap(clock.as_mut(), "plan");
     // tables two kept cars change: merged (`tables.rs`), as the session does
-    let tables = title.as_ref().map_or_default(|t| {
+    let tables = game.as_ref().map_or_default(|t| {
         tables::merge(&Disk, &packs, &mut plan, t, Cache(&dir.join(CACHE_DIR)))
     });
     lap(clock.as_mut(), "tables");
-    if let Some(title) = &title {
+    if let Some(game) = &game {
         // as on hosts without byte ranges: archive entries rebuilt as files, after the plan as in
         // the VISE plugin, so merged tables are not rebuilt with each car
         if files {
@@ -142,7 +142,7 @@ fn run(args: RunArgs) -> ExitCode {
                 &mut packs,
                 &plan,
                 &[],
-                title,
+                game,
                 Cache(&dir.join(CACHE_DIR)),
             ) {
                 println!("{line}");
@@ -162,14 +162,14 @@ fn run(args: RunArgs) -> ExitCode {
         return ExitCode::SUCCESS;
     }
     if map {
-        let Some(title) = &title else {
+        let Some(game) = &game else {
             eprintln!("--print-map needs --game-folder");
             return ExitCode::from(2);
         };
-        return map_ranges(&packs, &plan, title);
+        return map_ranges(&packs, &plan, game);
     }
     print!("{}", report::render(&packs, &plan));
-    if title.is_none()
+    if game.is_none()
         && plan
             .clashes
             .iter()
@@ -182,7 +182,7 @@ fn run(args: RunArgs) -> ExitCode {
     }
     lap(clock.as_mut(), "report");
     // the new cars' shared tables and the vehicle pool (`copies.rs`)
-    let mut shared = title
+    let mut shared = game
         .as_ref()
         .map_or_default(|t| copies::shared(&Disk, &packs, &plan, t, Cache(&dir.join(CACHE_DIR))));
     lap(clock.as_mut(), "shared tables");
@@ -250,20 +250,17 @@ fn run(args: RunArgs) -> ExitCode {
             );
         }
     }
-    let Some(title) = title else {
+    let Some(game) = game else {
         return ExitCode::SUCCESS;
     };
-    println!(
-        "\n{}: checking the packs against this title",
-        title.display()
-    );
+    println!("\n{}: checking the packs against this game", game.display());
     let mut failed = false;
     for at in &plan.kept {
         let c = &packs[at.pack].components[at.component];
         if c.support != Support::Ready || c.built.is_some() {
             continue;
         }
-        match apply::prepare(&Disk, plan.raw(*at), &title, Cache(&dir.join(CACHE_DIR))) {
+        match apply::prepare(&Disk, plan.raw(*at), &game, Cache(&dir.join(CACHE_DIR))) {
             Ok(p) => println!(
                 "  {} / {}: {} ranges to serve, {} already on disk",
                 packs[at.pack].id,
@@ -295,9 +292,9 @@ fn lap(since: Option<&mut Instant>, stage: &str) {
     }
 }
 
-fn map_ranges(packs: &[Pack], plan: &plan::Plan, title: &Path) -> ExitCode {
-    use autoport_core::read::title::{Hit, Title};
-    let mut archives = match Title::open(&Disk, title) {
+fn map_ranges(packs: &[Pack], plan: &plan::Plan, game: &Path) -> ExitCode {
+    use autoport_core::read::game::{Archives, Hit};
+    let mut archives = match Archives::open(&Disk, game) {
         Ok(t) => t,
         Err(e) => {
             eprintln!("{e}");

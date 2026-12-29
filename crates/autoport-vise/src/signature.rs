@@ -1,4 +1,4 @@
-//! Turns the title's archive signature check off in memory on Windows.
+//! Turns the game's archive signature check off in memory on Windows.
 //!
 //! As s21carloader's loader does (`signature_check_off`, s21carloader by S21, MIT): the pattern
 //! found once in the game image's executable sections (`autoport_core::signature`), made

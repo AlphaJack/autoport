@@ -2,7 +2,7 @@
 //! again.
 //!
 //! A file is known by its path, size and modification time. The hashes guard against damaged
-//! downloads; the title's own bytes are still checked at every start.
+//! downloads; the game's own bytes are still checked at every start.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

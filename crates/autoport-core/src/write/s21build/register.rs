@@ -375,7 +375,7 @@ fn relocate(data: &mut [Vec<u8>], fixes: &[(u32, u32)], base: usize) -> R<()> {
 /// `reg` with every fragment's records added after its own (s21build `merge`).
 ///
 /// # Errors
-/// `reg` is not a register as the title's, or a fragment does not fit it.
+/// `reg` is not a register as the game's, or a fragment does not fit it.
 pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
     let b = register(reg)?;
     let s = schemas(reg)?;
@@ -653,10 +653,10 @@ fn place_at(z: &mut Vec<u8>, data: &[u8], align: usize, big: bool) -> usize {
     a
 }
 
-/// Lays out a register with blocks added as the title's (s21build `unify`).
+/// Lays out a register with blocks added as the game's (s21build `unify`).
 ///
 /// `out`: a stock register of `size` bytes, blocks added behind it and the whole block table last.
-/// Lays it out as the title's: added blocks in the stock blocks of their type, the table in its
+/// Lays it out as the game's: added blocks in the stock blocks of their type, the table in its
 /// place, the closing tables after. `extra`: more places of references to added blocks; `whole`:
 /// types whose added block replaces the stock one.
 ///

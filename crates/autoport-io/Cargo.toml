@@ -14,7 +14,7 @@ workspace = true
 autoport-core = { path = "../autoport-core" }
 # Files as `Bytes`; a mapped file's pieces are slices of its map.
 bytes.workspace = true
-# The title read through mapped files: it is read in many small pieces.
+# The game read through mapped files: it is read in many small pieces.
 memmap2 = "0.9.12"
 
 [dev-dependencies]

@@ -1,4 +1,4 @@
-//! Checks a component's raw ranges against the player's own title files and loads the bytes to
+//! Checks a component's raw ranges against the player's own game files and loads the bytes to
 //! serve.
 
 use std::fmt;
@@ -14,7 +14,7 @@ use crate::files::{Files, Host};
 use crate::model::{Component, DataRef, Failure, MadeOver, Pack, Range, Refusal};
 use crate::span::Span;
 
-/// Why a range can't be served: the title or the pack can't be read, or their bytes don't match.
+/// Why a range can't be served: the game or the pack can't be read, or their bytes don't match.
 #[derive(Debug)]
 pub enum Error {
     /// A file can't be opened or read.
@@ -31,11 +31,11 @@ pub enum Error {
     Inflate(io::Error),
     /// A decoded resource, not raw bytes.
     Decoded,
-    /// A title file is not in the title folder.
+    /// A game file is not in the game folder.
     NotFound(String),
-    /// A title file is not the size the pack was made for.
+    /// A game file is not the size the pack was made for.
     FileSize { file: String, size: u64, stock: u64 },
-    /// A title file is not the stock file the pack was made for.
+    /// A game file is not the stock file the pack was made for.
     NotStockFile(String),
     /// The pack's data is not as long as its range.
     DataSize {
@@ -44,11 +44,11 @@ pub enum Error {
         data: usize,
         len: u64,
     },
-    /// The title's bytes are neither the stock ones nor the pack's.
+    /// The game's bytes are neither the stock ones nor the pack's.
     NotStock {
         file: String,
         offset: u64,
-        /// The title's bytes there are all zero.
+        /// The game's bytes there are all zero.
         zero: bool,
     },
     /// The pack's bytes are not the ones it records.
@@ -67,10 +67,10 @@ impl fmt::Display for Error {
                 source,
             } => write!(f, "{} at 0x{offset:x}: {source}", path.display()),
             Self::Decoded => f.write_str("decoded resources can't be served as raw bytes yet"),
-            Self::NotFound(file) => write!(f, "{file} not found in the title folder"),
+            Self::NotFound(file) => write!(f, "{file} not found in the game folder"),
             Self::FileSize { file, size, stock } => write!(
                 f,
-                "{file} is {size} bytes, the pack was made for {stock} (another title version)"
+                "{file} is {size} bytes, the pack was made for {stock} (another game version)"
             ),
             Self::NotStockFile(file) => {
                 write!(f, "{file} is not the stock file the pack was made for")
@@ -90,11 +90,11 @@ impl fmt::Display for Error {
                 zero: true,
             } => write!(
                 f,
-                "{file} at 0x{offset:x} is not the stock data the pack was made for: the title's bytes are all zero here (incomplete copy?)"
+                "{file} at 0x{offset:x} is not the stock data the pack was made for: the game's bytes are all zero here (incomplete copy?)"
             ),
             Self::NotStock { file, offset, .. } => write!(
                 f,
-                "{file} at 0x{offset:x} is not the stock data the pack was made for (another title version, or another tool changed the file)"
+                "{file} at 0x{offset:x} is not the stock data the pack was made for (another game version, or another tool changed the file)"
             ),
             Self::Damaged { file, offset } => {
                 write!(f, "{file} at 0x{offset:x}: the pack's data is damaged")
@@ -155,22 +155,22 @@ pub fn load(fs: &dyn Files, data: &DataRef) -> Result<Bytes, Error> {
 }
 
 /// All of `raw` (a component's cars' ranges, [`crate::ir::Car::raw`]), checked against
-/// `title_dir`, or why they can't load.
+/// `game_dir`, or why they can't load.
 ///
 /// A car is all or nothing: one range that doesn't match stops the whole component. `cache` keeps
-/// the whole-file checks some packs need, so a title file is read whole once, not at every start.
+/// the whole-file checks some packs need, so a game file is read whole once, not at every start.
 ///
 /// # Errors
-/// A title file is missing, or a range's bytes are neither the stock ones nor the pack's.
+/// A game file is missing, or a range's bytes are neither the stock ones nor the pack's.
 pub fn prepare<'a>(
     host: &dyn Host,
     raw: impl IntoIterator<Item = &'a Range>,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Result<Prepared, Error> {
     let mut out = Prepared::default();
     for r in raw {
-        check(host, r, title_dir, cache, &mut out)?;
+        check(host, r, game_dir, cache, &mut out)?;
     }
     Ok(out)
 }
@@ -184,7 +184,7 @@ fn not_stock(r: &Range, now: &[u8]) -> Error {
 }
 
 /// The bytes a range serves, by SHA-256: recorded, or hashed from the pack's data (not for a
-/// delta, whose result depends on the title).
+/// delta, whose result depends on the game).
 fn new_hash(fs: &dyn Files, r: &Range) -> Option<[u8; 32]> {
     r.new_sha256.or_else(|| {
         (!r.data.xor)
@@ -194,9 +194,9 @@ fn new_hash(fs: &dyn Files, r: &Range) -> Option<[u8; 32]> {
     })
 }
 
-/// The other pack whose output a range of `c` (in pack `me`) expects as the title's own bytes.
+/// The other pack whose output a range of `c` (in pack `me`) expects as the game's own bytes.
 ///
-/// As `id / label`: the pack was made with that one installed, so it fails on a stock title.
+/// As `id / label`: the pack was made with that one installed, so it fails on a stock game.
 #[must_use]
 pub fn made_over(fs: &dyn Files, packs: &[Pack], me: usize, c: &Component) -> Option<String> {
     for r in &c.ranges {
@@ -254,14 +254,14 @@ pub fn refusal(
 fn check(
     host: &dyn Host,
     r: &Range,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
     out: &mut Prepared,
 ) -> Result<(), Error> {
     if !r.raw {
         return Err(Error::Decoded);
     }
-    let path = crate::read::title::find_title_file(host, title_dir, &r.file)
+    let path = crate::read::game::find_game_file(host, game_dir, &r.file)
         .ok_or_else(|| Error::NotFound(r.file.clone()))?;
     if let Some(stock) = r.file_stock {
         let meta = host
@@ -339,7 +339,7 @@ fn check(
 }
 
 /// File with the whole-file checks already passed: `sha256 size mtime_ns path` per line.
-const HASHES: &str = "title-hashes.tsv";
+const HASHES: &str = "game-hashes.tsv";
 
 /// Bytes read at a time to hash a whole file.
 const READ_CHUNK: usize = 1 << 20;
@@ -396,10 +396,10 @@ mod tests {
     use crate::model::Format;
 
     #[test]
-    fn checks_against_title() {
+    fn checks_against_game() {
         let host = Memory::new();
         let dir = PathBuf::from("apply");
-        let levels = dir.join("Title").join("Levels.RPF");
+        let levels = dir.join("Game").join("Levels.RPF");
         host.put(&levels, *b"0123456789");
         host.put(&dir.join("pack.bin"), *b"..AB..");
         let mut c = Component::new(Format::RangeDat, PathBuf::new(), "t");
@@ -421,7 +421,7 @@ mod tests {
             },
         };
         c.ranges = vec![range(b"45")];
-        let p = prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).unwrap();
+        let p = prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).unwrap();
         assert_eq!(
             p.serve,
             vec![Serve {
@@ -431,10 +431,10 @@ mod tests {
             }]
         );
         c.ranges = vec![range(b"zz")];
-        assert!(prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).is_err());
+        assert!(prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).is_err());
         // A hole of a sparse copy reads as zeros.
         host.put(&levels, *b"0123\x00\x006789");
-        let e = prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).unwrap_err();
+        let e = prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).unwrap_err();
         assert!(e.to_string().contains("all zero here"), "{e}");
         // Made with another pack installed: its "stock" bytes are that pack's.
         let mut other = Component::new(Format::RangeDat, PathBuf::new(), "first");
@@ -456,7 +456,7 @@ mod tests {
         assert_eq!(made_over(&host, &packs, 0, &packs[0].components[0]), None);
         host.put(&levels, *b"0123AB6789");
         assert_eq!(
-            prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir))
+            prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir))
                 .unwrap()
                 .already_on_disk,
             1
@@ -468,7 +468,7 @@ mod tests {
         let host = Memory::new();
         let dir = PathBuf::from("xor");
         let stock = b"0123456789";
-        let packs = dir.join("Title").join("packs.rpf");
+        let packs = dir.join("Game").join("packs.rpf");
         host.put(&packs, *stock);
         host.put(&dir.join("d.pmdelta"), [1u8, 1]);
         let mut c = Component::new(Format::XorDelta, PathBuf::new(), "t");
@@ -493,7 +493,7 @@ mod tests {
             },
         };
         c.ranges = vec![range(Sha256::digest(stock).into())];
-        let p = prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).unwrap();
+        let p = prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).unwrap();
         assert_eq!(p.serve[0].bytes, b"32".to_vec());
         assert!(
             host.read_string(&dir.join(HASHES))
@@ -501,9 +501,9 @@ mod tests {
                 .starts_with(&hex(&Sha256::digest(stock)))
         );
         // Passed once: the cache answers while the file's size and date stay.
-        assert!(prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).is_ok());
+        assert!(prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).is_ok());
         c.ranges = vec![range([0; 32])];
-        assert!(prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).is_err());
+        assert!(prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).is_err());
 
         // A range checked by its own hashes: stock, or already the result.
         let mut r = range([0; 32]);
@@ -512,7 +512,7 @@ mod tests {
         r.new_sha256 = Some(Sha256::digest(b"32").into());
         c.ranges = vec![r];
         assert_eq!(
-            prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir))
+            prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir))
                 .unwrap()
                 .serve[0]
                 .bytes,
@@ -520,12 +520,12 @@ mod tests {
         );
         host.put(&packs, *b"0132456789");
         assert_eq!(
-            prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir))
+            prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir))
                 .unwrap()
                 .already_on_disk,
             1
         );
         host.put(&packs, *b"01xx456789");
-        assert!(prepare(&host, &c.ranges, &dir.join("Title"), Cache(&dir)).is_err());
+        assert!(prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).is_err());
     }
 }

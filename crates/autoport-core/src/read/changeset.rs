@@ -13,7 +13,7 @@ use crate::model::Staged;
 use crate::names::XmlPatchKey;
 use vicerpf_core::hash::joaat;
 
-/// The changeset the patch edits: the virtual path the title opens.
+/// The changeset the patch edits: the virtual path the game opens.
 pub const TARGET: &str = "common:/changesets/ccs_core_vehicle_nonrpf.meta";
 /// The patch, relative to the package folder (vise-vfs reads `packages/<id>/patches/`).
 pub const PATCH: &str = "patches/vehicles.vpatch.json";

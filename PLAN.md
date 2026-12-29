@@ -7,10 +7,10 @@
       (generic package folders), which makes it a mapping onto row clones and new entries instead of a
       port of Vehicle Forge's `research/startup_*.py`
 - [ ] Car mod IR, left:
-  - [ ] readers: Czft class sheet (the stock class sheet of `group=` is not in the local title). A V
+  - [ ] readers: Czft class sheet (the stock class sheet of `group=` is not in the local game). A V
         mod's `vehicles.meta`, `carvariations.meta` and `carcols.meta` rows are read as XML
-        (`TableId::V`), but no title table takes them yet
-  - [ ] a dry run of a converted add-on with its own handling row on the local title (whether
+        (`TableId::V`), but no game table takes them yet
+  - [ ] a dry run of a converted add-on with its own handling row on the local game (whether
         `psin_fragment` takes the handling list car copy's patch makes, and the game loading the
         linked row)
 - [ ] Converter (`autoport convert`)
@@ -19,8 +19,8 @@
         variants are refused by `or-io` `Params::open`: a block with no other slots whose `other_refs`
         is not null (points at the samplers): [openrage #201](https://github.com/ragetools/openrage/issues/201),
         open with the fix in its diff.
-        buffalo6 and asterope2 as donors: their models are not in the local title copy
-- [ ] Dry run of the R8 on the local title: blocked on its donor's `core_bvh4.rpf` entries (nested archive
+        buffalo6 and asterope2 as donors: their models are not in the local game copy
+- [ ] Dry run of the R8 on the local game: blocked on its donor's `core_bvh4.rpf` entries (nested archive
       `49ee96575cb0f264`), not in the local copy (Bugatti, Golf GTI, 205 and Constellation load)
 - [ ] VISE upstream
   - [ ] #615 (shared-table merge at startup): [PR #624](https://github.com/letilav0/VISE/pull/624); once merged, write `tables/tables.json` from
@@ -39,10 +39,8 @@
         `RSC8` head: its sizes are not known, so it is left out
 - [ ] Catalogue: room for more add-on rows. The Principe Multivia's are refused ("the new rows do not fit
       in the table"), so it stays out of the package
-- [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
+- [ ] Scaling bench: the stages that need a game or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
-- [ ] Rename "title" to "game" everywhere (identifiers, docs, logs), with a conventions check.
-      `carcopy::Game` needs a new name first
 - [ ] Time `autoport load --timings` on real packs locally once builds are allowed, then
       `std::thread::scope` where the time goes
 - [ ] GitHub: variable `LIBERTYCITY_FILE_ID` after the first manual libertycity.net upload

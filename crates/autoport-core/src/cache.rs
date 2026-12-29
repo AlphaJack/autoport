@@ -1,4 +1,4 @@
-//! The cache folder: archives unpacked and files rebuilt from the title live under it.
+//! The cache folder: archives unpacked and files rebuilt from the game live under it.
 //!
 //! A type of its own, so a function that takes it and another folder can't have the two swapped.
 

@@ -112,7 +112,7 @@ pub const LANG: &str = "data.rpf/data/lang/";
 pub const FINAL: &str = "_final.rpf";
 /// What ends a mod's labels of a text table.
 pub const JSON: &str = ".json";
-/// A vicerpf mod's own description, no file of the title.
+/// A vicerpf mod's own description, no file of the game.
 const MOD_JSON: &str = "vicerpf-mod.json";
 /// What starts a vicerpf mod's streamed files (models, and stock files by name).
 pub const STREAM: &str = "stream/";
@@ -142,9 +142,9 @@ pub fn vicerpf(car: &mut Car, files: &BTreeMap<String, Vec<u8>>) -> Result<(), E
 ///
 /// Each patch (`<table path>.patch.json`) for the table at its path, the new cars' data files named by their loose
 /// names; each language's labels (`data.rpf/data/lang/<language>_final.rpf/<table>.json`); and
-/// each other file of the title's archives as that entry whole, a loose resource's body and
+/// each other file of the game's archives as that entry whole, a loose resource's body and
 /// virtual size. A new entry made like a stock one (`<entry>.like`) is an asset, not a row. Its streamed files (`stream/`) and new cars' data files are its assets, not rows:
-/// whether a streamed file replaces a stock one is the title's to say.
+/// whether a streamed file replaces a stock one is the game's to say.
 ///
 /// # Errors
 /// A patch is not text, or labels do not read.

@@ -1,14 +1,14 @@
 //! A Czft add-on's own rows of the whole tables its installer ships, set over its car copy.
 //!
-//! The installer's `vehiclehandling.zmt` is the title's handling table with the car's row
+//! The installer's `vehiclehandling.zmt` is the game's handling table with the car's row
 //! appended (`installer/merge.cs`). That row is found as the one the stock table lacks under the
 //! car's name ([`table_diff`]); where its records differ from the ones the copy cloned from its
 //! donor, the pack's values go in the copy's handling patch: numbers as a `.bikepack`'s handling
 //! values ([`newcar::set_handling`]), any other field (a flag, a hash, a list of another length)
 //! as the pack's node.
 //!
-//! Its `merged.zmt` is the title's vehicle catalogue with the car's records added: those the
-//! title's lacks ([`Reg::own`]) become an `S21REG01` piece, merged into the catalogue as an s21
+//! Its `merged.zmt` is the game's vehicle catalogue with the car's records added: those the
+//! game's lacks ([`Reg::own`]) become an `S21REG01` piece, merged into the catalogue as an s21
 //! car's register is, in place of rows cloned from the donor. FORMATS.md -> "Czft (`car.txt`)".
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -56,7 +56,7 @@ pub enum Error {
     Register(register::Error),
     /// The catalogue resource ends before its virtual section does.
     CutShort,
-    /// The handling table is not the title's with rows appended.
+    /// The handling table is not the game's with rows appended.
     S21(crate::write::s21build::Error),
 }
 
@@ -238,7 +238,7 @@ pub struct Catalogue {
     pub log: Vec<String>,
 }
 
-/// The records of the pack's vehicle catalogue (a loose resource) that the title's (decoded)
+/// The records of the pack's vehicle catalogue (a loose resource) that the game's (decoded)
 /// lacks.
 ///
 /// # Errors
@@ -268,7 +268,7 @@ fn own_records(catalogues: Against<'_>) -> Result<Catalogue, Error> {
     )];
     if !own.changed.is_empty() {
         log.push(format!(
-            "{CATALOGUE}: {} records of the title's changed, left out",
+            "{CATALOGUE}: {} records of the game's changed, left out",
             own.changed.len()
         ));
     }
@@ -294,11 +294,11 @@ fn own_records(catalogues: Against<'_>) -> Result<Catalogue, Error> {
     })
 }
 
-/// The car's rows of the installer's handling table (the title's with them appended, both
+/// The car's rows of the installer's handling table (the game's with them appended, both
 /// decoded), as the `S21PSIN1` fragment that appends them.
 ///
 /// # Errors
-/// The pack's table is not the title's with rows appended.
+/// The pack's table is not the game's with rows appended.
 pub fn handling_rows(table: Against<'_>) -> Result<TableRows, Error> {
     let f = psin_fragment(table).map_err(Error::S21)?;
     Ok(TableRows {

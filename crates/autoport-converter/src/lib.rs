@@ -22,7 +22,7 @@
 //! - The chassis collision of `akane` and `comet7` is geometry with no BVH, which carries shrunk
 //!   copies of its vertices; `or-io` moves no such vertex, so the collision keeps the donor's
 //!   shape. Celta's and Vehicle Forge's cars change their composites in ways `or-io` refuses.
-//! - Stock cars from the title read (`akane_hi`: 355 bones, 33 geometries). Car `.zft` files
+//! - Stock cars from the game read (`akane_hi`: 355 bones, 33 geometries). Car `.zft` files
 //!   other tools wrote (Valoria's, Czft's, a VISE stream car) are refused by its layout checks.
 //! - A car is a few geometries by material, each over many bones: vertices carry their bone.
 //! - V blend indices are swizzled (a rigid vertex's index is byte 2, its weight lane 2).

@@ -17,6 +17,7 @@ mod duplicate_enums;
 mod duplicates;
 mod errors;
 mod expects;
+mod game;
 mod imports;
 mod keywords;
 mod literals;

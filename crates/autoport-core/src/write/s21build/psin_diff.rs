@@ -2,12 +2,12 @@
 //! of [`lists::psin_append`].
 //!
 //! A pack that ships a whole table (Czft's `vehiclehandling.zmt` and class files, made by its
-//! installer's `merge.cs`) has the title's blocks with the car's rows at their ends, and the lists
+//! installer's `merge.cs`) has the game's blocks with the car's rows at their ends, and the lists
 //! that name them either grown in place or moved to their block's end. Read back here:
-//! - the bytes past the end of a title block are a part of that block;
-//! - a list the title's has (`{count: u32, capacity: u32, reference}`) whose count grew, its items
+//! - the bytes past the end of a game block are a part of that block;
+//! - a list the game's has (`{count: u32, capacity: u32, reference}`) whose count grew, its items
 //!   at its block's end, is an appended array;
-//! - an array (`{reference, count: u16, capacity: u16}`) whose reference now points past the title
+//! - an array (`{reference, count: u16, capacity: u16}`) whose reference now points past the game
 //!   block's end, at its old items and then new ones, is a moved array.
 //!
 //! A reference into the added bytes is a fix-up. References are found by value: an 8-byte word,
@@ -16,7 +16,7 @@
 //!
 //! [`lists::psin_append`] puts a block's part first and a moved array after it; a pack may have
 //! them the other way round (the Fusion's handling list comes before its row's records). The
-//! fragment is checked to give the pack's table back over the title's, laid out that way, with
+//! fragment is checked to give the pack's table back over the game's, laid out that way, with
 //! each reference into the added bytes moved with them; any other change is refused.
 
 use super::bytes::{Error, R, U32, U64, list_check, rd16, rd64, rdn, span, u32_of, us};
@@ -25,7 +25,7 @@ use super::lists::{self, FRAGMENT_MAGIC, LIST_REF, MOVED, Psin, REF_BLOCK, REF_S
 /// The alignments a moved array's new place is given, largest first; and the item sizes tried.
 const ALIGNS: [usize; 5] = [16, 8, 4, 2, 1];
 
-/// A table as the title has it and as a pack ships it, or one block of each.
+/// A table as the game has it and as a pack ships it, or one block of each.
 #[derive(Debug, Clone, Copy)]
 pub struct Against<'a> {
     pub stock: &'a [u8],
@@ -76,9 +76,9 @@ struct Appended {
     added: usize,
 }
 
-/// The pack's table read against the title's.
+/// The pack's table read against the game's.
 struct Plan {
-    /// The title's block lengths.
+    /// The game's block lengths.
     stock: Vec<usize>,
     pack: Vec<Vec<u8>>,
     moved: Vec<Moved>,
@@ -119,7 +119,7 @@ impl Plan {
     }
 
     /// The word `w` as a fix-up, when it points into a block's added bytes: (block, offset from
-    /// the end of the title's block, once applied).
+    /// the end of the game's block, once applied).
     fn target(&self, w: u64) -> Option<[usize; 2]> {
         let block = us(w & REF_BLOCK).ok()?.checked_sub(1)?;
         let to = us(w >> REF_SHIFT).ok()?;
@@ -193,7 +193,7 @@ impl Plan {
             }
             out.push(n);
         }
-        // in the added bytes and the moved arrays' references: a title's reference may point at
+        // in the added bytes and the moved arrays' references: a game's reference may point at
         // its block's end (an empty list)
         for (k, b) in out.iter_mut().enumerate() {
             let heads = self.moved.iter().filter(|m| m.block == k).map(|m| m.at);
@@ -222,7 +222,7 @@ pub fn psin_fragment(table: Against<'_>) -> R<Vec<u8>> {
     let p = lists::parse(pack)?;
     list_check(
         s.blocks.len() == p.blocks.len(),
-        "the pack's table has other blocks than the title's",
+        "the pack's table has other blocks than the game's",
     )?;
     let mut plan = Plan {
         stock: s.blocks.iter().map(Vec::len).collect(),
@@ -255,7 +255,7 @@ pub fn psin_fragment(table: Against<'_>) -> R<Vec<u8>> {
         }
         list_check(
             a.get(q..) == b.get(q..a.len()),
-            "the pack changes the title's rows",
+            "the pack changes the game's rows",
         )?;
     }
     let tbs = |t: &mut Vec<usize>| {
@@ -273,7 +273,7 @@ pub fn psin_fragment(table: Against<'_>) -> R<Vec<u8>> {
     })?;
     list_check(
         lists::psin_append(stock, std::slice::from_ref(&f))? == want,
-        "the pack's table is not the title's with rows appended",
+        "the pack's table is not the game's with rows appended",
     )?;
     Ok(f)
 }
@@ -333,7 +333,7 @@ fn appended_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Appended> {
     let reference = q + LIST_REF..q + LIST_REF + U64;
     list_check(
         now > was && rdn(b, q + U32)? == now && a.get(reference.clone()) == b.get(reference),
-        "the pack changes the title's rows",
+        "the pack changes the game's rows",
     )?;
     let list = rd64(a, q + LIST_REF)?;
     let tb = us(list & REF_BLOCK)?

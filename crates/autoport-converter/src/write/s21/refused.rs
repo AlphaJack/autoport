@@ -12,9 +12,9 @@ use super::register;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Refused {
-    /// A register, or a little-endian word of a title file, does not read.
+    /// A register, or a little-endian word of a game file, does not read.
     Register(register::Error),
-    /// The title entry `what` does not read.
+    /// The game entry `what` does not read.
     Unread {
         what: String,
         error: Failure,
@@ -23,9 +23,9 @@ pub enum Refused {
     NoSheet(Option<Box<Self>>),
     /// The donor is in no class sheet that reads.
     NoClass(String),
-    /// A file changed for the car is not as long as the title's.
+    /// A file changed for the car is not as long as the game's.
     Length,
-    /// The title's paint recipe list.
+    /// The game's paint recipe list.
     TintsUnlaid,
     /// The donor shares its paint recipes with another car.
     SharedTints(String),
@@ -68,15 +68,15 @@ impl fmt::Display for Refused {
             Self::Register(e) => write!(f, "{e}"),
             Self::Unread { what, error } => write!(f, "{what} not read: {error}"),
             Self::NoSheet(why) => {
-                f.write_str("the title's files could not be read: ")?;
+                f.write_str("the game's files could not be read: ")?;
                 why.as_ref().map_or(Ok(()), |w| write!(f, "{w}"))
             }
             Self::NoClass(donor) => write!(
                 f,
                 "the class of {donor} was not found: pick another (four-wheeled) donor"
             ),
-            Self::Length => f.write_str("a changed file is not as long as the title's"),
-            Self::TintsUnlaid => f.write_str("the title's recipe list is not laid out as expected"),
+            Self::Length => f.write_str("a changed file is not as long as the game's"),
+            Self::TintsUnlaid => f.write_str("the game's recipe list is not laid out as expected"),
             Self::SharedTints(donor) => write!(
                 f,
                 "{donor} shares its recipes with another car: pick another donor"
@@ -147,7 +147,7 @@ pub enum Name {
     Letters,
     /// It is longer than the donor's name, which it takes the place of.
     LongerThan(String),
-    /// It is longer than the title takes.
+    /// It is longer than the game takes.
     TooLong,
     /// It is the donor's own.
     Donor,

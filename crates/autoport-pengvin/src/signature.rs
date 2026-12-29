@@ -1,7 +1,7 @@
-//! Turns the title's archive signature check off through `PengVIn`'s mod ABI.
+//! Turns the game's archive signature check off through `PengVIn`'s mod ABI.
 //!
 //! As s21carloader's loader does on Windows (`signature_check_off`, s21carloader by S21, MIT): the
-//! pattern found once in the title image's executable sections (`autoport_core::signature`), read
+//! pattern found once in the game image's executable sections (`autoport_core::signature`), read
 //! as its executable holds them (`detours_more.original_bytes`) where the regions query says they
 //! are committed, then a pre-boot patch with the expected bytes (`stage_patch`, during init), or a
 //! live one (`patch_live`) when staging is refused.
@@ -11,7 +11,7 @@ use autoport_core::span::Span;
 use pengvin_mod::Host;
 use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
 
-/// The title's own bytes at `addr` (not another mod's jump), through ABI 1.6 `detours_more`.
+/// The game's own bytes at `addr` (not another mod's jump), through ABI 1.6 `detours_more`.
 #[expect(unsafe_code, reason = "a raw ABI 1.6 call writing into `out` only")]
 pub(crate) fn original_bytes(host: Host, addr: usize, out: &mut [u8]) -> bool {
     let d = &host.raw().detours_more;
@@ -68,7 +68,7 @@ fn write(host: Host, addr: usize) -> Result<(), Error> {
     Err(Error::Refused("stage_patch and patch_live"))
 }
 
-/// Turns the check off in the title image: a line for the log, or why it was left on.
+/// Turns the check off in the game image: a line for the log, or why it was left on.
 ///
 /// # Errors
 /// No image, the pattern is not there exactly once, it can't be read, or `PengVIn` refuses the

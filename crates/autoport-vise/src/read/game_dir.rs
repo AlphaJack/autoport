@@ -1,17 +1,17 @@
-//! The title folder: the one holding the title's executable and archives.
+//! The game folder: the one holding the game's executable and archives.
 //!
 //! It is found the way VISE finds it (`plugins/runner_paths.hpp` `find_game_root`, `plugins/vodka_paths.hpp`), with the
-//! game image's own file and the user's `title_dir` setting tried first.
+//! game image's own file and the user's `game_dir` setting tried first.
 
 use std::path::{Path, PathBuf};
 use std::{fmt, fs};
 
 use autoport_core::names::Name as _;
-use autoport_core::read::title::EXE;
+use autoport_core::read::game::EXE;
 
 /// What the search may look at besides the disk.
 pub struct Hints<'a> {
-    /// `title_dir` from `settings.json`.
+    /// `game_dir` from `settings.json`.
     pub setting: Option<PathBuf>,
     /// The game image's file, when Windows knows it as a module.
     pub image: Option<PathBuf>,
@@ -34,13 +34,13 @@ impl fmt::Debug for Hints<'_> {
     }
 }
 
-/// Whether `dir` holds the title's executable (any case, as VISE accepts it).
+/// Whether `dir` holds the game's executable (any case, as VISE accepts it).
 #[must_use]
 #[expect(
     clippy::disallowed_methods,
-    reason = "the host: the title folder is looked for on the disk"
+    reason = "the host: the game folder is looked for on the disk"
 )]
-pub fn is_title_dir(dir: &Path) -> bool {
+pub fn is_game_dir(dir: &Path) -> bool {
     fs::read_dir(dir).is_ok_and(|rd| {
         rd.flatten().any(|e| {
             e.file_name()
@@ -51,7 +51,7 @@ pub fn is_title_dir(dir: &Path) -> bool {
     })
 }
 
-/// `dir` or one of the sub-folders VISE also tries, if it is the title folder.
+/// `dir` or one of the sub-folders VISE also tries, if it is the game folder.
 fn probe(dir: &Path, tried: &mut Vec<PathBuf>) -> Option<PathBuf> {
     if !dir.is_absolute() {
         return None;
@@ -62,7 +62,7 @@ fn probe(dir: &Path, tried: &mut Vec<PathBuf>) -> Option<PathBuf> {
         dir.join("VI"),
         dir.join("content"),
     ] {
-        if is_title_dir(&c) {
+        if is_game_dir(&c) {
             return Some(c);
         }
         tried.push(c);
@@ -82,14 +82,14 @@ pub fn read_game_dir_txt(text: &str) -> Option<PathBuf> {
 }
 
 autoport_core::names! {
-    /// A key of a launcher's config that holds the title's folder, in the order they are looked for.
+    /// A key of a launcher's config that holds the game's folder, in the order they are looked for.
     LauncherKey {
         GameDir = "gameDir",
         GameDirSnake = "game_dir",
         GamePath = "gamePath",
         GamePathSnake = "game_path",
         InstallDir = "installDir",
-        TitleDir = "titleDir",
+        AppDir = "titleDir",
     }
 }
 
@@ -115,7 +115,7 @@ pub fn read_launcher_config(text: &str) -> Option<PathBuf> {
     walk(&serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?)
 }
 
-/// No title folder was found: every folder and file tried, in order.
+/// No game folder was found: every folder and file tried, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NotFound {
     pub tried: Vec<PathBuf>,
@@ -126,7 +126,7 @@ impl fmt::Display for NotFound {
         let tried: Vec<String> = self.tried.iter().map(|p| p.display().to_string()).collect();
         write!(
             f,
-            "{EXE} not found; set \"title_dir\" in settings.json. Tried: {}",
+            "{EXE} not found; set \"game_dir\" in settings.json. Tried: {}",
             tried.join(", ")
         )
     }
@@ -134,13 +134,13 @@ impl fmt::Display for NotFound {
 
 impl std::error::Error for NotFound {}
 
-/// The title folder, and every folder tried when none was found.
+/// The game folder, and every folder tried when none was found.
 ///
 /// # Errors
 /// No candidate holds the executable; the error lists what was tried.
 #[expect(
     clippy::disallowed_methods,
-    reason = "the host: the title folder is looked for on the disk"
+    reason = "the host: the game folder is looked for on the disk"
 )]
 pub fn find(h: &Hints<'_>) -> Result<PathBuf, NotFound> {
     let mut tried = Vec::new();
@@ -182,7 +182,7 @@ fn exe_dir(h: &Hints<'_>) -> Option<PathBuf> {
     folder_of(h.exe.as_deref())
 }
 
-/// Folders that may be the title folder themselves, in VISE's order.
+/// Folders that may be the game folder themselves, in VISE's order.
 fn direct_dirs(h: &Hints<'_>) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     dirs.extend(h.setting.clone());
@@ -198,7 +198,7 @@ fn direct_dirs(h: &Hints<'_>) -> Vec<PathBuf> {
     dirs
 }
 
-/// Folders that may hold a `game-dir.txt` naming the title folder.
+/// Folders that may hold a `game-dir.txt` naming the game folder.
 fn txt_dirs(h: &Hints<'_>) -> Vec<PathBuf> {
     let local = (h.env)("LOCALAPPDATA");
     let roaming = (h.env)("APPDATA");

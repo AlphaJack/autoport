@@ -39,7 +39,7 @@ pub enum Error {
     },
     /// The whole file does not match its hash.
     FileHash,
-    /// A record names a title file the list does not have.
+    /// A record names a game file the list does not have.
     FileIndex,
     /// Bytes follow the last record.
     TrailingBytes,
@@ -213,7 +213,7 @@ pub fn read_range_dat(
 
 /// Records with no header, to the end of the file (Kagasaki's Ducati `.dat`).
 ///
-/// The same records as [`read_range_dat`], for one title `file` the caller names. `None` when the
+/// The same records as [`read_range_dat`], for one game `file` the caller names. `None` when the
 /// first record does not parse or match its hash: some other `.dat`.
 #[must_use]
 pub fn read_bare_ranges(
@@ -245,7 +245,7 @@ pub struct AutoPak {
     pub name: String,
     pub car: String,
     pub spawn: String,
-    /// Title files and the sizes they must have.
+    /// Game files and the sizes they must have.
     pub files: Vec<(String, u64)>,
     pub ranges: Vec<Range>,
 }

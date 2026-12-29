@@ -14,7 +14,7 @@ use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
 use autoport_core::files::Files as _;
 use autoport_core::ir::{self, Asset, Car, ModelName, Named, Origin};
-use autoport_core::read::title::{Error as TitleError, OpenError, Title, loose};
+use autoport_core::read::game::{Archives, Error as GameError, OpenError, loose};
 use autoport_core::read::v_meta;
 use autoport_core::write::{carcopy, s21cars};
 use bytes::Bytes;
@@ -87,8 +87,8 @@ enum Failure {
     Car(Refused),
     /// An archive holds several cars, or none.
     Choose(PathBuf, Vec<String>),
-    /// The title in the game folder does not open.
-    Title(PathBuf, OpenError),
+    /// The game in the game folder does not open.
+    Archives(PathBuf, OpenError),
     /// The donor's copy, for an add-on's own handling row, is not made.
     Copy(PathBuf, carcopy::Error),
     /// The add-on's own handling row is not made.
@@ -105,10 +105,10 @@ enum Failure {
     NoCar(String),
 }
 
-/// Why an entry of the title does not read.
+/// Why an entry of the game does not read.
 #[derive(Debug)]
 enum EntryError {
-    Title(TitleError),
+    Archives(GameError),
     Absent,
     /// More than one entry has its name.
     Twice,
@@ -117,9 +117,9 @@ enum EntryError {
 impl std::fmt::Display for EntryError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Title(e) => write!(f, "{e}"),
-            Self::Absent => f.write_str("not in the title"),
-            Self::Twice => f.write_str("in the title more than once"),
+            Self::Archives(e) => write!(f, "{e}"),
+            Self::Absent => f.write_str("not in the game"),
+            Self::Twice => f.write_str("in the game more than once"),
         }
     }
 }
@@ -141,7 +141,7 @@ impl std::fmt::Display for Failure {
                 p.display(),
                 cars.join(", ")
             ),
-            Self::Title(p, e) => write!(f, "{}: {e}", p.display()),
+            Self::Archives(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Copy(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Handling(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Meta(e) => write!(f, "{e}"),
@@ -345,12 +345,12 @@ fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
     }
 }
 
-struct Read(Title);
+struct Read(Archives);
 
-/// How an entry is read from the title.
+/// How an entry is read from the game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Form {
-    /// As the title holds it.
+    /// As the game holds it.
     Decoded,
     /// As a loose file.
     Loose,
@@ -360,7 +360,7 @@ impl Read {
     /// The one entry `at` (its archive 0: any), in the form `form`.
     fn entry(&mut self, at: Entry<'_>, form: Form) -> Result<Vec<u8>, EntryError> {
         let label = format!("/{:016x}", at.archive);
-        let all = self.0.entries(at.file).map_err(EntryError::Title)?;
+        let all = self.0.entries(at.file).map_err(EntryError::Archives)?;
         let mut hits = all.into_iter().filter(|(a, e)| {
             e.name == at.entry && (at.archive == 0 || self.0.label(*a).ends_with(&label))
         });
@@ -369,9 +369,9 @@ impl Read {
             (None, _) => return Err(EntryError::Absent),
             (Some(_), Some(_)) => return Err(EntryError::Twice),
         };
-        let data = self.0.read_entry(a, &e).map_err(EntryError::Title)?;
+        let data = self.0.read_entry(a, &e).map_err(EntryError::Archives)?;
         if form == Form::Loose {
-            loose(&e, &data).map_err(EntryError::Title)
+            loose(&e, &data).map_err(EntryError::Archives)
         } else {
             Ok(data)
         }
@@ -387,7 +387,7 @@ impl Game for Read {
     }
 }
 
-/// The donor's three models from the title, each converted from its source, by suffix.
+/// The donor's three models from the game, each converted from its source, by suffix.
 fn converted(
     args: &ConvertArgs,
     game: &mut Read,
@@ -480,9 +480,9 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
     for line in &left {
         println!("left out: {line}");
     }
-    let title = Title::open(&autoport_io::Disk, &args.game_folder)
-        .map_err(|e| Failure::Title(args.game_folder.clone(), e))?;
-    let mut game = Read(title);
+    let game = Archives::open(&autoport_io::Disk, &args.game_folder)
+        .map_err(|e| Failure::Archives(args.game_folder.clone(), e))?;
+    let mut game = Read(game);
     let mut files = written(args, &mut game, &d, std::slice::from_ref(&car))?;
     if let Some(id) = id {
         let manifest = format!(

@@ -2,21 +2,21 @@
 //! `carvariations.meta`) into a [`Car`]'s rows.
 //!
 //! Handling values are read only where they have a name on both sides and the same unit. The
-//! title's handling fields have no V names of their own (their schema hashes are not `joaat` of
+//! game's handling fields have no V names of their own (their schema hashes are not `joaat` of
 //! the V names); Vehicle Forge names five of them (`crate::ir::named`), and its own V importer
 //! (`studio/gta5_convert.py`) reads `fMass`, `fInitialDriveForce`, `fBrakeForce`, `fSteeringLock`
 //! and `fSuspensionRaise` but carries only `fMass` over, as it is (kilograms on both sides: the
-//! title's stock masses are 1,660-2,250). The others' units in the title are not known (its
+//! game's stock masses are 1,660-2,250). The others' units in the game are not known (its
 //! `fSteeringLock` is 0.35-0.725, where V's is in degrees), so their values are left out, by name,
 //! for the log. The car's other metadata (its `vehicles.meta` and `carvariations.meta` items, its
-//! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no title table
+//! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no game table
 //! takes them yet.
 
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
 use crate::xml::{self, Document, Node};
 
-/// The V handling values whose unit is the title's: taken as they are.
+/// The V handling values whose unit is the game's: taken as they are.
 const SAME_UNIT: [HandlingName; 1] = [HandlingName::Mass];
 
 /// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
@@ -194,14 +194,14 @@ fn values(car: &mut Car, record: Node<'_, '_>) -> Result<Vec<String>, Error> {
     }
     if !unknown_unit.is_empty() {
         left.push(format!(
-            "{}: {}: unit in the title not known, left out",
+            "{}: {}: unit in the game not known, left out",
             MetaFile::Handling,
             unknown_unit.join(", ")
         ));
     }
     if !unnamed.is_empty() {
         left.push(format!(
-            "{}: {} values with no known field in the title, left out ({})",
+            "{}: {} values with no known field in the game, left out ({})",
             MetaFile::Handling,
             unnamed.len(),
             unnamed.join(", ")

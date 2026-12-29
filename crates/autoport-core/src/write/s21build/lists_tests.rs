@@ -14,7 +14,7 @@ fn list_at(count: u32, to: u64) -> Vec<u8> {
     .concat()
 }
 
-/// A car list as the title's, in small: block 1 the hashes' list at 8, block 2 the lights' at 32,
+/// A car list as the game's, in small: block 1 the hashes' list at 8, block 2 the lights' at 32,
 /// block 5 the cars' at 64; their items in blocks 3, 4 and 6. `fast` is on all three.
 pub(crate) fn car_list() -> Vec<u8> {
     let at = |off: usize, size: usize, l: Vec<u8>| {

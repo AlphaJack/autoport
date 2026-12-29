@@ -1,13 +1,13 @@
 //! The benches run in CI and build their inputs in memory: every `[[bench]]` of a crate is a plain
 //! program (`harness = false`, which callgrind runs) that a `cargo bench --bench <name>` of
-//! `.github/workflows/ci.yml` runs, and no bench reads the test title or a game folder.
+//! `.github/workflows/ci.yml` runs, and no bench reads the test game or a game folder.
 
 use std::fs;
 
 use super::support::{all_sources, crate_dirs, root};
 
-/// Words of a bench that reads a title: the test title (`src/fixture.rs`) or the game's folder.
-const TITLE: [&str; 3] = ["fixture", "game_folder", "title_dir"];
+/// Words of a bench that reads a game: the test game (`src/fixture.rs`) or the game's folder.
+const GAME: [&str; 3] = ["fixture", "game_folder", "game_dir"];
 
 /// The `[[bench]]` targets of `manifest`: each one's name and its `harness` value, if set.
 fn benches(manifest: &str) -> Vec<(String, Option<String>)> {
@@ -59,8 +59,7 @@ fn benches_build_their_inputs_in_memory() {
         .into_iter()
         .filter(|(file, _)| file.split('/').any(|c| c == "benches"))
         .flat_map(|(file, text)| {
-            TITLE
-                .iter()
+            GAME.iter()
                 .filter(|w| text.contains(**w))
                 .map(|w| format!("{file}: `{w}`"))
                 .collect::<Vec<_>>()
@@ -68,7 +67,7 @@ fn benches_build_their_inputs_in_memory() {
         .collect();
     assert!(
         found.is_empty(),
-        "a bench that reads a title: build its input in memory\n{}",
+        "a bench that reads a game: build its input in memory\n{}",
         found.join("\n")
     );
 }

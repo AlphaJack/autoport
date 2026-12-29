@@ -296,15 +296,15 @@ const VMPATCH_LENGTHS: usize = 108;
 /// Header size: the strings follow it.
 const VMPATCH_HEAD: usize = 120;
 const VMPATCH_STRINGS: usize = 6;
-/// The strings' indexes: car, donor, title id, game version.
+/// The strings' indexes: car, donor, game id, game version.
 const VM_CAR: usize = 2;
 const VM_DONOR: usize = 3;
-const VM_TITLE: usize = 4;
+const VM_ID: usize = 4;
 const VM_VERSION: usize = 5;
 
 /// VI-VehicleMods' car patch (`tools/import/make_patch.py`): `VIMODPT1`, then byte ranges of an archive
-/// of the PS5 title (`levels_concat.rpf`). Its strings after the header: app path, container, car,
-/// donor, title id, game version.
+/// of the PS5 game (`levels_concat.rpf`). Its strings after the header: app path, container, car,
+/// donor, game id, game version.
 pub(super) fn read_vmpatch(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let most = VMPATCH_HEAD + VMPATCH_STRINGS * usize::from(u16::MAX);
     let mut head = Vec::new();
@@ -338,7 +338,7 @@ pub(super) fn read_vmpatch(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     c.replaces
         .extend(Some(strings[VM_DONOR].clone()).filter(|s| !s.is_empty()));
     c.support = Support::Refused(Refusal::Ps5 {
-        title: strings[VM_TITLE].clone(),
+        id: strings[VM_ID].clone(),
         version: strings[VM_VERSION].clone(),
     });
     pack.components.push(c);
