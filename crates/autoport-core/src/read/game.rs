@@ -50,8 +50,8 @@ pub struct Archives {
     pub(crate) exe: Exe,
     files: Shared,
     dir: PathBuf,
-    pub(crate) archives: Vec<Archive>,
-    /// (file, where the archive starts in it) -> index in `archives`
+    pub(crate) opened: Vec<Archive>,
+    /// (file, where the archive starts in it) -> index in `opened`
     by_start: BTreeMap<(String, u64), usize>,
 }
 
@@ -59,7 +59,7 @@ impl std::fmt::Debug for Archives {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Archives")
             .field("dir", &self.dir)
-            .field("archives", &self.archives.len())
+            .field("opened", &self.opened.len())
             .finish_non_exhaustive()
     }
 }
@@ -115,7 +115,7 @@ impl Archives {
             exe,
             files: files.shared(),
             dir: dir.to_path_buf(),
-            archives: Vec::new(),
+            opened: Vec::new(),
             by_start: BTreeMap::new(),
         })
     }
@@ -127,7 +127,7 @@ impl Archives {
             exe,
             files: files.shared(),
             dir: dir.to_path_buf(),
-            archives: Vec::new(),
+            opened: Vec::new(),
             by_start: BTreeMap::new(),
         }
     }
@@ -153,11 +153,11 @@ impl Archives {
                     .ok_or_else(|| Error::NotFound(file.to_owned()))?;
                 open_archive(&self.files, &self.exe, &path)
             }
-            Some((p, e)) => self.archives[p].nested(&self.exe, e, &format!("{:016x}", e.name)),
+            Some((p, e)) => self.opened[p].nested(&self.exe, e, &format!("{:016x}", e.name)),
         }
         .map_err(Error::Archive)?;
-        self.archives.push(ar);
-        let i = self.archives.len() - 1;
+        self.opened.push(ar);
+        let i = self.opened.len() - 1;
         self.by_start.insert((file.to_owned(), start), i);
         Ok(i)
     }
@@ -170,7 +170,7 @@ impl Archives {
     pub fn hit(&mut self, file: &str, offset: u64) -> Result<Hit, Error> {
         let mut at = self.archive(file, 0, None)?;
         for _ in 0..MAX_NESTING {
-            let ar = &self.archives[at];
+            let ar = &self.opened[at];
             let Some(e) = ar
                 .entries
                 .iter()
@@ -214,7 +214,7 @@ impl Archives {
         if n == 0 || n >= MAX_REL_TYPE || len as usize > data.len() {
             return None;
         }
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         let mount = ar.label.split(['/', '.']).next()?;
         self.manifest_names(archive).into_iter().find_map(|name| {
             let rel = format!("config/{name}.dat{n}.rel");
@@ -226,7 +226,7 @@ impl Archives {
     /// entries.
     fn manifest_names(&self, archive: usize) -> Vec<String> {
         const MAX_MANIFEST: u64 = 64 << 10;
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         ar.entries
             .iter()
             .filter(|e| e.ty.is_none() && e.size <= MAX_MANIFEST)
@@ -248,13 +248,13 @@ impl Archives {
         let mut todo = vec![self.archive(file, 0, None)?];
         let mut found = Vec::new();
         while let Some(at) = todo.pop() {
-            let entries = self.archives[at].entries.clone();
+            let entries = self.opened[at].entries.clone();
             for e in entries {
                 if e.name == key && e.ty != Some(0) {
                     found.push((at, e.clone()));
                 }
-                if e.ty == Some(0) && self.archives[at].is_archive(&e) {
-                    let start = self.archives[at].base + e.offset;
+                if e.ty == Some(0) && self.opened[at].is_archive(&e) {
+                    let start = self.opened[at].base + e.offset;
                     todo.push(self.archive(file, start, Some((at, &e)))?);
                 }
             }
@@ -276,12 +276,12 @@ impl Archives {
     pub fn archive_with_id(&mut self, file: &str, id: u64) -> Result<Option<usize>, Error> {
         let mut todo = vec![self.archive(file, 0, None)?];
         while let Some(at) = todo.pop() {
-            if self.archives[at].header.id() == id {
+            if self.opened[at].header.id() == id {
                 return Ok(Some(at));
             }
-            for e in self.archives[at].entries.clone() {
-                if e.ty == Some(0) && self.archives[at].is_archive(&e) {
-                    let start = self.archives[at].base + e.offset;
+            for e in self.opened[at].entries.clone() {
+                if e.ty == Some(0) && self.opened[at].is_archive(&e) {
+                    let start = self.opened[at].base + e.offset;
                     todo.push(self.archive(file, start, Some((at, &e)))?);
                 }
             }
@@ -298,9 +298,9 @@ impl Archives {
         let mut todo = vec![self.archive(file, 0, None)?];
         let mut out = Vec::new();
         while let Some(at) = todo.pop() {
-            for e in self.archives[at].entries.clone() {
-                if e.ty == Some(0) && self.archives[at].is_archive(&e) {
-                    let start = self.archives[at].base + e.offset;
+            for e in self.opened[at].entries.clone() {
+                if e.ty == Some(0) && self.opened[at].is_archive(&e) {
+                    let start = self.opened[at].base + e.offset;
                     todo.push(self.archive(file, start, Some((at, &e)))?);
                 } else {
                     out.push((at, e));
@@ -315,7 +315,7 @@ impl Archives {
     /// # Errors
     /// The game's bytes do not decode.
     pub fn read_entry(&self, archive: usize, entry: &Entry) -> Result<Vec<u8>, Error> {
-        self.archives[archive]
+        self.opened[archive]
             .read(&self.exe, entry)
             .map_err(Error::Archive)
     }
@@ -326,7 +326,7 @@ impl Archives {
     /// # Errors
     /// The archive's index does not read again.
     pub fn lists(&self, archive: usize) -> Result<Lists, Error> {
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         let (toc, raws) = ar.raw_toc(&self.exe).map_err(Error::Archive)?;
         let lists = needs(&toc, &ar.header, &raws).map_err(Error::Archive)?;
         Ok(ar
@@ -346,7 +346,7 @@ impl Archives {
     /// The archive's name for messages (`levels.rpf/0123456789abcdef`).
     #[must_use]
     pub fn label(&self, archive: usize) -> &str {
-        &self.archives[archive].label
+        &self.opened[archive].label
     }
 
     /// The resource chunk whose stored bytes start at `offset` of `file`, looking inside nested
@@ -390,7 +390,7 @@ impl Archives {
     /// # Errors
     /// The game's bytes do not decode.
     pub fn read(&self, at: &ChunkAt) -> Result<Vec<u8>, Error> {
-        self.archives[at.archive]
+        self.opened[at.archive]
             .read(&self.exe, &at.entry)
             .map_err(Error::Archive)
     }
@@ -406,7 +406,7 @@ impl Archives {
         entry: &Entry,
         patches: Patches,
     ) -> Result<Vec<u8>, Error> {
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         let overlaid = Archive {
             path: ar.path.clone(),
             src: Arc::new(Overlay {

@@ -51,7 +51,7 @@ impl Archives {
         }
         // settles the cipher tables, too
         let old = self.read_entry(archive, entry)?;
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         let mut plain = ar.read_raw(entry).map_err(Error::Archive)?;
         let chunked = chunked(entry);
         let start = usize::try_from(entry.stored.saturating_sub(chunked)).unwrap_or(0);
@@ -123,7 +123,7 @@ impl Archives {
         archive: usize,
         changes: Vec<(Entry, Vec<u8>)>,
     ) -> Result<(String, Vec<u8>), Error> {
-        let ar = &self.archives[archive];
+        let ar = &self.opened[archive];
         if ar.label.contains('/') || ar.base != 0 {
             return Err(Error::Nested(ar.label.clone()));
         }
@@ -695,7 +695,7 @@ pub fn rebuild_redirects(
             let Some(i) = game.archive_with_id(&a.file, id)? else {
                 continue;
             };
-            let ar = &game.archives[i];
+            let ar = &game.opened[i];
             let ar = Archive::open_source(
                 &game.exe,
                 src.clone(),
@@ -798,14 +798,14 @@ mod tests {
         let base = {
             let mut game_ro = Archives::with_exe(host, &dir, crate::fixture::exe());
             let (arc, _) = game_ro.find("levels.rpf", key).unwrap();
-            usize::try_from(game_ro.archives[arc].base).unwrap()
+            usize::try_from(game_ro.opened[arc].base).unwrap()
         };
         bytes[base + 0x10..base + 0x18].copy_from_slice(&ID.to_le_bytes());
         host.put(&levels, bytes.clone());
         let mut game_ro = Archives::with_exe(host, &dir, crate::fixture::exe());
         let (arc, entry) = game_ro.find("levels.rpf", key).unwrap();
         let stock = game_ro.read_entry(arc, &entry).unwrap();
-        let ar = &game_ro.archives[arc];
+        let ar = &game_ro.opened[arc];
         let (toc, raws) = ar.raw_toc(&game_ro.exe).unwrap();
         let index = ar
             .entries
