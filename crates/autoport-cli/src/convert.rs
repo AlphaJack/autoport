@@ -387,11 +387,13 @@ impl Game for Read {
     }
 }
 
-/// The donor's three models from the game, each converted from its source, by suffix.
+/// The donor's three models from the game, each converted from its source, by suffix; logged under
+/// `written`, the name they are written as.
 fn converted(
     args: &ConvertArgs,
     game: &mut Read,
     d: &Donor,
+    written: &str,
     sources: &[(String, Bytes)],
     dictionaries: &[Bytes],
 ) -> Result<BTreeMap<&'static str, Vec<u8>>, Failure> {
@@ -402,7 +404,7 @@ fn converted(
         let Some(at) = lods::source_for(&label, &names) else {
             continue;
         };
-        println!("{label}: converting from {}", names[at]);
+        println!("{written}{s}.zft: converting from {}", names[at]);
         let stock = game.entry(model_entry(d, s), Form::Loose).map_err(|e| {
             Failure::Car(Refused::Unread {
                 what: label.clone(),
@@ -560,7 +562,12 @@ fn written(
             .into_iter()
             .partition(|(n, _)| is_dictionary(n));
         let dictionaries: Vec<Bytes> = dictionaries.into_iter().map(|(_, b)| b).collect();
-        let models = converted(args, game, d, &sources, &dictionaries)?;
+        // the name its models are written under: the stock car's, or the add-on's own
+        let written = match &car.kind {
+            ir::Kind::Replace { stock } => stock.to_string(),
+            _ => car.id.to_string(),
+        };
+        let models = converted(args, game, d, &written, &sources, &dictionaries)?;
         match &car.kind {
             ir::Kind::Replace { stock } => {
                 for (s, b) in models {
