@@ -58,15 +58,22 @@ struct RunArgs {
     /// Write the VISE package into this folder.
     #[arg(long = "output-folder")]
     package: Option<PathBuf>,
+    /// Rebuild archive entries as files, as on hosts without byte ranges (with `--game-folder`).
+    #[arg(long = "as-files")]
+    files: bool,
+    #[command(flatten)]
+    print: Print,
+}
+
+/// What `load` prints besides its report.
+#[derive(Debug, Args)]
+struct Print {
     /// Print the title ranges the loading packs change, one `file offset length` per line.
     #[arg(long = "print-ranges")]
     ranges: bool,
     /// Print what each raw range hits in the title's archives (needs `--game-folder`).
     #[arg(long = "print-map")]
     map: bool,
-    /// Rebuild archive entries as files, as on hosts without byte ranges (with `--game-folder`).
-    #[arg(long = "as-files")]
-    files: bool,
     /// Print to stderr how long each stage of the load took.
     #[arg(long)]
     timings: bool,
@@ -95,10 +102,13 @@ fn run(args: RunArgs) -> ExitCode {
         game_folder: title,
         order,
         package: packages,
-        ranges: list_ranges,
-        map,
         files,
-        timings,
+        print:
+            Print {
+                ranges: list_ranges,
+                map,
+                timings,
+            },
     } = args;
     let mut clock = timings.then(Instant::now);
     let mut packs = load_packs(&Disk, &dir, Cache(&dir.join(CACHE_DIR)));

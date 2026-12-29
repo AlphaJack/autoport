@@ -12,6 +12,7 @@ use autoport_converter::write::s21::register::Renaming;
 use autoport_converter::write::s21::switch::switch;
 use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
+use autoport_core::files::Files as _;
 use autoport_core::ir::{self, Asset, Car, ModelName, Named, Origin};
 use autoport_core::read::title::{OpenError, Title, loose};
 use autoport_core::read::v_meta;
@@ -177,7 +178,8 @@ struct Inputs {
 
 /// A whole file as an asset, by its file name.
 fn file_asset(p: &Path) -> Result<Named, Failure> {
-    let len = std::fs::metadata(p)
+    let len = autoport_io::Disk
+        .meta(p)
         .map_err(|e| Failure::File(p.to_path_buf(), e))?
         .len();
     let name = p.file_name().map_or_else(
