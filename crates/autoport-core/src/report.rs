@@ -42,6 +42,9 @@ struct Place {
     clash: Option<usize>,
 }
 
+/// Sets one of a [`Place`]'s flags.
+type Mark = fn(&mut Place);
+
 /// The place of the component `at` points to.
 fn place(places: &mut [Vec<Place>], at: At) -> Option<&mut Place> {
     places.get_mut(at.pack)?.get_mut(at.component)
@@ -53,7 +56,7 @@ fn places(packs: &[Pack], plan: &Plan) -> Vec<Vec<Place>> {
         .iter()
         .map(|p| vec![Place::default(); p.components.len()])
         .collect();
-    let lists: [(&[At], fn(&mut Place)); 3] = [
+    let lists: [(&[At], Mark); 3] = [
         (&plan.kept, |p| p.kept = true),
         (&plan.hidden, |p| p.hidden = true),
         (&plan.waiting, |p| p.waiting = true),
