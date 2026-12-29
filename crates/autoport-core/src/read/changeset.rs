@@ -143,7 +143,7 @@ fn in_addon(rel: &Path) -> bool {
 }
 
 /// The vehicle a package file `rel` is part of, when it is an add-on's: a model or table of its
-/// set ([`vehicle_of`]) or a car copy's data file, lower case.
+/// set (`vehicle_of`) or a car copy's data file, lower case.
 #[must_use]
 pub fn addon_vehicle(rel: &str) -> Option<String> {
     let rel = Path::new(rel);
