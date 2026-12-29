@@ -37,6 +37,7 @@ fn links_are_the_same_file() {
     assert_eq!((applied.linked, applied.copied), (1, 0));
     assert_eq!(&Disk.read(&at).unwrap()[..], b"model");
     assert!(fs::symlink_metadata(&at).unwrap().is_file());
+    assert_eq!(&Disk.read(&from).unwrap()[..], b"model");
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt as _;
