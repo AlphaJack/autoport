@@ -364,8 +364,8 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
 
 /// The add-on `car` in `class`, else the donor's class looked up.
 ///
-/// The car is its name, its donor and its own s21 parts (`ir::s21::parts`), with the converted `models` by suffix (`_hi`, `_mid` and none),
-/// the light points to 1/`grain`. With a handling part of its own, its records name that row.
+/// The car is its name, its donor and its own s21 parts (`ir::s21::parts`), with the converted
+/// `models` by suffix (`_hi`, `_mid` and none), the light points to 1/`grain`. With a handling part of its own, its records name that row.
 ///
 /// # Errors
 /// A title file can't be read, the car is no add-on over a donor, it has catalogue records of its
