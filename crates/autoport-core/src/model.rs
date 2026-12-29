@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 mod refusal;
 
-pub use refusal::{Failure, ForgeFault, MadeOver, PackError, Refusal};
+pub use refusal::{Failure, ForgeCheck, ForgeFault, MadeOver, PackError, Refusal};
 
 /// The layouts car packs ship in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

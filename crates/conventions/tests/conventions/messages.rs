@@ -1,4 +1,4 @@
-//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `say`, `log` and `Refused`: a
+//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `say`, `log` and `Refused`, and of those a `Display` impl writes (refusals and errors): a
 //! lowercase start unless a name starts it, no trailing period, no level written as a word, no issue numbers.
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -39,9 +39,9 @@ fn fault(text: &str) -> Option<&'static str> {
     }
 }
 
-/// The faults found, as `line: why: text`.
+/// The faults found, as `line: why: text`, and whether the walk is inside a `Display` impl.
 #[derive(Default)]
-struct Messages(Vec<String>);
+struct Messages(Vec<String>, bool);
 
 impl Messages {
     fn text(&mut self, literal: &syn::LitStr) {
@@ -111,14 +111,26 @@ impl<'ast> Visit<'ast> for Messages {
         }
     }
 
+    fn visit_item_impl(&mut self, i: &'ast syn::ItemImpl) {
+        let display = i
+            .trait_
+            .as_ref()
+            .and_then(|(_, path, _)| path.segments.last())
+            .is_some_and(|s| s.ident == "Display");
+        let outer = std::mem::replace(&mut self.1, display);
+        visit::visit_item_impl(self, i);
+        self.1 = outer;
+    }
+
     fn visit_macro(&mut self, m: &'ast syn::Macro) {
-        if m.path.is_ident("println") || m.path.is_ident("eprintln") {
+        let written = self.1 && (m.path.is_ident("write") || m.path.is_ident("writeln"));
+        if m.path.is_ident("println") || m.path.is_ident("eprintln") || written {
             self.tokens(m.tokens.clone());
         }
     }
 
     fn visit_expr_method_call(&mut self, c: &'ast syn::ExprMethodCall) {
-        if c.method == "say" || c.method == "log" {
+        if c.method == "say" || c.method == "log" || (self.1 && c.method == "write_str") {
             for a in &c.args {
                 self.all(a);
             }
@@ -175,6 +187,12 @@ fn a() {
     host.log(Level::Info, "autoport: Vehicle Forge project");
     say("rescan: done, 2 warnings; see autoport.log");
 }
+impl fmt::Display for Fault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: not read", self.0)?;
+        f.write_str("Not a pack")
+    }
+}
 #[test]
 fn t() {
     println!("Ignored.");
@@ -192,6 +210,7 @@ fn t() {
             "writes its level as a word",
             "starts with a capital",
             "names an issue or PR",
+            "starts with a capital",
             "starts with a capital",
         ]
     );

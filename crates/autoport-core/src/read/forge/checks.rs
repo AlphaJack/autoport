@@ -13,6 +13,7 @@ use vicerpf_core::hash::joaat;
 
 use super::Manifest;
 use super::json::field;
+use crate::model::ForgeCheck;
 use crate::names::{ForgeKey, HandlingName, Name as _};
 
 /// The donors Vehicle Forge builds from, and the seat layouts each takes (`LAYOUT_OPTIONS`).
@@ -116,13 +117,12 @@ struct Check<'a> {
     m: &'a Manifest,
     id: &'a str,
     donor: &'a str,
-    why: Vec<String>,
+    why: Vec<ForgeCheck>,
 }
 
 impl Check<'_> {
-    fn no(&mut self, what: &str) {
-        self.why
-            .push(format!("Vehicle Forge would refuse it: {what}"));
+    fn no(&mut self, what: ForgeCheck) {
+        self.why.push(what);
     }
     fn flag(&self, k: ForgeKey) -> bool {
         self.m.get(k).as_bool() == Some(true)
@@ -152,26 +152,26 @@ impl Check<'_> {
     fn identity(&mut self) {
         let (m, id, donor) = (self.m, self.id, self.donor);
         if m.get(ForgeKey::Build).as_str() != Some(BUILD) {
-            self.no("build is not 1.0.2.1");
+            self.no(ForgeCheck::Build);
         }
         let cat = m.get(ForgeKey::ComponentCatalog);
         if field(cat, ForgeKey::Binding).as_str() != Some(CATALOG.0)
             || field(cat, ForgeKey::Profile).as_str() != Some(donor)
             || field(cat, ForgeKey::Variants).as_u64() != Some(CATALOG.1)
         {
-            self.no("componentCatalog is not its donor's startup profile");
+            self.no(ForgeCheck::Catalogue);
         }
         if !id_ok(id) {
-            self.no("modelId is not a model id");
+            self.no(ForgeCheck::ModelId);
         }
         if m.get(ForgeKey::ModelHash).as_str()
             != Some(&format!("{:016x}", crate::hash::name_hash(id)))
         {
-            self.no("modelHash is not the model id's");
+            self.no(ForgeCheck::ModelHash);
         }
         let info = format!("{:08x}", joaat(&format!("{id}_vehicleinfostr")));
         if m.get(ForgeKey::InfoKey).as_str() != Some(&info) {
-            self.no("infoKey is not its vehicleinfostr's");
+            self.no(ForgeCheck::InfoKey);
         }
         let mut want: Vec<String> = FILES.iter().map(|f| format!("{id}{f}")).collect();
         if self.private() {
@@ -187,7 +187,7 @@ impl Check<'_> {
             .collect();
         have.sort_unstable();
         if have.iter().copied().ne(want.iter().map(String::as_str)) {
-            self.no("files are not its set");
+            self.no(ForgeCheck::Files);
         }
     }
 
@@ -195,11 +195,11 @@ impl Check<'_> {
     fn handling(&mut self) {
         let (m, donor) = (self.m, self.donor);
         if self.set(ForgeKey::HandlingRevision) && !self.current() {
-            self.no("handlingRevision without a private handling clone");
+            self.no(ForgeCheck::RevisionWithoutClone);
         }
         let overrides = m.get(ForgeKey::HandlingOverrides).as_object();
         if overrides.is_some_and(|o| !o.is_empty()) && !self.current() {
-            self.no("handlingOverrides without a private handling clone");
+            self.no(ForgeCheck::OverridesWithoutClone);
         }
         for (k, v) in overrides.into_iter().flatten() {
             let name = HandlingName::of(k);
@@ -209,14 +209,15 @@ impl Check<'_> {
                 .zip(v.as_f64())
                 .is_some_and(|((_, lo, hi), v)| (*lo..=*hi).contains(&v));
             if !inside {
-                self.no(&format!("handlingOverrides {k} is not a value it takes"));
+                self.no(ForgeCheck::OverrideValue(k.clone()));
             }
             if let Some((_, fields)) = DONOR_FIELDS.iter().find(|(d, _)| *d == donor)
                 && !name.is_some_and(|n| fields.contains(&n))
             {
-                self.no(&format!(
-                    "handlingOverrides {k} is not one it takes for {donor}"
-                ));
+                self.no(ForgeCheck::OverrideField {
+                    field: k.clone(),
+                    donor: donor.to_owned(),
+                });
             }
         }
     }
@@ -227,12 +228,15 @@ impl Check<'_> {
         if let Some(layout) = m.get(ForgeKey::OccupantLayout).as_str()
             && !layouts.contains(&layout)
         {
-            self.no(&format!("occupantLayout {layout} is not one {donor} takes"));
+            self.no(ForgeCheck::Layout {
+                layout: layout.to_owned(),
+                donor: donor.to_owned(),
+            });
         }
         if let Some(class) = m.get(ForgeKey::VehicleClass).as_str()
             && !CLASSES.contains(&class)
         {
-            self.no(&format!("vehicleClass {class} is not one it offers"));
+            self.no(ForgeCheck::Class(class.to_owned()));
         }
         if self.set(ForgeKey::OmitVisuals) {
             let names: Option<Vec<&str>> = m
@@ -246,7 +250,7 @@ impl Check<'_> {
                     && n.iter().collect::<std::collections::BTreeSet<_>>().len() == n.len()
             });
             if !ok {
-                self.no("omitVisuals names an attachment it does not take off");
+                self.no(ForgeCheck::OmitVisuals);
             }
         }
     }
@@ -257,7 +261,7 @@ impl Check<'_> {
         if self.set(ForgeKey::RetainDonorWindows)
             && m.get(ForgeKey::RetainDonorWindows).as_bool().is_none()
         {
-            self.no("retainDonorWindows is not true or false");
+            self.no(ForgeCheck::RetainWindows);
         }
         let retain = self.flag(ForgeKey::RetainDonorWindows);
         let native_material = m
@@ -272,20 +276,18 @@ impl Check<'_> {
                 || self.set(ForgeKey::PaintRgb)
                 || native_material
             {
-                self.no(&format!("{donor} takes no visual, wheel or paint edit"));
+                self.no(ForgeCheck::FixedEdit(donor.to_owned()));
             }
             if retain || self.filled(ForgeKey::PanelSections) || !self.current() {
-                self.no(&format!(
-                    "{donor} needs a current private handling clone and no retained windows"
-                ));
+                self.no(ForgeCheck::FixedHandling(donor.to_owned()));
             }
         }
         if donor == DEVIANT {
             if !retain || !self.current() {
-                self.no("deviant needs retained windows and a current private handling clone");
+                self.no(ForgeCheck::DeviantHandling);
             }
             if DEVIANT_NO.iter().any(|k| self.filled(*k)) {
-                self.no("deviant takes no fit edit");
+                self.no(ForgeCheck::DeviantEdit);
             }
         }
         if retain {
@@ -298,7 +300,7 @@ impl Check<'_> {
                     })
             });
             if !whole {
-                self.no("retained windows need all four moving panels of every model");
+                self.no(ForgeCheck::Panels);
             }
         }
     }
@@ -306,7 +308,7 @@ impl Check<'_> {
 
 /// What Vehicle Forge would refuse in `m`, a `package.json`; empty when nothing.
 #[must_use]
-pub fn package(m: &Manifest) -> Vec<String> {
+pub fn package(m: &Manifest) -> Vec<ForgeCheck> {
     let mut c = Check {
         m,
         id: m.get(ForgeKey::ModelId).as_str().unwrap_or_default(),
@@ -314,8 +316,7 @@ pub fn package(m: &Manifest) -> Vec<String> {
         why: Vec::new(),
     };
     let Some((_, layouts)) = DONORS.iter().find(|(d, _)| *d == c.donor) else {
-        let donor = c.donor;
-        c.no(&format!("donor {donor:?} is not one of its donors"));
+        c.no(ForgeCheck::Donor(c.donor.to_owned()));
         return c.why;
     };
     c.identity();
@@ -329,7 +330,7 @@ pub fn package(m: &Manifest) -> Vec<String> {
 mod tests {
     use super::*;
 
-    fn check(m: &Value) -> Vec<String> {
+    fn check(m: &Value) -> Vec<ForgeCheck> {
         package(&Manifest::from(m.clone()))
     }
 
@@ -359,14 +360,14 @@ mod tests {
     #[test]
     fn vehicle_forge_s_packages_pass() {
         for (donor, _) in DONORS {
-            assert_eq!(check(&valid(donor)), Vec::<String>::new(), "{donor}");
+            assert_eq!(check(&valid(donor)), Vec::<ForgeCheck>::new(), "{donor}");
         }
         let mut m = valid("phoenix");
         m["occupantLayout"] = "super_low".into();
         m["vehicleClass"] = "SPORT".into();
         m["paintRGB"] = serde_json::json!([1, 2, 3]);
         m["handlingOverrides"] = serde_json::json!({"fMass": 1500});
-        assert_eq!(check(&m), Vec::<String>::new());
+        assert_eq!(check(&m), Vec::<ForgeCheck>::new());
     }
 
     #[test]
@@ -394,13 +395,13 @@ mod tests {
         for (donor, k, v) in edits {
             let mut m = valid(donor);
             m[k] = v;
-            assert_ne!(check(&m), Vec::<String>::new(), "{donor} {k}");
+            assert_ne!(check(&m), Vec::<ForgeCheck>::new(), "{donor} {k}");
         }
         let mut m = valid("deviant");
         m["retainDonorWindows"] = false.into();
-        assert_ne!(check(&m), Vec::<String>::new());
+        assert_ne!(check(&m), Vec::<ForgeCheck>::new());
         let mut m = valid("phoenix");
         m["privateHandlingInfo"] = false.into();
-        assert_ne!(check(&m), Vec::<String>::new());
+        assert_ne!(check(&m), Vec::<ForgeCheck>::new());
     }
 }
