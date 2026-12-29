@@ -711,7 +711,7 @@ fn read_car(
         let key = hex(&g.name)?;
         let rows = if file.starts_with(DIFF_MAGIC) && !over_itself(g)? {
             RowSet::Whole {
-                bytes: graft_bytes(game, g, file)?,
+                bytes: graft_bytes(game, g, file)?.into(),
                 virt: g.virt,
             }
         } else {

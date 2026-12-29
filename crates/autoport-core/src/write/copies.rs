@@ -1108,8 +1108,8 @@ fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car
         }
         let own = c.path.join(oasis::RESOURCES).join(handling_info(copy));
         if c.format == Format::OasisAddon && fs.is_file(&own) {
-            let file = Vec::from(fs.read(&own).map_err(error::at(&own))?);
-            rows::oasis_handling(&mut car, file);
+            let file = fs.read(&own).map_err(error::at(&own))?;
+            rows::oasis_handling(&mut car, &file);
         }
     }
     // read when scanned, which refuses a manifest whose values don't read
