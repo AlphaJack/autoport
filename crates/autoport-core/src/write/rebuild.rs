@@ -1,0 +1,906 @@
+//! Title entries written again: an entry's chunks recompressed in their stock room
+//! ([`Title::rewrite_entry`]), and a component's changes rebuilt as loose files.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::path::Path;
+use std::sync::Arc;
+
+use vicerpf_core::crypto::ctr_stripes;
+use vicerpf_core::exe::MAGIC_ENC;
+use vicerpf_core::rpf::{Archive, Entry, Source, TocPatch, added_entry};
+use vicerpf_core::write::{Change, rebuild};
+
+use crate::cache::Cache;
+use crate::error::{self, FileError};
+use crate::files::{Files, Host, Op};
+use crate::model::Range;
+use crate::read::formats::ctex;
+use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
+use crate::read::title::{
+    Appended, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, Title, ZLIB,
+    chunked, find_title_file, loose, untyped_ext,
+};
+use crate::span::Span;
+
+mod errors;
+pub use errors::{RebuildError, RewriteError};
+
+impl Title {
+    /// The bytes to lay over `entry`'s stored bytes so the title reads `new` from it: every chunk
+    /// whose decoded bytes change, recompressed into its stock room (`rechunk.rs`) and encrypted
+    /// as the entry is. Returns the title file (`data.rpf`) and the patches, checked by reading them
+    /// back.
+    ///
+    /// # Errors
+    /// `new` is not the entry's size (the archive's chunk table would change), a chunk does not fit
+    /// or uses another codec, or the read back differs.
+    pub fn rewrite_entry(
+        &self,
+        archive: usize,
+        entry: &Entry,
+        new: &[u8],
+    ) -> Result<(String, Patches), RewriteError> {
+        let name = format!("{}/{:016x}", self.label(archive), entry.name);
+        if new.len() as u64 != entry.size {
+            return Err(RewriteError::EntrySize {
+                name,
+                new: new.len(),
+                old: entry.size,
+            });
+        }
+        // settles the cipher tables, too
+        let old = self.read_entry(archive, entry)?;
+        let ar = &self.archives[archive];
+        let mut plain = ar.read_raw(entry).map_err(Error::Archive)?;
+        let chunked = chunked(entry);
+        let start = usize::try_from(entry.stored.saturating_sub(chunked)).unwrap_or(0);
+        let crypt = |d: &mut [u8]| -> Result<(), Error> {
+            if let Some(c) = &entry.cipher {
+                let key = self.exe.key(c.key, MAGIC_ENC).map_err(Error::Archive)?;
+                ctr_stripes(self.exe.enc(), key, &c.iv, &mut d[start..], c.stripes);
+            }
+            Ok(())
+        };
+        crypt(&mut plain)?;
+        let (mut at, mut dec) = (start, 0usize);
+        let mut changed = Vec::new();
+        for (k, c) in entry.chunks.iter().enumerate() {
+            let (size, stored, pad) = (c.size as usize, c.stored as usize, c.pad as usize);
+            let (was, now) = (&old[dec..dec + size], &new[dec..dec + size]);
+            if was != now {
+                let bytes = match c.codec {
+                    0 if size <= stored => now.to_vec(),
+                    ZLIB => {
+                        let room = crate::write::rechunk::Room { stored, pad };
+                        crate::write::rechunk::zlib_into(now, room).map_err(|error| {
+                            RewriteError::Rechunk {
+                                name: name.clone(),
+                                chunk: k,
+                                error,
+                            }
+                        })?
+                    }
+                    codec => {
+                        return Err(RewriteError::Codec {
+                            name,
+                            chunk: k,
+                            codec,
+                        });
+                    }
+                };
+                plain[at..at + bytes.len()].copy_from_slice(&bytes);
+                changed.push(at..at + bytes.len());
+            }
+            at += stored + pad;
+            dec += size;
+        }
+        if dec != new.len() {
+            return Err(RewriteError::Coverage { name });
+        }
+        crypt(&mut plain)?;
+        let file = ar.label.split('/').next().unwrap_or_default().to_owned();
+        let base = ar.base + entry.offset;
+        let patches: Patches = changed
+            .into_iter()
+            .map(|r| (base + r.start as u64, plain[r].to_vec()))
+            .collect();
+        if self.read_patched(archive, entry, patches.clone())? != new {
+            return Err(RewriteError::ReadBack { name });
+        }
+        Ok((file, patches))
+    }
+
+    /// The title file of the top-level archive `archive` rebuilt whole (vicerpf `rebuild`), with
+    /// `changes` (entry, new decoded bytes) in place of those entries' contents, of any size.
+    /// Its table is written anew, in the clear: the title loads it only with its signature check
+    /// off (`signature.rs`). Returns the file's name and bytes.
+    ///
+    /// # Errors
+    /// `archive` is nested, or vicerpf can't rebuild it.
+    pub fn rebuild_file(
+        &self,
+        archive: usize,
+        changes: Vec<(Entry, Vec<u8>)>,
+    ) -> Result<(String, Vec<u8>), Error> {
+        let ar = &self.archives[archive];
+        if ar.label.contains('/') || ar.base != 0 {
+            return Err(Error::Nested(ar.label.clone()));
+        }
+        let changes = changes
+            .into_iter()
+            .map(|(e, bytes)| Change {
+                name: e.name,
+                hash32: e.hash32,
+                ty: e.ty,
+                bytes,
+                raw: false,
+            })
+            .collect();
+        let mut out = Vec::new();
+        rebuild(&self.exe, ar, changes, &mut out).map_err(Error::Archive)?;
+        Ok((ar.label.clone(), out))
+    }
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Rebuilt {
+    /// Loose resources written.
+    pub files: usize,
+    /// Resources left out, and why.
+    pub skipped: Vec<String>,
+    /// Taken from an earlier start: nothing it depends on changed.
+    pub cached: bool,
+}
+
+const STAMP: &str = ".inputs";
+const SKIPPED: &str = ".skipped";
+
+/// Sizes and times of everything a rebuild reads: the same means the same output.
+/// `pack` is the component's file or folder, `raw` its ranges.
+fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], title_dir: &Path) -> String {
+    let mut paths: Vec<std::path::PathBuf> = vec![pack.to_path_buf(), title_dir.join(EXE)];
+    paths.extend(raw.iter().map(|r| r.data.path.clone()));
+    paths.extend(
+        raw.iter()
+            .filter_map(|r| find_title_file(fs, title_dir, &r.file)),
+    );
+    paths.sort();
+    paths.dedup();
+    // rebuilds from before ranges were noted are made again
+    format!(
+        "{}\n{}",
+        crate::write::overlay::NOTES,
+        crate::read::memo::file_stamps(fs, paths)
+    )
+}
+
+/// The rebuild in `out` from an earlier start, when nothing it depends on changed.
+fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
+    if !fs.read_string(&out.join(STAMP)).is_ok_and(|s| s == inputs) {
+        return None;
+    }
+    let files = crate::read::scan::files_under(fs, out)
+        .iter()
+        .filter(|f| {
+            !f.strip_prefix(out)
+                .is_ok_and(|r| r.to_string_lossy().starts_with('.'))
+        })
+        .count();
+    let skipped = fs
+        .read_string(&out.join(SKIPPED))
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    Some(Rebuilt {
+        files,
+        skipped,
+        cached: true,
+    })
+}
+
+fn open_title<'a>(
+    fs: &dyn Files,
+    title_dir: &Path,
+    title: &'a mut Option<Result<Title, OpenError>>,
+) -> Result<&'a mut Title, OpenError> {
+    title
+        .get_or_insert_with(|| Title::open(fs, title_dir))
+        .as_mut()
+        .map_err(|e| e.clone())
+}
+
+fn fresh(host: &dyn Host, out: &Path) -> Result<(), FileError> {
+    let ops = vec![Op::Remove(out.to_path_buf()), Op::Dir(out.to_path_buf())];
+    crate::files::apply(host, out, ops)
+}
+
+/// Writes `entry`'s loose file `<name>.<ext>` with decoded `data` into `out` (an audio metadata
+/// file: `overrides/<its path>`, for vise-vfs's loose mount, with the ranges it changes noted), or
+/// notes why not.
+fn write_entry(
+    host: &dyn Host,
+    title: &Title,
+    out: &Path,
+    archive: usize,
+    entry: &Entry,
+    name: &str,
+    data: &[u8],
+    done: &mut Rebuilt,
+) -> Result<(), RebuildError> {
+    if entry.ty.is_none()
+        && untyped_ext(data).is_none()
+        && let Some(rel) = title.rel_path(archive, entry, data)
+    {
+        let path = out.join(crate::write::package::OVERRIDES).join(&rel);
+        crate::files::write(host, &path, data)?;
+        // so another pack's ranges of the same file can be laid beside these (`overlay.rs`)
+        let stock = title.read_entry(archive, entry)?;
+        crate::write::overlay::note(
+            host,
+            out,
+            &rel,
+            crate::write::overlay::Change {
+                stock: &stock,
+                new: data,
+            },
+        )?;
+        done.files += 1;
+        return Ok(());
+    }
+    let Some(ext) = entry
+        .ty
+        .and_then(|t| title.ext(t))
+        .or_else(|| untyped_ext(data))
+    else {
+        let head = data
+            .iter()
+            .take(HEAD_SHOWN)
+            .fold(String::new(), |mut h, b| {
+                write!(h, "{b:02x}").ok();
+                h
+            });
+        done.skipped.push(format!(
+            "{name}: a type the title's table does not name (starts {head})"
+        ));
+        return Ok(());
+    };
+    let bytes = loose(entry, data).map_err(|error| RebuildError::Loose {
+        name: format!("{name}.{ext}"),
+        error,
+    })?;
+    crate::files::write(host, &out.join(format!("{name}.{ext}")), bytes)?;
+    done.files += 1;
+    Ok(())
+}
+
+/// A texture pool (`.ttpf`), not an archive.
+fn is_pool(file: &str) -> bool {
+    Path::new(file)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"))
+}
+
+/// Writes a `.dgtex` (vise-textures, replace) for every texture of a pool the ranges change. Each
+/// range must be whole stored chunks of the pool; chunks of a changed texture the pack leaves
+/// alone are the title's own.
+fn pool_textures(
+    host: &dyn Host,
+    title_dir: &Path,
+    serve: Vec<crate::write::apply::Serve>,
+    out: &Path,
+    done: &mut Rebuilt,
+) -> Result<(), RebuildError> {
+    let mut by_file: BTreeMap<String, Vec<crate::write::apply::Serve>> = BTreeMap::new();
+    for s in serve {
+        by_file.entry(s.file.clone()).or_default().push(s);
+    }
+    for (file, serve) in by_file {
+        let path = find_title_file(host, title_dir, &file)
+            .ok_or_else(|| RebuildError::NoPool(file.clone()))?;
+        let pool = ctex::read_pool_file(host, &path)?;
+        let changed = changed_chunks(&pool, &file, serve)?;
+        let mut textures = std::collections::BTreeSet::new();
+        for &i in changed.keys() {
+            textures.insert(pool.texture_of(pool.chunks[i].va).ok_or_else(|| {
+                RebuildError::ChunkOwner {
+                    file: file.clone(),
+                    chunk: i,
+                }
+            })?);
+        }
+        let rel = file.replace('/', "\\");
+        for key in textures {
+            let tex = pool_texture(&pool, &file, host, &path, key, &changed)?;
+            let dgtex =
+                ctex::to_dgtex(&tex, &pool, &rel).ok_or_else(|| RebuildError::NoTexture {
+                    file: file.clone(),
+                    key,
+                })??;
+            crate::files::write(host, &out.join(format!("0x{key:016x}.dgtex")), dgtex)?;
+            done.files += 1;
+        }
+    }
+    Ok(())
+}
+
+/// The stored bytes the ranges put in each chunk of `pool`, by chunk.
+fn changed_chunks(
+    pool: &ctex::Pool,
+    file: &str,
+    serve: Vec<crate::write::apply::Serve>,
+) -> Result<BTreeMap<usize, Vec<u8>>, RebuildError> {
+    let mut changed = BTreeMap::new();
+    for s in serve {
+        let mut at = s.offset;
+        let mut rest = s.bytes.as_slice();
+        while !rest.is_empty() {
+            let (i, len) = pool
+                .stored_chunk(at)
+                .filter(|&(_, len)| len <= rest.len() as u64)
+                .ok_or_else(|| RebuildError::NotWholeChunks {
+                    file: file.to_owned(),
+                    at,
+                })?;
+            let n = usize::try_from(len)?;
+            changed.insert(i, rest[..n].to_vec());
+            rest = &rest[n..];
+            at += len;
+        }
+    }
+    Ok(changed)
+}
+
+/// Texture `key` of `pool` (in `path`) with the `changed` chunks in place of the title's, decoded.
+fn pool_texture(
+    pool: &ctex::Pool,
+    file: &str,
+    fs: &dyn Files,
+    path: &Path,
+    key: u64,
+    changed: &BTreeMap<usize, Vec<u8>>,
+) -> Result<ctex::Texture, RebuildError> {
+    let base = pool.base(key).ok_or_else(|| RebuildError::NotPlaced {
+        file: file.to_owned(),
+        key,
+    })?;
+    let (mut pieces, mut data) = (Vec::new(), Vec::new());
+    for i in pool.chunks_of(key) {
+        let c = pool.chunks[i];
+        let stored = if let Some(b) = changed.get(&i) {
+            b.clone()
+        } else {
+            let (_, len) = pool.stored_chunk(c.off).ok_or(RebuildError::ChunkEnd)?;
+            read_at(fs, path, Span { at: c.off, len })?
+        };
+        let before = data.len();
+        std::io::Read::read_to_end(
+            &mut flate2::read::ZlibDecoder::new(stored.as_slice()),
+            &mut data,
+        )
+        .map_err(|source| RebuildError::Inflate {
+            file: file.to_owned(),
+            chunk: i,
+            key,
+            source,
+        })?;
+        if (data.len() - before) as u64 != c.size {
+            return Err(RebuildError::InflateSize {
+                file: file.to_owned(),
+                chunk: i,
+                key,
+            });
+        }
+        pieces.push(ctex::Piece {
+            offset: c.off,
+            compressed: u32::try_from(stored.len())?,
+            size: u32::try_from(c.size)?,
+            place: u32::try_from(c.va - base)?,
+        });
+    }
+    Ok(ctex::Texture { key, pieces, data })
+}
+
+fn read_at(fs: &dyn Files, path: &Path, span: Span<u64>) -> Result<Vec<u8>, RebuildError> {
+    let Span { at: offset, len } = span;
+    let len = usize::try_from(len)?;
+    fs.read_at(path, offset, len).map(Vec::from).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::UnexpectedEof {
+            RebuildError::CutShort { offset }
+        } else {
+            RebuildError::Read(e)
+        }
+    })
+}
+
+/// A pack's ranges change their entries together: leaving one out would load half a change.
+fn whole(r: Rebuilt) -> Result<Rebuilt, RebuildError> {
+    if r.skipped.is_empty() {
+        Ok(r)
+    } else {
+        Err(RebuildError::Partial(r.skipped))
+    }
+}
+
+fn finish(
+    host: &dyn Host,
+    out: &Path,
+    done: Rebuilt,
+    inputs: &str,
+) -> Result<Rebuilt, RebuildError> {
+    if done.files == 0 {
+        return Err(RebuildError::Nothing(done.skipped));
+    }
+    let write = |name: &str, text: &str| crate::files::write(host, &out.join(name), text);
+    write(SKIPPED, &done.skipped.join("\n"))?;
+    write(STAMP, inputs)?;
+    Ok(done)
+}
+
+/// Rebuilds the resources a `patches.txt` component changes into `out` as loose files for vise-vfs.
+///
+/// They are named by resource (`<name>.<ext>`, `0x<key>.<ext>` when the name is not known). `title`
+/// is opened only when the inputs changed since the last rebuild.
+///
+/// # Errors
+/// A piece does not fall on a chunk of the player's title (another version), the title can't be
+/// read, or nothing could be rebuilt.
+pub fn rebuild_patches(
+    host: &dyn Host,
+    c: &crate::model::Component,
+    title_dir: &Path,
+    title: &mut Option<Result<Title, OpenError>>,
+    out: &Path,
+) -> Result<Rebuilt, RebuildError> {
+    let raw: Vec<&Range> = c.ranges.iter().collect();
+    let inputs = stamp(host, &c.path, &raw, title_dir);
+    if let Some(r) = cached(host, out, &inputs) {
+        return Ok(r);
+    }
+    let title = open_title(host, title_dir, title)?;
+    // pieces per resource, in the order the pack lists them
+    let mut groups: Vec<(ChunkAt, Vec<(usize, &Range)>)> = Vec::new();
+    for r in &c.ranges {
+        let at = title.chunk_at(&r.file, r.offset)?;
+        if u64::from(at.entry.chunks[at.chunk].size) != r.len {
+            return Err(RebuildError::ChunkSize {
+                file: r.file.clone(),
+                offset: r.offset,
+                pack: r.len,
+                title: at.entry.chunks[at.chunk].size,
+            });
+        }
+        let key = (at.archive, at.entry.name);
+        if let Some((_, v)) = groups
+            .iter_mut()
+            .find(|(g, _)| (g.archive, g.entry.name) == key)
+        {
+            v.push((at.chunk, r));
+        } else {
+            let k = at.chunk;
+            groups.push((at, vec![(k, r)]));
+        }
+    }
+    fresh(host, out)?;
+    let mut done = Rebuilt::default();
+    for (at, pieces) in &groups {
+        let e = &at.entry;
+        let stems: Vec<String> = pieces
+            .iter()
+            .filter_map(|(_, r)| Some(r.data.path.file_stem()?.to_string_lossy().into_owned()))
+            .collect();
+        let name = crate::read::formats::patches_txt::resource_name(
+            e.name,
+            stems.iter().map(String::as_str),
+        )
+        .unwrap_or_else(|| format!("0x{:016x}", e.name));
+        let data: Vec<bytes::Bytes> = pieces
+            .iter()
+            .map(|(_, r)| crate::write::apply::load(host, &r.data))
+            .collect::<Result<_, _>>()?;
+        let pieces: Vec<(usize, &[u8])> = pieces
+            .iter()
+            .zip(&data)
+            .map(|((k, _), d)| (*k, &d[..]))
+            .collect();
+        let stock = title.read(at)?;
+        let decoded = crate::read::formats::patches_txt::put_chunks(&stock, &at.sizes(), &pieces)
+            .map_err(|error| RebuildError::Pieces {
+            name: name.clone(),
+            error,
+        })?;
+        write_entry(host, title, out, at.archive, e, &name, &decoded, &mut done)?;
+    }
+    finish(host, out, done, &inputs)
+}
+
+/// Rebuilds the archive entries a raw-range component changes into `out` as loose files.
+///
+/// This is for hosts that cannot serve byte ranges. Raw-range components are byte patches, XOR
+/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]), `pack`
+/// its file or folder. The ranges are checked against the stock bytes first, as when they are
+/// served.
+///
+/// # Errors
+/// A range is not over the stock bytes, falls outside one entry or on an archive's index, or a
+/// patched entry does not decode.
+pub fn rebuild_ranges(
+    host: &dyn Host,
+    pack: &Path,
+    raw: &[&Range],
+    title_dir: &Path,
+    title: &mut Option<Result<Title, OpenError>>,
+    cache: Cache<'_>,
+    out: &Path,
+) -> Result<Rebuilt, RebuildError> {
+    let inputs = stamp(host, pack, raw, title_dir);
+    if let Some(r) = cached(host, out, &inputs) {
+        return whole(r);
+    }
+    let prepared = crate::write::apply::prepare(host, raw.iter().copied(), title_dir, cache)?;
+    if prepared.serve.is_empty() {
+        return Err(RebuildError::Installed);
+    }
+    let title = open_title(host, title_dir, title)?;
+    // the pack's bytes per entry
+    let mut groups: Vec<(usize, Entry, Patches)> = Vec::new();
+    let mut pools: Vec<crate::write::apply::Serve> = Vec::new();
+    for s in prepared.serve {
+        // texture pools are no archives: their textures are staged for vise-textures
+        if is_pool(&s.file) {
+            pools.push(s);
+            continue;
+        }
+        let end = s.offset + s.bytes.len() as u64;
+        let (archive, entry) = match title.hit(&s.file, s.offset)? {
+            Hit::Entry {
+                archive,
+                entry,
+                start,
+            } if end <= start + entry.stored => (archive, entry),
+            Hit::Entry { entry, .. } => {
+                return Err(RebuildError::SpansPast {
+                    file: s.file,
+                    offset: s.offset,
+                    resource: entry.name,
+                });
+            }
+            Hit::Index { archive } => {
+                return Err(RebuildError::ChangesIndex {
+                    file: s.file,
+                    offset: s.offset,
+                    archive: title.label(archive).to_owned(),
+                });
+            }
+        };
+        if let Some((_, _, v)) = groups
+            .iter_mut()
+            .find(|(a, e, _)| *a == archive && e.name == entry.name)
+        {
+            v.push((s.offset, s.bytes));
+        } else {
+            groups.push((archive, entry, vec![(s.offset, s.bytes)]));
+        }
+    }
+    fresh(host, out)?;
+    let mut done = Rebuilt::default();
+    pool_textures(host, title_dir, pools, out, &mut done)?;
+    for (archive, e, patches) in groups {
+        let name = crate::read::formats::patches_txt::resource_name(e.name, [])
+            .unwrap_or_else(|| format!("0x{:016x}", e.name));
+        let decoded =
+            title
+                .read_patched(archive, &e, patches)
+                .map_err(|error| RebuildError::Patched {
+                    name: name.clone(),
+                    error,
+                })?;
+        write_entry(host, title, out, archive, &e, &name, &decoded, &mut done)?;
+    }
+    // the pack's ranges change these entries together: leaving one out would load half a change
+    if !done.skipped.is_empty() {
+        return Err(RebuildError::Partial(done.skipped));
+    }
+    finish(host, out, done, &inputs)
+}
+
+/// Fails unless the title file at `path` has the size and header `a` was made for.
+fn check_stock(fs: &dyn Files, path: &Path, a: &AppendedFile) -> Result<(), RebuildError> {
+    let size = fs.meta(path).map_err(error::at(path))?.len;
+    let head = fs
+        .read_at(path, 0, opensix::HEADER_LEN)
+        .map_err(error::at(path))?;
+    if size != a.size || head[..] != a.header {
+        return Err(RebuildError::NotStock(a.file.clone()));
+    }
+    Ok(())
+}
+
+/// Where an `OpenSix` Lite component's new entries go in its rebuilt folder, by key
+/// (`addon/0x<key>.<ext>`): their names are not known.
+pub const ADDON: &str = "addon";
+/// Bumped when the same inputs rebuild to other files.
+const REDIRECTS_VERSION: &str = "redirects 2";
+
+/// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
+/// read from the title's files with the pack's data appended.
+///
+/// # Errors
+/// A title file is not the one the pack was made for, an entry's archive is not in the title,
+/// or an entry does not decode.
+pub fn rebuild_redirects(
+    host: &dyn Host,
+    c: &crate::model::Component,
+    (redirects, adds, files): (&[Redirect], &[Add], &[AppendedFile]),
+    title_dir: &Path,
+    title: &mut Option<Result<Title, OpenError>>,
+    out: &Path,
+) -> Result<Rebuilt, RebuildError> {
+    let mut paths = vec![c.path.join(opensix::LIST), title_dir.join(EXE)];
+    for a in files {
+        paths.extend(a.data.iter().cloned());
+        paths.extend(find_title_file(host, title_dir, &a.file));
+    }
+    let inputs = format!(
+        "{REDIRECTS_VERSION}\n{}",
+        crate::read::memo::file_stamps(host, paths)
+    );
+    if let Some(r) = cached(host, out, &inputs) {
+        return whole(r);
+    }
+    let title = open_title(host, title_dir, title)?;
+    fresh(host, out)?;
+    let mut done = Rebuilt::default();
+    let mut left: Vec<u64> = redirects
+        .iter()
+        .map(|r| r.archive)
+        .chain(adds.iter().map(|a| a.archive))
+        .collect();
+    left.sort_unstable();
+    left.dedup();
+    for a in files {
+        let path = find_title_file(host, title_dir, &a.file)
+            .ok_or_else(|| Error::NotFound(a.file.clone()))?;
+        check_stock(host, &path, a)?;
+        let shared = host.shared();
+        let src: Arc<dyn Source> = Arc::new(Appended {
+            inner: Arc::new(crate::files::Source {
+                files: shared.clone(),
+                path: path.clone(),
+            }),
+            at: a.at,
+            data: Arc::new(Parts::new(&shared, &a.data).map_err(error::at(&path))?),
+        });
+        for id in left.clone() {
+            let Some(i) = title.archive_with_id(&a.file, id)? else {
+                continue;
+            };
+            let ar = &title.archives[i];
+            let ar = Archive::open_source(
+                &title.exe,
+                src.clone(),
+                &path,
+                ar.base,
+                ar.len,
+                ar.label.clone(),
+            )
+            .map_err(Error::Archive)?;
+            let patches: Vec<TocPatch<'_>> = redirects
+                .iter()
+                .filter(|r| r.archive == id)
+                .map(|r| TocPatch {
+                    record_at: r.record_at,
+                    record: &r.record,
+                    row: r
+                        .row
+                        .as_ref()
+                        .map(|(at, kind, items)| (*at, *kind, &items[..])),
+                })
+                .collect();
+            for (_, e) in ar
+                .patched_entries(&title.exe, &patches)
+                .map_err(Error::Archive)?
+            {
+                let name = crate::read::formats::patches_txt::resource_name(e.name, [])
+                    .unwrap_or_else(|| format!("0x{:016x}", e.name));
+                let data = ar
+                    .read(&title.exe, &e)
+                    .map_err(|error| RebuildError::Patched {
+                        name: name.clone(),
+                        error: Error::Archive(error),
+                    })?;
+                write_entry(host, title, out, i, &e, &name, &data, &mut done)?;
+            }
+            for add in adds.iter().filter(|a| a.archive == id) {
+                write_added(host, title, &ar, i, add, out, &mut done)?;
+            }
+            left.retain(|a| *a != id);
+        }
+    }
+    if let Some(id) = left.first() {
+        return Err(RebuildError::NoArchive(*id));
+    }
+    // the redirects change these entries together: leaving one out would load half a car
+    if !done.skipped.is_empty() {
+        return Err(RebuildError::Partial(done.skipped));
+    }
+    finish(host, out, done, &inputs)
+}
+
+/// Writes the entry `add` puts in `ar` (the title's archive `archive`) as `addon/0x<key>.<ext>`.
+fn write_added(
+    host: &dyn Host,
+    title: &Title,
+    ar: &Archive,
+    archive: usize,
+    add: &Add,
+    out: &Path,
+    done: &mut Rebuilt,
+) -> Result<(), RebuildError> {
+    let values: Vec<(u64, &[u8])> = add.values.iter().map(|(c, v)| (*c, &v[..])).collect();
+    let patched = |name: String, error| RebuildError::Patched {
+        name,
+        error: Error::Archive(error),
+    };
+    let e = added_entry(&values, add.kind, &add.items)
+        .map_err(|error| patched(format!("{:016x}", add.archive), error))?;
+    let name = format!("0x{:016x}", e.name);
+    let data = ar
+        .read(&title.exe, &e)
+        .map_err(|error| patched(name.clone(), error))?;
+    write_entry(
+        host,
+        title,
+        &out.join(ADDON),
+        archive,
+        &e,
+        &name,
+        &data,
+        done,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files::Memory;
+
+    /// A redirect to a copy of `fast`'s model appended to `levels.rpf` rebuilds that model, an add
+    /// of the same data under a new key stages it by key, and a changed title file is refused.
+    #[test]
+    fn rebuilds_redirected_entries() {
+        use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
+        const ID: u64 = 0x0123_4567_89AB_CDEF;
+        let host = Memory::new();
+        let dir = crate::fixture::title(&host, "opensix");
+        let key = crate::hash::name_hash(crate::fixture::CAR);
+        let levels = dir.join("levels.rpf");
+        let mut bytes = Vec::from(host.read(&levels).unwrap());
+        // the test archives share one id; the title's are told apart by it
+        let base = {
+            let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+            let (arc, _) = title_ro.find("levels.rpf", key).unwrap();
+            usize::try_from(title_ro.archives[arc].base).unwrap()
+        };
+        bytes[base + 0x10..base + 0x18].copy_from_slice(&ID.to_le_bytes());
+        host.put(&levels, bytes.clone());
+        let mut title_ro = Title::with_exe(&host, &dir, crate::fixture::exe());
+        let (arc, entry) = title_ro.find("levels.rpf", key).unwrap();
+        let stock = title_ro.read_entry(arc, &entry).unwrap();
+        let ar = &title_ro.archives[arc];
+        let (toc, raws) = ar.raw_toc(&title_ro.exe).unwrap();
+        let index = ar
+            .entries
+            .iter()
+            .position(|x| x.name == entry.name)
+            .unwrap();
+        let loc = &raws[index]
+            .iter()
+            .find(|(col, _)| *col == COL_LOC)
+            .unwrap()
+            .1;
+        let found = toc.windows(loc.len()).position(|w| w == &loc[..]).unwrap();
+        let at = bytes.len() as u64;
+        let data = dir.join("levels.bin");
+        host.put(&data, ar.read_raw(&entry).unwrap());
+        let mut record = loc.clone();
+        let offset = (at - ar.base) >> 4
+            | (u64::from_le_bytes(loc[..8].try_into().unwrap()) & !0xFF_FFFF_FFFF);
+        record[..8].copy_from_slice(&offset.to_le_bytes());
+        let redirect = Redirect {
+            archive: ID,
+            record_at: u32::try_from(found - 0x40).unwrap(),
+            record,
+            row: None,
+        };
+        let (kind, items) = raws[index]
+            .iter()
+            .find(|(col, _)| *col == COL_CHUNKS)
+            .map_or((0, Vec::new()), |(_, v)| (v[7], v[8..].to_vec()));
+        let added = key ^ 1;
+        let add = Add {
+            archive: ID,
+            kind,
+            items,
+            values: vec![
+                (COL_LOC, redirect.record.clone()),
+                (COL_NAME, added.to_le_bytes().into()),
+            ],
+        };
+        let mut file = AppendedFile {
+            file: "levels.rpf".into(),
+            size: at,
+            header: bytes[..opensix::HEADER_LEN].try_into().unwrap(),
+            at,
+            data: vec![data],
+        };
+        let comp =
+            crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
+        let out = dir.join("out");
+        let mut title = Some(Ok(title_ro));
+        let rebuilt = rebuild_redirects(
+            &host,
+            &comp,
+            (
+                std::slice::from_ref(&redirect),
+                std::slice::from_ref(&add),
+                std::slice::from_ref(&file),
+            ),
+            &dir,
+            &mut title,
+            &out,
+        )
+        .unwrap();
+        assert_eq!(rebuilt.files, 2);
+        let written = host.read(&out.join(format!("0x{key:016x}.zft"))).unwrap();
+        assert_eq!(written, loose(&entry, &stock).unwrap());
+        let staged = host
+            .read(&out.join(ADDON).join(format!("0x{added:016x}.zft")))
+            .unwrap();
+        assert_eq!(staged, written);
+        file.size += 1;
+        crate::files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
+        assert!(matches!(
+            rebuild_redirects(
+                &host,
+                &comp,
+                (&[redirect], &[], &[file]),
+                &dir,
+                &mut title,
+                &out
+            ),
+            Err(RebuildError::NotStock(_))
+        ));
+    }
+
+    /// A title file rebuilt whole takes an entry of another size, and keeps the others.
+    #[test]
+    fn a_file_rebuilt_whole_takes_any_size() {
+        let host = Memory::new();
+        let dir = crate::fixture::title(&host, "rebuild_file");
+        let mut title = Title::with_exe(&host, &dir, crate::fixture::exe());
+        let key = crate::hash::name_hash(crate::write::gameconfig::NAME);
+        let (a, e) = title.find("data.rpf", key).unwrap();
+        let handling = crate::hash::name_hash("data/vehiclehandling");
+        let (h, he) = title.find("data.rpf", handling).unwrap();
+        let stock = title.read_entry(h, &he).unwrap();
+        let new = vec![7u8; usize::try_from(e.size).unwrap() + 100_000];
+        let (file, bytes) = title.rebuild_file(a, vec![(e, new.clone())]).unwrap();
+        assert_eq!(file, "data.rpf");
+        let rebuilt = dir.join("rebuilt");
+        host.put(&rebuilt.join(&file), bytes);
+        let mut again = Title::with_exe(&host, &rebuilt, crate::fixture::exe());
+        let (a, e) = again.find("data.rpf", key).unwrap();
+        assert_eq!(again.read_entry(a, &e).unwrap(), new);
+        let (h, he) = again.find("data.rpf", handling).unwrap();
+        assert_eq!(again.read_entry(h, &he).unwrap(), stock);
+        // a nested archive is not a file of its own
+        let lang = crate::hash::name_hash("global");
+        let (n, ne) = again.find("data.rpf", lang).unwrap();
+        assert!(matches!(
+            again.rebuild_file(n, vec![(ne, Vec::new())]),
+            Err(Error::Nested(_))
+        ));
+    }
+}

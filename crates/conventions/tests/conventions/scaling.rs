@@ -1,0 +1,198 @@
+//! Every core function that reads the input of a load (the host's files, the packs, their cars or
+//! the files to stage) is a path of `crates/autoport-core/benches/scaling.rs`, or [`BOUNDED`] or
+//! [`UNMEASURED`] says why not. The bench fails a stage that grows faster than its input allows: a
+//! function that it leaves out could grow quadratically unseen.
+
+use syn::visit::{self, Visit};
+
+use super::support::{all_sources, is_test, is_test_file};
+
+/// The bench, whose text names each function it measures as `module::function`.
+const BENCH: &str = "crates/autoport-core/benches/scaling.rs";
+/// The sources of the core.
+const CORE: &str = "crates/autoport-core/src/";
+/// The items of a slice that is the input of a load: `&[Pack]`, `&[Car]`, `&mut [Staged]`.
+const SLICES: [&str; 3] = ["Pack", "Car", "Staged"];
+/// The host's files as the core reads them: `&dyn Files`, `&dyn Host`.
+const HOSTS: [&str; 2] = ["Files", "Host"];
+
+/// Whether `ty` is an input of a load.
+fn input(ty: &syn::Type) -> bool {
+    let last_is = |path: &syn::Path, names: &[&str]| {
+        path.segments
+            .last()
+            .is_some_and(|l| names.iter().any(|n| l.ident == n))
+    };
+    match ty {
+        syn::Type::Reference(r) => input(&r.elem),
+        syn::Type::Slice(s) => matches!(&*s.elem, syn::Type::Path(p) if last_is(&p.path, &SLICES)),
+        syn::Type::TraitObject(t) => t.bounds.iter().any(
+            |b| matches!(b, syn::TypeParamBound::Trait(bound) if last_is(&bound.path, &HOSTS)),
+        ),
+        _ => false,
+    }
+}
+
+/// The public free functions of one file of the core that take an input of a load, as
+/// `module::function`.
+struct Readers<'a> {
+    module: &'a str,
+    found: Vec<String>,
+}
+
+impl<'ast> Visit<'ast> for Readers<'_> {
+    fn visit_item_mod(&mut self, m: &'ast syn::ItemMod) {
+        if !is_test(&m.attrs) {
+            visit::visit_item_mod(self, m);
+        }
+    }
+
+    fn visit_item_fn(&mut self, f: &'ast syn::ItemFn) {
+        let reads = f
+            .sig
+            .inputs
+            .iter()
+            .any(|a| matches!(a, syn::FnArg::Typed(t) if input(&t.ty)));
+        if matches!(f.vis, syn::Visibility::Public(_)) && reads {
+            self.found.push(format!("{}::{}", self.module, f.sig.ident));
+        }
+        visit::visit_item_fn(self, f);
+    }
+}
+
+/// Whether `text` names `name` whole: not as the end of a longer name.
+fn names(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(at, _)| {
+        let before = text[..at].chars().next_back();
+        let after = text[at + name.len()..].chars().next();
+        let edge = |c: Option<char>| !c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+        edge(before) && edge(after)
+    })
+}
+
+#[test]
+fn every_load_stage_is_a_bench_path() {
+    let sources = all_sources();
+    let mut found = Vec::new();
+    for (file, text) in &sources {
+        if !file.starts_with(CORE) || is_test_file(file) {
+            continue;
+        }
+        let module = file.rsplit('/').next().unwrap().trim_end_matches(".rs");
+        let mut readers = Readers {
+            module,
+            found: Vec::new(),
+        };
+        readers.visit_file(&syn::parse_file(text).unwrap());
+        found.extend(readers.found);
+    }
+    let bench = &sources.iter().find(|(file, _)| file == BENCH).unwrap().1;
+    let listed = |n: &str| {
+        BOUNDED
+            .iter()
+            .chain(UNMEASURED)
+            .any(|(_, names)| names.contains(&n))
+    };
+    let missing: Vec<&String> = found
+        .iter()
+        .filter(|n| !names(bench, n) && !listed(n))
+        .collect();
+    assert!(
+        found.iter().any(|n| n == "plan::plan"),
+        "the plan is not found: the scan is broken: {found:?}"
+    );
+    assert!(
+        missing.is_empty(),
+        "measure in {BENCH}, or say in BOUNDED or UNMEASURED why not: {missing:?}"
+    );
+}
+
+#[test]
+fn an_input_is_the_hosts_files_or_a_slice_of_what_a_load_reads() {
+    let reads = |text: &str| input(&syn::parse_str::<syn::Type>(text).unwrap());
+    assert!(reads("&dyn Files") && reads("&dyn crate::files::Host"));
+    assert!(reads("&[Pack]") && reads("&mut [Staged]") && reads("&[crate::ir::Car]"));
+    assert!(!reads("&[u8]") && !reads("&Path") && !reads("&[&Component]") && !reads("Vec<Pack>"));
+    assert!(names("a `package::write`.", "package::write") && !names("write_all", "write"));
+}
+
+/// Functions whose input cannot grow in a load, by why.
+const BOUNDED: &[(&str, &[&str])] = &[
+    (
+        "refuses every car until VISE takes tables at its start (#615): no load reaches it",
+        &["vise::tables"],
+    ),
+    (
+        "one item: the bytes of a range, a file name of the title, the installer tables of a car folder or a list read up to its cap",
+        &[
+            "apply::load",
+            "czft::tables",
+            "opensix::read_list",
+            "title::find_title_file",
+        ],
+    ),
+    (
+        "hands changes to the host as they are, with no walk of its own",
+        &["files::apply", "files::write"],
+    ),
+];
+
+/// Functions whose input grows, that the bench does not measure yet, by why.
+const UNMEASURED: &[(&str, &[&str])] = &[
+    (
+        "reads, rebuilds or edits the title (its archives, tables and executable), which the bench does not build: timed on a real title with `autoport load --timings`",
+        &[
+            "apply::prepare",
+            "carcopy::install_merged",
+            "carcopy::read_assets",
+            "copies::build",
+            "copies::catalogue_inputs",
+            "copies::shared",
+            "from_title::build",
+            "from_title::build_car_textures",
+            "load::mark_tables",
+            "load::rebuild_decoded",
+            "load::rebuild_ranges",
+            "overlay::merge",
+            "overlay::note",
+            "ranges::entries",
+            "rebuild::rebuild_patches",
+            "rebuild::rebuild_ranges",
+            "rebuild::rebuild_redirects",
+            "s21cars::build",
+            "s21cars::stamps",
+            "shared::merge",
+            "tables::merge",
+        ],
+    ),
+    (
+        "reads a pack format that the bench does not write yet",
+        &[
+            "ctex::read_pool_file",
+            "opensix::read",
+            "patches_txt::read",
+            "vrv1::build",
+            "vrv1::read",
+        ],
+    ),
+    (
+        "reads records of the host, not the packs: VISE's add-on list, the player's owned cars, the stamps of a cache",
+        &["addon_list::update", "memo::file_stamps", "owned::update"],
+    ),
+    (
+        "a whole start: its stages are measured here one by one, the title's with `autoport load --timings`",
+        &["session::open"],
+    ),
+    (
+        "the bench's packs ask for no stock textures and give no ranges, so the package makes no sidecars or range files",
+        &["package::made", "package::needs"],
+    ),
+    (
+        "the report of a load, not one of its stages: it looks each component up in the lists of the plan, a cost quadratic in the components",
+        &["report::render"],
+    ),
+    (
+        "explains one refused component: one walk over the packs per refusal",
+        &["apply::explain", "apply::made_over"],
+    ),
+];

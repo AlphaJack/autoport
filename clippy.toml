@@ -1,0 +1,35 @@
+doc-valid-idents = ["Autoport", "PengVIn", ".."]
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "use BTreeMap or Vec: logs, reports and staged files must not depend on hash order" },
+  { path = "std::collections::HashSet", reason = "use BTreeSet or Vec: logs, reports and staged files must not depend on hash order" },
+]
+disallowed-methods = [
+  { path = "std::thread::sleep", reason = "use condition-based waits" },
+  # The core and the converter take files through `autoport_core::files::Files` and return `Changes`;
+  # only the edge (`autoport-io`, the host crates) touches files, the environment and processes,
+  # each function there saying why with an `expect`.
+  { path = "std::fs::read", reason = "only the edge touches files" },
+  { path = "std::fs::read_to_string", reason = "only the edge touches files" },
+  { path = "std::fs::write", reason = "only the edge touches files" },
+  { path = "std::fs::copy", reason = "only the edge touches files" },
+  { path = "std::fs::metadata", reason = "only the edge touches files" },
+  { path = "std::fs::create_dir_all", reason = "only the edge touches files" },
+  { path = "std::fs::remove_file", reason = "only the edge touches files" },
+  { path = "std::fs::remove_dir_all", reason = "only the edge touches files" },
+  { path = "std::fs::rename", reason = "only the edge touches files" },
+  { path = "std::fs::read_dir", reason = "only the edge touches files" },
+  { path = "std::fs::File::open", reason = "only the edge touches files" },
+  { path = "std::fs::File::create", reason = "only the edge touches files" },
+  { path = "std::fs::canonicalize", reason = "only the edge touches files" },
+  { path = "std::path::Path::is_file", reason = "only the edge touches files" },
+  { path = "std::path::Path::is_dir", reason = "only the edge touches files" },
+  { path = "std::path::Path::exists", reason = "only the edge touches files" },
+  { path = "std::path::Path::canonicalize", reason = "only the edge touches files" },
+  { path = "std::env::var", reason = "only the edge touches files" },
+  { path = "std::env::var_os", reason = "only the edge touches files" },
+  { path = "std::process::Command::new", reason = "only the edge touches files" },
+]
+too-many-lines-threshold = 80

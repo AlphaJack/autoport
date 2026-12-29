@@ -1,0 +1,300 @@
+//! The shared tables with every kept car's rows: one merge of [`Car`]s into the title's edits.
+//!
+//! Each table takes its cars' rows in priority order by its own rule (s21build `main.rs`): the
+//! register every `S21REG01` fragment, the car list every name, the lists built from s21 parts
+//! their fragments or items, and entries replaced whole the first car's. vicerpf patches, entries
+//! replaced whole by their path and labels go with them, applied after them by `carcopy::install`,
+//! and rows cloned from a donor by `catalogue::extend` over them.
+
+use std::collections::BTreeMap;
+
+use crate::ir::parts::Merge;
+use crate::ir::{Car, RowSet, TableId};
+use crate::names::PartKind;
+use crate::write::carcopy::{Apply, Edit, Merged, Target, Virt};
+use crate::write::s21build::{self, lists, register};
+
+/// The vehicle metadata archive of `packs.rpf` (the cars' sheets), its register and car list
+/// (s21build `main.rs` `SHEETS`, `MERGED`, `CONTENT`).
+pub(crate) const PACKS: &str = "packs.rpf";
+pub(crate) const SHEETS: u64 = 0x323d_f7ea_46ec_4c21;
+pub(crate) const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
+const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
+const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
+
+/// A list built from the cars' parts (s21build `main.rs` `SHARED`).
+#[derive(Debug)]
+pub struct SharedList {
+    /// The s21 part kind whose items it takes.
+    pub kind: PartKind,
+    pub file: &'static str,
+    /// The nested archive's key (0: none).
+    archive: u64,
+    /// Its entry's key.
+    pub key: u64,
+    resource: bool,
+    /// Its path when its name is known.
+    path: Option<&'static str>,
+}
+
+/// The list of `kind`: the entry `key` of `file`, a plain entry with no known path.
+const fn list_of(kind: PartKind, file: &'static str, key: u64) -> SharedList {
+    SharedList {
+        kind,
+        file,
+        archive: 0,
+        key,
+        resource: false,
+        path: None,
+    }
+}
+
+impl SharedList {
+    /// The list in the nested archive `archive` of its file.
+    const fn inside(mut self, archive: u64) -> Self {
+        self.archive = archive;
+        self
+    }
+
+    /// The list as a resource: its virtual block is the whole entry.
+    const fn resource(mut self) -> Self {
+        self.resource = true;
+        self
+    }
+
+    const fn at(mut self, path: &'static str) -> Self {
+        self.path = Some(path);
+        self
+    }
+}
+
+/// The lists built from s21 parts, in the order they are edited.
+pub static SHARED: [SharedList; 6] = [
+    list_of(PartKind::Models, "levels.rpf", 0x9276_9c31_50ab_96c9).inside(0x3a60_648d_1ead_df1e),
+    list_of(PartKind::Walk, "navmeshes.rpf", 0x9cb6_b7b0_81fc_d2d2)
+        .inside(0xf657_f298_53e6_56af)
+        .resource(),
+    list_of(PartKind::Tints, "common.rpf", 0x2479_39e0_c7e0_3c72),
+    list_of(PartKind::Rig, "anim.rpf", 0x27b4_0c11_f3f0_4259),
+    list_of(PartKind::Rims, "levels.rpf", 0xa95e_3468_b8ac_9fca).inside(0xa823_0400_7614_c489),
+    list_of(PartKind::Handling, "data.rpf", 0xffa8_4d3f_6db6_3be3)
+        .at("data.rpf/data/vehiclehandling.zmt"),
+];
+
+/// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
+/// the stock one), the car.
+type Whole = BTreeMap<(String, u64, u64), (RowSet, String)>;
+
+/// What the cars give the shared tables, gathered.
+#[derive(Default)]
+struct Given {
+    frags: Vec<Vec<u8>>,
+    names: Vec<String>,
+    parts: BTreeMap<PartKind, Vec<Vec<u8>>>,
+    whole: Whole,
+}
+
+impl Given {
+    fn add(&mut self, car: &Car, log: &mut Vec<String>) {
+        // the rows s21 has an encoding for: its register and parts
+        let own = crate::ir::s21::parts(car);
+        self.frags.extend(own.register);
+        for (kind, b) in own.parts {
+            let l = self.parts.entry(kind).or_default();
+            if !l.contains(&b) {
+                l.push(b);
+            }
+        }
+        for t in &car.shared {
+            match (&t.table, &t.rows) {
+                (TableId::Content, RowSet::Names(n)) => self.names.extend(n.iter().cloned()),
+                (
+                    TableId::Entry { file, archive, key },
+                    rows @ (RowSet::Whole { .. } | RowSet::Diff { .. }),
+                ) => {
+                    let at = (file.clone(), *archive, *key);
+                    match self.whole.get(&at) {
+                        Some((r, first)) if r != rows => log.push(format!(
+                            "{file}/{key:016x}: {} gives it otherwise than {first}, which is kept",
+                            car.id
+                        )),
+                        Some(_) => {}
+                        None => {
+                            self.whole.insert(at, (rows.clone(), car.id.to_string()));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// The edits of the title's shared tables with `cars`' rows (priority order).
+///
+/// The register with every car's records, the car list with their names, the lists with their
+/// parts, the entries they replace whole or change by a diff (the first car's, when two differ).
+/// Rows of other encodings are not edits: vicerpf patches, entries replaced whole by their path
+/// and labels go with them ([`Merged::add`]). Lines for the log.
+#[must_use]
+pub fn merge(cars: &[Car], log: &mut Vec<String>) -> Merged {
+    let mut given = Given::default();
+    for car in cars {
+        given.add(car, log);
+    }
+    let Given {
+        frags,
+        names,
+        parts,
+        whole,
+    } = given;
+    let mut out = Vec::new();
+    if !frags.is_empty() || !names.is_empty() {
+        out.push(register_edit(frags));
+    }
+    if !names.is_empty() {
+        out.push(Edit {
+            at: Target {
+                file: PACKS.to_owned(),
+                archive: SHEETS,
+                key: CONTENT,
+                path: Some(format!("{SHEETS_PATH}/vehiclecontent.zmt")),
+            },
+            virt: Virt::Same,
+            apply: Box::new(move |b: &[u8]| lists::merge(b, &names)),
+        });
+    }
+    out.extend(list_edits(&parts));
+    out.extend(
+        whole
+            .into_iter()
+            .filter_map(|((file, archive, key), (rows, _))| {
+                let at = Target {
+                    file,
+                    archive,
+                    key,
+                    path: None,
+                };
+                whole_edit(at, rows)
+            }),
+    );
+    let mut merged = Merged {
+        edits: out,
+        ..Merged::default()
+    };
+    for car in cars {
+        merged.add(&car.shared);
+    }
+    merged
+}
+
+/// The edit putting `rows` in the entry `at`: the whole entry, or a diff applied to the stock one.
+/// `None` for rows of another encoding.
+fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
+    let (apply, virt) = match rows {
+        RowSet::Whole { bytes, virt } => {
+            let apply: Apply = Box::new(move |_: &[u8]| Ok(bytes));
+            (apply, virt)
+        }
+        RowSet::Diff { bytes, virt } => {
+            let apply: Apply = Box::new(move |stock: &[u8]| s21build::diff_apply(&bytes, stock));
+            (apply, virt)
+        }
+        _ => return None,
+    };
+    Some(Edit {
+        at,
+        virt: if virt > 0 {
+            Virt::Given(virt)
+        } else {
+            Virt::Same
+        },
+        apply,
+    })
+}
+
+/// The edit adding `frags` (`S21REG01` fragments, priority order) to the title's register.
+#[must_use]
+fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
+    Edit {
+        at: Target {
+            file: PACKS.to_owned(),
+            archive: SHEETS,
+            key: REGISTER,
+            path: Some(format!(
+                "{SHEETS_PATH}/{}.zmt",
+                crate::write::catalogue::NAME
+            )),
+        },
+        virt: Virt::All,
+        apply: Box::new(move |b: &[u8]| register::merge(b, &frags)),
+    }
+}
+
+/// The tints with the cars' items (s21build `main.rs`): the stock lines without their
+/// indentation, the cars' items after the last. Of another size than the title's, they go in
+/// `common.rpf` rebuilt whole (`copies.rs`).
+fn tints(own: &[u8], parts: &[Vec<u8>]) -> Result<Vec<u8>, s21build::Error> {
+    lists::tints_merge(&lists::tints_unindented(own), parts)
+}
+
+/// The shared lists with the cars' parts (s21build `main.rs`): each list the parts of its kind.
+fn list_edits(parts: &BTreeMap<PartKind, Vec<Vec<u8>>>) -> Vec<Edit> {
+    let mut out = Vec::new();
+    for s in &SHARED {
+        let Some(l) = parts.get(&s.kind).cloned() else {
+            continue;
+        };
+        let apply: Apply = match s.kind.how() {
+            Merge::Walk => Box::new(move |b: &[u8]| register::walk_merge(b, &l)),
+            Merge::Rig => Box::new(move |b: &[u8]| lists::rig_merge(b, &l)),
+            Merge::Psin => Box::new(move |b: &[u8]| lists::psin_append(b, &l)),
+            Merge::Tints => Box::new(move |b: &[u8]| tints(b, &l)),
+        };
+        out.push(Edit {
+            at: Target {
+                file: s.file.to_owned(),
+                archive: s.archive,
+                key: s.key,
+                path: s.path.map(str::to_owned),
+            },
+            virt: if s.resource { Virt::All } else { Virt::Same },
+            apply,
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_diff_changes_the_stock_entry_and_a_whole_entry_takes_its_place() {
+        let at = || Target {
+            file: "a.rpf".into(),
+            archive: 0,
+            key: 1,
+            path: None,
+        };
+        let stock = b"0123".to_vec();
+        let bytes = s21build::tests::diff(&stock, 1, b"ab");
+        let e = whole_edit(at(), RowSet::Diff { bytes, virt: 0 }).unwrap();
+        assert_eq!(e.virt, Virt::Same);
+        assert_eq!((e.apply)(&stock).unwrap(), b"0ab3");
+        let bytes = b"x".to_vec();
+        let e = whole_edit(at(), RowSet::Whole { bytes, virt: 2 }).unwrap();
+        assert_eq!(e.virt, Virt::Given(2));
+        assert_eq!((e.apply)(&stock).unwrap(), b"x");
+        assert!(whole_edit(at(), RowSet::Names(Vec::new())).is_none());
+    }
+
+    #[test]
+    fn tints_take_any_size() {
+        let own = b"<x>\r\n  <data>\r\n    <Item><a /></Item>\r\n  </data>\r\n</x>";
+        let big = vec![b'z'; own.len()];
+        let out = String::from_utf8(tints(own, &[b"<Item/>".to_vec(), big]).unwrap()).unwrap();
+        assert!(out.len() > own.len());
+        assert!(out.contains("<Item/>") && out.contains("\n<Item><a /></Item>"));
+    }
+}

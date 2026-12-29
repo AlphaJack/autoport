@@ -1,0 +1,27 @@
+[package]
+name = "autoport-io"
+description = "Autoport's host edge: the disk as autoport-core reads it (`Files`) and the changes the core returns, applied to it. The only part of Autoport's shared code that touches the disk."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-core = { path = "../autoport-core" }
+# Files as `Bytes`; a mapped file's pieces are slices of its map.
+bytes.workspace = true
+# The title read through mapped files: it is read in many small pieces.
+memmap2 = "0.9.12"
+
+[dev-dependencies]
+# `tests/formats.rs` builds its packs: deflated zip entries, zlib data, hashes, the metadata read back.
+flate2 = "1.1.11"
+rawzip = "0.5.3"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+# `tests/title.rs`: a real title's tables through vicerpf's XML and texts.
+vicerpf-cars = { path = "../vicerpf-cars" }

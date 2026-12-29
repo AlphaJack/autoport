@@ -1,0 +1,38 @@
+[package]
+name = "vicerpf-core"
+version = "0.2.1"
+edition = "2021"
+description = "Read, name, verify and rebuild RPF9 archives (keys come from the user's own executable). Copy of vicerpf-core 0.2.1 with changes for s21carloader."
+license = "MIT"
+repository = "https://github.com/0x000NULL/vicerpf"
+keywords = ["rpf", "rage", "archive", "modding"]
+categories = ["parser-implementations", "game-development"]
+
+# Autoport: `full` (names, plugin, verify, write) is off by default; reading archives needs only
+# `exe`, `crypto`, `hash` and `rpf`.
+[features]
+default = []
+full = ["write", "dep:num-bigint", "dep:sha2", "dep:rayon", "dep:serde_json"]
+# Autoport: rebuilding archives (`write`) alone
+write = ["dep:zlib-rs"]
+# Autoport: each range read appended to `<file>.reads` where that file exists
+reads = []
+
+# Vendored: kept as upstream wrote it (no clippy or rustfmt changes), so updates stay a plain diff.
+[lints.clippy]
+all = { level = "allow", priority = -1 }
+
+[dependencies]
+anyhow = "1"
+flate2 = "1"
+zlib-rs = { version = "=0.6.9", default-features = false, features = ["rust-allocator"], optional = true }
+num-bigint = { version = "0.5.1", optional = true }
+sha2 = { version = "0.10.9", optional = true }
+rayon = { version = "1.12.0", optional = true }
+serde_json = { version = "1", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+memmap2 = "0.9.12"
+
+[dev-dependencies]
+aes = "0.8"

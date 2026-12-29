@@ -1,0 +1,425 @@
+//! A vehicle class's sheet (`PSIN`) and the donor's rows in it under a new name, as the
+//! `S21PSIN1` piece s21build adds to the compact class's sheet. Ported from LCK Car Maker
+//! (`Sheet` in `CarCore.cs`, GPL-3.0).
+
+use std::collections::BTreeMap;
+
+use super::words::{h64, le32};
+use autoport_core::span::Span;
+
+use super::register::Renaming;
+use super::{Refused, SUFFIXES, at32, at64, cut, put32, put64};
+
+const MAGIC: &[u8] = b"PSIN";
+const PIECE_MAGIC: &[u8] = b"S21PSIN1";
+/// The smallest sheet: magic, then one 16-byte type row.
+const SMALLEST: usize = 32;
+/// The type rows start here: type, block size at +4, filler at +8; 16 bytes.
+const ROWS: usize = 8;
+const ROW: usize = 16;
+const ROW_SIZE: usize = 4;
+const ROW_FILL: usize = 8;
+/// Filler of a type row that more rows follow, and the start of the blocks after the last.
+const FILL: u64 = 0xAAAA_AAAA_AAAA_AAAA;
+const END: u64 = 0x7070_7070_7070_7070;
+const ALIGN: usize = 16;
+
+/// The car part, its row (0x38 bytes) and the list number in it; the model part and its row.
+const CAR: u32 = 0x06b5_10a2;
+const CAR_ROW: usize = 0x38;
+const LIST_ID: usize = 0x34;
+const LIST_ON: usize = 0x30;
+const MODEL: u32 = 0x3511_3883;
+const MODEL_ROW: usize = 0xb0;
+/// The name in a row.
+const NAME: usize = 8;
+/// The record list of the sheet and its row.
+const RECORDS: u32 = 0x70a0_6c31;
+const RECORD_SIZE: u32 = 0x28;
+const RECORD_WORD: u32 = 8;
+/// A block pointer: block number + 1 in the low 20 bits, offset above.
+const BLOCK_BITS: u32 = 20;
+const BLOCK_MASK: u64 = (1 << BLOCK_BITS) - 1;
+/// The car row's two lists: count, pointer, part, bytes each.
+const CAR_LISTS: [(usize, usize, u32, usize); 2] =
+    [(0x10, 0x18, 0xfa7c_f588, 0x1c), (0x20, 0x28, 0x13, 2)];
+/// Model-row parts this port does not know (their pointers must be empty).
+const UNKNOWN: [usize; 3] = [0x48, 0x88, 0x98];
+/// The model row's detail levels: count, pointer, part, row; each lists its model names (count
+/// at +8, pointer at +0x10).
+const LODS: (usize, usize, u32, usize) = (0x10, 0x18, 0xa735_68b2, 0x18);
+const LOD_COUNT: usize = 8;
+const LOD_KEYS: usize = 0x10;
+const KEYS: u32 = 0x4f;
+const KEY: usize = 8;
+/// The model row's bytes list, its sub-lists (count, then pointer at +8; 16 bytes; each of part
+/// 1), its 0x110-byte rows and its light points (16 bytes each).
+const BYTES: (usize, usize, u32) = (0x20, 0x28, 0x11);
+const SUBS: (usize, usize, u32, usize) = (0x30, 0x38, 0x5c, 16);
+const SUB_AT: usize = 8;
+const SUB_PART: u32 = 1;
+const WIDE: (usize, usize, u32, usize) = (0xa0, 0xa8, 0x101, 0x110);
+const LIGHTS: (usize, usize, u32, usize) = (0x70, 0x78, 0x34, 16);
+/// The car whose list number a car takes when the compact sheet lists none of its own.
+const FALLBACK: &str = "blista2";
+
+/// A class sheet: its part types and their blocks.
+#[derive(Debug)]
+pub struct Sheet {
+    types: Vec<u32>,
+    blocks: Vec<Vec<u8>>,
+}
+
+/// A row's place in the piece: (block number in the target sheet, offset in that block's part).
+type At = (usize, usize);
+
+/// A part a row points to: the pointer at `ptr` of the row, to `bytes` bytes of part `ty`.
+#[derive(Clone, Copy)]
+struct Pointee {
+    ptr: usize,
+    ty: u32,
+    bytes: usize,
+}
+
+impl Sheet {
+    /// Reads a sheet.
+    ///
+    /// # Errors
+    /// It is not a `PSIN` file or is cut short.
+    pub fn new(d: &[u8]) -> Result<Self, Refused> {
+        if d.len() < SMALLEST || !d.starts_with(MAGIC) {
+            return Err(Refused::NotSheet);
+        }
+        let (mut types, mut sizes) = (Vec::new(), Vec::new());
+        let mut at = ROWS;
+        loop {
+            types.push(at32(d, at)?);
+            sizes.push(at32(d, at + ROW_SIZE)? as usize);
+            let fill = at64(d, at + ROW_FILL)?;
+            at += ROW;
+            if at64(d, at)? == END || fill != FILL {
+                break;
+            }
+        }
+        let mut blocks = Vec::with_capacity(sizes.len());
+        for s in sizes {
+            let o = at.next_multiple_of(ALIGN);
+            blocks.push(cut(d, Span { at: o, len: s })?.to_vec());
+            at = o + s;
+        }
+        Ok(Self { types, blocks })
+    }
+
+    /// The block of the one part of `ty`.
+    fn of(&self, ty: u32) -> Result<usize, Refused> {
+        let mut hits = self.types.iter().enumerate().filter(|(_, t)| **t == ty);
+        match (hits.next(), hits.next()) {
+            (Some((i, _)), None) => Ok(i),
+            _ => Err(Refused::NoPart(ty)),
+        }
+    }
+
+    fn block(&self, ty: u32) -> Result<&[u8], Refused> {
+        self.of(ty).map(|i| self.blocks[i].as_slice())
+    }
+
+    /// Where the row named `name` starts in `b` (rows of `size`).
+    fn row(b: &[u8], size: usize, name: u64) -> Option<usize> {
+        (0..b.len() / size)
+            .map(|i| i * size)
+            .find(|o| at64(b, o + NAME).is_ok_and(|n| n == name))
+    }
+
+    /// Whether one of the sheet's cars has the list number `id`.
+    fn lists(&self, id: u32) -> Result<bool, Refused> {
+        let b = self.block(CAR)?;
+        Ok((0..b.len() / CAR_ROW).any(|i| at32(b, i * CAR_ROW + LIST_ID).is_ok_and(|v| v == id)))
+    }
+
+    fn list_id(&self, car: &str) -> Result<u32, Refused> {
+        let b = self.block(CAR)?;
+        let o =
+            Self::row(b, CAR_ROW, h64(car)).ok_or_else(|| Refused::NotCompact(car.to_owned()))?;
+        Ok(at32(b, o + LIST_ID)?)
+    }
+
+    /// Whether the sheet has a model row for `car`.
+    ///
+    /// # Errors
+    /// The sheet has no single model part.
+    pub fn has(&self, car: &str) -> Result<bool, Refused> {
+        let b = self.block(MODEL)?;
+        Ok(Self::row(b, MODEL_ROW, h64(car)).is_some())
+    }
+
+    /// The bytes of `row` that `of` says.
+    fn take(&self, row: &[u8], of: Pointee) -> Result<Vec<u8>, Refused> {
+        let Pointee { ptr, ty, bytes } = of;
+        let q = at64(row, ptr)?;
+        let b = usize::try_from(q & BLOCK_MASK)
+            .ok()
+            .and_then(|b| b.checked_sub(1))
+            .filter(|b| self.types.get(*b) == Some(&ty))
+            .ok_or_else(|| Refused::DonorRow)?;
+        let o = usize::try_from(q >> BLOCK_BITS).unwrap_or(usize::MAX);
+        Ok(cut(&self.blocks[b], Span { at: o, len: bytes })?.to_vec())
+    }
+
+    /// The donor's rows under the new car's name, as an `S21PSIN1` piece for `into` (the compact class's
+    /// sheet). The light points are rounded to 1/`grain`.
+    ///
+    /// # Errors
+    /// The donor is not in this sheet, or its rows are not as expected.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one pass of LCK Car Maker's, kept in its order"
+    )]
+    #[expect(clippy::many_single_char_names, reason = "LCK Car Maker's names")]
+    pub fn piece(&self, into: &Self, car: Renaming<'_>, grain: u32) -> Result<Vec<u8>, Refused> {
+        let Renaming { donor, name } = car;
+        let names: BTreeMap<u64, u64> = SUFFIXES
+            .iter()
+            .map(|s| (h64(&format!("{donor}{s}")), h64(&format!("{name}{s}"))))
+            .collect();
+        let mut part: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+        let mut fix: Vec<[usize; 4]> = Vec::new();
+        let mut items: Vec<At> = Vec::new();
+        let mut put = |ty: u32, bytes: &[u8]| -> Result<At, Refused> {
+            let b = into.of(ty)?;
+            let p = part.entry(b).or_default();
+            let at = p.len();
+            p.extend_from_slice(bytes);
+            Ok((b, at))
+        };
+        let mut point = |row: At, off: usize, to: At| fix.push([row.0, row.1 + off, to.0, to.1]);
+        let cars = self.block(CAR)?;
+        let models = self.block(MODEL)?;
+        let m = Self::row(models, MODEL_ROW, h64(donor))
+            .ok_or_else(|| Refused::NotInSheet(donor.to_owned()))?;
+        if let Some(c) = Self::row(cars, CAR_ROW, h64(donor)) {
+            let mut r = cut(
+                cars,
+                Span {
+                    at: c,
+                    len: CAR_ROW,
+                },
+            )?
+            .to_vec();
+            let mut lists = Vec::new();
+            for (count, ptr, ty, size) in CAR_LISTS {
+                let n = at32(&r, count)? as usize;
+                lists.push(if n > 0 {
+                    Some(self.take(
+                        &r,
+                        Pointee {
+                            ptr,
+                            ty,
+                            bytes: n * size,
+                        },
+                    )?)
+                } else {
+                    None
+                });
+            }
+            put64(&mut r, NAME, h64(name));
+            for (_, ptr, _, _) in CAR_LISTS {
+                put64(&mut r, ptr, 0);
+            }
+            // The list number names an entry of the class folder the sheet lies in; a car with
+            // the switch on and a number that folder does not list shows its coarsest shell only.
+            if at32(&r, LIST_ON)? != 0 {
+                let id = at32(&r, LIST_ID)?;
+                if !into.lists(id)? {
+                    put32(&mut r, LIST_ID, into.list_id(FALLBACK)?);
+                }
+            }
+            let me = put(CAR, &r)?;
+            items.push(me);
+            for ((_, ptr, ty, _), list) in CAR_LISTS.iter().zip(lists) {
+                if let Some(l) = list {
+                    let to = put(*ty, &l)?;
+                    point(me, *ptr, to);
+                }
+            }
+        }
+        let mut r = cut(
+            models,
+            Span {
+                at: m,
+                len: MODEL_ROW,
+            },
+        )?
+        .to_vec();
+        for z in UNKNOWN {
+            if at64(&r, z)? != 0 {
+                return Err(Refused::UnknownPart);
+            }
+        }
+        let n = |r: &[u8], at: usize| at32(r, at).map(|v| v as usize);
+        let lods = n(&r, LODS.0)?;
+        let (n1, n2, n3, n4) = (
+            n(&r, BYTES.0)?,
+            n(&r, SUBS.0)?,
+            n(&r, WIDE.0)?,
+            n(&r, LIGHTS.0)?,
+        );
+        let mut lod = self.take(
+            &r,
+            Pointee {
+                ptr: LODS.1,
+                ty: LODS.2,
+                bytes: lods * LODS.3,
+            },
+        )?;
+        let a1 = self.take(
+            &r,
+            Pointee {
+                ptr: BYTES.1,
+                ty: BYTES.2,
+                bytes: n1,
+            },
+        )?;
+        let mut a2 = self.take(
+            &r,
+            Pointee {
+                ptr: SUBS.1,
+                ty: SUBS.2,
+                bytes: n2 * SUBS.3,
+            },
+        )?;
+        let a3 = if n3 > 0 {
+            Some(self.take(
+                &r,
+                Pointee {
+                    ptr: WIDE.1,
+                    ty: WIDE.2,
+                    bytes: n3 * WIDE.3,
+                },
+            )?)
+        } else {
+            None
+        };
+        let a4 = if n4 > 0 {
+            Some(self.take(
+                &r,
+                Pointee {
+                    ptr: LIGHTS.1,
+                    ty: LIGHTS.2,
+                    bytes: n4 * LIGHTS.3,
+                },
+            )?)
+        } else {
+            None
+        };
+        put64(&mut r, NAME, h64(name));
+        // The light count stays: the game crashes when a car comes without that list.
+        for z in [LODS.1, BYTES.1, SUBS.1, LIGHTS.1, WIDE.1] {
+            put64(&mut r, z, 0);
+        }
+        let me = put(MODEL, &r)?;
+        items.push(me);
+        let mut keys = Vec::with_capacity(lods);
+        for i in 0..lods {
+            let row = i * LODS.3;
+            let count = n(&lod, row + LOD_COUNT)?;
+            let mut k = self.take(
+                &lod,
+                Pointee {
+                    ptr: row + LOD_KEYS,
+                    ty: KEYS,
+                    bytes: count * KEY,
+                },
+            )?;
+            for j in 0..count {
+                let was = at64(&k, j * KEY)?;
+                let now = names.get(&was).ok_or_else(|| Refused::ManyModels)?;
+                put64(&mut k, j * KEY, *now);
+            }
+            put64(&mut lod, row + LOD_KEYS, 0);
+            keys.push(k);
+        }
+        let l = put(LODS.2, &lod)?;
+        point(me, LODS.1, l);
+        for (i, k) in keys.iter().enumerate() {
+            let to = put(KEYS, k)?;
+            point(l, i * LODS.3 + LOD_KEYS, to);
+        }
+        let to = put(BYTES.2, &a1)?;
+        point(me, BYTES.1, to);
+        let mut subs = Vec::with_capacity(n2);
+        for i in 0..n2 {
+            let row = i * SUBS.3;
+            let count = n(&a2, row)?;
+            subs.push(self.take(
+                &a2,
+                Pointee {
+                    ptr: row + SUB_AT,
+                    ty: SUB_PART,
+                    bytes: count,
+                },
+            )?);
+            put64(&mut a2, row + SUB_AT, 0);
+        }
+        let s = put(SUBS.2, &a2)?;
+        point(me, SUBS.1, s);
+        for (i, sub) in subs.iter().enumerate() {
+            let to = put(SUB_PART, sub)?;
+            point(s, i * SUBS.3 + SUB_AT, to);
+        }
+        if let Some(a) = a3 {
+            let to = put(WIDE.2, &a)?;
+            point(me, WIDE.1, to);
+        }
+        if let Some(a) = a4 {
+            let to = put(LIGHTS.2, &rounded(a, grain))?;
+            point(me, LIGHTS.1, to);
+        }
+        let mut o = PIECE_MAGIC.to_vec();
+        for v in [part.len(), fix.len(), 1, 0] {
+            o.extend_from_slice(&le32(v));
+        }
+        for (b, p) in &part {
+            o.extend_from_slice(&le32(*b));
+            o.extend_from_slice(&le32(p.len()));
+            o.extend_from_slice(p);
+        }
+        for f in &fix {
+            for v in f {
+                o.extend_from_slice(&le32(*v));
+            }
+        }
+        o.extend_from_slice(&le32(into.of(RECORDS)?));
+        for v in [RECORD_SIZE, RECORD_WORD] {
+            o.extend_from_slice(&v.to_le_bytes());
+        }
+        o.extend_from_slice(&le32(items.len()));
+        o.resize(o.len() + KEY * items.len(), 0);
+        for (b, at) in items {
+            for v in [1, 0, b, at] {
+                o.extend_from_slice(&le32(v));
+            }
+        }
+        Ok(o)
+    }
+}
+
+/// The light points (x, y, z, place on the strip) to 1/`grain`: all add-on cars share the
+/// little room s21build has there.
+fn rounded(mut b: Vec<u8>, grain: u32) -> Vec<u8> {
+    let g = f64::from(grain);
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "the grains are small powers of two"
+    )]
+    let gf = grain as f32;
+    for c in b.as_chunks_mut::<{ size_of::<f32>() }>().0 {
+        // As LCK Car Maker: the product in f32, rounded half to even in f64.
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "back to the f32 it came from"
+        )]
+        let v = (f64::from(f32::from_le_bytes(*c) * gf).round_ties_even() / g) as f32;
+        *c = v.to_le_bytes();
+    }
+    b
+}

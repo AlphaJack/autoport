@@ -1,0 +1,8 @@
+name = "Autoport"
+version = "0.0.1"
+author = "AlphaJack"
+description = "The universal car mod loader."
+abi = "1.6"
+library = "libautoport.so"
+requires = ["vise"]
+enabled = false

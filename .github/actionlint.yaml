@@ -1,0 +1,3 @@
+# The repository variables the workflows read: a misspelled `vars.` name fails the check instead of reading empty.
+config-variables:
+  - LIBERTYCITY_FILE_ID

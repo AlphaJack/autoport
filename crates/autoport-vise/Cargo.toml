@@ -1,0 +1,23 @@
+[package]
+name = "autoport-vise"
+description = "Autoport for VISE on Windows: autoport.asi writes the VISE package at launch."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Not `autoport`: that name is the PengVIn mod's library. Release CI renames the DLL to
+# `autoport.asi`.
+[lib]
+name = "autoport_vise"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-core = { path = "../autoport-core" }
+autoport-io = { path = "../autoport-io" }
+serde_json = "1.0.157"
+vise-plugin = { path = "../vise-plugin" }

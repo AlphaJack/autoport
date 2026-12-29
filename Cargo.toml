@@ -1,0 +1,69 @@
+[workspace]
+resolver = "3"
+members = ["crates/autoport-core", "crates/vicerpf-cars", "crates/autoport-cli", "crates/autoport-pengvin", "crates/autoport-vise", "crates/pengvin-mod", "crates/vise-plugin", "crates/conventions", "crates/autoport-converter", "crates/autoport-io", "crates/bench-support"]
+exclude = ["crates/vicerpf-core"]
+# what PengVIn's mod browser builds with a bare `cargo build --release --locked`
+default-members = ["crates/autoport-pengvin"]
+
+[workspace.package]
+version = "0.0.1"
+authors = ["AlphaJack"]
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+# Byte buffers shared rather than copied: files read, archive entries, writes (`Bytes::from_owner` is 1.9's).
+bytes = "1.9"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+unfulfilled_lint_expectations = "deny"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+trivial_casts = "warn"
+trivial_numeric_casts = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+undocumented_unsafe_blocks = "allow"
+mod_module_files = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+ref_option = "deny"
+manual_let_else = "deny"
+needless_for_each = "deny"
+return_self_not_must_use = "deny"
+redundant_clone = "warn"
+needless_collect = "warn"
+str_to_string = "warn"
+equatable_if_let = "warn"
+branches_sharing_code = "warn"
+nursery = { level = "warn", priority = -1 }
+let_underscore_must_use = "warn"
+missing_const_for_fn = "allow"
+option_if_let_else = "allow"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+invalid_html_tags = "deny"
+bare_urls = "deny"
+redundant_explicit_links = "deny"
+
+[profile.release]
+debug = "line-tables-only"
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,555 @@
+use super::*;
+
+const ROOT_TAG: u32 = 0xD25F_FB01;
+const DEPS_TAG: u32 = 0xAFED_70FD;
+/// The enum of the model's named field `vehicleClass`: (value, entry name).
+const CLASS_ENUM: u32 = 0x00C1_A550;
+const CLASSES: [(u32, &str); 2] = [(0, "VC_COMPACT"), (6, "VC_SPORT")];
+/// Made-up offsets of the named fields, to show they are found by name.
+const CLASS_AT: usize = 300;
+const YEAR_AT: usize = 304;
+const LAYOUT_AT: usize = 308;
+const NAME_AT: usize = 312;
+const COLOUR_AT: usize = 100;
+
+/// A schema type: (tag, size, fields as (offset, type, extra)).
+type Ty = (u32, u32, Vec<(u32, u32, u32)>);
+
+/// Fields with a name: (row type, name, offset, type, extra); the others are named 0x100.
+fn named() -> Vec<(u32, &'static str, u32, u32, u32)> {
+    let at = |o: usize| u32::try_from(o).unwrap();
+    vec![
+        (MODEL.tag, "vehicleClass", at(CLASS_AT), T_ENUM, CLASS_ENUM),
+        (MODEL.tag, "year", at(YEAR_AT), T_I32, 0),
+        (MODEL.tag, "layout", at(LAYOUT_AT), T_HASH, 0),
+        (MODEL.tag, "gameName", at(NAME_AT), T_HASH, 0),
+        (APPEARANCE.tag, "colour", at(COLOUR_AT), T_COLOUR, 0),
+    ]
+}
+
+fn types() -> Vec<Ty> {
+    let h = |o| (o, T_HASH, 0);
+    let el = (0, T_HASH, 0);
+    vec![
+        (APPEARANCE.tag, 144, vec![h(8), h(16), h(20)]),
+        (
+            PRESET.tag,
+            240,
+            vec![h(8), h(12), h(16), (24, T_HASH64, 0), h(124)],
+        ),
+        (GROUP.tag, 208, vec![h(8), (24, T_HASH64, 0)]),
+        (
+            MODEL.tag,
+            1152,
+            vec![
+                (8, T_STRING, 0),
+                el,
+                (64, T_ARRAY | 1 << 16, 0),
+                (80, T_ARRAY | 1 << 16, 0),
+                (96, T_ARRAY | 1 << 16, 0),
+                (120, T_STRUCT, DEPS_TAG),
+                h(172),
+            ],
+        ),
+        (DEPS_TAG, 40, vec![el, (8, T_ARRAY, 0), (24, T_ARRAY, 0)]),
+        (ROOT_TAG, 184, vec![(0, T_REF, 0), (40, T_ARRAY, 0)]),
+    ]
+}
+
+/// A small table like the stock one: a donor `donor1` (2 appearances, 2 presets, one a
+/// child of the other) and `other`, the pools in the stock order, `tail` zero bytes at the end.
+#[expect(
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    reason = "one small made-up table, laid out step by step"
+)]
+pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
+    let mut pools: Vec<(u32, Vec<u8>)> = Vec::new();
+    let row = |n: usize| vec![0u8; n];
+    let id = name_hash("donor1");
+    let other = name_hash("other");
+    let strings = b"donor1\0other\0".to_vec();
+    // key lists: donor1 = [info, hull, handling] [x] ; other = [info]
+    let mut keys = Vec::new();
+    for s in [
+        "donor1/vehicleinfostr",
+        "donor1/hullinfo",
+        "donor1/handlinginfo",
+        "x",
+    ] {
+        keys.extend(joaat(s).to_le_bytes());
+    }
+    keys.extend(joaat("other/vehicleinfostr").to_le_bytes());
+    let mut app = Vec::new();
+    for (k, fam) in [(0xA1, 0xF1), (0xA2, 0xF1), (0xA3, 0xF2)] {
+        let mut r = row(144);
+        put32(&mut r, 8, k);
+        put32(&mut r, 16, fam);
+        // an opaque colour
+        r[COLOUR_AT + 3] = 0xFF;
+        put32(
+            &mut r,
+            20,
+            joaat(if fam == 0xF1 { "donor1" } else { "other" }),
+        );
+        app.extend(r);
+    }
+    let mut pre = Vec::new();
+    for (k, fam, m, parent) in [
+        (0xB1, 0xF1, id, 0),
+        (0xB2, 0xF1, id, 0xB1),
+        (0xB3, 0xF2, other, 0),
+    ] {
+        let mut r = row(240);
+        put32(&mut r, 8, k);
+        put32(&mut r, 12, fam);
+        put32(
+            &mut r,
+            16,
+            joaat(if fam == 0xF1 { "donor1" } else { "other" }),
+        );
+        put64(&mut r, 24, m);
+        put32(&mut r, 124, parent);
+        pre.extend(r);
+    }
+    let mut grp = Vec::new();
+    for (fam, m) in [(0xF1, id), (0xF2, other)] {
+        let mut r = row(208);
+        put32(&mut r, 8, fam);
+        put64(&mut r, 24, m);
+        grp.extend(r);
+    }
+    // pool numbers below: 1 refs, 2 strings, 3 keys, 4 app, 5 pre, 6 grp, 7 model, 8 trailer
+    let mut model = Vec::new();
+    for (name_off, deps) in [
+        (0usize, vec![(64, 0usize, 3u32), (128, 12, 1)]),
+        (7, vec![(64, 16, 1)]),
+    ] {
+        let mut r = row(1152);
+        put64(
+            &mut r,
+            8,
+            reference(Pooled {
+                pool: 2,
+                offset: name_off,
+            })
+            .unwrap(),
+        );
+        for (f, off, n) in deps {
+            put32(&mut r, f, n);
+            put32(&mut r, f + 4, n);
+            put64(
+                &mut r,
+                f + 8,
+                reference(Pooled {
+                    pool: 3,
+                    offset: off,
+                })
+                .unwrap(),
+            );
+        }
+        put32(
+            &mut r,
+            172,
+            joaat(if name_off == 0 { "donor1" } else { "other" }),
+        );
+        // `other`'s seat layout
+        if name_off != 0 {
+            put32(&mut r, LAYOUT_AT, 0x1A);
+        }
+        model.extend(r);
+    }
+    let mut refs = Vec::new();
+    for (pool, n, stride) in [(4, 3, 144), (5, 3, 240), (6, 2, 208), (7, 2, 1152)] {
+        for k in 0..n {
+            refs.extend(
+                reference(Pooled {
+                    pool,
+                    offset: k * stride,
+                })
+                .unwrap()
+                .to_le_bytes(),
+            );
+        }
+    }
+    pools.push((POOL_REFS, refs));
+    pools.push((POOL_STRINGS, strings));
+    pools.push((POOL_HASHES, keys));
+    pools.push((APPEARANCE.tag, app));
+    pools.push((PRESET.tag, pre));
+    pools.push((GROUP.tag, grp));
+    pools.push((MODEL.tag, model));
+    pools.push((0x1234_5678, vec![7u8; 100]));
+    // root block (after the directory)
+    let nrefs = (3 + 3 + 2 + 2) as u32;
+    let mut root = row(184);
+    put32(&mut root, 40, nrefs);
+    put32(&mut root, 44, nrefs);
+    put64(
+        &mut root,
+        48,
+        reference(Pooled { pool: 1, offset: 0 }).unwrap(),
+    );
+
+    let mut b = vec![0u8; 0x80];
+    b[16..20].copy_from_slice(b"0DRP");
+    let mut dir_entries = Vec::new();
+    for (tag, data) in &pools {
+        b.resize(align16(b.len()), 0);
+        dir_entries.push((*tag, data.len(), b.len()));
+        b.extend(data);
+    }
+    b.resize(align16(b.len()), 0);
+    let dir = b.len();
+    b.resize(dir + 16 * (pools.len() + 1), 0);
+    let root_at = b.len();
+    b.extend(&root);
+    dir_entries.push((ROOT_TAG, root.len(), root_at));
+    for (i, (tag, n, at)) in dir_entries.iter().enumerate() {
+        put32(&mut b, dir + 16 * i, *tag);
+        put32(&mut b, dir + 16 * i + 4, *n as u32);
+        put64(&mut b, dir + 16 * i + 8, pointer(*at).unwrap());
+    }
+    b.resize(align16(b.len()), 0);
+    let types = types();
+    let schema = b.len();
+    b.resize(schema + 32 * types.len(), 0);
+    for (j, (tag, size, fields)) in types.iter().enumerate() {
+        let at = b.len();
+        let mut fields: Vec<_> = fields.iter().map(|&(o, ty, x)| (0x100, o, ty, x)).collect();
+        for (t, name, o, ty, x) in named() {
+            if t == *tag {
+                fields.push((joaat_exact(name), o, ty, x));
+            }
+        }
+        for (name, o, ty, x) in &fields {
+            for v in [*name, *o, *ty, *x] {
+                b.extend(v.to_le_bytes());
+            }
+        }
+        let row = schema + 32 * j;
+        put32(&mut b, row, *tag);
+        put64(&mut b, row + 16, pointer(at).unwrap());
+        put32(&mut b, row + 24, *size);
+        b[row + 30..row + 32].copy_from_slice(&(fields.len() as u16).to_le_bytes());
+    }
+    // one enum: its row, then its entries
+    b.resize(align16(b.len()), 0);
+    let enums = b.len();
+    b.resize(enums + 24, 0);
+    let entries = b.len();
+    for (v, name) in CLASSES {
+        for w in [v, 0, joaat_exact(name), 0] {
+            b.extend(w.to_le_bytes());
+        }
+    }
+    put32(&mut b, enums, CLASS_ENUM);
+    put64(&mut b, enums + 8, pointer(entries).unwrap());
+    b[enums + 16..enums + 18].copy_from_slice(&(CLASSES.len() as u16).to_le_bytes());
+    put32(
+        &mut b,
+        32,
+        reference(Pooled {
+            pool: pools.len() + 1,
+            offset: 0,
+        })
+        .unwrap() as u32,
+    );
+    put64(&mut b, 40, pointer(schema).unwrap());
+    put64(&mut b, 48, pointer(enums).unwrap());
+    put64(&mut b, 56, pointer(dir).unwrap());
+    b[72..74].copy_from_slice(&(types.len() as u16).to_le_bytes());
+    b[74..76].copy_from_slice(&1u16.to_le_bytes());
+    b[76..78].copy_from_slice(&((pools.len() + 1) as u16).to_le_bytes());
+    b.push(1); // a last non-zero byte
+    b.resize(align16(b.len()) + tail, 0);
+    b
+}
+
+fn add(name: &str, handling: bool) -> AddOn {
+    AddOn {
+        name: name.into(),
+        donor: "donor1".into(),
+        handling,
+        sets: Vec::new(),
+    }
+}
+
+/// A key set in a key field.
+#[test]
+fn sets_a_key() {
+    let car = AddOn {
+        sets: vec![Set {
+            rows: Rows::Model,
+            field: "gameName".into(),
+            value: Value::Hash(0x00C0_FFEE),
+        }],
+        ..add("mycar", false)
+    };
+    let out = extend(&synthetic(8192), &[car]).unwrap();
+    let model = vehicle(&out, "mycar").unwrap().model;
+    assert_eq!(u32_at(&model, NAME_AT).unwrap(), 0x00C0_FFEE);
+}
+
+/// A value set by its field's name, in the copy only; a name or entry the table lacks refused.
+#[test]
+fn sets_by_field_name() {
+    let t = synthetic(8192);
+    let class = |entry: &str| Set {
+        rows: Rows::Model,
+        field: "vehicleClass".into(),
+        value: Value::Enum(entry.into()),
+    };
+    let year = |v| Set {
+        rows: Rows::Model,
+        field: "year".into(),
+        value: Value::I32(v),
+    };
+    let layout = Set {
+        rows: Rows::Model,
+        field: "layout".into(),
+        value: Value::SameAs("other".into()),
+    };
+    let paint = Set {
+        rows: Rows::Appearances,
+        field: "colour".into(),
+        value: Value::Rgb([1, 2, 3]),
+    };
+    let car = AddOn {
+        sets: vec![class("VC_SPORT"), year(-1), layout.clone(), paint],
+        ..add("mycar", false)
+    };
+    let out = extend(&t, &[car]).unwrap();
+    let model = vehicle(&out, "mycar").unwrap().model;
+    assert_eq!(u32_at(&model, CLASS_AT).unwrap(), 6);
+    assert_eq!(u32_at(&model, YEAR_AT).unwrap(), u32::MAX);
+    assert_eq!(u32_at(&model, LAYOUT_AT).unwrap(), 0x1A);
+    for r in vehicle(&out, "mycar").unwrap().appearances {
+        assert_eq!(r[COLOUR_AT..COLOUR_AT + 4], [1, 2, 3, 0xFF]);
+    }
+    let donor = vehicle(&out, "donor1").unwrap().model;
+    assert_eq!(u32_at(&donor, CLASS_AT).unwrap(), 0);
+    for (set, why) in [
+        (class("VC_NONE"), "no single entry"),
+        (
+            Set {
+                value: Value::SameAs("nosuch".into()),
+                ..layout
+            },
+            "no nosuch model",
+        ),
+        (
+            Set {
+                field: "year".into(),
+                ..class("VC_SPORT")
+            },
+            "not of the value's type",
+        ),
+        (
+            Set {
+                field: "vehicleclass".into(),
+                ..class("VC_SPORT")
+            },
+            "0 model fields",
+        ),
+        (
+            Set {
+                rows: Rows::Appearances,
+                ..class("VC_SPORT")
+            },
+            "0 appearance fields",
+        ),
+    ] {
+        let car = AddOn {
+            sets: vec![set],
+            ..add("mycar", false)
+        };
+        let e = extend(&t, &[car]).unwrap_err().to_string();
+        assert!(e.contains(why), "{e}");
+    }
+}
+
+#[test]
+fn no_addons_is_the_same_table() {
+    let t = synthetic(4096);
+    assert_eq!(extend(&t, &[]).unwrap(), t);
+}
+
+#[test]
+fn one_addon_cloned() {
+    let t = synthetic(8192);
+    let out = extend(&t, &[add("mycar", false)]).unwrap();
+    assert_eq!(out.len(), t.len());
+    let donor = vehicle(&t, "donor1").unwrap();
+    assert_eq!(vehicle(&out, "donor1").unwrap(), donor);
+    assert_eq!(
+        vehicle(&out, "other").unwrap(),
+        vehicle(&t, "other").unwrap()
+    );
+    let car = vehicle(&out, "mycar").unwrap();
+    assert!(car.registered);
+    assert_eq!(car.appearances.len(), 2);
+    assert_eq!(car.presets.len(), 2);
+    // new keys, the family linked, the parent preset remapped
+    let fam = u32_at(&car.group, 8).unwrap();
+    assert_ne!(fam, 0xF1);
+    assert!(
+        car.appearances
+            .iter()
+            .all(|r| u32_at(r, 16).unwrap() == fam)
+    );
+    assert!(car.presets.iter().all(|r| u32_at(r, 12).unwrap() == fam));
+    let k1 = u32_at(&car.presets[0], 8).unwrap();
+    assert_eq!(k1, joaat("mycar_000000b1"));
+    assert_eq!(u32_at(&car.presets[1], 124).unwrap(), k1);
+    // only the info key swapped; handling stays the donor's
+    assert_eq!(
+        car.dependencies,
+        [
+            joaat("mycar_vehicleinfostr"),
+            joaat("donor1/hullinfo"),
+            joaat("donor1/handlinginfo"),
+            joaat("x")
+        ]
+    );
+    assert_eq!(u32_at(&car.model, 172).unwrap(), joaat("donor1"));
+    assert_eq!(u32_at(&car.presets[0], 16).unwrap(), joaat("donor1"));
+    // the rows past the copied fields are the donor's
+    assert_eq!(car.model[176..], donor.model[176..]);
+}
+
+#[test]
+fn handling_linked_on_request() {
+    let out = extend(&synthetic(8192), &[add("mycar", true)]).unwrap();
+    let car = vehicle(&out, "mycar").unwrap();
+    assert_eq!(car.dependencies[2], joaat("mycar_handlinginfo"));
+    assert_eq!(u32_at(&car.model, 172).unwrap(), joaat("mycar"));
+    assert!(
+        car.appearances
+            .iter()
+            .all(|r| u32_at(r, 20).unwrap() == joaat("mycar"))
+    );
+}
+
+#[test]
+fn two_addons_and_refusals() {
+    let t = synthetic(16384);
+    let out = extend(&t, &[add("cara", false), add("carb", true)]).unwrap();
+    assert!(vehicle(&out, "cara").unwrap().registered);
+    assert!(vehicle(&out, "carb").unwrap().registered);
+    for (a, why) in [
+        (add("cara", false), "twice"),
+        (add("Bad", false), "valid"),
+        (add("other", false), "already"),
+        (
+            AddOn {
+                donor: "nosuch".into(),
+                ..add("carc", false)
+            },
+            "donor",
+        ),
+    ] {
+        let list = if why == "twice" {
+            vec![a.clone(), a]
+        } else {
+            vec![a]
+        };
+        let e = extend(&t, &list).unwrap_err().to_string();
+        assert!(e.contains(why), "{e}");
+    }
+}
+
+#[test]
+fn pools_move_to_the_tail_or_refuse() {
+    // no tail room: the area alone cannot take the rows
+    let e = extend(&synthetic(0), &[add("mycar", false)])
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("fit"), "{e}");
+    let t = synthetic(4096);
+    let out = extend(&t, &[add("mycar", false)]).unwrap();
+    assert!(vehicle(&out, "mycar").unwrap().registered);
+    // the last pools now sit past the old end of the data, the others where they were
+    let (old, new) = (Table::parse(&t).unwrap(), Table::parse(&out).unwrap());
+    let trailer = old
+        .blocks
+        .iter()
+        .position(|b| b.tag == 0x1234_5678)
+        .unwrap();
+    assert!(new.blocks[trailer].at >= old.tail);
+    assert_eq!(new.blocks[0].at, old.blocks[0].at);
+    assert_eq!(new.blocks[trailer].size, 100);
+}
+
+#[test]
+fn other_layouts_refused() {
+    let t = synthetic(4096);
+    let mut corrupt = t.clone();
+    corrupt[16] = b'X';
+    assert!(extend(&corrupt, &[]).is_err());
+    // a row size the schema does not agree with
+    let schema = section(u64_at(&t, 40).unwrap()).unwrap();
+    let mut corrupt = t.clone();
+    put32(&mut corrupt, schema + 24, 140);
+    assert!(
+        extend(&corrupt, &[])
+            .unwrap_err()
+            .to_string()
+            .contains("another title version")
+    );
+    // a field of another type
+    let mut corrupt = t.clone();
+    let fields = section(u64_at(&t, schema + 16).unwrap()).unwrap();
+    put32(&mut corrupt, fields + 8, T_HASH64);
+    assert!(extend(&corrupt, &[]).is_err());
+    // pools that do not follow each other
+    let dir = section(u64_at(&t, 56).unwrap()).unwrap();
+    let mut corrupt = t.clone();
+    let at = section(u64_at(&t, dir + 16 + 8).unwrap()).unwrap();
+    put64(&mut corrupt, dir + 16 + 8, pointer(at + 32).unwrap());
+    assert!(
+        extend(&corrupt, &[])
+            .unwrap_err()
+            .to_string()
+            .contains("follow")
+    );
+}
+
+/// The test title's table (`crate::fixture`), read from its archive by name: round trip, an
+/// add-on of its donor, a vehicle without one refused. The fixture stores the table as a plain
+/// file (vicerpf's writer adds no resources), so the loose file is the table itself.
+#[test]
+fn title_table() {
+    let host = crate::files::Memory::new();
+    let dir = crate::fixture::title(&host, "catalogue");
+    let mut stock = Stock::read(crate::read::title::Title::with_exe(
+        &host,
+        &dir,
+        crate::fixture::exe(),
+    ))
+    .unwrap();
+    let t = stock.decoded.clone();
+    assert_eq!(t, synthetic(crate::fixture::CATALOGUE_ROOM));
+    assert_eq!(extend(&t, &[]).unwrap(), t);
+    stock.donors.insert("alphatest".into(), "donor1".into());
+    let built = stock.build(&["alphatest".into(), "nodonor".into()]);
+    assert_eq!(built.added, ["alphatest"]);
+    assert_eq!(built.refused.len(), 1);
+    let file = built.file.unwrap();
+    assert_eq!(file.len(), t.len());
+    assert!(vehicle(&file, "alphatest").unwrap().registered);
+}
+
+/// An add-on with a handling row of its own gets its `handlinginfo` and handling id linked.
+#[test]
+fn build_links_handling_of_add_ons_that_have_a_row() {
+    let mut stock = Stock::synthetic(&[("withrow", "donor1"), ("norow", "donor1")]);
+    stock.handling.insert("withrow".into());
+    let built = stock.build(&["withrow".into(), "norow".into()]);
+    let table = built.file.unwrap();
+    // past the loose file's `RSC8` header
+    let table = &table[16..];
+    let deps = |v: &str| vehicle(table, v).unwrap().dependencies;
+    assert!(deps("withrow").contains(&joaat("withrow_handlinginfo")));
+    assert!(deps("norow").contains(&joaat("donor1/handlinginfo")));
+}

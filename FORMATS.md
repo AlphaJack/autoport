@@ -1,0 +1,811 @@
+# Formats
+
+## Supported formats
+
+Car mods for VI come in many formats: some only need a loader, others ship an installer or script that
+changes the game's files. Autoport loads them all the same way: drop the archive in `cars/`. It never runs
+a mod's installer or scripts.
+
+Making a car yourself? Use one of the two recommended formats at the top of the table: they need nothing
+but a loader. See [MODDING.md](MODDING.md).
+
+Status, on Linux (PengVIn) and Windows (VISE) alike: 🟢 loads, 🟡 loads with something left out (the note
+says what), 🔴 recognised but not loaded (the log says why). Install type: "Declarative" when the mod's files
+just need a loader, "Imperative" when its own installer or tool has to run.
+
+| Format | Vehicle Type | Installation Type | Example | Status |
+|---|---|---|---|---|
+| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
+| [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
+| [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
+| [AUTOPAK1 (`car.dat`)](#autopak1-cardat) | Replacement | Imperative | [Audi ABT RS7-R](https://gta6-mods.fr/en/audi-abt-rs7rreplaces-obey-animus/) | 🟢 |
+| [Before/after blocks (`.antes`)](#beforeafter-blocks-antes) | Replacement | Imperative | [BMW M 1000RR](https://gta6-mods.fr/en/bmw-m-1000rr/) | 🟢 |
+| [Bikepack (`.bikepack`)](#bikepack-bikepack) | Add-on | Imperative | [Holocatt's HD Electra Glide Police](https://gta6-mods.fr/en/holocatts-hd-flhtp-electra-glide-police/) | 🟢 |
+| [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
+| [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
+| [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
+| [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
+| [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
+| [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
+| [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
+| [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
+| [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
+| [s21 shared lists (`.s21diff`)](#s21-shared-lists-s21diff) | Add-on | Declarative | [zVipeer's Fast and Furious Pack](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) | 🟡 [^s21] |
+| [Sound banks (`audio.rpf`)](#sound-banks-audiorpf) | Replacement | Imperative | [Ducati Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) | 🟢 |
+| [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
+| [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | none found yet | 🟡 [^carcopy] |
+| [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
+| [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟡 [^vicerpf] |
+| [XOR delta (`.delta`, `.pmdelta`)](#xor-delta-delta-pmdelta) | Replacement | Imperative | [Saveiro](https://gta6-mods.fr/en/saveiro/) | 🟢 |
+| [AmericasM and vise-vfs new cars (`stream/`)](#americasm-resource-resourcetoml) | Add-on | Declarative | none found yet | 🔴 [^nodonor] |
+| [OASIS project (`.oasis`)](#recognised-not-loaded) | Add-on | Imperative | none found yet | 🔴 [^project] |
+| [V resources (`.yft`, `.ytd`)](MODDING.md) | Replacement | Declarative | [Audi RS6 Avant GT](https://www.gta5-mods.com/vehicles/audi-rs6-avant-gt-2024) | 🔴 [^v] |
+| [Vehicle Forge project (`.vehicle`, `.vadd`)](#recognised-not-loaded) | Add-on | Imperative | none found yet | 🔴 [^project] |
+| [VI-VehicleMods car patch (`.vmpatch`)](#recognised-not-loaded) | Replacement | Imperative | none found yet | 🔴 [^ps5] |
+
+## Notes
+
+[^s21]: The car loads. Wheels that the pack adds as brand-new game entries need a newer VISE, and the
+    tint list needs the game's signature check off, which the plugin does at start
+    ([details](#built-at-start-s21build)).
+[^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
+    fields of a Czft add-on, and a Vehicle Forge package's own wheels and single painted look
+    ([details](#new-cars-vicerpfs-car-copy)).
+[^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
+    ([details](#oasis-vicar)).
+[^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
+    too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
+[^vicerpf]: The mod loads; a file the game doesn't already have is left out, as is a very large file on
+    Windows with VISE 1.2.0 or older ([details](#vicerpf-vicerpf-modjson-listetxt)).
+
+[^nodonor]: New cars with no stock car to build on: nothing gives them a place in the game's vehicle list.
+[^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
+[^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
+[^ps5]: Made for the PS5 version of the game, whose files differ from the PC's.
+
+## Pack formats
+
+What Autoport reads, from the packs in `mods/` and their installers' source (checked 2026-12-27).
+All integers are little endian. "Raw" bytes are what the archive stores on disk; "decoded" bytes
+are a resource after the title's decompression.
+
+gta6-mods.fr's "Install with 6Mods" button (beta) opens its closed Windows installer (`6Mods-Setup-<v>.exe`)
+on the page's own archive; the site's API (`/wp-json/sixmods/v1/mod/<id>`) gives each mod a `loader` (`vise`:
+VISE's `plugins/`; none for the GT3 RS 992). Car archives go in Autoport's `cars/` as downloaded.
+
+### Kagasaki byte ranges (`.dat`)
+
+Seen in Kagasaki's BMW M4, Revuelto and Porsche 911 GT3.
+
+Read by `M4Mod.ps1`, `RevueltoMod.ps1`, `GT3Mod.ps1` (`Read-Mod`).
+
+```
+magic[8]            ASCII, per pack: M4CYMOD1, REVUMOD1, GT3MOD01, ...
+count: i32
+count x {
+  offset: i64       in levels.rpf
+  size:   i32       1 ... 8,000,000
+  old_sha256[32]    the stock bytes at offset (size bytes)
+  new_sha256[32]    SHA-256 of data
+  data[size]        raw bytes to put at offset
+}
+free text           credits, e.g. "BMW M4 Competition for VI (replaces cypher) v1.0 - ..."
+```
+
+- The installer checks `levels.rpf` is 76,155,065,056 bytes (1.0.2.1).
+- Its "ModsFolder" mode inflates each `data` (skip 2 bytes, then deflate) into `car/<offset>.bin`
+  plus a `patches.txt`: the decoded form of the same ranges.
+- The stock model: the trailer's `(replaces <name>)`, or the script's `in place of the X (<name>)` /
+  `(spawn name: <name>)` / `game and spawn <name>`.
+- Where VISE cannot serve byte ranges (Windows), Autoport applies the ranges to the stock bytes of
+  the archive entries they fall in and writes those entries loose (see
+  [Loose entries](#loose-entries)). On 1.0.2.1, 1,518 of the 1,526 ranges of the local range packs
+  fall inside one entry each (none encrypted, none on an archive index): 1,498 `.zft`, 13 `.zmt`, 7
+  `.zdr`. A range spanning entries, or landing on an index, sets the pack aside there.
+- Header-less variant (Ducati): no magic or count, records run to the end of the file. The target
+  archive is the one the script names (`audio.rpf` or `levels.rpf`).
+
+### XOR delta (`.delta`, `.pmdelta`)
+
+Seen in RDTK's Saveiro (`Iluminacao/Saveiro.delta`) and Trailblazer (`Perfil/Catalogo.pmdelta`).
+
+One range of one archive; served bytes = stock XOR delta. The archive is the `.rpf` the
+installer names most. What to check comes from the pack:
+
+- A JSON manifest beside the delta (Trailblazer `manifesto.json`): `offset`, `length`, `original`
+  (SHA-256 of the whole stock archive), `files` (sizes by name), `components` (the delta's own
+  SHA-256). The whole archive is hashed once; `cache/title-hashes.tsv` remembers it by size and date.
+- Otherwise the installer's assignments (Saveiro `Instalar.ps1`, read as text): `$offset`, the
+  delta's length, the archive's size, and three SHA-256: the delta's, the stock range's, the result's.
+
+Both hit shared tables (Saveiro: lights in `levels.rpf`; Trailblazer: the catalogue in `packs.rpf`),
+so they clash with any other pack changing the same bytes.
+
+### Before/after blocks (`.antes`)
+
+Seen in RDTK's BMW M1000RR (`luzes/75268529648.antes` + `.bmw`).
+
+Two files per block, named by the block's decimal offset: the stock bytes (`antes`, `before`,
+`orig`, `original`, `stock`, `vanilla`) and the pack's, of the same size. The archive is the `.rpf`
+the pack's scripts name most (`BMW.py`, read as text).
+
+### Loose models and `.dgtex` (LaFerrari, SVJ Roadster, M1000RR `modelos/`)
+
+`RSC8` resources named after a stock model (or `<model>_...` parts) lying outside any known layout,
+which an installer would copy to vise-vfs' `stream`: staged as stream files. `.dgtex` files:
+staged in the package's `textures/`, which vise-textures scans.
+
+### AUTOPAK1 (`car.dat`)
+
+Seen in hazey's BMW M5 E39, Porsche 911 GT3 RS and VW Golf R.
+
+`files/car.dat`, read by `files/mod.ps1`.
+
+```
+"AUTOPAK1"
+string name         string = len: i32, UTF-8 bytes
+string car          stock car's display name, e.g. "Pfister Comet S2"
+string spawn        stock model name, e.g. "comet7"
+count: i32, count x { string path, size: i64 }     title files and their expected sizes
+count: i32, count x {
+  file: i32         index into the list above
+  offset: i64
+  size: i32
+  old_sha256[32], new_sha256[32], data[size]       raw, as above
+}
+sha256[32]          of everything before it
+```
+
+The same zip also ships `Files for your own mod loader/cars/<car>/patches.txt`: the decoded form, for
+[patch list](#patch-list-patchestxt) loaders.
+Autoport uses `car.dat` and sets the `patches.txt` copy aside.
+
+hazey's own loader (Hazey Car Loader 1.3, `files/loader.ps1`, only his cars) writes `car.dat` into the
+title files, with a backup. Its `files/shared.dat` (`HZSHARE1`: count, then per block `file: i32`,
+`offset: i64`, `size: i32`, `count: i32`, count x the SHA-256 of the cars' parts it combines, its own
+SHA-256, `data[size]`) holds one block: the table at `levels.rpf` 0x1134f387d0 (51,568 raw bytes) with
+both the S65's and the M5 E39's changes, so both load. Autoport makes that block itself
+([tables two cars change](#tables-two-cars-change)): decoded, its merge and `shared.dat`'s are the same
+752,328 bytes. The loader also lets six table offsets in `levels.rpf` (its "light dots") go when another
+mod changed them.
+
+### OpenSix Lite (`opensix-lite.txt`)
+
+Seen in the Honda CR-X SiR and the 157-car pack (Politohh/gta6-real-vehicles-pack). An installer appends
+each `<file>.bin` (or `<file>.o6tail`, possibly in `.part<n>` pieces) to `<file>.rpf` before its trailer;
+`opensix_lite.dll` then patches the game's decrypted copy of each archive's table.
+
+`<file>.o6meta`, little-endian: `O6LITE1\0`; +0x08 u64 stock archive size; +0x10 u64 stock
+`LastWriteTime` (FILETIME, the installer rewrites it); +0x18 u64 where the appended data starts (stock
+size - trailer); +0x20 u64 `.o6tail` size (0 in the CR-X: the installer fills it); +0x28 SHA-256 of the
+`.o6tail`; +0x48 SHA-256 of the list; +0x68 the stock archive's 64-byte header.
+
+`opensix-lite.txt` (OpenSix `Rpf9Redirect.ToLine`):
+
+```
+# pack <name>
+redirect <archive id> <record at> <chunk row at|-> <record> <row kind> <chunk items|->
+add <archive id> <row kind> <chunk items> <column id>=<row> ...
+```
+
+The archive id is the nested archive's header u64 at +0x10. Offsets count from the table after the
+64-byte header. The record (20 bytes for resources: system size, graphics size, stored / 16, offset / 16
+from the archive's start) replaces the entry's; the chunk row's offset and count are pointed at the new
+8-byte chunk items (row kind = the chunk table's format). Autoport checks the stock size and header,
+reads each redirected entry from the title with the data laid at +0x18, and stages it as a loose file.
+
+An `add` line (OpenSix `Rpf9Addition`, run by the larp plugin's `larp_addons.cpp`) is a new entry at the
+end of the archive's table: its chunk items (`-` with row kind 0: none) and its value of each column it has,
+as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bit name key,
+`BA180AFB232D1B4B` the 20-byte resource record, its data appended as the redirects' is,
+`97C27D974803FFEC` and `D07A10F04686160D` lists in the stock table). The 157-car pack's 402 are `.zdr`
+(type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
+title with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: they
+need a VISE with add-by-key (VISE #608, PR #613; logged).
+
+### Patch list (`patches.txt`)
+
+Seen in VIda LARP and [vodka-carpacks](https://github.com/weedude12/vodka-carpacks) (VIda LARP 1.3's loader for
+VODKA: `cars\<pack>\patches.txt` beside `vodka.exe`, the "cars folder" some pages ship for).
+
+```
+# comments
+<archive>\t<offset, 0x hex or decimal>\t<size>\t<file relative to patches.txt, \ separators>
+```
+
+Each `file` is the decoded contents of one chunk of a resource: `offset` is where that chunk's
+stored (compressed) bytes start in `archive`, counting into nested archives, and `size` is the chunk's
+decoded size. Checked on 1.0.2.1: all 248 lines of VIda-R34 (216 resources of the vehicles archive
+in `levels.rpf`) and all 179 of the VW Golf R (152 resources in two nested archives of `levels.rpf`
+and `packs.rpf`) start exactly on a chunk and have its decoded size.
+
+Autoport rebuilds each entry at start: it reads the title's own copy with vicerpf-core (keys from
+the title's `game_scarlett_master.exe`), puts the pack's chunks in place, and writes it loose (see
+[Loose entries](#loose-entries)). A line that does not fall on a chunk of the player's title stops the
+whole car (another title version). Output is cached in `cache/rebuilt/` until the pack or the
+title's files change.
+
+### Loose entries
+
+How Autoport writes an archive entry as a file vise-vfs takes, named `<name>.<ext>` (`ext` from the
+executable's type table) or `0x<16 hex name key>` when the name is not known:
+
+- A resource (the entry has a resource column, `ba180afb232d1b4b`): `RSC8`, a version byte
+  `(sys & 15) << 4 | (gfx & 15)`, `1f 00 00`, then the column's first two words as stored (`sys`,
+  `gfx`: block sizes with the version nibbles in their low 4 bits), then the decoded entry, whose
+  length must be `(sys & 0x7FFFFFF0) + (gfx & 0xFFFFFFF0)`. Seen on the title's loose files: `.zft`
+  `62 1f`, `.zdr` `b1 1f`.
+- Any other entry (e.g. type 11, `.zmt`, in the nested `levels.rpf` archives): the decoded bytes as is.
+
+Names: archives store only a 64-bit key of each name. Autoport tries the stock models
+(`<model>`, `_hi`, `_mid`, `_lo`), then leading `_`-separated parts of the pack's file names with the
+same suffixes (`elegy_aerial_histr_01_1139c4ed80.bin` -> `elegy_aerial_histr_01_hi`): all 216 of the
+R34. The rest are written as `0x<key>.zft`, which vise-vfs reads as the entry's key (3 of the Golf R's
+150 are named).
+
+### s21carloader (`s21car.json`)
+
+A car is `mods/<car>/s21car.json`:
+
+```json
+{ "name": "golfgti",
+  "grafts": [ { "file": "levels.rpf", "archive": "<hex>", "name": "<hex>", "ty": 3,
+                "like": "<hex>", "h32": 0, "virt": 0, "needs": ["<hex>"], "path": "golfgti_hi.zft" } ],
+  "register": "...", "parts": [ { "kind": "models", "path": "golfgti.s21models" } ] }
+```
+
+- `name`/`like`/`archive` are 64-bit name keys (`crates/autoport-core/src/hash.rs`).
+- `ty`: 3 model (`.zft`), 2 part model (`.zdr`), 11 table (`packs.rpf`), 17 ray-tracing data.
+- A graft may leave out `ty`/`like` and take its bytes `from` another entry (`from_archive`).
+
+#### s21 shared lists (`.s21diff`)
+
+- `.s21diff` (`S21DIFF1`): a stock entry plus changes; checked against the stock entry by size and
+  FNV-1a (`s21build/src/main.rs:diff_apply`). `.s21patch` (`S21PTCH1`, Golf GTI, Delta S4, 205 liveries):
+  same-length byte ranges of `data/ttdb/vehicles/ttdb_vehicles_loose_1_1.ttpf`, each checked by FNV-1a
+  against stock: texture data plus one 16-byte pool record. Little-endian: magic, u32 flags, u32 parts,
+  u64 file size, u32 path length, the path; per part u64 offset, u64 old length, u64 new length, u32
+  starts, u32, u64 FNV-1a of the old bytes, the starts (u64 each), the new bytes. Autoport serves them
+  as byte ranges.
+- A folder with `.s21diff` files and no `s21car.json` changes another car's shared lists
+  (the Mustang ships `dials.s21diff` for `andfurious`, `conste`, ...).
+
+#### s21 DLL (`.dll`)
+
+- `mods/<car>.dll` is an empty on/off switch (about 14 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
+- A car packed in a DLL: its data section holds each file's name followed by its
+  bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
+  length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
+
+#### Built at start (s21build)
+
+`crates/autoport-core/src/write/s21build.rs` ports s21carloader 1.3's builder (`src/builder/`, MIT,
+THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and shared lists (`vc.rs`).
+`crates/autoport-core/src/write/s21cars.rs` builds every s21 car (folder or DLL) at start into
+`cache/s21/<key>` and stages it like a car copy:
+- grafts with a `like` (models, the car's sheets) as new loose files in `stream/<pack>/addon/`, with
+  the `RSC8` header from `virt` and the `like` entry's resource words; sheets get Vehicle Forge's loose
+  names `<car>_<file>.zmt` and the 32-bit keys of `<car>/<file>` in them become those of `<car>_<file>`;
+  an entry whose name is not known is staged as `0x<16 lower hex>.<ext>`, which VISE PR #613 registers
+  under that key;
+- the register fragments, the car list (`vehiclecontent`), the shared lists (models, walk, rig, rims,
+  handling) and whole-table grafts into the title's tables, once for all kept cars and car copies,
+  staged as for car copies (`stream/_shared/`, `overrides/platform/data/`). A pack of shared lists
+  (`.s21diff`, no `s21car.json`) wins over a car's own copy of the same table. The register is the
+  vehicle catalogue (`lights_and_vehicleinfo`), so the cars' records are its rows. The tints list
+  has no name or type to stage it by, and does not fit its room in `common.rpf` (6.6 MB), so
+  `common.rpf` is rebuilt whole with it (vicerpf `rebuild`, its table written anew in the clear) and
+  staged as `overrides/g/common.rpf` (on Linux also served as one byte range). The title loads it
+  only with its signature check off: at start the plugin finds `8A 42 08 A8 01 0F 94 C2 E9` once in
+  the title image's executable sections and writes `30 D2 90` at +5 (s21carloader's loader,
+  `signature_check_off`; `crates/autoport-core/src/signature.rs`); found other than once, or not
+  written, the rebuilt file and the tints are left out (logged). A whole graft into an archive with no type column (the
+  Constellation's `game_common` audio metadata) is staged at the path the title opens it by
+  (`overrides/audio/config/game_common.dat581.rel`, as for sound banks);
+- the texture names a new entry's list would hold (its donor's list in the title's index, plus
+  its `needs`): a loose file carries no list, so the plugins ask the title's texture streamer for
+  them, as for Czft's name-only textures (`streamer.rs`, 1.0.2.1 only); a VISE after 1.2.0 gets
+  them as `.needs` sidecars instead. The Golf GTI's 9 and the
+  205's 1 `needs` are keys of `data/ttdb/vehicles/` pools (checked on 1.0.2.1).
+
+On Linux this goes through PengVIn's port of VISE. New entries known only by key, as the Golf GTI's
+and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>` and need a VISE with add-by-key
+(VISE #608, PR #613; logged). A car whose `.dll` switch is renamed `.disabled` is off.
+
+### Bikepack (`.bikepack`)
+
+Seen in the NR750.
+
+A zip: `pack.json` (`name`, `title`, `base` the donor, `credit.license`, `handling`, `lamps` and `box` edits)
+and `bike/*.zft` (`RSC8`, all 5 local packs), plus one `.zmt` per record (`vehicleinfo`, ...), its
+keys already the new car's (`<name>/vehicleinfostr`). Built as a car copy of `base` with the pack's
+models and records over it ([below](#new-cars-vicerpfs-car-copy)). A `handling` key is `<record
+type>/<field>[.<field>]` (hex hashes, `[i]` a list's item), its value the numbers: set in the
+copied handling record (Bike Installer `lists.py` `Handling.add`; a list of another length, such as
+the gears, is written whole). A lamp is two points, where it was and where it is: each lamp point of
+the copied class item (`35113883`, field `d54faeac`) moves as the nearest lamp's first point moves;
+`box` (lower then upper corner) is that item's `9c727d67` (Bike Installer `lists.py` `asset_map`, which
+writes them at fixed offsets of the row; the fields were matched to them by value on a car copy).
+
+### vise-vfs files (`stream/`, `.dgtex`)
+
+Seen in the Celta 2014; `.dgtex`: [Loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
+
+`mods/stream/...`: files replace the title's by name (`akane_hi.zft` -> model `akane`).
+`mods/stream/.../addon/...`: new files registered with the streamer.
+A name the title does not have is a new car wherever it sits (it needs catalogue entries);
+`<stock model>_...` is one of that car's parts, replaced by name.
+
+### Sound banks (`audio.rpf`)
+
+`audio.rpf` has no type column. Its sound banks start `ADAT` and are written as `.awc`. Its metadata files
+are V-style `.rel` files: first `u32` the type (`581`, `20`, ..., as `151` in `game.dat151.rel`), then the data
+length. They are opened by path, `audio:/config/<name>.dat<n>.rel` (the executable has `audio:/`, `config/` and
+`%s%s/config/%s.dat`), and the entry's key is the name hash of `config/<name>.dat<n>.rel`. The names are in a
+text entry of the same archive, one `<group>:<name>:<kind>` line each (`BaseCommon:game_common:GameObjects`).
+In 1.0.2.1, `audio.rpf/224809cfb0444ed7` holds 18 entries; `game_common.dat581.rel` is
+`0x1f59393d72ae05bb` (19,947,076 bytes), `optamp_common.dat20.rel` `0x50834383f0e47910`. The same list is in
+[PercyStar #18](https://github.com/rpatty-dev/PercyStar/pull/18). Written for VISE as
+`overrides/audio/config/<name>.dat<n>.rel` (vise-vfs's loose mount, `mods/<mount>/...`).
+
+These packs also change audio metadata files shared by every car (`game_common.dat581.rel`). Where
+they are staged as files (Windows), one file per path holds every kept pack's ranges over the stock bytes, the
+higher priority pack's winning where two overlap (the log says where; `write/overlay.rs`).
+
+### The VISE package Autoport writes
+
+```
+<data>/vise/packages/autoport/vise.mod.json        {"schema":"vise.mod.v1","id":"autoport",...}
+<data>/vise/packages/autoport/stream/<pack>/...    the files of ready stream, carloader and loose-model packs
+<data>/vise/packages/autoport/textures/<pack>/...  their .dgtex files
+<data>/vise/packages/autoport/overrides/common/sdk_addons/<file>   add-on sets, second link (below)
+<data>/vise/packages/autoport/overrides/audio/config/<file>        audio metadata (above)
+<data>/vise/packages/autoport/patches/vehicles.vpatch.json         their changeset declarations
+<data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
+<data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)
+<data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path
+<data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (VISE after 1.2.0, below)
+<data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs (VISE after 1.2.0)
+```
+
+With a VISE released after 1.2.0 (its `vise-bundle.json` version), Windows gets two more things:
+- `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
+  ranges of each range pack that checks out against the title, each with `expect_sha256`, the SHA-256
+  of the title's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
+  ranges in title files too large to stage whole. Data files are cut at 64 MiB and named by their
+  SHA-256; at most 512 MiB in all. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
+  packs past the budget are rebuilt as files, as on older VISE.
+- `<model>.needs` beside each `.zft`, `.zdr` and `.zdd` of a pack: the stock texture keys its kept
+  components need held (Czft's name-only textures, s21 add-ons' lists), one per line, in place of the
+  plugin asking the texture streamer at fixed 1.0.2.1 addresses (`streamer.rs`).
+
+PengVIn's port of VISE is 1.2.0: Autoport serves its own ranges there and asks the texture streamer.
+
+`<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
+bytes). How it is written and swapped in: `crates/autoport-core/src/write/package.rs`.
+A pack's own `.ztyp`/`.zcd` (VIda-R34's, the R8's) are registered only by a VISE whose vise-vfs has
+`e8d2627b` (a MapTypesStore request for add-on `.ztyp`/`.zcd`).
+
+### Vehicle Forge (`rvr-package.ini`, `package.json`)
+
+Add-on declarations, in Vehicle Forge's layout. Vehicle Forge `b1e9ac9` (its latest, 2026-12-27) installs
+them with Studio's "Compile & Install": it writes the models, a whole `vehiclehandling` under `sdk_addons/`
+(the changeset's `HANDLING_FILE` pointed at it, `vehicle_runtime/layered_startup.py`) and the vehicle
+catalogue, for its own packages only, and plays on its VISE fork, Vise Forge 0.9.10-forge.1 (official
+VISE 0.9.7 needs the user's own export of the changeset).
+
+An add-on vehicle `<stem>` (`[a-z][a-z0-9_]{1,47}`) is a closed set of loose resources: `<stem>.zft`,
+`<stem>_hi.zft`, `<stem>_mid.zft` (type 3, `RSC8` version `0x62`, key: low 64 bits of MurmurHash3
+x64_128 of the stem), `<stem>_vehicleinfostr.zmt` and, optionally, `<stem>_handlinginfo.zmt` (type 11,
+`RSC8` version `0x03`, key: Jenkins one-at-a-time of the name without `.zmt`). Sources: VISE
+`plugins/vise-vfs/src/stream_hook.hpp` (`parse_startup_resource_manifest`), Vehicle Forge
+`vehicle_runtime/stock_vfs.py` (`stream_keys`), `research/metadata_control.py` (`hash32`),
+`vehicle_runtime/startup.py` (header check).
+
+The stock vehicle changeset `common:/changesets/ccs_core_vehicle_nonrpf.meta` (`common.rpf` entry 173,
+1,590 bytes, plain XML, SHA-256 `419b78c9...738a3`) is `CDataFileMgr__ContentChangeSetDef` with a
+`fileList` of 7 `Item`s (`filename`, `fileType`), none `STREAMING_FILE`; `HANDLING_FILE` is
+`$(target)/data/vehiclehandling`. Vehicle Forge adds, per add-on, one item per model:
+
+```xml
+<Item><filename>common:/sdk_addons/<stem>.zft</filename><fileType>STREAMING_FILE</fileType></Item>
+```
+
+(`_hi`, `_mid` alike; tables are not declared), and serves `common:/sdk_addons/` from its own files.
+Two transports in Vehicle Forge `b1e9ac9`:
+- private (`startup.py`, `reference_host.py`): the edited changeset as a whole file, the files in
+  `<runner data>/data/7952987A/storage/settings/vise_addons/sdk_addons/`, which vise-vfs mounts as an
+  extra `common:/` device (`native_probe_1021.cpp`, `publish_control`: root `Z:/settings/vise_addons`),
+  and a startup list `resources.tsv` (`<file>\t<hex key>\n`) for VISE's early registration. That
+  path runs only when the launcher sets `VISE_PRIVATE_STARTUP_ADDONS=1` (core, `core_dll.cpp:7889`),
+  `VISE_PRIVATE_EARLY_FRAGMENTS=1` (vise-vfs, `plugin_entry.cpp:1818`) and `VISE_STARTUP_RESOURCES`
+  = the list's path (`stream_hook.cpp:1050`); VISE's code calls it a private development entry.
+- layered (`layered_startup.py`, `stock_vfs.py` `_mounts`): the set in `mods/stream/addon/` and again
+  in `mods/common/sdk_addons/`, and the items added by a `vise.xml_patch.v1` patch. This is what
+  Autoport writes (`crates/autoport-core/src/read/changeset.rs`). The patch engine parses `mod` and an
+  op's `path` (`xml_patch_engine.hpp`, `parse_patch_document`, `fill_op`); VISE's guide says `id` and
+  `xpath`, which the code does not read.
+
+Both transports also rewrite the vehicle catalogue (next section); declarations alone add no car.
+
+An add-on as Studio installs it, `<library>/<stem>/` (`research/startup_package.py` `build`), is the set
+above plus `package.json`: `version` 1, `build`, `modelId` (the stem), `modelHash`, `donor`,
+`infoKey`, `files` (SHA-256 of each file of the set), `startupBody` (SHA-256 of its catalogue), and
+Vehicle Forge's own catalogue and handling edits when made (`vehicleClass`, `modelYear`,
+`occupantLayout`, `omitVisuals`, `paintRGB`, `materials`, `handlingOverrides`, ...; with
+`privateHandlingInfo` the set has its own `_handlinginfo.zmt`). Autoport checks every file against
+`files` and builds the set as a car copy of `donor`, as for `rvr-package.ini` ([below](#new-cars-vicerpfs-car-copy)).
+`handlingOverrides` are set in the copied handling record: Vehicle Forge writes each at a pool and offset
+(`compiler/handling_catalog.py` `FIELDS`), which on 1.0.2.1's `vehiclehandling` are named schema fields
+(`read/forge.rs`, `write/forge.rs`). `vehicleClass` (a symbol such as `SPORT`) is the model field named
+`vehicleClass` (Vehicle Forge's `hash32`, Jenkins one-at-a-time with the case kept), an enum whose
+entry `VC_<symbol>` gives the value (`startup_family.py` `apply_class`); Autoport sets it in the
+copied model row by those names (`write/catalogue.rs` `Set`). `modelYear` (-1 or four digits) is the
+model field `year` (a signed 32-bit number): the field at the place Vehicle Forge writes it, whose
+stock values are the years Vehicle Forge checks per donor (phoenix 1977, deviant 1972, schafter3
+2008, italirsx 2020; checked on 1.0.2.1's table). `occupantLayout` (`super_low`, `schafter3`) is the
+model field `layout` (a 32-bit key) copied from the stock model the layout comes from (tempesta,
+schafter3; `compiler/donor_profiles.py` `LAYOUTS`, whose pinned values are those models' `layout` on
+1.0.2.1).
+Vehicle Forge's own package checks are repeated, and a package failing one is refused
+(`read/forge/checks.rs`): its four donors (phoenix, deviant, schafter3, italirsx), `build` 1.0.2.1,
+`componentCatalog` naming the donor, `modelHash` and `infoKey` of the model id, the exact set of
+files, the layouts each donor takes, its nine classes, the attachments `omitVisuals` may name, the
+handling overrides' limits and those each fixed profile takes, overrides and `handlingRevision`
+only with a private handling clone, no visual, wheel or paint edit on schafter3 and italirsx, and
+retained windows with all panels on the deviant. Not repeated: its pins of the title (the donors'
+stock year and make, the layout models' class and layout, the donor files' SHA-256); Autoport reads
+those values from the title.
+`paintRGB` (sRGB bytes; without it, the linear colour of the first `materials` row whose
+`nativePart` is 36, Vehicle Forge's paint part, made sRGB as `compiler/native_materials.py` `srgb`
+does, `vehicle_runtime/startup.py`) is the appearance field `colour` (red, green, blue, alpha bytes;
+alpha 255 in all 3,879 stock appearances, kept): Vehicle Forge's own note names the field's hash, and
+`joaat("colour")` is it. Vehicle Forge keeps one appearance of the donor and paints it; Autoport
+keeps them all and paints each. `materials` is otherwise the model's own, compiled into its `.zft`.
+`labelVersion` 1: the package's own names. Vehicle Forge renders them from `identity` (`name`
+without a leading `manufacturer`, then ` (<modelYear>)`; `compiler/identity_text.py` `labels`) and
+stores them in `localization` by key (`%08x` of `hash32("vsdk_name_<model>")`,
+`"vsdk_make_<model>"`). Autoport renders them the same way and refuses a package whose
+`localization` is neither rendering (`vehicle_runtime/library.py` `verified_labels`). The keys go in
+the copied model row's fields `gameName` and `vehicleMakeName` (named by `joaat` of the names; 0
+without a make, as `startup_family.py` `extend` does), and the texts in every language's text table
+as the car's American English labels (`read/forge/labels.rs`). The name is also the copy's shown
+name. Vehicle Forge serves its texts from its own `vehicles.lang`.
+
+Left out, named in the report: `omitVisuals` (donor attachments, e.g. the roof, taken off the car):
+Vehicle Forge removes them from the copied body part's list of components (`attachment_filters`, in
+its `own_body` path, which clones the donor's body and part rows of the component catalogue); a car
+copy's appearances keep the donor's components, so there is no list of its own to take them from.
+`importedWheelAssembly`, `donorWheelCatalog` and `componentCatalog` belong to the same `own_body` path
+(its wheels and component rows). `retainDonorWindows` and `panelSections` edit no catalogue row (a check that the
+`vehicleinfostr` is the donor's clone; a record of the compiled panels).
+
+### The vehicle catalogue: `lights_and_vehicleinfo` (`packs.rpf`)
+
+Nested archive `323df7ea46ec4c21` of `packs.rpf`, entry 662, key `6c515f365f7bdf08` = name hash of
+`lights_and_vehicleinfo`, type 11, one zlib chunk at 0xA934010 (177,422,352), 9,105,758 bytes stored,
+26,083,328 decoded. The decoded bytes of 1.0.2.1 hash to SHA-256 `717a52e0...a556d83b` (checked on
+`game/packs.rpf`). Two tools edit this one table:
+- Vehicle Forge: its "startup body" (`research/metadata_control.py` `ENTRY`, `STORED`;
+  `metadata_append.py` `BASE_SHA` is that hash), rebuilt with its add-ons (`research/startup_family.py`
+  `extend`) and written back into a private copy of `packs.rpf` in place: zopfli-compressed, padded to
+  the stored size with empty deflate blocks (`pad_deflate`).
+- Trailblazer: `Catalogo.pmdelta`, an XOR over the same raw bytes (XOR range delta, above).
+
+The decoded resource (1.0.2.1 values checked on `game/packs.rpf`; what the writer relies on it
+checks at run time, `crates/autoport-core/src/write/catalogue.rs`):
+
+```
++0x10 "0DRP"   +32 u32 root reference   +40 u64 schema   +48 u64 enums   +56 u64 directory
++72 u16 schema rows (115)   +74 u16 enum rows (37)   +76 u16 pools (131)
+pointer    0x5 in bits 28-31, the byte offset below
+reference  offset << 20 | pool (1-based; bits 12-19 zero)
+directory  per pool { tag: u32, size: u32, pointer: u64 }; tag = a schema type hash, or a type
+           code for plain pools: 7 references, 0x10 NUL-ended strings, 0x4a 32-bit keys
+schema     32-byte rows { type: u32, ..., +16 fields pointer, +24 size: u32, +30 fields: u16 };
+           fields 16 bytes { name hash, offset, type, extra }; type 0x5c is an array whose element
+           is the field numbered by bits 16-31; an array is { cap: u32, count: u32, reference: u64 }
+root       pool 68 (d25ffb01), +40 an array of references: count = cap = 85,894, all of pool 6;
+           a row is known when its reference is there
+```
+
+| Rows | Tag | Size | Pools | Fields the writer touches |
+|---|---|---|---|---|---|
+| group | `78814510` | 208 | 75 (367) | +8 family key, +24 model (name hash) |
+| appearance | `51019114` | 144 | 41 (3,879) | +8 key, +16 family, +20 handling id |
+| preset | `fc1c7000` | 240 | 56, 57 (4,772) | +8 key, +12 family, +16 handling id, +24 model, +124 parent preset |
+| model | `e59aa857` | 1152 | 121 (327) | +8 name (string), dependency arrays at +64, +80, +96, +128, +144, +172 handling id |
+
+A model's dependency arrays are one run of keys in a `0x4a` pool, and in all 327 the first is
+`joaat("<model>/vehicleinfostr")`; in the six looked at (akane, deviant, italirsx, phoenix,
+sanchez, schafter3) the next are `/hullinfo` and `/handlinginfo`, and the handling id is
+`joaat("<model>")`. 37 models have more than one group and cannot be donors here.
+
+Room: the pools from pool 6 (the root's vector) to the directory follow each other with fewer than
+16 zero bytes between them and end at it; past the last structure there are 10,848 zero bytes to
+the end. New rows go at the end of the pool of their type in that area, which is packed again, and
+pools from its end move to those zero bytes when it is full; the size stays 26,083,328 (so the
+entry's `RSC8` size words stay). One pool holds at most 1 MiB. Measured: phoenix (16 appearances,
+12 presets), akane and italirsx fit; sanchez (58 appearances; 12,992 bytes of rows) does not.
+
+### Czft (`.zft`, `.ctex`)
+
+Seen in the Charger and the Bugatti's `.ctex`. `mods/carloader/<model>[_hi|_mid].zft`, `<model>.ctex`.
+M7MDAPP (a copy of an older Czft) writes `mods/carloader/` models only.
+Its own bookkeeping (`with.txt`, `with-<table>.zmt`, `tables.txt`: tables merged with another
+mod's, made on the player's machine) is not read: Autoport builds its own shared tables from the title.
+The models are loose `RSC8` files by name, as vise-vfs takes them.
+
+#### `.ctex` (Czft `loader/src/tex.rs`, `app/Tex.cs`)
+
+```
+"CZTX"  version: u32 (1)  count: u32
+count x {
+  name: u64          the stock texture's key
+  pieces: u32  bytes: u32
+  pieces x { offset: u64, compressed: u32, size: u32, place: u32, 0: u32 }
+  data[bytes]        the texture as the game keeps it (decoded, tiled); piece i is data[place .. place + size]
+}
+```
+
+A texture with pieces takes the place of a stock texture: Czft picks one of 24 "carrier" livery
+textures (2048 x 2048, four chunks each) of `data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf`
+and `..._loose_1_1.ttpf`, and a piece's `offset` is where that chunk's stored bytes start in the pool.
+Czft's loader turns the game's read of such a chunk into a copy of `data`. A texture with no pieces
+only names a stock texture Czft's loader asks the game's streamer to load (the Charger's
+`buffalo6_livery.ctex`: 364 names).
+
+Autoport converts each texture with pieces into a vise-textures `.dgtex` (DGTX v2, action 1
+replace) at start, from the title's own pools: the pool whose `ETPF` key list holds the name gives
+the path and the 16-byte record (address bits cleared, as vise's `stream_texture.py` writes it), and
+the pieces must be that pool's chunks one after the other from the record's address, with the same
+decoded sizes (else: another title version, the component is refused). Alignment: 64 KiB when the
+record's mode bits 1-4 are 0, else 4 KiB. Checked on 1.0.2.1: the Bugatti's `vitello.ctex` and the
+Charger's `buffalo6.ctex` match their pools' chunks exactly. Name-only textures are asked of the
+title's texture streamer by the plugins, as Czft's loader does (`crates/autoport-core/src/read/streamer.rs`).
+
+A `carloader/` folder with `.ctex` and no model (the Bugatti Chiron, an s21 add-on, ships
+`carloader/vitello.ctex`: its car draws with the Vitello's textures, its readme says the car has
+none without the `.ctex`) is not converted on its own: it would only change the stock livery it
+takes over. It is converted once a new car of the same pack is built (s21 car, car copy); the stock
+car whose textures it takes over shows them too, as with Czft.
+
+Pool directory (`.ttpf`, vise `scripts/stream-texture/ttpf.py`): `"RDS5"`, `u32` chunk rows, `u64`;
+rows `u64` (`(row & 0x3ffffff) x 256` file offset, `((row >> 30) & 0x3fffff) x 4096` address, a
+chunk's size is the next row's address minus its own); at the next multiple of 256 after the rows,
+`"ETPF"`, `u32 634`, `u32` count, `u32`, then count 16-byte records and count sorted `u64` keys.
+
+### Czft (`car.txt`)
+
+Seen in the Ford Fusion. `carloader/new/<car>/...`, or an installer's `car/<car>/` with `car.txt`
+(`group=`, `donor=`, `title=`) and whole shared tables to merge.
+
+Made a car copy of `donor=` named after the folder, shown as `title=` ([below](#new-cars-vicerpfs-car-copy)).
+Used: the folder's `<car>[_mid|_hi].zft` and `<car>.ztd`, and its records (`vehicleinfo`,
+`vehicleinfostr`, `hullinfo`, `handlinginfo`, `lights`, each where the copy has one) in place of the
+copy's. Of the installer's whole tables next to the folder, each the title's table with the
+car's rows appended (`installer/merge.cs`), `vehiclehandling.zmt` gives the car's handling row: the
+row the title's table lacks under the car's name, where it differs from the one the copy cloned from
+its donor (numbers set as a `.bikepack`'s handling values, other fields whole; a record type the
+copy lacks is left out and logged; `table_diff.rs`, `czft.rs`). `<group>.zmt` (`car.txt` `group=`,
+the class file) gives the lamp points and the box of the car's items (by its name), set in the
+copy's as a `.bikepack`'s; the copy's items list the car's three models already (car copy); the
+items' other fields stay the donor's (logged by hash). `merged.zmt` (the vehicle catalogue, a loose
+resource) gives the car's catalogue records: those the title's catalogue lacks by structure and name
+(`read/register.rs`), copied out as an `S21REG01` piece and merged into the catalogue after the s21
+cars' records, in place of rows cloned from the donor's; records of the title's it changes are left
+out and logged. The Fusion's adds 197 records of 18 structures (its group, 8 appearances, 12 presets,
+its model and what they point to) and changes none; merged into the local title's, the
+catalogue reads back with the car in it (a dry run of `Reg` and `catalogue::vehicle`, not the game).
+Not used: `vehiclelist.zmt` (laid out as the content list, to which car copy's patch adds the car).
+The piece's named records clash with an s21 car's and a car copy's kit and text code, as an s21
+car's do (`plan.rs`).
+
+### vicerpf (`vicerpf-mod.json`, `liste.txt`)
+
+Seen in the BMW 320d E46 and the Seat Leon (G).
+
+A vicerpf mod folder (vicerpf `docs/wiki/how-a-mod-is-laid-out.md`): files at their paths in the title,
+each archive a folder of its name (`packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/<car>/vehicleinfo.zmt`),
+`stream/` for loose resources by name, `*.zmt.patch.json` for parts of data files (`xpath` + `add`),
+`<entry>.like` for a new entry made like a stock one. `vicerpf-mod.json`: `name`, `build`, `cars`
+(`name`, `shown`, `class`) the new cars, `files`.
+
+- No new car, and nothing but stock-named `stream/` files: handed to vise-vfs as stream files (ready).
+- New cars: put in the title as vicerpf's `install` would ([next section](#new-cars-vicerpfs-car-copy)).
+- No new car but other archive entries: put in the title's tables as a car copy's are ([^vicerpf]); vicerpf
+  itself rebuilds whole archives for them.
+
+An installer's `modifs.zip` (Seat Leon `fichiers/installer.ps1`) builds such a folder at install
+time. `liste.txt`, one line per file:
+
+```
+kind|path in the mod|size|SHA-256 of the result|SHA-256 of the source|zip entry
+N   the zip entry as it is (e.g. `1.neuf` = vicerpf-mod.json)
+=   the file of `vicerpf car copy <donor> <car>` output as it is (no entry)
+C   that output with the entry's diff applied
+M   a stock entry of the title (`vicerpf cat`) with the entry's diff applied
+diff: { at: i32, n: i32, (at < 0: n bytes) }...   at < 0 takes the n bytes that follow, else n bytes of the source at `at`
+```
+
+The Leon is `car copy akane leon --shown 'SEAT Leon'` (vicerpf 0.15.0, its installer's script) plus
+33 such lines. Autoport makes the folder the same way at start, checking every line's SHA-256.
+
+A mod with no new car: its entries go in the title's tables at start with the car copies' and are
+staged as theirs are; of two mods replacing one entry whole, the higher priority one's is kept. Left out
+(logged): a path the title has no entry at (a new entry, `<entry>.like`), and an entry with no name or type
+to stage it by in a title file over 64 MiB (PengVIn and a VISE after 1.2.0 serve it, as byte ranges).
+
+### New cars (vicerpf's `car copy`)
+
+`car copy <donor> <car>` (vicerpf `src/newcar.rs`, vendored in `crates/vicerpf-cars`) writes a vicerpf
+mod with a new car cloned from a stock one: its records under
+`vehicle_metadata.rpf/<car>/` (vehicleinfo, vehicleinfostr, hullinfo, handlinginfo, lights; the class
+file from the donor's `levels.rpf` archive as vehicleclass), patches adding it to `vehiclecontent`
+(`packs.rpf`) and `vehiclehandling` (`data.rpf`), its label in each `data/lang/<language>_final.rpf`,
+and the donor's models renamed. Autoport runs it on the title's own files
+(`crates/autoport-core/src/write/carcopy.rs`). Checked once: for the Leon, all 18 files the installer takes
+from `car copy` (`=` and `C` lines) are byte-identical to vicerpf 0.15.0's.
+
+Sources, each made into such a folder at start and cached (`copies.rs`):
+- a vicerpf mod folder: as it is;
+- an installer's `modifs.zip` + `liste.txt`: `car copy`, then its lines (above);
+- a Czft add-on (`car.txt` `donor=`): `car copy <donor> <folder name>`, the pack's
+  `<car>[_mid|_hi].zft` (and `<car>.ztd`) over the copied models and its records over the copied
+  ones, its own handling row, lamps, box and catalogue records ([above](#czft-cartxt));
+- a `.bikepack` (`pack.json` `base`): `car copy <base> <name>`, the zip's `<name>[_mid|_hi].zft`
+  (and `<name>.ztd`) over the copied models, its records over the copied ones, its handling values,
+  lamps and box set ([above](#bikepack-bikepack));
+- a Vehicle Forge add-on (`rvr-package.ini` `[package]` `name`, `template`, or an installed
+  `package.json` `modelId`, `donor`): `car copy <template> <name>`, the models of its `addon/` folder, its `<name>.ztd` and its `<name>_vehicleinfostr.zmt`
+  and `_handlinginfo.zmt` over the copied ones. Only when every new car of the `stream` folder has
+  such a file;
+- an `MVP1` recipe: `car copy esskey multivia` and `car copy sanchez multivia`, then the recipe
+  over both ([below](#multivia-recipe-multiviadat)).
+
+Car copy names the copy's textures `<car>`; a `<car>.ztd` of the pack is the only one staged under
+that name (the donor's own dictionary is not copied).
+
+s21 cars are built by s21build instead ([above](#built-at-start-s21build)).
+
+Delivery, all in the package:
+- `stream/<pack>/addon/<car>_<file>.zmt` and `<car>[_mid|_hi].zft`: the new files. vicerpf names
+  the records `<car>/<file>` inside a rebuilt `vehicle_metadata.rpf`; a loose file can't hold a `/`,
+  and vise-vfs registers no add-on under a `0x<key>` stem. So they get Vehicle Forge's loose names,
+  the 32-bit keys of `<car>/<file>` in the records become those of `<car>_<file>`, and so do the
+  content list's items. The models and `vehicleinfostr`/`handlinginfo` also form the add-on set of
+  the changeset declarations (above).
+- `stream/_shared/`: whole tables, every kept new car's patches applied in priority order:
+  `vehiclecontent`, `vehiclehandling`, stock entries a pack changes (Leon: `vfxvehicleinfo`,
+  `veh_core.zpt`), and `gameconfig`; and the vehicle catalogue (`lights_and_vehicleinfo`): s21 cars'
+  records, then each declared car copy's rows cloned from its donor (`catalogue.rs`). Each is `RSC8` exactly when its stock entry is a resource, as
+  vise-vfs `a5728c0d` and `53b3ba98` require of raw `.zmt` files.
+- `overrides/platform/data/`: `vehiclehandling` and `gameconfig` again, since the title may open
+  `data.rpf` tables by path (`HANDLING_FILE` is `$(target)/data/vehiclehandling`).
+- `overrides/platform/data/lang/<language>_final.rpf/global.<ext>`: each language's text table with
+  every kept car's shown name (its own for that language, else its American English one; a later
+  car's wins for the same label). The languages are the nested archives of `data.rpf` holding a
+  `global` text table, named from a list of known languages; one with another name is logged.
+
+Why not vicerpf's way: `vicerpf mod install` rebuilds `packs.rpf` and `data.rpf`; vicerpf's docs say
+archives a content changeset mounts are not loaded when served loose, so `vehicle_metadata.rpf`
+can't be handed over as a folder. Shown names go by path only: a text table holds every label of one
+language, and `global` has the same name in each language archive, so a stream replacement by name
+could hit all of them.
+
+`gameconfig`: when kept components add models, the `CVehicleModelInfo` pool is raised to the stock
+size plus their number (never lowered; `gameconfig.rs`).
+
+### Whole tables as byte ranges
+
+For hosts without vise-vfs (`Session::shared_ranges`, served by PengVIn). An entry's chunks keep
+their stock stored + pad bytes: each changed chunk is recompressed (zlib best, else zopfli 15
+passes), padded to exactly its stored size, else to stored + pad, with empty non-final deflate
+blocks after the zlib header (5 bytes stored, 6 bytes fixed + stored; Vehicle Forge
+`research/metadata_append.py` `pad_deflate`), encrypted as stored (CTR, its own inverse), and read
+back to check (`rechunk.rs`, `Title::rewrite_entry`). The trailer digest changes, but the game never
+reads it (vicerpf `docs/FORMAT.md` column 0xB6F5BDB2C66DA2E9). A table whose decoded size changes is refused:
+the archive's chunk table would change. Measured on 1.0.2.1: `gameconfig` with the pool raised fits
+(chunk 2, 30,552 bytes, as zlib; chunk 1 only as zopfli, 24,628 bytes in 24,800, zlib -9 25,614), as does the Leon's `vfxvehicleinfo` (1 chunk); `vehiclecontent` and `vehiclehandling`
+grow with every new car, so they don't, nor does the E46's `lights_and_vehicleinfo` (its virtual
+block changes size, so would the index's size words). Stock `stream/` files a pack replaces whole
+(`veh_core.zpt`) are not tried.
+
+### Tables two cars change
+
+Raw ranges in a table (entry type 11, `.zmt`; `read/title.rs` `TABLE`) are marked from the title before
+planning (`load::mark_tables`), and two marked ranges don't clash: both cars load. hazey's S65 and M5
+E39 both change `levels.rpf/53d561442fb2f882/f2ca2e00dbf7dfeb` (752,328 bytes decoded, 12 chunks).
+After planning (`write/tables.rs`), each table more than one kept car changes is decoded with each
+car's bytes, and the stock table gets every car's changed bytes, lowest priority first (the higher
+priority car's win where two change the same byte; the log names them). It is served with the
+[whole tables](#whole-tables-as-byte-ranges): as byte ranges recompressed in its stock room (PengVIn)
+and as `stream/_tables/<name>.zmt` (vise-vfs). The cars' own ranges of it are taken out. A table that
+can't be merged (a car's is another size, or the merge doesn't fit its stock room) keeps only the
+highest priority car's ranges of it. Kept in `cache/_tables/` until a car sharing a table, its files
+or the title's change.
+
+### Valoria recipe (`recipe.bin`)
+
+`VRV1`, seen in Valoria Real Vehicles v2.
+
+`scripts/recipe.cs`, which the installer compiles and runs. All `num` are LEB128.
+
+```
+"VRV1", then one raw deflate stream:
+  archive: string      .NET BinaryReader string (7-bit length, UTF-8): "levels.rpf"
+  count: num           1 ... 4096
+  count x { at: num, stored: num (8 ... 16,000,000), size: num (1 ... 64,000,000), before[32], after[32] }
+  for each block, until size bytes are made: { n: num, n new bytes, c: num, (c > 0: src: num) }
+```
+
+A block is one chunk of a resource: `stored` zlib bytes at `at` of `levels.rpf` that decode (skip 2
+bytes, deflate) to `size` bytes whose SHA-256 is `before` (total of all <= 1,000,000,000). An op's `c`
+bytes come from offset `src` of all blocks' stock bytes joined in table order. The rebuilt block (also
+`size` bytes) has SHA-256 `after`. The installer writes `<at hex>.bin` per block and a `patches.txt`
+over them; Autoport does the same in its cache (`recipes/`), then rebuilds the resources as for any
+`patches.txt`. Checked on 1.0.2.1: all 208 blocks of the BMW M4 and 154 of the GT3 RS rebuild to their
+`after` hashes (the Taycan's and Testarossa's stock blocks were not fetched).
+
+### Multivia recipe (`multivia.dat`)
+
+`MVP1`, seen in the Principe Multivia.
+
+`files/builder.cs`. `"MVP1"`, `body size: i32`, a raw deflate body: `files: i32`, then per file `kind: u8`,
+`path` (i32 length + UTF-8), SHA-256 of the result. Kind 0: `size: i32`, sources (`i32` count of
+path + SHA-256), `ops: i32` x 9 bytes (`i8` source or -1 for new bytes, `i32` offset, `i32` length),
+new bytes (`i32` length + bytes). Kind 1: a model from one source, with float transforms and its
+engine's triangles re-indexed. Every source is a file of `vicerpf car copy esskey multivia` or
+`car copy sanchez multivia` output. The result is a vicerpf mod adding `multivia`
+(`crates/autoport-core/src/write/multivia.rs`); `--shown` of its `install.ps1` is the shown name.
+The recipe's own SHA-256 checks pass for all 20 files on 1.0.2.1 (dry run).
+
+### OASIS (`.viCAR`)
+
+PROJECT OASIS (zzXTion, PolyForm Noncommercial) shares a car as a `.viCAR`: a plain zip
+(`desktop/GaragePackage.cs`, `Validate`), at most 16 entries:
+
+```
+workshop.json                 {"version": 1, "id": "<id>", "route": "replace" | "addon", "displayName",
+                               "author", "hashes": {<entry>: <SHA-256>}, "engineSound", ...}
+mods/stream/<id>/<id>.zft, <id>_mid.zft, <id>_hi.zft        route replace: <id> is the stock car
+resources/<id>.zft, _mid.zft, _hi.zft, <id>_vehicleinfostr.zmt [, <id>_handlinginfo.zmt]
+                                                            route addon: Vehicle Forge's add-on set
+index/addons.tsv, index/resources.tsv                       route addon: VISE's add-on lists
+badges/<id>.color.dgtex, <id>.normal.dgtex, <id>.vibadge    optional
+bindings/lamps.zmt, preview.png, a notes `.txt` named in Chinese, project.viwork (the editable project, a zip)
+```
+
+A replacement is read as vise-vfs files. An add-on's `_vehicleinfostr.zmt` is the donor's with one
+8-byte link cleared; OASIS names no donor and finds it from a table of those hashes
+(`GarageAddonIndex.cs`). Autoport clears the same slot in each stock car's `vehicleinfostr` and
+takes the one that matches (`write/oasis.rs`; in 1.0.2.1, 323 of the 327 cars have the slot, no two
+alike, and 97 of them are OASIS's donors). Its models (`resources/<id>{,_mid,_hi}.zft`) go over
+`car copy` of that car. Its `_vehicleinfostr.zmt` holds nothing of the car's own (the donor's bytes, slot
+cleared), so the copy's is used; `index/` is VISE's lists, which the package writes itself. Its
+`_handlinginfo.zmt` (optional) is read as the car's own handling row (`read/rows.rs`) and left out of
+the package, which logs it: OASIS's own registration refuses a car with one
+(`GarageRegistration.cs`, `Check`: it registers with the donor's handling), and with no pack found its
+content is unchecked. Its editable project, `.oasis`, is a 3D source: recognised, not loaded.
+Also left out: `bindings/lamps.zmt`, which OASIS keeps as compiler evidence, never as a loose file
+(`src/features/03-export.js`), and the badges. The two `.dgtex` are new textures (key at +16) that only
+OASIS's own VISE plugin asks the game for, wired by the `.vibadge` table it reads from
+`mods/textures/VI-Workshop/` (`desktop/badges/plugin.cpp`, `metadata.hpp`).
+
+### AmericasM resource (`resource.toml`)
+
+Vonsek's gta5-to-gta6-asset-converter (`src/vehicle.rs`, `write_vehicle`), for AmericasM:
+`resource.toml` (`[resource]`, `api_version = 2`, streamed files listed), `stream/<name>.zft`,
+`_mid`, `_hi` (uncompressed `RSC8`), `stream/<name>.zmt` (the car's description, when it is new),
+`data/driving.meta` and optional Lua scripts. Its `stream/` files are read as vise-vfs files: models under
+stock names load as replacements.
+
+### Recognised, not loaded
+
+| Marker | Format |
+|---|---|
+| `*.vehicle` | Vehicle Forge project |
+| `*.vadd`, or `vehicle.json` (`"schema": 1`, `model`) | Vehicle Forge's share file (`studio/project.py` `export`): the project and its GLB or glTF under `assets/`; Astra XO Modkit writes the same |
+| `*.oasis`, or `project.json` (`"version": 1`, `"module": "vehicles"`) | PROJECT OASIS project (`src/ui/11-oasis-home.js`): `project.json` and `source.glb`, the car's id at `settings.values.id` |
+| `*.vmpatch` (`VIMODPT1`) | VI-VehicleMods (lucienlmy, jailbroken PS5) `tools/import/make_patch.py`: a header (version, flags, stock and result sizes and SHA-256s, the archive's offset in its container, the range count, six string lengths), the strings (app path, container `levels_concat.rpf`, car, donor, title id, game version), then per range its offset, length, stored length and bytes (zlib when stored < length) |
+| RSC7 (`.yft`, `.ytd`) | V resources |

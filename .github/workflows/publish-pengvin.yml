@@ -1,0 +1,72 @@
+name: Publish to PengVIn
+
+# Once a release is published, a pull request to pengvin-community-mods puts it in the catalogue's
+# `linked` list: docs/catalog-entry.json at the tag, its placeholders filled: the source pinned to
+# the tag's commit, `updated`, `added`, `upstream`, and the Linux package as `prebuilt`. The PR is
+# opened without a fork (AGit, `refs/for/main`), with the GTAHUB_TOKEN secret: a git.gtahub.st
+# token of the account that opens it.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - name: Download the Linux package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'autoport-[0-9]*-linux-x64.tar.gz'
+      - name: Check out the catalogue
+        run: git clone --depth 1 https://git.gtahub.st/pengvin-community/pengvin-community-mods catalogue
+      - name: Write the entry
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PUBLISHED: ${{ github.event.release.published_at }}
+        run: |
+          asset=$(ls autoport-[0-9]*-linux-x64.tar.gz)
+          sha=$(sha256sum "$asset" | cut -d' ' -f1)
+          size=$(stat -c %s "$asset")
+          commit=$(git rev-parse HEAD)
+          url="https://github.com/$GITHUB_REPOSITORY"
+          # the catalogue's `prebuilt.repo` is `owner/name`, as its other entries have it
+          jq --indent 2 \
+            --arg updated "$PUBLISHED" --arg source "$url/tree/$commit" --arg upstream "$url" \
+            --arg repo "$GITHUB_REPOSITORY" --arg tag "$TAG" --arg asset "$asset" --arg sha "$sha" \
+            --argjson size "$size" \
+            '.updated = $updated | .source = $source | .upstream = $upstream
+             | .prebuilt = {repo: $repo, tag: $tag, asset: $asset, sha256: $sha, size: $size}' \
+            docs/catalog-entry.json > entry.json
+          # `added` stays as the catalogue has it; a new entry is added now and goes at the end.
+          jq --indent 2 --slurpfile e entry.json '
+            ($e[0]) as $new
+            | (.linked | map(.id) | index($new.id)) as $at
+            | if $at == null then .linked += [$new + {added: $new.updated}]
+              else .linked[$at] = ($new + {added: .linked[$at].added}) end' \
+            catalogue/catalog.json > catalog.json
+          mv catalog.json catalogue/catalog.json
+          git -C catalogue diff --stat
+      - name: Open the pull request
+        env:
+          GTAHUB_TOKEN: ${{ secrets.GTAHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        working-directory: catalogue
+        run: |
+          version=${TAG#v}
+          new=$(git show HEAD:catalog.json | jq '[.linked[].id] | index("autoport") == null')
+          if [ "$new" = true ]; then subject="catalog: add Autoport $version (linked)"; else subject="catalog: Autoport $version"; fi
+          git -c user.name=AlphaJack -c user.email=alphajack@noreply.git.gtahub.st commit -qam "$subject"
+          # the helper expands the token when git runs it, not here
+          # shellcheck disable=SC2016
+          git -c credential.helper= \
+            -c credential.helper='!f() { echo username=AlphaJack; echo "password=$GTAHUB_TOKEN"; }; f' \
+            push origin HEAD:refs/for/main -o "topic=autoport-$TAG" -o "title=$subject"

@@ -1,0 +1,4 @@
+# autoport.asi is loaded into the game's process: link the C runtime in, so it needs no
+# Visual C++ redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

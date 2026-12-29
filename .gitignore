@@ -1,0 +1,6 @@
+/target/
+/mods/
+/repos/
+/game/
+/tools/
+__pycache__/

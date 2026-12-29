@@ -1,0 +1,117 @@
+use super::*;
+
+fn short(s: &str) -> Vec<u8> {
+    inline(s).unwrap()
+}
+
+/// A list `{count, capacity, reference to block `to` (1-based), offset 0}`.
+fn list_at(count: u32, to: u64) -> Vec<u8> {
+    [
+        &count.to_le_bytes()[..],
+        &count.to_le_bytes(),
+        &to.to_le_bytes(),
+    ]
+    .concat()
+}
+
+/// A car list as the title's, in small: block 1 the hashes' list at 8, block 2 the lights' at 32,
+/// block 5 the cars' at 64; their items in blocks 3, 4 and 6. `fast` is on all three.
+pub(crate) fn car_list() -> Vec<u8> {
+    let at = |off: usize, size: usize, l: Vec<u8>| {
+        let mut b = vec![0u8; size];
+        b[off..off + l.len()].copy_from_slice(&l);
+        b
+    };
+    let blocks = vec![
+        at(8, 32, list_at(1, 3)),
+        at(32, 48, list_at(1, 4)),
+        joaat("fast").to_le_bytes().to_vec(),
+        short("fast"),
+        at(64, 80, list_at(1, 6)),
+        short("fast"),
+    ];
+    let mut head = MAGIC.to_vec();
+    head.extend([0u8; 4]);
+    for k in 0..blocks.len() {
+        head.extend([0u8; 8]);
+        let filler = if k + 1 < blocks.len() { FILLER } else { 0 };
+        head.extend(filler.to_le_bytes());
+    }
+    let mut rest = CHKS.to_vec();
+    rest.extend(CHKS_SIZE.to_be_bytes());
+    rest.extend([0u8; 8]);
+    rest.extend(b"zppp");
+    build(&Psin { head, blocks, rest }).unwrap()
+}
+
+#[test]
+fn cars_go_on_the_three_lists_once() {
+    let d = car_list();
+    assert_eq!(names(&d).unwrap(), ["fast"]);
+    assert_eq!(merge(&d, &["fast".to_owned()]).unwrap(), d);
+    let m = merge(&d, &["fast".to_owned(), "newcar".to_owned()]).unwrap();
+    assert_eq!(names(&m).unwrap(), ["fast", "newcar"]);
+    let p = parse(&m).unwrap();
+    assert_eq!(texts(&p, LIGHTS).unwrap(), ["fast", "newcar"]);
+    let hashes: Vec<u32> = items(&p, HASHES, 4)
+        .unwrap()
+        .iter()
+        .map(|h| rd32(h, 0).unwrap())
+        .collect();
+    assert_eq!(hashes, [joaat("fast"), joaat("newcar")]);
+    // the checksum is the one gameconfig writes
+    let mut again = m.clone();
+    crate::write::gameconfig::checksum(&mut again);
+    assert_eq!(again, m);
+    assert_eq!(
+        merge(&d, &["a_name_of_16_byte".to_owned()]),
+        Err(Error::CarName("a_name_of_16_byte".to_owned()))
+    );
+}
+
+#[test]
+fn a_fragment_appends_parts_and_array_items() {
+    let d = car_list();
+    let mut f = FRAGMENT_MAGIC.to_vec();
+    // one part (8 bytes to block 0), one fix-up in it, one array of one item, no move
+    for v in [1u32, 1, 1, 0] {
+        f.extend(v.to_le_bytes());
+    }
+    for v in [0u32, 8] {
+        f.extend(v.to_le_bytes());
+    }
+    f.extend([0u8; 8]);
+    // the fix-up: at 0 of block 0's part, a reference to its own start
+    for v in [0u32, 0, 0, 0] {
+        f.extend(v.to_le_bytes());
+    }
+    // the cars' array (block 4, 0-based, at 64): one item, no fix-ups
+    for v in [4u32, 64, 16, 1] {
+        f.extend(v.to_le_bytes());
+    }
+    f.extend(short("bcps"));
+    f.extend(0u32.to_le_bytes());
+    let m = psin_append(&d, &[f.clone()]).unwrap();
+    assert_eq!(names(&m).unwrap(), ["fast", "bcps"]);
+    let p = parse(&m).unwrap();
+    assert_eq!(rd64(&p.blocks[0], 32).unwrap(), 1 | 32 << REF_SHIFT);
+    f.push(0);
+    assert!(psin_append(&d, &[f]).is_err());
+}
+
+#[test]
+fn tints_and_rigs_take_the_cars_items() {
+    let tints = b"<x>\r\n  <data>\r\n    <Item><a /></Item>\r\n  </data>\r\n</x>";
+    let flat = tints_unindented(tints);
+    assert!(flat.starts_with(b"<x>\r\n<data>"));
+    let m = tints_merge(&flat, &[b"<Item>b</Item>\r\n".to_vec()]).unwrap();
+    let text = String::from_utf8(m).unwrap();
+    assert!(text.contains("<Item><a /></Item>\r\n<Item>b</Item>\r\n</data>"));
+    assert!(tints_merge(b"<data></data>", &[]).is_err());
+    let rig = [&b"RBF0abcd"[..], &RIG_END].concat();
+    assert_eq!(
+        rig_merge(&rig, &[b"xy".to_vec()]).unwrap(),
+        [&b"RBF0abcdxy"[..], &RIG_END].concat()
+    );
+    assert!(rig_merge(b"RBF0", &[]).is_err());
+}

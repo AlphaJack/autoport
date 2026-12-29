@@ -1,0 +1,355 @@
+//! A reader of a V car mod's metadata (`handling.meta`, `vehicles.meta`, `carcols.meta`,
+//! `carvariations.meta`) into a [`Car`]'s rows.
+//!
+//! Handling values are read only where they have a name on both sides and the same unit. The
+//! title's handling fields have no V names of their own (their schema hashes are not `joaat` of
+//! the V names); Vehicle Forge names five of them ([`crate::ir::named`]), and its own V importer
+//! (`studio/gta5_convert.py`) reads `fMass`, `fInitialDriveForce`, `fBrakeForce`, `fSteeringLock`
+//! and `fSuspensionRaise` but carries only `fMass` over, as it is (kilograms on both sides: the
+//! title's stock masses are 1,660-2,250). The others' units in the title are not known (its
+//! `fSteeringLock` is 0.35-0.725, where V's is in degrees), so their values are left out, by name,
+//! for the log. The car's other metadata (its `vehicles.meta` and `carvariations.meta` items, its
+//! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no title table
+//! takes them yet.
+
+use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
+use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
+use crate::xml::{self, Document, Node};
+
+/// The V handling values whose unit is the title's: taken as they are.
+const SAME_UNIT: [HandlingName; 1] = [HandlingName::Mass];
+
+/// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
+const LIGHT_IDS: [MetaTag; 2] = [MetaTag::LightSettings, MetaTag::SirenSettings];
+
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum Error {
+    Xml(MetaFile, xml::Error),
+    /// A file, by its path, is not UTF-8.
+    NotText(String),
+    /// `handling.meta` has several records and nothing says which is the car's.
+    Which(Vec<String>),
+    /// A value is not a number.
+    Value(HandlingName, String),
+}
+
+/// The text of each of `items`, out of `text`, the document they are in.
+fn texts(text: &str, items: &[Node<'_, '_>]) -> Vec<String> {
+    items.iter().map(|i| text[i.range()].to_owned()).collect()
+}
+
+/// `xml`, the elements of the V file `file` that are the car's, as its rows; or a line for the
+/// log when it has none.
+fn rows(car: &mut Car, file: MetaFile, xml: Vec<String>) -> Option<String> {
+    if xml.is_empty() {
+        return Some(format!("{file}: nothing of the car's in it"));
+    }
+    car.shared.extend(xml.into_iter().map(|x| TableRows {
+        table: TableId::V(file),
+        rows: RowSet::Xml(x),
+    }));
+    None
+}
+
+/// The car's item of `vehicles.meta` or `carvariations.meta` (`modelName` is `model`).
+fn model_item<'a, 'i>(doc: &'a Document<'i>, model: &str) -> Option<Node<'a, 'i>> {
+    items(doc)
+        .find(|i| child(*i, MetaTag::ModelName).is_some_and(|m| m.eq_ignore_ascii_case(model)))
+}
+
+/// The value attribute of the child element `name` of `n` (`<lightSettings value="12" />`).
+fn value_of<'a>(n: Node<'a, '_>, name: MetaTag) -> Option<&'a str> {
+    xml::element(n, name.as_str()).and_then(|c| c.attribute(MetaTag::Value.as_str()))
+}
+
+/// The car's metadata besides its handling: its `vehicles.meta` and `carvariations.meta` items, and
+/// the `carcols.meta` kits named after it and lights its variations name, as [`TableId::V`] rows.
+/// Its handling id, when `vehicles.meta` names it. Lines for the log.
+fn metadata<'t>(
+    car: &mut Car,
+    model: &str,
+    text: &dyn Fn(MetaFile) -> Result<Option<&'t str>, Error>,
+    left: &mut Vec<String>,
+) -> Result<Option<String>, Error> {
+    let mut handling_id = None;
+    if let Some(t) = text(MetaFile::Vehicles)? {
+        let doc = parse(MetaFile::Vehicles, t)?;
+        let item = model_item(&doc, model);
+        handling_id = item
+            .and_then(|i| child(i, MetaTag::HandlingId))
+            .map(str::to_owned);
+        left.extend(rows(
+            car,
+            MetaFile::Vehicles,
+            texts(t, &item.into_iter().collect::<Vec<_>>()),
+        ));
+    }
+    let mut lights = Vec::new();
+    if let Some(t) = text(MetaFile::Variations)? {
+        let doc = parse(MetaFile::Variations, t)?;
+        let item = model_item(&doc, model);
+        if let Some(i) = item {
+            lights.extend(
+                LIGHT_IDS
+                    .iter()
+                    .filter_map(|n| value_of(i, *n))
+                    .map(str::to_owned),
+            );
+        }
+        left.extend(rows(
+            car,
+            MetaFile::Variations,
+            texts(t, &item.into_iter().collect::<Vec<_>>()),
+        ));
+    }
+    if let Some(t) = text(MetaFile::Carcols)? {
+        let doc = parse(MetaFile::Carcols, t)?;
+        let model = model.to_ascii_lowercase();
+        let own: Vec<_> = items(&doc)
+            .filter(|i| {
+                child(*i, MetaTag::KitName).is_some_and(|k| k.to_ascii_lowercase().contains(&model))
+                    || value_of(*i, MetaTag::Id).is_some_and(|id| lights.iter().any(|l| l == id))
+            })
+            .collect();
+        left.extend(rows(car, MetaFile::Carcols, texts(t, &own)));
+    }
+    Ok(handling_id)
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Xml(n, e) => write!(f, "{n}: {e}"),
+            Self::NotText(n) => write!(f, "{n}: not UTF-8"),
+            Self::Which(names) => write!(
+                f,
+                "{}: records {} and no {} naming the car's",
+                MetaFile::Handling,
+                names.join(", "),
+                MetaFile::Vehicles
+            ),
+            Self::Value(field, v) => {
+                write!(f, "{}: {field} {v:?} is not a number", MetaFile::Handling)
+            }
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+/// The metadata file a path names by its base name, any case (`data/Handling.meta` -> `Handling`).
+fn file_of(path: &str) -> Option<MetaFile> {
+    let base = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    MetaFile::of(&base.to_ascii_lowercase())
+}
+
+/// The text of the child element `name` of `n`.
+fn child<'a>(n: Node<'a, '_>, name: MetaTag) -> Option<&'a str> {
+    xml::element(n, name.as_str())
+        .and_then(|c| c.text())
+        .map(str::trim)
+}
+
+fn items<'a, 'i>(doc: &'a Document<'i>) -> impl Iterator<Item = Node<'a, 'i>> {
+    doc.descendants()
+        .filter(|n| n.has_tag_name(MetaTag::Item.as_str()))
+}
+
+fn parse(file: MetaFile, text: &str) -> Result<Document<'_>, Error> {
+    xml::parse(text).map_err(|e| Error::Xml(file, e))
+}
+
+/// The values of the handling record `record` with a known field and unit into `car`. Lines for
+/// the log: the values left out.
+fn values(car: &mut Car, record: Node<'_, '_>) -> Result<Vec<String>, Error> {
+    let mut left = Vec::new();
+    let mut unnamed = Vec::new();
+    let mut unknown_unit = Vec::new();
+    for field in xml::elements(record) {
+        let tag = field.tag_name().name();
+        let Some(value) = field.attribute(MetaTag::Value.as_str()) else {
+            continue;
+        };
+        let Some((name, (record, paths))) =
+            HandlingName::of(tag).and_then(|n| crate::ir::named(n).map(|place| (n, place)))
+        else {
+            unnamed.push(tag.to_owned());
+            continue;
+        };
+        if !SAME_UNIT.contains(&name) {
+            unknown_unit.push(format!("{tag} {value}"));
+            continue;
+        }
+        let v: f32 = value
+            .parse()
+            .map_err(|_| Error::Value(name, value.to_owned()))?;
+        car.handling
+            .fields
+            .extend(paths.iter().map(|p| HandlingField {
+                record,
+                path: (*p).to_owned(),
+                values: vec![v],
+            }));
+    }
+    if !unknown_unit.is_empty() {
+        left.push(format!(
+            "{}: {}: unit in the title not known, left out",
+            MetaFile::Handling,
+            unknown_unit.join(", ")
+        ));
+    }
+    if !unnamed.is_empty() {
+        left.push(format!(
+            "{}: {} values with no known field in the title, left out ({})",
+            MetaFile::Handling,
+            unnamed.len(),
+            unnamed.join(", ")
+        ));
+    }
+    Ok(left)
+}
+
+/// Fills `car` (the V model `model`) with what its mod's metadata `files` (path, bytes) give,
+/// read where they are.
+///
+/// Its handling record's values with a known field (`vehicles.meta` names the record, or
+/// `handling.meta` has one). Lines for the log: what is left out.
+///
+/// # Errors
+/// A file is not XML or text, the car's record is not known, or a value is not a number.
+pub fn read<P: AsRef<str>, B: AsRef<[u8]>>(
+    car: &mut Car,
+    model: &str,
+    files: &[(P, B)],
+) -> Result<Vec<String>, Error> {
+    let mut left = Vec::new();
+    let text = |name: MetaFile| {
+        files
+            .iter()
+            .find(|(p, _)| file_of(p.as_ref()) == Some(name))
+            .map(|(p, b)| {
+                std::str::from_utf8(b.as_ref()).map_err(|_| Error::NotText(p.as_ref().to_owned()))
+            })
+            .transpose()
+    };
+    let handling_id = metadata(car, model, &text, &mut left)?;
+    let Some(t) = text(MetaFile::Handling)? else {
+        return Ok(left);
+    };
+    let doc = parse(MetaFile::Handling, t)?;
+    let records: Vec<_> = items(&doc)
+        .filter(|i| child(*i, MetaTag::HandlingName).is_some())
+        .collect();
+    let record = match &handling_id {
+        Some(id) => records.iter().find(|i| {
+            child(**i, MetaTag::HandlingName).is_some_and(|n| n.eq_ignore_ascii_case(id))
+        }),
+        None if records.len() == 1 => records.first(),
+        None => {
+            let names = records
+                .iter()
+                .filter_map(|i| child(*i, MetaTag::HandlingName));
+            return Err(Error::Which(names.map(str::to_owned).collect()));
+        }
+    };
+    let Some(record) = record else {
+        left.push(format!(
+            "{}: no record {}",
+            MetaFile::Handling,
+            handling_id.unwrap_or_default()
+        ));
+        return Ok(left);
+    };
+    left.extend(values(car, *record)?);
+    Ok(left)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{Component, Format};
+
+    fn car() -> Car {
+        Car::added("fusion", &Component::new(Format::S21, "p".into(), "Fusion"))
+    }
+
+    fn file(name: &str, text: &str) -> (String, Vec<u8>) {
+        (name.to_owned(), text.as_bytes().to_vec())
+    }
+
+    #[test]
+    fn the_car_s_record_by_its_handling_id_and_known_fields_only() {
+        let handling = r#"<CHandlingDataMgr><HandlingData>
+            <Item type="CHandlingData"><handlingName>OTHER</handlingName>
+              <fMass value="9.0" /></Item>
+            <Item type="CHandlingData"><handlingName>FUSION</handlingName>
+              <fMass value="1500.0" /><fInitialDriveForce value="0.3" />
+              <fSuspensionRaise value="0.1" /></Item>
+            </HandlingData></CHandlingDataMgr>"#;
+        let vehicles = r"<CVehicleModelInfo__InitDataList><InitDatas><Item>
+            <modelName>Fusion</modelName><handlingId>FUSION</handlingId>
+            </Item></InitDatas></CVehicleModelInfo__InitDataList>";
+        let files = [
+            file("data/handling.meta", handling),
+            file("data/vehicles.meta", vehicles),
+            file("data/carcols.meta", "<x/>"),
+        ];
+        let mut c = car();
+        let left = read(&mut c, "fusion", &files).unwrap();
+        let set: Vec<(&str, f32)> = c
+            .handling
+            .fields
+            .iter()
+            .map(|f| (f.path.as_str(), f.values[0]))
+            .collect();
+        assert_eq!(set, [("23762435", 1500.0)]);
+        let v: Vec<&TableId> = c.shared.iter().map(|t| &t.table).collect();
+        assert_eq!(v, [&TableId::V(MetaFile::Vehicles)]);
+        assert!(
+            matches!(&c.shared[0].rows, RowSet::Xml(x) if x.starts_with("<Item>") && x.contains("FUSION"))
+        );
+        assert_eq!(left.len(), 3, "{left:?}");
+        assert!(left[1].contains("fSuspensionRaise 0.1"), "{left:?}");
+    }
+
+    #[test]
+    fn several_records_and_no_vehicles_meta_is_refused() {
+        let handling = r"<a><Item><handlingName>A</handlingName></Item>
+            <Item><handlingName>B</handlingName></Item></a>";
+        let r = read(&mut car(), "x", &[file("handling.meta", handling)]);
+        assert!(matches!(r, Err(Error::Which(n)) if n == ["A", "B"]));
+        assert_eq!(read(&mut car(), "x", &[]).unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_car_s_variations_kits_and_lights_as_rows() {
+        let variations = r#"<CVehicleModelInfoVariation><variationData><Item>
+            <modelName>fusion</modelName><lightSettings value="5" /></Item>
+            <Item><modelName>other</modelName><lightSettings value="6" /></Item>
+            </variationData></CVehicleModelInfoVariation>"#;
+        let carcols = r#"<CVehicleModelInfoVarGlobal>
+            <Kits><Item><kitName>123_fusion_modkit</kitName></Item>
+              <Item><kitName>124_other_modkit</kitName></Item></Kits>
+            <Lights><Item><id value="5" /></Item><Item><id value="6" /></Item></Lights>
+            </CVehicleModelInfoVarGlobal>"#;
+        let files = [
+            file("carvariations.meta", variations),
+            file("carcols.meta", carcols),
+        ];
+        let mut c = car();
+        assert_eq!(
+            read(&mut c, "fusion", &files).unwrap(),
+            Vec::<String>::new()
+        );
+        let rows: Vec<(&TableId, &RowSet)> = c.shared.iter().map(|t| (&t.table, &t.rows)).collect();
+        assert_eq!(rows.len(), 3);
+        let xml = |i: usize| match rows[i].1 {
+            RowSet::Xml(x) => x.as_str(),
+            _ => "",
+        };
+        assert!(xml(0).contains("fusion") && !xml(0).contains("other"));
+        assert!(xml(1).contains("123_fusion_modkit"));
+        assert!(xml(2).contains(r#"<id value="5" />"#));
+    }
+}

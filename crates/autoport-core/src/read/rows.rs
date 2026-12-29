@@ -1,0 +1,318 @@
+//! Readers that fill a [`Car`]'s rows (the car mod IR, `ir.rs`) from the files of its format.
+//!
+//! An s21 car's register, parts and entries replaced whole, a vicerpf mod's patches, a PROJECT
+//! OASIS add-on's own handling file. A Czft add-on's are read in `write/czft.rs` (its catalogue
+//! records, its handling as an `S21PSIN1` fragment).
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
+use crate::read::changeset::{CarFile, rename_paths};
+use crate::read::formats::s21::{self, DIFF_MAGIC};
+use vicerpf_cars::modpack::resource_file;
+use vicerpf_cars::patch::SUFFIX;
+use vicerpf_cars::{newcar, texttable};
+
+use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
+
+/// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
+///
+/// Its register as the catalogue's own rows (its paths renamed after it), its name on the content list, its parts by table. Part kinds s21 does
+/// not know are left out, for the log; grafts are entries, not rows.
+///
+/// # Errors
+/// A file does not read.
+pub fn s21<E>(
+    car: &mut Car,
+    s: &s21::Car,
+    mut read: impl FnMut(&str) -> Result<Vec<u8>, E>,
+) -> Result<Vec<String>, E> {
+    let name = s.name.to_ascii_lowercase();
+    if let Some(r) = &s.register {
+        let mut f = read(r)?;
+        rename_paths(&mut f, &name);
+        car.catalogue = Rows::from(Base::Given(RowSet::Register(f)));
+    }
+    car.shared.push(TableRows {
+        table: TableId::Content,
+        rows: RowSet::Names(vec![name.clone()]),
+    });
+    let mut left = Vec::new();
+    for p in &s.parts {
+        car.shared.push(p.kind.rows(read(&p.path)?));
+    }
+    left.extend(
+        (s.unknown_parts.iter()).map(|k| format!("{name}: part kind {k} unknown, left out")),
+    );
+    Ok(left)
+}
+
+/// The rows of an s21 graft's `file` that replaces the entry of its table whole (a graft with no
+/// `like`), `virt` the entry's virtual size after it (0: the stock's): an `S21DIFF1` as the
+/// stock entry's changes, any other file as the whole entry. A diff over another entry than the
+/// one it replaces (its `from`) is no rows of that table: the caller makes it whole.
+#[must_use]
+pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
+    if file.starts_with(DIFF_MAGIC) {
+        RowSet::Diff { bytes: file, virt }
+    } else {
+        RowSet::Whole { bytes: file, virt }
+    }
+}
+
+/// Fills `car`, a PROJECT OASIS add-on, with its own `<id>_handlinginfo.zmt` (`file`, a loose
+/// resource) as its handling rows, given whole. OASIS registers such a car with its donor's
+/// handling (FORMATS.md -> "OASIS"), so a writer that takes the copy's row says it left it out.
+pub fn oasis_handling(car: &mut Car, file: Vec<u8>) {
+    let (virt, bytes) = resource_file(file);
+    car.handling.base = Base::Given(RowSet::Whole {
+        bytes,
+        virt: virt.unwrap_or_default(),
+    });
+}
+
+/// Why a vicerpf mod's files are not rows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Error {
+    /// A patch, by its path, is not UTF-8.
+    NotText(String),
+    /// A text table's labels, by its path, do not read.
+    Labels { path: String, why: String },
+}
+
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotText(path) => write!(f, "{path}: not UTF-8"),
+            Self::Labels { path, why } => write!(f, "{path}: {why}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+/// Where a vicerpf mod's language archives are, and what ends their names.
+pub const LANG: &str = "data.rpf/data/lang/";
+pub const FINAL: &str = "_final.rpf";
+/// What ends a mod's labels of a text table.
+pub const JSON: &str = ".json";
+/// A vicerpf mod's own description, no file of the title.
+const MOD_JSON: &str = "vicerpf-mod.json";
+/// What starts a vicerpf mod's streamed files (models, and stock files by name).
+pub const STREAM: &str = "stream/";
+
+/// The language a vicerpf mod path's text table is for, and the table's name: `american`, `global`
+/// for `data.rpf/data/lang/american_final.rpf/global.json`.
+#[must_use]
+pub fn text_table(path: &str) -> Option<(&str, &str)> {
+    let rest = path.strip_prefix(LANG)?;
+    let (archive, file) = rest.split_once('/')?;
+    let language = archive.strip_suffix(FINAL)?;
+    Some((language, file.strip_suffix(JSON)?))
+}
+
+/// Fills `car` with the rows among a vicerpf mod's `files` ([`vicerpf_rows`]).
+///
+/// # Errors
+/// As [`vicerpf_rows`].
+pub fn vicerpf(car: &mut Car, files: &BTreeMap<String, Vec<u8>>) -> Result<(), Error> {
+    car.shared.extend(vicerpf_rows(files)?);
+    Ok(())
+}
+
+/// The rows among a vicerpf mod's `files`, by their paths in it: each patch (`<table
+/// path>.patch.json`) for the table at its path, the new cars' data files named by their loose
+/// names; each language's labels (`data.rpf/data/lang/<language>_final.rpf/<table>.json`); and
+/// each other file of the title's archives as that entry whole, a loose resource's body and
+/// virtual size. Its streamed files (`stream/`) and new cars' data files are its assets, not rows:
+/// whether a streamed file replaces a stock one is the title's to say.
+///
+/// # Errors
+/// A patch is not text, or labels do not read.
+pub fn vicerpf_rows(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<TableRows>, Error> {
+    let mut out = Vec::new();
+    let added = files
+        .get(&newcar::content_file())
+        .map_or_else(Vec::new, |b| newcar::cars_added(b));
+    let meta = format!("{}/", newcar::METADATA);
+    for (path, bytes) in files {
+        if let Some(table) = path.strip_suffix(SUFFIX) {
+            out.push(TableRows {
+                table: TableId::at(table),
+                rows: RowSet::XmlPatch(patch_text(path, bytes, &added)?),
+            });
+        } else if path.starts_with(LANG) {
+            let Some((language, table)) = text_table(path) else {
+                continue;
+            };
+            let labels = texttable::from_json(bytes).map_err(|e| Error::Labels {
+                path: path.clone(),
+                why: format!("{e:#}"),
+            })?;
+            out.push(TableRows {
+                table: TableId::Text {
+                    language: language.to_owned(),
+                    table: table.to_owned(),
+                },
+                rows: RowSet::Labels(labels),
+            });
+        } else if !(path.starts_with(&meta) || path.starts_with(STREAM) || path == MOD_JSON) {
+            let (virt, bytes) = resource_file(bytes.clone());
+            out.push(TableRows {
+                table: TableId::at(path),
+                rows: RowSet::Whole {
+                    bytes,
+                    virt: virt.unwrap_or_default(),
+                },
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The text of the patch at `path`, the keys of the new cars `added`'s data files
+/// (`<car>/vehicleinfo`) made their loose names'.
+fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Error> {
+    let text = std::str::from_utf8(bytes).map_err(|_| Error::NotText(path.to_owned()))?;
+    // copied once, and again only for a name the text has
+    let mut text = Cow::Borrowed(text);
+    for new in added {
+        for f in ["vehicleinfo", "vehicleclass"] {
+            let from = format!(">{new}/{f}<");
+            if text.contains(&from) {
+                let to = format!(">{}<", CarFile { car: new, file: f }.loose_name());
+                text = Cow::Owned(text.replace(&from, &to));
+            }
+        }
+    }
+    Ok(text.into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ir::{Kind, parts::s21_kind};
+    use crate::model::{Component, Format};
+    use crate::names::PartKind;
+
+    fn add_on() -> Car {
+        let mut c = Component::new(Format::S21, "p".into(), "Car");
+        c.copy = Some(crate::model::CarCopy {
+            name: "car".into(),
+            shown: "Car".into(),
+            donor: None,
+            source: crate::model::CopySource::ModFolder,
+        });
+        Car::of(&c).remove(0)
+    }
+
+    #[test]
+    fn an_s21_car_s_register_name_and_parts() {
+        let s = s21::read(
+            r#"{"name": "Car", "grafts": [], "register": "car.s21reg",
+                "parts": [{"kind": "handling", "path": "h"}, {"kind": "tints", "path": "t"},
+                          {"kind": "dials", "path": "d"}]}"#,
+        )
+        .unwrap();
+        let mut car = add_on();
+        assert_eq!(car.kind, Kind::AddOn { donor: None });
+        let left = s21(&mut car, &s, |p| Ok::<_, ()>(p.as_bytes().to_vec())).unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(
+            car.catalogue.base,
+            Base::Given(RowSet::Register(b"car.s21reg".to_vec()))
+        );
+        let kinds: Vec<Option<PartKind>> = car
+            .shared
+            .iter()
+            .map(|t| s21_kind(&t.table, &t.rows))
+            .collect();
+        assert_eq!(
+            kinds,
+            [None, Some(PartKind::Handling), Some(PartKind::Tints)]
+        );
+        assert_eq!(car.shared[0].rows, RowSet::Names(vec!["car".into()]));
+    }
+
+    #[test]
+    fn an_s21_change_file_is_a_diff_and_any_other_the_whole_entry() {
+        let mut diff = DIFF_MAGIC.to_vec();
+        diff.push(1);
+        assert_eq!(
+            s21_whole(diff.clone(), 2),
+            RowSet::Diff {
+                bytes: diff,
+                virt: 2
+            }
+        );
+        assert_eq!(
+            s21_whole(vec![1], 0),
+            RowSet::Whole {
+                bytes: vec![1],
+                virt: 0
+            }
+        );
+    }
+
+    #[test]
+    fn an_oasis_handling_file_is_the_car_s_own_row() {
+        let mut car = add_on();
+        oasis_handling(&mut car, vec![1, 2]);
+        assert_eq!(
+            car.handling.base,
+            Base::Given(RowSet::Whole {
+                bytes: vec![1, 2],
+                virt: 0
+            })
+        );
+    }
+
+    #[test]
+    fn a_vicerpf_mod_s_patches_labels_and_whole_entries_by_table() {
+        let mut car = add_on();
+        let mut files = BTreeMap::from([
+            (format!("{}{SUFFIX}", newcar::HANDLING), b"{}".to_vec()),
+            ("a/b.zmt.patch.json".to_owned(), vec![0xff]),
+            ("stream/car.zft".to_owned(), vec![1]),
+            (format!("{}/car/vehicleinfo.zmt", newcar::METADATA), vec![2]),
+            (MOD_JSON.to_owned(), b"{}".to_vec()),
+            (
+                format!("{LANG}french{FINAL}/global{JSON}"),
+                br#"{"0x00000001": "Car"}"#.to_vec(),
+            ),
+            ("data.rpf/data/x.zmt".to_owned(), vec![3]),
+        ]);
+        assert_eq!(
+            vicerpf(&mut car, &files),
+            Err(Error::NotText("a/b.zmt.patch.json".into()))
+        );
+        car.shared.clear();
+        files.remove("a/b.zmt.patch.json");
+        vicerpf(&mut car, &files).unwrap();
+        assert_eq!(
+            car.shared,
+            [
+                TableRows {
+                    table: TableId::Text {
+                        language: "french".into(),
+                        table: "global".into()
+                    },
+                    rows: RowSet::Labels(vec![(1, "Car".into())]),
+                },
+                TableRows {
+                    table: TableId::Handling,
+                    rows: RowSet::XmlPatch("{}".into()),
+                },
+                TableRows {
+                    table: TableId::Path("data.rpf/data/x.zmt".into()),
+                    rows: RowSet::Whole {
+                        bytes: vec![3],
+                        virt: 0
+                    },
+                },
+            ]
+        );
+        files.insert(format!("{LANG}french{FINAL}/global{JSON}"), b"[]".to_vec());
+        assert!(matches!(vicerpf_rows(&files), Err(Error::Labels { .. })));
+    }
+}

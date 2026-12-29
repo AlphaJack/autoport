@@ -1,0 +1,244 @@
+use std::path::{Path, PathBuf};
+
+use crate::cache::Cache;
+use crate::files::{Files, Host};
+use crate::model::{Format, Pack, PackError, Range, Support};
+use crate::plan::{At, Plan};
+use crate::{hash, read::memo, read::scan, read::unpack};
+
+/// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
+///
+/// A folder or archive with no car files of its own but archives inside (a download folder, a zip
+/// in a zip) gives one pack per inner archive, one level deep.
+#[must_use]
+pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
+    let Ok(mut entries) = host.list(dir) else {
+        return Vec::new();
+    };
+    entries.sort();
+    let mut packs = Vec::new();
+    let mut memo = memo::Verified::load(host, cache.join(memo::FILE));
+    for path in entries {
+        let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            continue;
+        };
+        if name.starts_with('.') {
+            continue;
+        }
+        let Some(pack) = open(host, &name, &path, cache, &mut memo) else {
+            continue;
+        };
+        let inner = if pack.components.is_empty() {
+            inner_archives(host, &pack.root)
+        } else {
+            Vec::new()
+        };
+        if inner.is_empty() {
+            packs.push(pack);
+            continue;
+        }
+        for a in inner {
+            let rel = a.strip_prefix(&pack.root).unwrap_or(&a);
+            let id = format!("{name}/{}", rel.to_string_lossy().replace('\\', "/"));
+            let Some(mut inner) = open(host, &id, &a, cache, &mut memo) else {
+                continue;
+            };
+            for c in &mut inner.components {
+                c.outer = Some(pack.root.clone());
+            }
+            packs.push(inner);
+        }
+    }
+    // only a cache: when it can't be written, the next start hashes again
+    host.apply(&memo.save()).ok();
+    packs
+}
+
+/// One folder or archive as a pack; `None` for files that are neither.
+fn open(
+    host: &dyn Host,
+    id: &str,
+    path: &Path,
+    cache: Cache<'_>,
+    memo: &mut memo::Verified,
+) -> Option<Pack> {
+    if host.is_dir(path) {
+        return Some(scan::scan_with(host, id, path, memo));
+    }
+    unpack::sniff(host, path)?;
+    Some(match unpack::unpack(host, path, cache) {
+        Ok(root) => scan::scan_with(host, id, &root, memo),
+        Err(err) => Pack {
+            id: id.to_owned(),
+            root: path.to_path_buf(),
+            components: Vec::new(),
+            skipped: Vec::new(),
+            errors: vec![PackError::Unpack(err.into())],
+        },
+    })
+}
+
+/// Archives an inner-archive note names at most.
+const MAX_INNER: usize = 16;
+
+/// Archives inside a pack that has nothing else to load (at most [`MAX_INNER`]).
+fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = scan::files_under(fs, root)
+        .into_iter()
+        .filter(|f| unpack::sniff(fs, f).is_some())
+        .collect();
+    found.sort();
+    found.truncate(MAX_INNER);
+    found
+}
+
+/// Rebuilds the resources of every `patches.txt` component from the title in `title_dir`, into
+/// `cache/rebuilt/`; each becomes ready to stage, or refused with the reason. Lines for the log.
+pub fn rebuild_decoded(
+    host: &dyn Host,
+    packs: &mut [Pack],
+    title_dir: &Path,
+    cache: Cache<'_>,
+) -> Vec<String> {
+    let mut title = None;
+    let mut log = crate::write::from_title::build(host, packs, title_dir, cache);
+    log.extend(crate::write::copies::build(host, packs, title_dir, cache));
+    log.extend(crate::write::s21cars::build(host, packs, title_dir, cache));
+    log.extend(crate::write::from_title::build_car_textures(
+        host, packs, title_dir, cache,
+    ));
+    for pack in packs.iter_mut() {
+        for c in &mut pack.components {
+            if c.format != Format::PatchesTxt || !matches!(c.support, Support::Planned(_)) {
+                continue;
+            }
+            let key = hash::name_hash(&c.path.to_string_lossy());
+            let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            match crate::write::rebuild::rebuild_patches(host, c, title_dir, &mut title, &out) {
+                Ok(r) => {
+                    log.push(format!(
+                        "{} / {}: {} resources {}{}",
+                        pack.id,
+                        c.label,
+                        r.files,
+                        if r.cached {
+                            "rebuilt earlier"
+                        } else {
+                            "rebuilt"
+                        },
+                        if r.skipped.is_empty() {
+                            String::new()
+                        } else {
+                            format!("; left out: {}", r.skipped.join("; "))
+                        }
+                    ));
+                    c.notes.extend(r.skipped);
+                    for m in crate::write::from_title::stock_models_in(host, &out) {
+                        if !c.replaces.contains(&m) {
+                            c.replaces.push(m);
+                        }
+                    }
+                    c.support = Support::Ready;
+                    c.built = Some(out);
+                }
+                Err(e) => {
+                    log.push(format!("{} / {}: not rebuilt: {e}", pack.id, c.label));
+                    c.support = Support::Refused(e.into());
+                }
+            }
+        }
+    }
+    log
+}
+
+/// Rebuilds the archive entries every ready raw-range component changes (its cars' ranges in
+/// `plan`) but those in `served`, for hosts that cannot serve byte ranges.
+///
+/// They are rebuilt from the title in `title_dir` into `cache/rebuilt/`, so they are staged as
+/// files. A component that can't be rebuilt is refused, with the reason. Lines for the log.
+pub fn rebuild_ranges(
+    host: &dyn Host,
+    packs: &mut [Pack],
+    plan: &Plan,
+    served: &[At],
+    title_dir: &Path,
+    cache: Cache<'_>,
+) -> Vec<String> {
+    let mut title = None;
+    let mut log = Vec::new();
+    let mut failed = Vec::new();
+    for (pi, pack) in packs.iter_mut().enumerate() {
+        for (ci, c) in pack.components.iter_mut().enumerate() {
+            let at = At {
+                pack: pi,
+                component: ci,
+            };
+            if served.contains(&at) {
+                continue;
+            }
+            // its cars' ranges: those of tables merged for several cars are taken out
+            let raw: Vec<&Range> = plan.raw(at).collect();
+            if c.support != Support::Ready || c.built.is_some() || !raw.iter().any(|r| r.raw) {
+                continue;
+            }
+            let key = hash::name_hash(&c.path.to_string_lossy());
+            let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            let rebuilt = crate::write::rebuild::rebuild_ranges(
+                host, &c.path, &raw, title_dir, &mut title, cache, &out,
+            );
+            match rebuilt {
+                Ok(r) => {
+                    log.push(format!(
+                        "{} / {}: {} archive entries {} as files{}",
+                        pack.id,
+                        c.label,
+                        r.files,
+                        if r.cached {
+                            "rebuilt earlier"
+                        } else {
+                            "rebuilt"
+                        },
+                        if r.skipped.is_empty() {
+                            String::new()
+                        } else {
+                            format!("; left out: {}", r.skipped.join("; "))
+                        }
+                    ));
+                    c.notes.extend(r.skipped);
+                    c.built = Some(out);
+                }
+                Err(e) => failed.push((pi, ci, e)),
+            }
+        }
+    }
+    for (pi, ci, e) in failed {
+        let e = crate::write::apply::refusal(host, e, packs, pi, &packs[pi].components[ci]);
+        let (id, c) = (&packs[pi].id, &packs[pi].components[ci]);
+        log.push(format!("{id} / {}: not rebuilt as files: {e}", c.label));
+        packs[pi].components[ci].support = Support::Refused(e);
+    }
+    log
+}
+
+/// Marks the raw ranges of ready components that fall in a table of the title
+/// ([`crate::model::Range::table`]), so the plan lets two cars share it. Lines for the log.
+pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], title_dir: &Path) -> Vec<String> {
+    use crate::read::title::{Hit, TABLE, Title};
+    let mut title = match Title::open(fs, title_dir) {
+        Ok(t) => t,
+        Err(e) => return vec![format!("tables shared by cars not looked for: {e}")],
+    };
+    for c in packs.iter_mut().flat_map(|p| p.components.iter_mut()) {
+        if c.support != Support::Ready {
+            continue;
+        }
+        for r in c.ranges.iter_mut().filter(|r| r.raw) {
+            r.table = matches!(
+                title.hit(&r.file, r.offset),
+                Ok(Hit::Entry { entry, start, .. })
+                    if entry.ty == Some(TABLE) && r.end() <= start + entry.stored
+            );
+        }
+    }
+    Vec::new()
+}

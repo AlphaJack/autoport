@@ -1,0 +1,101 @@
+//! Turns the title's archive signature check off through `PengVIn`'s mod ABI.
+//!
+//! As s21carloader's loader does on Windows (`signature_check_off`, s21carloader by S21, MIT): the
+//! pattern found once in the title image's executable sections (`autoport_core::signature`), read
+//! as its executable holds them (`detours_more.original_bytes`) where the regions query says they
+//! are committed, then a pre-boot patch with the expected bytes (`stage_patch`, during init), or a
+//! live one (`patch_live`) when staging is refused.
+
+use autoport_core::signature::{self, Error};
+use autoport_core::span::Span;
+use pengvin_mod::Host;
+use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
+
+/// The title's own bytes at `addr` (not another mod's jump), through ABI 1.6 `detours_more`.
+#[expect(unsafe_code, reason = "a raw ABI 1.6 call writing into `out` only")]
+pub(crate) fn original_bytes(host: Host, addr: usize, out: &mut [u8]) -> bool {
+    let d = &host.raw().detours_more;
+    unsafe { (d.original_bytes)(d.ctx, addr, out.as_mut_ptr(), out.len()) }
+}
+
+/// Whether the bytes of `span` are committed, region by region as the regions query says; true
+/// when the host has no answer (an older host: `original_bytes` still checks the range is in the
+/// image).
+#[expect(unsafe_code, reason = "a raw ABI 1.6 call writing into `out` only")]
+fn committed(host: Host, span: Span) -> bool {
+    let r = &host.raw().regions;
+    let end = span.at.saturating_add(span.len);
+    let mut p = span.at;
+    while p < end {
+        let mut out = MemoryRegion {
+            size: MemoryRegion::SIZE_V1_6,
+            ..MemoryRegion::default()
+        };
+        // SAFETY: `out` is a v1.6 answer with its size set.
+        if !unsafe { (r.query)(r.ctx, p, &raw mut out) } {
+            return true;
+        }
+        let size = usize::try_from(out.region_size).unwrap_or(usize::MAX);
+        let next = out.base.saturating_add(size);
+        if out.state != MEM_COMMIT || next <= p {
+            return false;
+        }
+        p = next;
+    }
+    true
+}
+
+/// Writes [`signature::OFF`] at `addr` over [`signature::ON`].
+#[expect(
+    unsafe_code,
+    reason = "the ABI's patch calls, given the bytes found there"
+)]
+fn write(host: Host, addr: usize) -> Result<(), Error> {
+    // SAFETY: `sete dl` -> `xor dl,dl; nop`, three bytes for three, checked against ON first.
+    if unsafe {
+        host.hooks()
+            .stage_patch(addr, &signature::ON, &signature::OFF)
+    } {
+        return Ok(());
+    }
+    // SAFETY: as above; a single 3-byte write of whole instructions.
+    if unsafe {
+        host.memory_ext()
+            .patch_live(addr, Some(&signature::ON), &signature::OFF)
+    } {
+        return Ok(());
+    }
+    Err(Error::Refused("stage_patch and patch_live"))
+}
+
+/// Turns the check off in the title image: a line for the log, or why it was left on.
+///
+/// # Errors
+/// No image, the pattern is not there exactly once, it can't be read, or `PengVIn` refuses the
+/// patch.
+pub fn off(host: Host) -> Result<String, Error> {
+    let base = host.title_base();
+    let size = usize::try_from(host.title_image_size()).unwrap_or(0);
+    if base == 0 || size == 0 {
+        return Err(Error::NoImage);
+    }
+    let read = |rva: usize, out: &mut [u8]| {
+        rva.checked_add(out.len()).is_some_and(|e| e <= size)
+            && committed(
+                host,
+                Span {
+                    at: base + rva,
+                    len: out.len(),
+                },
+            )
+            && original_bytes(host, base + rva, out)
+    };
+    let mut headers = vec![0u8; signature::HEADERS.min(size)];
+    if !read(0, &mut headers) {
+        return Err(Error::Unread(0));
+    }
+    let sections = signature::executable_sections(&headers)?;
+    let rva = signature::find(&sections, read)?;
+    write(host, base + rva)?;
+    Ok(signature::turned_off(rva))
+}

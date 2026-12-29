@@ -1,0 +1,82 @@
+name: Release PR
+
+# requirements:
+# - secret RELEASE_PLZ_TOKEN: a fine-grained PAT with read and write access to the contents and
+#   pull requests of this repository. PRs and tags made with the repository token start no workflow,
+#   and the tag must start release.yml.
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  release-plz:
+    name: Update the release PR, or tag
+    if: >-
+      ${{ !github.event.repository.fork
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.workflow }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # needed to list changes
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that main is still the commit CI tested
+        id: tested
+        env:
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+        run: echo "current=$([ "$(git rev-parse HEAD)" = "$TESTED" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Install Rust toolchain
+        if: steps.tested.outputs.current == 'true'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "stable"
+      - name: Tag a merged release PR
+        if: steps.tested.outputs.current == 'true'
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+      - name: Open or update the release PR
+        id: pr
+        if: steps.tested.outputs.current == 'true'
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+      # release-plz bumps Cargo.toml only; mod.toml and the catalog entry are generated from it
+      # (crates/autoport-pengvin/tests/manifests.rs).
+      - name: Regenerate mod.toml and the catalog entry
+        if: steps.tested.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
+          PR: ${{ steps.pr.outputs.pr }}
+        run: |
+          branch=$(printf '%s' "$PR" | jq -r '.head_branch // empty' 2>/dev/null || true)
+          if [ -z "$branch" ]; then exit 0; fi
+          gh auth setup-git
+          git fetch origin "$branch"
+          git switch "$branch"
+          AUTOPORT_BLESS=1 cargo test --locked -p autoport-pengvin --test manifests
+          if git diff --quiet; then exit 0; fi
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "autoport-pengvin") | .version')
+          git -c user.name="release-plz" -c user.email="release-plz@users.noreply.github.com" \
+            commit -am "chore: regenerate mod.toml and the catalog entry for v$version"
+          git push origin "$branch"

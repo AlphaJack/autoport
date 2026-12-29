@@ -1,0 +1,58 @@
+name: Publish to libertycity.net
+
+# Once a release is published, its Windows package becomes the archive of Autoport's file on
+# libertycity.net, through the site's agent API (PengVIn users install from PengVIn's catalogue). The
+# file is made once by hand (it needs screenshots); its id goes in the LIBERTYCITY_FILE_ID repository
+# variable, and the account's personal key (the 32 hex characters of its agent link, from the site's
+# add-file window) in the LIBERTYCITY_AGENT_KEY secret.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    if: vars.LIBERTYCITY_FILE_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'autoport-[0-9]*-windows-x64.zip'
+          mv autoport-[0-9]*-windows-x64.zip "autoport-${TAG#v}.zip"
+      - name: Upload and submit
+        env:
+          LIBERTYCITY_AGENT_KEY: ${{ secrets.LIBERTYCITY_AGENT_KEY }}
+          LIBERTYCITY_FILE_ID: ${{ vars.LIBERTYCITY_FILE_ID }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          base="https://libertycity.net/agent/$LIBERTYCITY_AGENT_KEY"
+          # the id of an uploaded archive, once the site has checked it
+          upload() {
+            id=$(curl -fsS -H 'Content-Type: application/octet-stream' --data-binary "@$1" \
+              "$base/upload?name=$1" | jq -er '.upload.id')
+            for _ in $(seq 60); do
+              status=$(curl -fsS "$base/upload?id=$id" | jq -r '.upload.status')
+              case $status in
+                ready) echo "$id"; return ;;
+                error) echo "libertycity.net: $1 refused" >&2; return 1 ;;
+              esac
+              sleep 10
+            done
+            echo "libertycity.net: $1 still $status after 10 minutes" >&2
+            return 1
+          }
+          version=${TAG#v}
+          archive=$(upload "autoport-$version.zip")
+          jq -n --argjson file "$LIBERTYCITY_FILE_ID" --arg a "$archive" --arg v "$version" '{
+            file_id: $file,
+            archives: [{id: $a, version: $v}],
+            agent: "GitHub Actions"
+          }' > submit.json
+          answer=$(curl -fsS -H 'Content-Type: application/json' --data @submit.json "$base/submit")
+          echo "$answer" | jq '{ok, status, error, hint}'
+          echo "$answer" | jq -e '.ok' > /dev/null

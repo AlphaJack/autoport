@@ -1,0 +1,219 @@
+//! Why a component is not loaded and why a pack does not read: variants a caller can match, written
+//! out by `Display` where a host prints them.
+
+use std::fmt;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// An error of any of the crate's steps, kept whole (its type and source) behind a cheap clone.
+///
+/// Not an `Error` itself, so that any error converts into it with `?` or `.into()`.
+#[derive(Debug, Clone)]
+pub struct Failure(Arc<dyn std::error::Error + Send + Sync>);
+
+impl Failure {
+    /// The error as it was returned.
+    #[must_use]
+    pub fn error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+        &*self.0
+    }
+}
+
+impl<E: std::error::Error + Send + Sync + 'static> From<E> for Failure {
+    fn from(e: E) -> Self {
+        Self(Arc::new(e))
+    }
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+/// The same failure, not an equal one: errors have no equality of their own, and a component's
+/// [`super::Support`] is compared with `Ready`.
+impl PartialEq for Failure {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for Failure {}
+
+/// `error`, of a pack made with another pack installed: the bytes it expects are that pack's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MadeOver<E> {
+    pub error: E,
+    /// The other pack's component, as `id / label`.
+    pub pack: String,
+}
+
+impl<E: fmt::Display> fmt::Display for MadeOver<E> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "{}; the bytes it expects are what {} puts there: it was made with that pack installed",
+            self.error, self.pack
+        )
+    }
+}
+
+/// Why a component will not be loaded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Refusal {
+    /// An s21 car whose launcher switch `<folder>.dll` is renamed `<folder>.disabled`.
+    SwitchedOff,
+    /// A bikepack's `pack.json` without `base`.
+    NoBikePackDonor,
+    /// A Vehicle Forge `package.json` without a donor.
+    NoForgeDonor,
+    /// A build recipe without its car or its donor.
+    NoRecipeCar,
+    /// A `stream` folder of V resources (RSC7) and none of the title's.
+    VResources,
+    /// A `stream` folder with the same files as this one of the pack (another version of the car).
+    SameFiles(PathBuf),
+    /// A `patches.txt` of a car the pack's installer data also holds.
+    InstallerUsed,
+    /// A VI-VehicleMods patch of the PS5 title: its title id and game version.
+    Ps5 { title: String, version: String },
+    /// A Vehicle Forge package its own checks or files do not pass.
+    Forge(Vec<ForgeFault>),
+    /// Built, rebuilt or checked, and that failed.
+    Failed(Failure),
+    /// Its ranges' bytes are not the title's but another pack's.
+    MadeOver(MadeOver<Failure>),
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SwitchedOff => {
+                f.write_str("switched off: its `.dll` switch is renamed `.disabled`")
+            }
+            Self::NoBikePackDonor => f.write_str("pack.json names no donor (`base`)"),
+            Self::NoForgeDonor => f.write_str("package.json names no donor"),
+            Self::NoRecipeCar => f.write_str("the recipe names no car or no donor"),
+            Self::VResources => {
+                f.write_str("V resources (RSC7: .yft, .ytd); convert them for VI first")
+            }
+            Self::SameFiles(first) => write!(
+                f,
+                "same files as {}, another version of the car in this pack: that one is used",
+                first.display()
+            ),
+            Self::InstallerUsed => {
+                f.write_str("same car as the pack's installer data, which is used instead")
+            }
+            Self::Ps5 { title, version } => write!(
+                f,
+                "made for the PS5 title ({} {version}): byte ranges of its archives, not the PC title's",
+                title.to_ascii_uppercase()
+            ),
+            Self::Forge(faults) => {
+                for (i, fault) in faults.iter().enumerate() {
+                    if i > 0 {
+                        f.write_str("; ")?;
+                    }
+                    write!(f, "{fault}")?;
+                }
+                Ok(())
+            }
+            Self::Failed(e) => write!(f, "{e}"),
+            Self::MadeOver(m) => write!(f, "{m}"),
+        }
+    }
+}
+
+impl<E: std::error::Error + Send + Sync + 'static> From<E> for Refusal {
+    fn from(e: E) -> Self {
+        Self::Failed(e.into())
+    }
+}
+
+/// What keeps a Vehicle Forge package from loading.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ForgeFault {
+    /// Its `modelId` is not one VISE takes.
+    NotModelId(String),
+    /// Its component catalog does not read.
+    Catalogue(Failure),
+    /// One of Vehicle Forge's own checks (`read::forge::checks`), as it words it.
+    Check(String),
+    /// A file whose SHA-256 is not the one `package.json` lists for it.
+    NotListed(String),
+}
+
+impl fmt::Display for ForgeFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotModelId(name) => write!(f, "{name}: not a model id"),
+            Self::Catalogue(e) => write!(f, "{e}"),
+            Self::Check(why) => f.write_str(why),
+            Self::NotListed(file) => write!(f, "{file}: not the file package.json lists"),
+        }
+    }
+}
+
+/// Why a pack, or a file of it, does not read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PackError {
+    /// No file of it is in a layout Autoport knows.
+    NoLayout,
+    /// The archive dropped in the packs folder does not unpack.
+    Unpack(Failure),
+    /// A file that looks like a known layout does not read as one.
+    Unread { path: PathBuf, error: Failure },
+    /// A bikepack whose `pack.json` has no name.
+    Unnamed(PathBuf),
+    /// A build recipe too big to read whole.
+    TooBig(PathBuf),
+    /// Before/after blocks, and no installer script names their archive.
+    NoBlockArchive,
+    /// An XOR delta, and no installer script names its archive.
+    NoDeltaArchive(PathBuf),
+}
+
+impl PackError {
+    /// `path` did not read: `error`.
+    #[must_use]
+    pub fn unread(path: impl Into<PathBuf>, error: impl Into<Failure>) -> Self {
+        Self::Unread {
+            path: path.into(),
+            error: error.into(),
+        }
+    }
+}
+
+impl fmt::Display for PackError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoLayout => f.write_str("no car files found in a layout Autoport knows"),
+            Self::Unpack(e) => write!(f, "could not unpack: {e}"),
+            Self::Unread { path, error } => write!(f, "{}: {error}", path.display()),
+            Self::Unnamed(path) => write!(f, "{}: pack.json has no name", path.display()),
+            Self::TooBig(path) => write!(f, "{}: too big", path.display()),
+            Self::NoBlockArchive => {
+                f.write_str("before/after blocks, but no script says which archive")
+            }
+            Self::NoDeltaArchive(path) => write!(
+                f,
+                "{}: no script says which archive it changes",
+                path.display()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for PackError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Unpack(e) | Self::Unread { error: e, .. } => Some(e.error()),
+            _ => None,
+        }
+    }
+}

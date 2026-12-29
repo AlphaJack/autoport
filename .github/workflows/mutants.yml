@@ -1,0 +1,90 @@
+name: Mutants
+
+# Lists the mutations of the core, the converter, the edge and the command line tool that no test catches. It runs
+# weekly, on Thursday at 01:00 UTC.
+on:
+  schedule:
+    - cron: "0 1 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Each mutant is built anew: debug info only slows every build and link.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+
+jobs:
+  # Builds the dependencies once. Every shard restores them and does not build them.
+  build:
+    name: build tests
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.shards.outputs.shards }}
+    steps:
+      - name: List the shards
+        id: shards
+        run: echo "shards=$(jq -nc '[range(1; 11)]')" >> "$GITHUB_OUTPUT"
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          # A cache whose key matches is never saved again: a new build command needs a new key.
+          shared-key: mutants
+      - name: Build the tests
+        run: cargo test -p autoport-core -p autoport-converter -p autoport-io -p autoport-cli --locked --no-run
+
+  mutants:
+    name: mutants (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        # Named from 1: cargo-mutants counts from 0.
+        shard: ${{ fromJSON(needs.build.outputs.shards) }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+      - name: Restore the dependencies built once
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          shared-key: mutants
+          save-if: false
+      - name: Install cargo-mutants
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-mutants
+      - name: Mutate
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+          # A mutant changes one function in place: the build reuses the rest of its crate.
+          CARGO_INCREMENTAL: "1"
+        run: cargo mutants -p autoport-core -p autoport-converter -p autoport-io -p autoport-cli -vV --in-place --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
+      - name: Upload what the tests missed
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: mutants.out

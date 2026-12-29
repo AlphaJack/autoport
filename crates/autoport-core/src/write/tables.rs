@@ -1,0 +1,577 @@
+//! Tables of the title (entry type [`TABLE`]) that several kept cars change: merged into one.
+//!
+//! Two cars can change the same table (hazey's S65 and M5 E39 both change one in `levels.rpf`, the
+//! one his loader calls the light dots). Their raw ranges overlap, but each only changes some of
+//! the table's decoded bytes, so the plan keeps both ([`crate::model::Range::table`]). Here each
+//! car's table is decoded, and the stock table gets every car's changed bytes, lowest priority
+//! first, so the higher priority car's win where two change the same byte. The merged table is
+//! served once, through the shared tables: as byte ranges recompressed in its stock room, and as a
+//! loose file for vise-vfs. The cars' own ranges of that table are taken out of their
+//! [`crate::ir::Car::raw`] in the plan, so hosts serve, and rebuild, the rest.
+//!
+//! When a table can't be merged (a car's table is another size, or the merged one doesn't fit its
+//! stock room), only the highest priority car's ranges of it are kept, as hazey's loader keeps a car
+//! whose light dots another mod changed.
+
+use std::fmt::Write as _;
+use std::path::Path;
+
+use vicerpf_core::rpf::Entry;
+
+use crate::cache::Cache;
+use crate::error::FileError;
+use crate::files::{Files, Host, Op};
+use crate::model::{Pack, Staged};
+use crate::plan::{At, Plan};
+use crate::read::title::Error as TitleError;
+use crate::read::title::{Hit, Patches, TABLE, Title, loose};
+use crate::write::apply::Serve;
+use crate::write::overlay::{changed, owner_of};
+use crate::write::rebuild::RewriteError;
+
+/// The cache folder the merged tables are written to, and their package folder under `stream/`.
+pub const FOLDER: &str = "_tables";
+
+/// What [`merge`] made: the merged tables for the package and as byte ranges, and the log.
+#[derive(Debug, Default)]
+pub struct Merged {
+    pub staged: Vec<Staged>,
+    pub serve: Vec<Serve>,
+    pub log: Vec<String>,
+}
+
+/// Bytes where two cars both change a table: where, the car kept, the car laid under it.
+pub type Overlap = (usize, String, String);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unmerged {
+    /// This car's table is not the stock size.
+    Size(String),
+}
+
+impl std::fmt::Display for Unmerged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Size(w) => write!(f, "{w}'s table is another size"),
+        }
+    }
+}
+
+#[derive(Debug)]
+enum MergeError {
+    /// The stock table, or a car's, does not decode.
+    Title(TitleError),
+    Unmerged(Unmerged),
+    /// The merged table does not fit the stock room as byte ranges.
+    Rewrite(RewriteError),
+    File(FileError),
+}
+
+impl std::fmt::Display for MergeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Title(e) => write!(f, "{e}"),
+            Self::Unmerged(e) => write!(f, "{e}"),
+            Self::Rewrite(e) => write!(f, "{e}"),
+            Self::File(e) => write!(f, "{e}"),
+        }
+    }
+}
+
+/// `stock` with each writer's changed bytes laid over, lowest priority first, and where two
+/// overlapped. `writers` (name, decoded table) are highest priority first.
+///
+/// # Errors
+/// A writer's table is not the stock size.
+pub fn lay(
+    stock: &[u8],
+    writers: &[(String, Vec<u8>)],
+) -> Result<(Vec<u8>, Vec<Overlap>), Unmerged> {
+    let mut out = stock.to_vec();
+    let mut owner: Vec<(std::ops::Range<usize>, &str)> = Vec::new();
+    let mut overlaps = Vec::new();
+    for (name, table) in writers.iter().rev() {
+        let runs = changed(stock, table).ok_or_else(|| Unmerged::Size(name.clone()))?;
+        for r in &runs {
+            out[r.clone()].copy_from_slice(&table[r.clone()]);
+            if let Some((o, low)) = owner_of(&owner, r) {
+                overlaps.push((r.start.max(o.start), name.clone(), (*low).to_owned()));
+            }
+        }
+        owner.extend(runs.into_iter().map(|r| (r, name.as_str())));
+    }
+    Ok((out, overlaps))
+}
+
+/// One table several cars change: the entry, and each car's bytes of it, highest priority first.
+struct Group {
+    archive: usize,
+    entry: Entry,
+    /// The title file and where the entry's stored bytes are in it.
+    file: String,
+    start: u64,
+    writers: Vec<(At, Patches)>,
+}
+
+impl Group {
+    fn end(&self) -> u64 {
+        self.start + self.entry.stored
+    }
+}
+
+/// A car's ranges of a table taken out of it: the table's stored bytes, and the car.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Taken {
+    file: String,
+    start: u64,
+    end: u64,
+    writer: String,
+}
+
+/// Merges the tables more than one kept component changes; their ranges of them are taken out of
+/// the components' cars (`plan`'s [`crate::ir::Car::raw`]), and the merged tables are in the
+/// result.
+///
+/// Made again only when a car sharing a table, its files or the title's change (`cache/_tables`).
+pub fn merge(
+    host: &dyn Host,
+    packs: &[Pack],
+    plan: &mut Plan,
+    title_dir: &Path,
+    cache: Cache<'_>,
+) -> Merged {
+    let sharing: Vec<At> = plan
+        .kept
+        .iter()
+        .copied()
+        .filter(|&at| {
+            packs[at.pack].components[at.component].built.is_none() && plan.raw(at).any(|r| r.table)
+        })
+        .collect();
+    if sharing.len() < 2 {
+        return Merged::default();
+    }
+    let dir = cache.join(FOLDER);
+    let inputs = stamp(host, packs, plan, &sharing, title_dir);
+    if let Some((mut out, taken)) = cached(host, &dir, &inputs) {
+        take(packs, plan, &sharing, &taken);
+        out.log
+            .push("tables shared by cars merged earlier".to_owned());
+        return out;
+    }
+    // what is left of it is made again below
+    crate::files::apply(host, &dir, vec![Op::Remove(dir.clone())]).ok();
+    let (mut out, taken) = fresh(host, packs, plan, &sharing, (title_dir, cache), &dir);
+    take(packs, plan, &sharing, &taken);
+    if let Err(e) = save(host, &dir, &inputs, &out, &taken) {
+        out.log.push(format!(
+            "tables shared by cars: not kept for the next start: {e}"
+        ));
+    }
+    out
+}
+
+/// What the merge is made from: the cars sharing tables, in priority order, and the sizes and
+/// times of their files and the title's.
+fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], title_dir: &Path) -> String {
+    let mut text = String::new();
+    let mut paths = vec![title_dir.join(crate::read::title::EXE)];
+    for &at in sharing {
+        text.push_str(&label(packs, at));
+        text.push('\n');
+        paths.push(packs[at.pack].components[at.component].path.clone());
+        paths.extend(plan.raw(at).map(|r| r.data.path.clone()));
+        paths.extend(
+            plan.raw(at)
+                .filter_map(|r| crate::read::title::find_title_file(fs, title_dir, &r.file)),
+        );
+    }
+    paths.sort();
+    paths.dedup();
+    text + &crate::read::memo::file_stamps(fs, paths)
+}
+
+/// The tables merged now, written into `dir`, and the ranges to take out of the cars.
+fn fresh(
+    host: &dyn Host,
+    packs: &[Pack],
+    plan: &Plan,
+    sharing: &[At],
+    (title_dir, cache): (&Path, Cache<'_>),
+    dir: &Path,
+) -> (Merged, Vec<Taken>) {
+    let mut out = Merged::default();
+    let mut taken = Vec::new();
+    let mut title = match Title::open(host, title_dir) {
+        Ok(t) => t,
+        Err(e) => {
+            out.log.push(format!("tables shared by cars: {e}"));
+            return (out, taken);
+        }
+    };
+    let groups = groups(
+        host,
+        packs,
+        plan,
+        sharing,
+        &mut title,
+        (title_dir, cache),
+        &mut out.log,
+    );
+    for g in groups.into_iter().filter(|g| g.writers.len() > 1) {
+        let key = format!("{}/{:016x}", title.label(g.archive), g.entry.name);
+        let names: Vec<String> = g.writers.iter().map(|(at, _)| label(packs, *at)).collect();
+        let kept = match merged(host, &title, &g, &names, dir) {
+            Ok((staged, serve, overlaps)) => {
+                out.log.push(format!(
+                    "{key}: a table changed by {}: merged",
+                    names.join(", ")
+                ));
+                out.log.extend(overlaps.into_iter().map(|(at, high, low)| {
+                    format!("{key}: {high} and {low} both change byte 0x{at:x}: {high}'s kept")
+                }));
+                out.staged.push(staged);
+                out.serve.extend(serve);
+                0
+            }
+            Err(why) => {
+                out.log.push(format!(
+                    "{key}: a table changed by {}; not merged ({why}), so only {}'s loads",
+                    names.join(", "),
+                    names[0]
+                ));
+                1
+            }
+        };
+        taken.extend(names.into_iter().skip(kept).map(|writer| Taken {
+            file: g.file.clone(),
+            start: g.start,
+            end: g.end(),
+            writer,
+        }));
+    }
+    (out, taken)
+}
+
+/// Takes the ranges `taken` names out of the cars of `sharing` in `plan`.
+fn take(packs: &[Pack], plan: &mut Plan, sharing: &[At], taken: &[Taken]) {
+    for &at in sharing {
+        let name = label(packs, at);
+        for t in taken.iter().filter(|t| t.writer == name) {
+            for car in plan.cars_mut(at) {
+                car.raw.retain(|r| {
+                    !(r.table && r.file == t.file && (t.start..t.end).contains(&r.offset))
+                });
+            }
+        }
+    }
+}
+
+/// The cache's files in `dir`, beside the merged tables.
+const INPUTS: &str = ".inputs";
+const LOG: &str = ".log";
+const TAKEN: &str = ".taken";
+const STAGED: &str = ".staged";
+const SERVE: &str = ".serve";
+/// Fields of a `.taken` line: file, start, end, the car.
+const TAKEN_FIELDS: usize = 4;
+
+/// Writes the merge into `dir` for the next start.
+fn save(
+    host: &dyn Host,
+    dir: &Path,
+    inputs: &str,
+    out: &Merged,
+    taken: &[Taken],
+) -> Result<(), FileError> {
+    let write = |name: &str, bytes: &[u8]| crate::files::write(host, &dir.join(name), bytes);
+    write(LOG, out.log.join("\n").as_bytes())?;
+    let taken = taken.iter().fold(String::new(), |mut s, t| {
+        writeln!(s, "{}\t{}\t{}\t{}", t.file, t.start, t.end, t.writer).ok();
+        s
+    });
+    write(TAKEN, taken.as_bytes())?;
+    let staged: String = out
+        .staged
+        .iter()
+        .filter_map(|s| Some(format!("{}\t{}\n", s.src.file_name()?.to_str()?, s.rel)))
+        .collect();
+    write(STAGED, staged.as_bytes())?;
+    let mut list = String::new();
+    for (i, s) in out.serve.iter().enumerate() {
+        write(&format!("{SERVE}/{i}"), &s.bytes)?;
+        writeln!(list, "{i}\t{}\t{}", s.file, s.offset).ok();
+    }
+    write(&format!("{SERVE}.tsv"), list.as_bytes())?;
+    // last: a merge cut short is made again
+    write(INPUTS, inputs.as_bytes())
+}
+
+/// The merge in `dir` from an earlier start, when nothing it is made from changed.
+fn cached(fs: &dyn Files, dir: &Path, inputs: &str) -> Option<(Merged, Vec<Taken>)> {
+    let read = |name: &str| fs.read_string(&dir.join(name)).ok();
+    if read(INPUTS)? != inputs {
+        return None;
+    }
+    let mut out = Merged {
+        log: read(LOG)?
+            .lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_owned)
+            .collect(),
+        ..Merged::default()
+    };
+    for line in read(STAGED)?.lines() {
+        let (name, rel) = line.split_once('\t')?;
+        let src = dir.join(name);
+        if !fs.is_file(&src) {
+            return None;
+        }
+        out.staged.push(Staged {
+            src,
+            rel: rel.to_owned(),
+        });
+    }
+    for line in read(&format!("{SERVE}.tsv"))?.lines() {
+        let mut f = line.split('\t');
+        let (Some(i), Some(file), Some(offset)) = (f.next(), f.next(), f.next()) else {
+            return None;
+        };
+        let offset = offset.parse().ok()?;
+        out.serve.push(Serve {
+            file: file.to_owned(),
+            offset,
+            bytes: fs.read(&dir.join(SERVE).join(i)).ok()?,
+        });
+    }
+    let mut taken = Vec::new();
+    for line in read(TAKEN)?.lines() {
+        // the writer's name is the rest of the line
+        let mut f = line.splitn(TAKEN_FIELDS, '\t');
+        let (Some(file), Some(start), Some(end), Some(writer)) =
+            (f.next(), f.next(), f.next(), f.next())
+        else {
+            return None;
+        };
+        taken.push(Taken {
+            file: file.to_owned(),
+            start: start.parse().ok()?,
+            end: end.parse().ok()?,
+            writer: writer.to_owned(),
+        });
+    }
+    Some((out, taken))
+}
+
+/// The tables `sharing` (highest priority first) change, with each one's bytes of them.
+fn groups(
+    host: &dyn Host,
+    packs: &[Pack],
+    plan: &Plan,
+    sharing: &[At],
+    title: &mut Title,
+    (title_dir, cache): (&Path, Cache<'_>),
+    log: &mut Vec<String>,
+) -> Vec<Group> {
+    let mut groups: Vec<Group> = Vec::new();
+    for &at in sharing {
+        let prepared = match crate::write::apply::prepare(host, plan.raw(at), title_dir, cache) {
+            Ok(p) => p,
+            Err(e) => {
+                log.push(format!("{}: tables not merged: {e}", label(packs, at)));
+                continue;
+            }
+        };
+        for s in prepared.serve {
+            let Ok(Hit::Entry {
+                archive,
+                entry,
+                start,
+            }) = title.hit(&s.file, s.offset)
+            else {
+                continue;
+            };
+            if entry.ty != Some(TABLE) || s.offset + s.bytes.len() as u64 > start + entry.stored {
+                continue;
+            }
+            let i = groups
+                .iter()
+                .position(|g| g.archive == archive && g.entry.name == entry.name)
+                .unwrap_or_else(|| {
+                    groups.push(Group {
+                        archive,
+                        entry,
+                        file: s.file.clone(),
+                        start,
+                        writers: Vec::new(),
+                    });
+                    groups.len() - 1
+                });
+            let g = &mut groups[i];
+            if let Some((_, p)) = g.writers.iter_mut().find(|(w, _)| *w == at) {
+                p.push((s.offset, s.bytes));
+            } else {
+                g.writers.push((at, vec![(s.offset, s.bytes)]));
+            }
+        }
+    }
+    groups
+}
+
+fn label(packs: &[Pack], at: At) -> String {
+    format!(
+        "{} / {}",
+        packs[at.pack].id, packs[at.pack].components[at.component].label
+    )
+}
+
+/// `g`'s table merged: the loose file (written into `dir`), its byte ranges, the overlaps.
+fn merged(
+    host: &dyn Host,
+    title: &Title,
+    g: &Group,
+    names: &[String],
+    dir: &Path,
+) -> Result<(Staged, Vec<Serve>, Vec<Overlap>), MergeError> {
+    let stock = title
+        .read_entry(g.archive, &g.entry)
+        .map_err(MergeError::Title)?;
+    let mut writers = Vec::new();
+    for ((_, patches), name) in g.writers.iter().zip(names) {
+        let table = title
+            .read_patched(g.archive, &g.entry, patches.clone())
+            .map_err(MergeError::Title)?;
+        writers.push((name.clone(), table));
+    }
+    let (bytes, overlaps) = lay(&stock, &writers).map_err(MergeError::Unmerged)?;
+    let (file, patches) = title
+        .rewrite_entry(g.archive, &g.entry, &bytes)
+        .map_err(MergeError::Rewrite)?;
+    let serve = patches
+        .into_iter()
+        .map(|(offset, bytes)| Serve {
+            file: file.clone(),
+            offset,
+            bytes: bytes.into(),
+        })
+        .collect();
+    let ext = title.ext(TABLE).unwrap_or("zmt");
+    let name = crate::read::formats::patches_txt::resource_name(g.entry.name, [])
+        .unwrap_or_else(|| format!("0x{:016x}", g.entry.name));
+    let rel = format!("{name}.{ext}");
+    let path = dir.join(&rel);
+    let data = loose(&g.entry, &bytes).map_err(MergeError::Title)?;
+    if host.read(&path).ok().as_deref() != Some(&data[..]) {
+        crate::files::write(host, &path, data).map_err(MergeError::File)?;
+    }
+    let staged = Staged {
+        src: path,
+        rel: format!("stream/{FOLDER}/{rel}"),
+    };
+    Ok((staged, serve, overlaps))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lays_both_cars_and_keeps_the_higher_on_a_shared_byte() {
+        let stock = b"0000000000".to_vec();
+        // highest priority first
+        let writers = [
+            ("high".to_owned(), b"00HH000000".to_vec()),
+            ("low".to_owned(), b"0LLL00000L".to_vec()),
+        ];
+        let (bytes, overlaps) = lay(&stock, &writers).unwrap();
+        assert_eq!(bytes, b"0LHH00000L");
+        assert_eq!(overlaps, [(2, "high".to_owned(), "low".to_owned())]);
+    }
+
+    #[test]
+    fn refuses_a_table_of_another_size() {
+        let writers = [("short".to_owned(), b"000".to_vec())];
+        assert_eq!(
+            lay(b"0000", &writers),
+            Err(Unmerged::Size("short".to_owned()))
+        );
+    }
+
+    #[test]
+    fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
+        use std::path::PathBuf;
+
+        use crate::model::{Component, DataRef, Format, Range, Support};
+        use crate::plan::{Order, plan};
+        let range = |offset| Range {
+            file: "levels.rpf".into(),
+            offset,
+            len: 1,
+            raw: true,
+            old_sha256: None,
+            new_sha256: None,
+            file_stock: None,
+            table: true,
+            data: DataRef {
+                path: PathBuf::new(),
+                offset: 0,
+                len: 1,
+                zlib: false,
+                xor: false,
+            },
+        };
+        let mut c = Component::new(Format::RangeDat, PathBuf::from("c"), "car");
+        c.support = Support::Ready;
+        c.ranges = vec![range(16), range(128)];
+        let packs = vec![Pack {
+            id: "p".into(),
+            root: PathBuf::new(),
+            components: vec![c],
+            skipped: Vec::new(),
+            errors: Vec::new(),
+        }];
+        let mut plan = plan(&packs, &Order::default());
+        let at = plan.kept[0];
+        let taken = [Taken {
+            file: "levels.rpf".into(),
+            start: 0,
+            end: 64,
+            writer: "p / car".into(),
+        }];
+        take(&packs, &mut plan, &[at], &taken);
+        let left: Vec<u64> = plan.raw(at).map(|r| r.offset).collect();
+        assert_eq!((left, packs[0].components[0].ranges.len()), (vec![128], 2));
+    }
+
+    #[test]
+    fn keeps_a_merge_for_the_next_start() {
+        let host = crate::files::Memory::new();
+        let dir = std::path::PathBuf::from("tables");
+        host.put(&dir.join("0x1.zmt"), *b"table");
+        let out = Merged {
+            staged: vec![Staged {
+                src: dir.join("0x1.zmt"),
+                rel: format!("stream/{FOLDER}/0x1.zmt"),
+            }],
+            serve: vec![Serve {
+                file: "levels.rpf".into(),
+                offset: 16,
+                bytes: b"raw".to_vec().into(),
+            }],
+            log: vec!["merged".into()],
+        };
+        let taken = vec![Taken {
+            file: "levels.rpf".into(),
+            start: 0,
+            end: 64,
+            writer: "low / car".into(),
+        }];
+        save(&host, &dir, "inputs", &out, &taken).unwrap();
+        let (back, back_taken) = cached(&host, &dir, "inputs").unwrap();
+        assert_eq!(
+            (back.staged, back.serve, back.log, back_taken),
+            (out.staged, out.serve, out.log, taken)
+        );
+        assert!(cached(&host, &dir, "other inputs").is_none());
+    }
+}

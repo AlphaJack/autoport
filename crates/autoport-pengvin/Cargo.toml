@@ -1,0 +1,25 @@
+[package]
+name = "autoport-pengvin"
+description = "The universal car mod loader."
+authors.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The library keeps the name `autoport`: PengVIn loads `libautoport.so` (mod.toml).
+[lib]
+name = "autoport"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+# PengVIn is Linux-only: on other targets this crate builds empty, and nothing else links PengVIn.
+[target.'cfg(target_os = "linux")'.dependencies]
+autoport-core = { path = "../autoport-core" }
+autoport-io = { path = "../autoport-io" }
+autoport-vise = { path = "../autoport-vise" }
+pengvin-mod = { path = "../pengvin-mod" }
+serde_json = "1.0.157"

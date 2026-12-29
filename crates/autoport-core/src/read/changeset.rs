@@ -1,0 +1,381 @@
+//! Startup declarations for add-on vehicles in Autoport's VISE package: Vehicle Forge's "layered"
+//! transport (FORMATS.md -> "Vehicle Forge").
+//!
+//! For each complete add-on in the package's `stream/.../addon/` folders, three `STREAMING_FILE`
+//! items, `common:/sdk_addons/<stem>{,_hi,_mid}.zft`, are added to the vehicle changeset
+//! ([`TARGET`]) through a vise-vfs `.vpatch.json` ([`PATCH`]), and those paths are served with a
+//! second link of every file of the set under [`SDK_DIR`] (vise-vfs Layer 1).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::model::Staged;
+use crate::names::XmlPatchKey;
+use vicerpf_core::hash::joaat;
+
+/// The changeset the patch edits: the virtual path the title opens.
+pub const TARGET: &str = "common:/changesets/ccs_core_vehicle_nonrpf.meta";
+/// The patch, relative to the package folder (vise-vfs reads `packages/<id>/patches/`).
+pub const PATCH: &str = "patches/vehicles.vpatch.json";
+/// Where the declared files are served from, relative to the package folder: `common:/sdk_addons/`.
+pub const SDK_DIR: &str = "overrides/common/sdk_addons";
+/// Element path of the changeset's file list, as vise-vfs's patch engine resolves it.
+const FILE_LIST: &str = "CDataFileMgr__ContentChangeSetDef/fileList";
+/// vise-vfs's limit of operations in one patch (`xml_patch_engine.hpp`, `kMaxOpsPerPatch`).
+const MAX_OPS: usize = 4096;
+/// Longest name of a car.
+const MAX_NAME: usize = 48;
+
+/// What the package gets for its add-ons.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Declared {
+    /// Add-ons declared, sorted.
+    pub vehicles: Vec<String>,
+    /// Second links of their files under [`SDK_DIR`].
+    pub links: Vec<Staged>,
+    /// The patch text for [`PATCH`]; `None` when there is no add-on.
+    pub patch: Option<String>,
+    /// Add-on files left out, with why.
+    pub refused: Vec<String>,
+}
+
+impl Declared {
+    /// Keeps only the add-ons in `keep` (those with catalogue rows), rewriting the patch.
+    pub fn keep(&mut self, keep: &[String], mod_id: &str) {
+        self.vehicles.retain(|v| keep.contains(v));
+        self.links.retain(|l| {
+            Path::new(&l.rel)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .and_then(vehicle_of)
+                .is_some_and(|(stem, _)| keep.iter().any(|k| k == stem))
+        });
+        self.patch = if self.vehicles.is_empty() {
+            None
+        } else {
+            patch(&self.vehicles, mod_id)
+        };
+    }
+}
+
+/// The 32-bit key of a type 11 table: Jenkins one-at-a-time of its name without `.zmt`.
+///
+/// Vehicle Forge `research/metadata_control.py` `hash32`, used for its startup list and its own
+/// checks (`stock_vfs.py` `stream_keys`).
+#[must_use]
+pub fn table_key(name: &str) -> u32 {
+    joaat(name)
+}
+
+/// Vehicle Forge's rule for a vehicle name (`stock_vfs.py` `stream_keys`): `[a-z][a-z0-9_]{1,47}`.
+pub(crate) fn valid_name(stem: &str) -> bool {
+    let b = stem.as_bytes();
+    (2..=MAX_NAME).contains(&b.len())
+        && b[0].is_ascii_lowercase()
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+}
+
+/// The data files a new car's record names by the hash of their path; a car copy
+/// (`carcopy.rs`) stages them as `<car>_<file>.zmt`.
+pub const CAR_FILES: [&str; 6] = [
+    "vehicleinfo",
+    "vehicleclass",
+    "vehicleinfostr",
+    "hullinfo",
+    "handlinginfo",
+    "lights",
+];
+
+/// Bytes of a name hash as a resource stores it, at a 4-byte boundary.
+const HASH_LEN: usize = size_of::<u32>();
+
+/// A new car's data file: the car, and the file (`vehicleinfo`, ...).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CarFile<'a> {
+    pub car: &'a str,
+    pub file: &'a str,
+}
+
+impl CarFile<'_> {
+    /// Its name as a loose file: `<car>_<file>`.
+    ///
+    /// vicerpf names it `<car>/<file>` inside the rebuilt archive; a loose file can't have that
+    /// name, and vise-vfs registers no add-on under a `0x<key>` stem.
+    #[must_use]
+    pub fn loose_name(self) -> String {
+        format!("{}_{}", self.car, self.file)
+    }
+}
+
+/// Puts `car`'s data files under their loose names: in `bytes` (one of its files), the hashes of
+/// `<car>/<file>` become those of `<car>_<file>`.
+pub(crate) fn rename_paths(bytes: &mut [u8], car: &str) {
+    for f in CAR_FILES {
+        let (old, new) = (
+            joaat(&format!("{car}/{f}")),
+            joaat(&CarFile { car, file: f }.loose_name()),
+        );
+        for at in (0..bytes.len().saturating_sub(HASH_LEN - 1)).step_by(HASH_LEN) {
+            if bytes[at..at + HASH_LEN] == old.to_le_bytes() {
+                bytes[at..at + HASH_LEN].copy_from_slice(&new.to_le_bytes());
+            }
+        }
+    }
+}
+
+/// Whether `name` (lower case) is a car copy's data file: `<car>_<file>.zmt`, `<file>` one of
+/// [`CAR_FILES`].
+fn is_car_file(name: &str) -> bool {
+    name.strip_suffix(".zmt").is_some_and(|stem| {
+        CAR_FILES.iter().any(|f| {
+            stem.strip_suffix(f)
+                .is_some_and(|car| car.len() > 1 && car.ends_with('_'))
+        })
+    })
+}
+
+/// The vehicle a file name belongs to and whether it is a model (`.zft`) or a table (`.zmt`).
+pub(crate) fn vehicle_of(name: &str) -> Option<(&str, &'static str)> {
+    for suffix in [
+        "_vehicleinfostr.zmt",
+        "_handlinginfo.zmt",
+        "_hi.zft",
+        "_mid.zft",
+        ".zft",
+    ] {
+        if let Some(stem) = name.strip_suffix(suffix) {
+            return Some((stem, suffix));
+        }
+    }
+    None
+}
+
+/// The declarations for the add-on files among `files` (those in a folder named `addon`, any case).
+///
+/// An add-on is the closed set VISE's startup probe also requires (`stream_hook.hpp`,
+/// `parse_startup_resource_manifest`): `<stem>.zft`, `_hi.zft`, `_mid.zft`,
+/// `_vehicleinfostr.zmt`, and `_handlinginfo.zmt` when present. A set with a part missing, a file
+/// twice, an invalid or stock name is refused whole; other add-ons still go in.
+#[must_use]
+pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
+    let mut out = Declared::default();
+    let mut sets: BTreeMap<String, BTreeMap<&'static str, Vec<&Staged>>> = BTreeMap::new();
+    for f in files {
+        let rel = Path::new(&f.rel);
+        let in_addon = rel
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|n| n.eq_ignore_ascii_case("addon"));
+        if !in_addon {
+            continue;
+        }
+        let Some(name) = rel.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+        let lower = name.to_ascii_lowercase();
+        // a model's texture list (`package::needs`), beside it
+        if rel
+            .extension()
+            .is_some_and(|e| e == crate::write::package::NEEDS)
+        {
+            continue;
+        }
+        match vehicle_of(&lower) {
+            Some((stem, suffix)) => sets
+                .entry(stem.to_owned())
+                .or_default()
+                .entry(suffix)
+                .or_default()
+                .push(f),
+            // a car copy's other data files, which its content list names (`carcopy.rs`)
+            None if is_car_file(&lower) => {}
+            None => out
+                .refused
+                .push(format!("{name}: not part of an add-on vehicle set")),
+        }
+    }
+    for (stem, parts) in sets {
+        let why = if !valid_name(&stem) {
+            Some("not a valid vehicle name ([a-z][a-z0-9_]{1,47})")
+        } else if crate::read::stock::is_stock(&stem) {
+            Some("a stock vehicle's name")
+        } else if parts.values().any(|v| v.len() > 1) {
+            Some("a file is there twice")
+        } else if ["", "_hi", "_mid"]
+            .iter()
+            .any(|s| !parts.contains_key(format!("{s}.zft").as_str()))
+            || !parts.contains_key("_vehicleinfostr.zmt")
+        {
+            Some("needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            out.refused.push(format!("{stem}: {why}"));
+            continue;
+        }
+        for (suffix, f) in &parts {
+            out.links.push(Staged {
+                src: f[0].src.clone(),
+                rel: format!("{SDK_DIR}/{stem}{suffix}"),
+            });
+        }
+        out.vehicles.push(stem);
+    }
+    if !out.vehicles.is_empty() {
+        out.patch = patch(&out.vehicles, mod_id);
+        if out.patch.is_none() {
+            out.refused.push(format!(
+                "{} add-ons: more declarations than one vise-vfs patch takes",
+                out.vehicles.len()
+            ));
+            out.vehicles.clear();
+            out.links.clear();
+        }
+    }
+    out
+}
+
+/// The `vise.xml_patch.v1` document declaring each vehicle's three models; `None` past vise-vfs's
+/// operation limit.
+///
+/// One `STREAMING_FILE` item per model, skipped when an item with that file name is already there
+/// (`dedupe_child`). Field names are those the patch engine parses
+/// (`xml_patch_engine.hpp` `fill_op`, `parse_patch_document`: `mod`, `path`), not its guide's.
+#[must_use]
+pub fn patch(vehicles: &[String], mod_id: &str) -> Option<String> {
+    let ops: Vec<serde_json::Value> = vehicles
+        .iter()
+        .flat_map(|v| ["", "_hi", "_mid"].map(|s| format!("common:/sdk_addons/{v}{s}.zft")))
+        .map(|file| {
+            serde_json::json!({
+                (XmlPatchKey::Op.as_str()): "append_child",
+                (XmlPatchKey::Path.as_str()): FILE_LIST,
+                (XmlPatchKey::DedupeChild.as_str()): "filename",
+                (XmlPatchKey::DedupeValue.as_str()): file,
+                (XmlPatchKey::Xml.as_str()): format!(
+                    "<Item><filename>{file}</filename><fileType>STREAMING_FILE</fileType></Item>"
+                ),
+            })
+        })
+        .collect();
+    (ops.len() <= MAX_OPS).then(|| {
+        serde_json::json!({
+            (XmlPatchKey::Schema.as_str()): "vise.xml_patch.v1",
+            (XmlPatchKey::Mod.as_str()): mod_id,
+            (XmlPatchKey::Target.as_str()): TARGET,
+            (XmlPatchKey::Ops.as_str()): ops,
+        })
+        .to_string()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn staged(rel: &str) -> Staged {
+        Staged {
+            src: PathBuf::from("/src").join(rel),
+            rel: rel.into(),
+        }
+    }
+
+    fn set(dir: &str, stem: &str, handling: bool) -> Vec<Staged> {
+        let mut names = vec![
+            format!("{stem}.zft"),
+            format!("{stem}_hi.zft"),
+            format!("{stem}_mid.zft"),
+            format!("{stem}_vehicleinfostr.zmt"),
+        ];
+        if handling {
+            names.push(format!("{stem}_handlinginfo.zmt"));
+        }
+        names
+            .iter()
+            .map(|n| staged(&format!("{dir}/addon/{n}")))
+            .collect()
+    }
+
+    #[test]
+    fn complete_sets_are_declared() {
+        let mut files = set("stream/a_1/vehicles/crf26g", "crf26g", true);
+        files.extend(set("stream/b_2", "mycar", false));
+        files.push(staged("stream/b_2/akane_hi.zft"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, ["crf26g", "mycar"]);
+        assert_eq!(d.refused, Vec::<String>::new());
+        assert_eq!(d.links.len(), 9);
+        assert!(d.links.iter().any(|l| {
+            l.rel == "overrides/common/sdk_addons/crf26g_handlinginfo.zmt"
+                && l.src
+                    == Path::new("/src")
+                        .join("stream")
+                        .join("a_1")
+                        .join("vehicles")
+                        .join("crf26g")
+                        .join("addon")
+                        .join("crf26g_handlinginfo.zmt")
+        }));
+        let json: serde_json::Value = serde_json::from_str(&d.patch.unwrap()).unwrap();
+        assert_eq!(json["schema"], "vise.xml_patch.v1");
+        assert_eq!(json["mod"], "autoport");
+        assert_eq!(json["target"], TARGET);
+        let ops = json["ops"].as_array().unwrap();
+        assert_eq!(ops.len(), 6);
+        assert_eq!(ops[1]["path"], FILE_LIST);
+        assert_eq!(ops[1]["dedupe_value"], "common:/sdk_addons/crf26g_hi.zft");
+        assert_eq!(
+            ops[1]["xml"],
+            "<Item><filename>common:/sdk_addons/crf26g_hi.zft</filename><fileType>STREAMING_FILE</fileType></Item>"
+        );
+    }
+
+    #[test]
+    fn incomplete_or_bad_sets_are_refused_whole() {
+        let mut files = set("stream/a", "nometa", false);
+        files.retain(|f| !f.rel.ends_with("_vehicleinfostr.zmt"));
+        files.extend(set("stream/b", "vitello", false));
+        files.extend(set("stream/c", "Bad-Name", false));
+        files.extend(set("stream/d", "twice", false));
+        files.extend(set("stream/e", "twice", false));
+        files.push(staged("stream/f/addon/readme.txt"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, Vec::<String>::new());
+        assert_eq!(d.links, []);
+        assert_eq!(d.patch, None);
+        assert_eq!(d.refused.len(), 5, "{:?}", d.refused);
+    }
+
+    #[test]
+    fn nothing_outside_addon_folders() {
+        assert_eq!(
+            declare(&set("stream/a", "x1", false)[..0], "autoport"),
+            Declared::default()
+        );
+        let files: Vec<_> = set("stream/a", "carx", false)
+            .into_iter()
+            .map(|mut f| {
+                f.rel = f.rel.replace("/addon/", "/");
+                f
+            })
+            .collect();
+        assert_eq!(declare(&files, "autoport"), Declared::default());
+    }
+
+    #[test]
+    fn op_limit() {
+        let many: Vec<String> = (0..1365).map(|i| format!("car{i}")).collect();
+        assert!(patch(&many, "autoport").is_some());
+        let more: Vec<String> = (0..1366).map(|i| format!("car{i}")).collect();
+        assert_eq!(patch(&more, "autoport"), None);
+    }
+
+    #[test]
+    fn table_key_is_joaat() {
+        // Jenkins one-at-a-time test vector.
+        assert_eq!(table_key("a"), 0xCA2E_9442);
+    }
+}

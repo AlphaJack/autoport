@@ -1,0 +1,250 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  # Formatting and dependencies: the checks that build little, the most frequent failure first.
+  policy:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain is the one rust-toolchain.toml names: PengVIn's.
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt
+      - name: Check formatting
+        run: cargo fmt --all --check
+      - name: Run cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+
+  clippy:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+          components: clippy
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --locked
+
+  # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
+  acyclic:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+          # `cargo acyclic` indexes the code with rust-analyzer.
+          components: rust-analyzer
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install cargo-acyclic
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: cargo-acyclic@0.2.1
+      - name: Modules are acyclic
+        run: cargo acyclic
+
+  # What the catalog asks of a mod: locked build and tests, one export, glibc 2.38 or older, nothing missing.
+  test:
+    if: github.event.pull_request.draft != true
+    # Ubuntu 24.04 has glibc 2.39: the symbol check below keeps the mod loadable on 2.38.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
+        run: cargo build --workspace --release --locked
+      # Every member, crates/conventions too: the code conventions, read from the sources.
+      - name: Test
+        run: cargo test --workspace --release --locked
+      - name: The mod exports only its entry
+        run: |
+          exports=$(nm -D --defined-only target/release/libautoport.so | awk '{print $3}')
+          echo "$exports"
+          [ "$exports" = pengvin_mod_entry ]
+      - name: glibc 2.38 or older, no missing libraries
+        run: |
+          newest=$(objdump -T target/release/libautoport.so | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          echo "newest: $newest"
+          [ "$(printf '%s\nGLIBC_2.38\n' "$newest" | sort -V | tail -1)" = GLIBC_2.38 ]
+          ! ldd target/release/libautoport.so | grep 'not found'
+
+  # Every PR is tested on Windows too, every member but pengvin-mod (std::os::fd); autoport.asi for
+  # VISE is built there. crates/autoport-pengvin builds empty off Linux.
+  windows:
+    if: github.event.pull_request.draft != true
+    runs-on: windows-latest
+    env:
+      # Without debug info, test builds are faster on Windows. A panic still names its line.
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Before anything is checked out, installed, built or written, so that no scanner reads it.
+      - name: Turn off Defender's scanners
+        shell: pwsh
+        run: |
+          Set-MpPreference -DisableRealtimeMonitoring $true -DisableBehaviorMonitoring $true -DisableIOAVProtection $true -DisableScriptScanning $true -DisableArchiveScanning $true -DisableBlockAtFirstSeen $true
+          "TEMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+          "TMP=$env:RUNNER_TEMP" >> $env:GITHUB_ENV
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+          targets: x86_64-pc-windows-msvc
+          components: clippy
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Clippy
+        run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --exclude pengvin-mod --locked
+      - name: Build the plugin
+        run: cargo build -p autoport-vise --release --locked
+
+  # The scaling bench fails when a load stage costs more than n^1.3 in its input, or a function of the core does on its
+  # own (`crates/autoport-core/benches/scaling.rs`). It counts instructions under callgrind, so its counts do not move
+  # between runs. It builds in release, so a pull request runs it only when it changes the core, the bench,
+  # `Cargo.toml` or `Cargo.lock`.
+  bench:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check what changed
+        id: changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = pull_request ] && git diff --quiet "origin/$BASE_REF...HEAD" -- crates/autoport-core crates/bench-support Cargo.toml Cargo.lock; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Rust toolchain
+        if: steps.changed.outputs.run == 'true'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+      # The packages of valgrind are cached beside the target: the mirror is slow, and drops the version of libc6-dbg
+      # that the runner's libc needs.
+      - name: Cache cargo registry and target
+        if: steps.changed.outputs.run == 'true'
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          key: bench
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-directories: ~/valgrind-debs
+      # The runner's package index can list packages that the mirror has dropped, so it is updated first. apt then uses
+      # the cached packages and downloads only what the image moved past. needrestart would scan and restart services
+      # after libc6 is upgraded: nothing here needs that.
+      - name: Install valgrind
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          mkdir -p ~/valgrind-debs/partial
+          # `_apt` cannot enter the home folder, so apt downloads as root. The archive drops connections at times.
+          apt_opts=(-o APT::Sandbox::User=root -o Acquire::Retries=5)
+          sudo apt-get update -qq "${apt_opts[@]}"
+          sudo NEEDRESTART_SUSPEND=1 apt-get install -y --no-install-recommends "${apt_opts[@]}" \
+            -o Dir::Cache::Archives="$HOME/valgrind-debs" valgrind
+          # The cache keeps the packages only: apt's lock and its partial downloads are root's, and tar, run as the
+          # runner, cannot open them. Unreadable, they fail the save of the whole cache, cargo's included.
+          sudo rm -rf ~/valgrind-debs/partial ~/valgrind-debs/lock
+          sudo chown -R "$USER" ~/valgrind-debs
+      - name: Bench
+        if: steps.changed.outputs.run == 'true'
+        run: cargo bench -p autoport-core --bench scaling --locked
+
+  # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
+  workflows:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    env:
+      ACTIONLINT: v1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install zizmor
+        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        with:
+          tool: zizmor
+      - name: Install actionlint
+        run: |
+          curl -fsSLo actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/$ACTIONLINT/actionlint_${ACTIONLINT#v}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tgz" | sha256sum -c
+          tar xzf actionlint.tgz actionlint
+      - name: Run actionlint and zizmor
+        run: |
+          ./actionlint
+          zizmor --offline .

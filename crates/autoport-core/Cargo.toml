@@ -1,0 +1,54 @@
+[package]
+name = "autoport-core"
+description = "Reads third-party car packs and turns them into a load plan. No host calls."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# vicerpf-core's `Source::read_at` returns `anyhow::Result`.
+anyhow = "1.0.105"
+# What `Files` reads and `Op::Write` writes: shared, sliced without a copy.
+bytes.workspace = true
+# Deflated `.zip` entries (rawzip reads only the container) and zlib-compressed pack data.
+flate2 = "1.1.11"
+# `.rar` packs.
+rar-reader = "0.1.0"
+# `.zip` packs.
+rawzip = "0.5.3"
+# Edits to data files as vicerpf shows them in XML (a `.bikepack`'s lamps and box).
+roxmltree = "0.21.2"
+# JSON that packs ship (`s21car.json`, delta manifests) and that Autoport writes (`vise.mod.json`,
+# `cars-metadata.json`).
+serde_json = "1.0.157"
+# `.7z` packs, unpacked with size limits.
+sevenz-rust2 = { version = "0.30.0", default-features = false, features = ["util", "ppmd"] }
+# The SHA-256 hashes packs and the title are checked against.
+sha2 = "0.11.3"
+# Changed table chunks recompressed into their stock room, for Linux hosts without vise-vfs.
+zopfli = { version = "0.8.4", default-features = false, features = ["std", "zlib"] }
+# vicerpf's data files (PSO to XML and back, patches, text tables) and car copy (vendored).
+vicerpf-cars = { path = "../vicerpf-cars" }
+# The title's archives and the keys in its executable; `write` rebuilds a title file whole.
+vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
+
+[features]
+# Each range of the title's archives read appended to `<archive>.reads` where that file exists:
+# the ranges a run reads, for a local partial title copy.
+reads = ["vicerpf-core/reads"]
+
+[dev-dependencies]
+# `benches/scaling.rs`: the callgrind check of how each load stage scales.
+bench-support = { path = "../bench-support" }
+# The test title (`src/fixture.rs`): plaintext archives written by vicerpf, holding vicerpf's test tables.
+vicerpf-cars = { path = "../vicerpf-cars", features = ["fixtures"] }
+vicerpf-core = { path = "../vicerpf-core", features = ["full"] }
+
+[[bench]]
+name = "scaling"
+harness = false

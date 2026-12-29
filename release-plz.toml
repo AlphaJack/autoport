@@ -1,0 +1,83 @@
+[workspace]
+# Versions come from git tags: nothing is published to crates.io.
+git_only = true
+publish = false
+git_tag_enable = false
+git_release_enable = false
+changelog_update = false
+# No library API to keep: the mod and the plugin are the products.
+semver_check = false
+# Chores, docs and refactors alone open no release PR.
+release_commits = "^(feat|fix|perf)"
+# The default title has a scope that pr-title.yml rejects.
+pr_name = "chore: release v{{ version }}"
+git_tag_name = "v{{ version }}"
+
+# One version for the PengVIn mod and the VISE plugin: release.yml builds both from the tag. The tag pushed with
+# RELEASE_PLZ_TOKEN starts release.yml, which makes the draft GitHub release with the assets.
+[[package]]
+name = "autoport-pengvin"
+version_group = "autoport"
+git_tag_enable = true
+changelog_update = true
+changelog_path = "CHANGELOG.md"
+changelog_include = ["autoport-core", "autoport-cli", "autoport-vise", "vise-plugin"]
+
+[[package]]
+name = "autoport-core"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-cli"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-vise"
+version_group = "autoport"
+
+[[package]]
+name = "vise-plugin"
+version_group = "autoport"
+
+# Only tests: nothing to release.
+[[package]]
+name = "autoport-conventions"
+release = false
+
+# Only benches: nothing to release.
+[[package]]
+name = "bench-support"
+release = false
+
+# Vendored: not ours to release.
+[[package]]
+name = "pengvin-mod"
+release = false
+
+[[package]]
+name = "vicerpf-core"
+release = false
+
+[changelog]
+header = """
+# Changelog
+
+"""
+body = """
+## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for c in commits %}
+- {% if c.scope %}**{{ c.scope }}**: {% endif %}{% if c.breaking %}**Breaking:** {% endif %}{{ c.message | upper_first }}
+{%- endfor %}
+{% endfor %}
+"""
+postprocessors = [{ pattern = '\n{3,}', replace = "\n\n" }]
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->added" },
+    { message = "^fix", group = "<!-- 1 -->fixed" },
+    { message = "^perf", group = "<!-- 2 -->optimized" },
+    # Players do not see other types unless they break something.
+    { message = "^[a-z]+(\\([^)]*\\))?!:", group = "<!-- 3 -->changed" },
+    { message = ".*", skip = true },
+]

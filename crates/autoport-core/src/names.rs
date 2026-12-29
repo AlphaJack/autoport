@@ -1,0 +1,281 @@
+//! The names that packs and mods spell: a V car mod's metadata files, their XML elements and attributes, the
+//! handling fields Vehicle Forge names, and an `s21car.json`'s keys and part kinds. Each name is written once, in a call of `names!` below; code looks one up by its
+//! variant, never by a string: a misspelled variant does not compile, a misspelled string finds nothing.
+
+/// What every enum of `names!` has besides its text. A trait, so that an enum of `names!` that is not public
+/// need not use every one.
+pub trait Name: Sized + 'static {
+    /// Every variant, in declaration order.
+    const ALL: &'static [Self];
+
+    /// The variant spelled `name`, as the files spell it.
+    #[must_use]
+    fn of(name: &str) -> Option<Self>;
+}
+
+/// Declares the enum `$name`, of visibility `$vis`, with the variant and the text of each name.
+#[macro_export]
+#[doc(hidden)]
+macro_rules! names {
+    ($(#[$meta:meta])* $vis:vis $name:ident { $($variant:ident = $text:literal,)* }) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        $vis enum $name {
+            $(#[doc = concat!("`", $text, "`.")] $variant,)*
+        }
+
+        impl $name {
+            /// The name as the files spell it.
+            #[must_use]
+            $vis const fn as_str(self) -> &'static str {
+                match self {
+                    $(Self::$variant => $text,)*
+                }
+            }
+        }
+
+        impl $crate::names::Name for $name {
+            const ALL: &'static [Self] = &[$(Self::$variant,)*];
+
+            fn of(name: &str) -> Option<Self> {
+                match name {
+                    $($text => Some(Self::$variant),)*
+                    _ => None,
+                }
+            }
+        }
+
+        impl AsRef<str> for $name {
+            fn as_ref(&self) -> &str {
+                self.as_str()
+            }
+        }
+
+        impl ::std::fmt::Display for $name {
+            fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+                f.write_str(self.as_str())
+            }
+        }
+    };
+}
+
+names! {
+    /// A metadata file of a V car mod, by its base name, lowercase.
+    pub MetaFile {
+        Handling = "handling.meta",
+        Vehicles = "vehicles.meta",
+        Variations = "carvariations.meta",
+        Carcols = "carcols.meta",
+    }
+}
+
+names! {
+    /// An element or an attribute that a reader looks up: of a V metadata file, or of a table as vicerpf shows it.
+    pub(crate) MetaTag {
+        Item = "Item",
+        ModelName = "modelName",
+        HandlingId = "handlingId",
+        HandlingName = "handlingName",
+        LightSettings = "lightSettings",
+        SirenSettings = "sirenSettings",
+        KitName = "kitName",
+        Id = "id",
+        Value = "value",
+        Type = "type",
+        Count = "n",
+    }
+}
+
+names! {
+    /// A handling field by Vehicle Forge's name (`compiler/handling_catalog.py` `FIELDS`), which is V's.
+    pub HandlingName {
+        Mass = "fMass",
+        EngineInertia = "fEngineInertia",
+        BrakeForce = "fBrakeForce",
+        SteeringLock = "fSteeringLock",
+        SuspensionRaise = "fSuspensionRaise",
+    }
+}
+
+names! {
+    /// An s21 part kind (`s21car.json` `parts`), in the order s21build edits its lists.
+    pub PartKind {
+        Models = "models",
+        Walk = "walk",
+        Tints = "tints",
+        Rig = "rig",
+        Rims = "rims",
+        Handling = "handling",
+    }
+}
+
+names! {
+    /// A key of an `s21car.json`: of the car, a graft or a part.
+    pub S21Key {
+        Name = "name",
+        Grafts = "grafts",
+        Parts = "parts",
+        Register = "register",
+        Patches = "patches",
+        File = "file",
+        Archive = "archive",
+        Ty = "ty",
+        Like = "like",
+        Path = "path",
+        From = "from",
+        FromArchive = "from_archive",
+        Virt = "virt",
+        Needs = "needs",
+        Kind = "kind",
+    }
+}
+
+names! {
+    /// A key of an add-on's `package.json` as Vehicle Forge installs it (`research/startup_package.py` `build`), or of
+    /// one of its objects.
+    pub ForgeKey {
+        Version = "version",
+        Build = "build",
+        ModelId = "modelId",
+        ModelHash = "modelHash",
+        Donor = "donor",
+        InfoKey = "infoKey",
+        Files = "files",
+        HandlingOverrides = "handlingOverrides",
+        VehicleClass = "vehicleClass",
+        ModelYear = "modelYear",
+        OccupantLayout = "occupantLayout",
+        PaintRgb = "paintRGB",
+        Materials = "materials",
+        LabelVersion = "labelVersion",
+        Identity = "identity",
+        Localization = "localization",
+        PrivateHandlingInfo = "privateHandlingInfo",
+        HandlingRevision = "handlingRevision",
+        StartupBody = "startupBody",
+        RetainDonorWindows = "retainDonorWindows",
+        PanelSections = "panelSections",
+        OmitVisuals = "omitVisuals",
+        ImportedWheelAssembly = "importedWheelAssembly",
+        ComponentCatalog = "componentCatalog",
+        Binding = "binding",
+        Profile = "profile",
+        Variants = "variants",
+        NativePart = "nativePart",
+        Linear = "linear",
+        Name = "name",
+        Manufacturer = "manufacturer",
+    }
+}
+
+names! {
+    /// A key of a car generator's project: Vehicle Forge's (`studio/project.py`), PROJECT OASIS's `project.json`
+    /// (`src/ui/11-oasis-home.js`) or `workshop.json` (`desktop/GaragePackage.cs`).
+    pub(crate) ProjectKey {
+        Schema = "schema",
+        Model = "model",
+        Template = "template",
+        Version = "version",
+        Module = "module",
+        Settings = "settings",
+        Values = "values",
+        Id = "id",
+        Route = "route",
+    }
+}
+
+names! {
+    /// A key of an XOR delta's JSON manifest (`read/formats/xor_delta.rs`).
+    pub(crate) DeltaKey {
+        Offset = "offset",
+        Length = "length",
+        Files = "files",
+        Original = "original",
+        Components = "components",
+    }
+}
+
+names! {
+    /// A key of a `.bikepack`'s `pack.json`, or of its `credit`.
+    pub(crate) BikePackKey {
+        Name = "name",
+        Title = "title",
+        Base = "base",
+        Credit = "credit",
+        License = "license",
+        Handling = "handling",
+        Lamps = "lamps",
+        Box = "box",
+    }
+}
+
+names! {
+    /// A key of a vicerpf mod's XML patch (`*.patch.json`), or of one of its patches.
+    pub(crate) PatchKey {
+        Patches = "patches",
+        Xpath = "xpath",
+        Add = "add",
+    }
+}
+
+names! {
+    /// A key of a `vicerpf-mod.json`, or of one of its cars.
+    pub(crate) VicerpfKey {
+        Name = "name",
+        Build = "build",
+        Cars = "cars",
+        Shown = "shown",
+        Files = "files",
+    }
+}
+
+names! {
+    /// What a key of `settings.json` holds for one pack (`plan::setting_key`).
+    pub SettingKey {
+        On = "on",
+        Priority = "priority",
+    }
+}
+
+names! {
+    /// A key of `cars-metadata.json` (`write/metadata.rs`), or of one of its cars.
+    pub(crate) CarsKey {
+        Schema = "schema",
+        Generator = "generator",
+        Cars = "cars",
+        Model = "model",
+        Kind = "kind",
+        StockName = "stock_name",
+        Pack = "pack",
+        Label = "label",
+        Format = "format",
+    }
+}
+
+names! {
+    /// A key of a VISE package's `vise.mod.json`.
+    pub(crate) ViseModKey {
+        Schema = "schema",
+        Id = "id",
+        Name = "name",
+        Version = "version",
+        Description = "description",
+        Entry = "entry",
+    }
+}
+
+names! {
+    /// A key of a `vise.xml_patch.v1` document, or of one of its operations (`xml_patch_engine.hpp` `fill_op`,
+    /// `parse_patch_document`).
+    pub(crate) XmlPatchKey {
+        Schema = "schema",
+        Mod = "mod",
+        Target = "target",
+        Ops = "ops",
+        Op = "op",
+        Path = "path",
+        DedupeChild = "dedupe_child",
+        DedupeValue = "dedupe_value",
+        Xml = "xml",
+    }
+}

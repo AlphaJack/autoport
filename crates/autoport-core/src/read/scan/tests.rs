@@ -1,0 +1,204 @@
+use super::*;
+use crate::files::Memory;
+use crate::model::ForgeFault;
+
+#[test]
+fn forge_package_and_bikepack_donors() {
+    let ini = "[package]\nname = MyCar\ntemplate = phoenix\n[files]\ntemplate = no\n";
+    assert_eq!(
+        forge_package(ini),
+        Some(("mycar".to_owned(), "phoenix".to_owned()))
+    );
+    assert_eq!(forge_package("[package]\nname = mycar\n"), None);
+    let host = Memory::new();
+    let dir = crate::fixture::title(&host, "bikepack_scan");
+    let zip = dir.join("bike.bikepack");
+    host.put(
+        &zip,
+        crate::read::unpack::tests::zip(&[(
+            b"pack.json",
+            br#"{"name": "MyBike", "title": "My Bike", "base": "Double"}"#,
+        )]),
+    );
+    let mut pack = Pack {
+        id: "bike".into(),
+        root: dir,
+        components: Vec::new(),
+        skipped: Vec::new(),
+        errors: Vec::new(),
+    };
+    read_bikepack(&host, &mut pack, &zip);
+    let c = &pack.components[0];
+    let copy = c.copy.as_ref().unwrap();
+    assert_eq!(
+        (
+            copy.name.as_str(),
+            copy.shown.as_str(),
+            copy.donor.as_deref()
+        ),
+        ("mybike", "My Bike", Some("double"))
+    );
+    assert_eq!(copy.source, CopySource::ZipModels);
+}
+
+/// Vehicle Forge's installed add-on: one car copy of its donor, its files checked against
+/// `package.json`, the fields it doesn't use named; a changed file refuses it.
+#[test]
+fn forge_installed_package() {
+    use sha2::Digest as _;
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let car = dir.join("mycar");
+    let mut files = serde_json::Map::new();
+    for f in [
+        "mycar.zft",
+        "mycar_hi.zft",
+        "mycar_mid.zft",
+        "mycar_vehicleinfostr.zmt",
+    ] {
+        let b = format!("RSC8 {f}");
+        host.put(&car.join(f), b.as_str());
+        let sum = crate::write::apply::hex(&sha2::Sha256::digest(b.as_bytes()));
+        files.insert(f.into(), sum.into());
+    }
+    let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "mycar",
+        "modelHash": format!("{:016x}", crate::hash::name_hash("mycar")),
+        "infoKey": format!("{:08x}", vicerpf_core::hash::joaat("mycar_vehicleinfostr")),
+        "donor": "phoenix", "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
+        "files": files, "startupBody": "00", "vehicleClass": "SPORT", "omitVisuals": ["aerial_lr_mnt_02"]});
+    host.put(&car.join("package.json"), doc.to_string());
+    let pack = scan(&host, "forge", &dir);
+    assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
+    let c = &pack.components[0];
+    assert_eq!(c.copy.as_ref().unwrap().donor.as_deref(), Some("phoenix"));
+    assert!(
+        c.notes
+            .iter()
+            .any(|n| n.ends_with("left out: componentCatalog, omitVisuals"))
+    );
+    // a value Vehicle Forge does not write refuses it
+    let mut number = doc.clone();
+    number["vehicleClass"] = 3.into();
+    host.put(&car.join("package.json"), number.to_string());
+    let pack = scan(&host, "forge", &dir);
+    assert!(
+        matches!(&pack.components[0].support, Support::Refused(why) if why.to_string().contains("vehicleClass"))
+    );
+    host.put(&car.join("package.json"), doc.to_string());
+    host.put(&car.join("mycar_hi.zft"), "RSC8 changed");
+    let pack = scan(&host, "forge", &dir);
+    assert!(
+        matches!(&pack.components[0].support, Support::Refused(Refusal::Forge(why)) if why.contains(&ForgeFault::NotListed("mycar_hi.zft".into())))
+    );
+}
+
+#[test]
+fn loose_models_textures_and_blocks() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let files = dir.join("Car").join("files");
+    host.put(&files.join("furia_hi.zft"), b"RSC8b...");
+    host.put(&files.join("notes.zft"), b"not a resource");
+    host.put(&files.join("inside.dgtex"), b"DGTX");
+    host.put(&files.join("setup.ps1"), "Copy levels.rpf; levels.rpf");
+    host.put(&files.join("luzes").join("4096.antes"), b"old!");
+    host.put(&files.join("luzes").join("4096.bmw"), b"new!");
+    host.put(&files.join("luzes").join("8192.bmw"), b"lone");
+    let pack = scan(&host, "car", &dir);
+    let of = |f| pack.components.iter().find(|c| c.format == f).unwrap();
+    assert_eq!(of(Format::LooseModels).replaces, ["furia"]);
+    assert_eq!(of(Format::ViseTextures).support, Support::Ready);
+    let r = &of(Format::BeforeAfter).ranges;
+    assert_eq!(
+        (r.len(), r[0].file.as_str(), r[0].offset),
+        (1, "levels.rpf", 4096)
+    );
+    assert_eq!(r[0].old_sha256, Some(sha2::Sha256::digest(b"old!").into()));
+    let packs = vec![pack];
+    let staged = crate::write::package::collect(
+        &host,
+        &packs,
+        &crate::plan::plan(&packs, &crate::plan::Order::default()),
+    );
+    let mut rels: Vec<&str> = staged
+        .iter()
+        .map(|s| s.rel.split_once('/').unwrap().0)
+        .collect();
+    rels.sort_unstable();
+    assert_eq!(rels, ["stream", "textures"]);
+}
+
+/// A `FiveM` resource for V (RSC7 models, `.lua`), in two editions: nothing staged, the
+/// scripts not offered to VISE.
+#[test]
+fn v_stream_folder_is_refused() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    for edition in ["FiveMEnhanced", "FiveMLegacy"] {
+        let res = dir.join(edition).join("CAR");
+        host.put(&res.join("stream").join("car.yft"), b"RSC7\xa2...");
+        host.put(&res.join("fxmanifest.lua"), "fx_version 'cerulean'");
+    }
+    let pack = scan(&host, "car", &dir);
+    assert_eq!(pack.components.len(), 2);
+    assert!(
+        pack.components
+            .iter()
+            .all(|c| c.support == Support::Refused(Refusal::VResources))
+    );
+    assert!(pack.skipped.iter().all(|f| f.why == Skipped::Lua));
+    let packs = vec![pack];
+    let plan = crate::plan::plan(&packs, &crate::plan::Order::default());
+    assert_eq!(
+        crate::write::package::collect(&host, &packs, &plan),
+        Vec::new()
+    );
+}
+
+/// A car whose launcher switch is renamed `.disabled` is refused; with its `.dll`, or with
+/// neither, it is read.
+#[test]
+fn switched_off_s21_cars() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let car = dir.join("mycar");
+    host.put(
+        &car.join("s21car.json"),
+        r#"{"name": "mycar", "grafts": []}"#,
+    );
+    let off = |pack: &Pack| pack.components[0].support == Support::Refused(Refusal::SwitchedOff);
+    assert!(!off(&scan(&host, "p", &dir)));
+    host.put(&dir.join("mycar.disabled"), b"");
+    assert!(off(&scan(&host, "p", &dir)));
+    host.put(&dir.join("mycar.dll"), b"");
+    assert!(!off(&scan(&host, "p", &dir)));
+}
+
+/// One car in two editions side by side: the package has one folder per pack, so only the
+/// first is used; an RSC7 file beside the title's models is not staged.
+#[test]
+fn same_files_in_two_stream_folders() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    for (edition, body) in [("A", b"RSC8 a"), ("B", b"RSC8 b")] {
+        let stream = dir.join(edition).join("stream");
+        host.put(&stream.join("akane.zft"), body);
+    }
+    host.put(&dir.join("A").join("stream").join("akane.ytd"), b"RSC7....");
+    let pack = scan(&host, "car", &dir);
+    let streams: Vec<_> = pack
+        .components
+        .iter()
+        .filter(|c| c.format == Format::ViseStream)
+        .collect();
+    assert_eq!(streams.len(), 2);
+    assert_eq!(streams[0].support, Support::Ready);
+    assert!(
+        matches!(&streams[1].support, Support::Refused(Refusal::SameFiles(first)) if first.starts_with("A"))
+    );
+    let packs = vec![pack];
+    let plan = crate::plan::plan(&packs, &crate::plan::Order::default());
+    let staged = crate::write::package::collect(&host, &packs, &plan);
+    assert_eq!(staged.len(), 1);
+    assert!(staged[0].src.starts_with(dir.join("A")));
+}

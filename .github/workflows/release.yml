@@ -1,0 +1,177 @@
+name: Release
+
+# One tag, both platforms, one version: the PengVIn mod (Linux), autoport.asi (VISE, Windows) and
+# the `autoport` command line tool for both.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  # The tag, the workspace, mod.toml and the catalog entry name the same version.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Versions agree
+        id: v
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          tag=${TAG#v}
+          cargo=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n1)
+          mod=$(sed -n 's/^version = "\(.*\)"$/\1/p' mod.toml | head -n1)
+          catalog=$(jq -r .version docs/catalog-entry.json)
+          echo "tag $tag, Cargo.toml $cargo, mod.toml $mod, catalog entry $catalog"
+          [ "$tag" = "$cargo" ] && [ "$tag" = "$mod" ] && [ "$tag" = "$catalog" ]
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+      - name: Test
+        run: cargo test --workspace --release --locked
+      - name: Install cargo-pgo
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-pgo --version 0.3.0 --locked
+      # One training run on the tests; the library and the command line tool both reuse its profiles.
+      - name: Train (PGO)
+        run: cargo pgo test -- -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --locked --target x86_64-unknown-linux-gnu
+      - name: Build the mod with PGO
+        run: cargo pgo optimize -- -p autoport-pengvin --locked --target x86_64-unknown-linux-gnu
+      - name: The mod exports only its entry
+        run: |
+          exports=$(nm -D --defined-only target/x86_64-unknown-linux-gnu/release/libautoport.so | awk '{print $3}')
+          [ "$exports" = pengvin_mod_entry ]
+      - name: glibc 2.38 or older, no missing libraries
+        run: |
+          so=target/x86_64-unknown-linux-gnu/release/libautoport.so
+          newest=$(objdump -T "$so" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          [ "$(printf '%s\nGLIBC_2.38\n' "$newest" | sort -V | tail -1)" = GLIBC_2.38 ]
+          ! ldd "$so" | grep 'not found'
+      # The command line tool alone: static glibc.
+      - name: Build the command line tool with PGO
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          t=x86_64-unknown-linux-gnu
+          cargo pgo optimize -- -p autoport-cli --locked --target $t
+          cp target/$t/release/autoport autoport
+      - name: The command line tool is static and runs
+        run: |
+          file autoport | grep -q 'statically linked'
+          ./autoport --version
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # one folder named as the mod's id, with what the PengVIn launcher shows: the icon, and the
+          # README with its picture (pengvin-sdk docs/publish.md)
+          d=autoport-$VERSION-linux-x64
+          mkdir -p autoport/assets
+          cp target/x86_64-unknown-linux-gnu/release/libautoport.so mod.toml README.md LICENSE THIRD-PARTY.txt autoport/
+          cp assets/icon.svg autoport/icon.svg
+          cp assets/banner.webp autoport/assets/
+          tar -czf "$d.tar.gz" autoport
+          # the command line tool: dry runs and `autoport convert`
+          c=autoport-cli-$VERSION-linux-x64
+          mkdir "$c"
+          cp autoport LICENSE THIRD-PARTY.txt "$c"/
+          tar -czf "$c.tar.gz" "$c"
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux
+          path: autoport-*linux-x64.tar.gz
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.100.1"
+          targets: x86_64-pc-windows-msvc
+      - name: Test
+        run: cargo test -p autoport-core -p autoport-io -p autoport-cli -p autoport-converter -p autoport-pengvin -p autoport-vise -p vise-plugin --release --locked
+      - name: Install cargo-pgo
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-pgo --version 0.3.0 --locked
+      # One training run on the tests; the plugin and the command line tool both reuse its profiles.
+      # The static C runtime comes from .cargo/config.toml.
+      - name: Build the plugin and the command line tool with PGO
+        run: |
+          t=x86_64-pc-windows-msvc
+          cargo pgo test -- -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --locked --target $t
+          cargo pgo optimize -- -p autoport-vise -p autoport-cli --locked --target $t
+          cp target/$t/release/autoport.exe autoport.exe
+          ./autoport.exe --version
+      - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          d=autoport-$VERSION-windows-x64
+          mkdir -p "$d/plugins" "$d/autoport/cars"
+          cp target/x86_64-pc-windows-msvc/release/autoport_vise.dll "$d/plugins/autoport.asi"
+          cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
+          (cd "$d" && 7z a -tzip "../$d.zip" plugins autoport)
+          c=autoport-cli-$VERSION-windows-x64
+          mkdir "$c"
+          cp autoport.exe LICENSE THIRD-PARTY.txt "$c"/
+          7z a -tzip "$c.zip" "$c"
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: autoport-*windows-x64.zip
+          if-no-files-found: error
+
+  # A draft: nothing is published until someone presses the button.
+  release:
+    needs: [version, linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+      - name: Checksums
+        run: sha256sum autoport-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Autoport $TAG" autoport-* SHA256SUMS.txt

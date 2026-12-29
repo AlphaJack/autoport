@@ -1,0 +1,6 @@
+rules:
+  # Every action pinned to a commit, first-party ones too: a tag can be moved.
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin

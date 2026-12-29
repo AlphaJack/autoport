@@ -1,0 +1,12 @@
+[package]
+name = "vise-plugin"
+description = "The part of VISE's native plugin C ABI (sdk/include/vise.h) that Autoport uses"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Translated from VISE's MIT header (see `LICENSE`).
+license = "MIT"
+publish.workspace = true
+
+[lints]
+workspace = true

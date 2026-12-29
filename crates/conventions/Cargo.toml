@@ -1,0 +1,18 @@
+[package]
+name = "autoport-conventions"
+description = "The code conventions that a test can check, parsed from the workspace's sources. Only tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# Where each item is: a failure points to its line.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+# A parsed type as text, to compare two parameters' types.
+quote = "1"
+syn = { version = "3", features = ["full", "visit"] }

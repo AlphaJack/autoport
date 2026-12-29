@@ -1,0 +1,35 @@
+name: Title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  # PRs are squashed: the title becomes the commit release-plz reads for the version and the changelog.
+  conventional:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check conventional PR title
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            chore
+          scopes: |
+            core
+            cli
+            pengvin
+            vise
+          subjectPattern: ^(?!(?:a|an|the|this|that|each|every|all|no|one)\s)(?![a-z]{3,}ing\s)[a-z]+\s.+$
+          subjectPatternError: |
+            The subject "{subject}" must start with a lowercase imperative verb, such as "load rar archives".

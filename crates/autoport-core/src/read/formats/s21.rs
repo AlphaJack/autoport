@@ -1,0 +1,501 @@
+//! s21carloader car folders: `s21car.json` lists grafts (new archive entries cloned `like` a stock
+//! one) and the car's parts of the shared lists. Built at start by `s21cars.rs`.
+//!
+//! A car can also come packed in its own DLL ([`dll_files`]).
+
+use std::fmt;
+
+use serde_json::Value;
+
+use crate::names::{Name as _, PartKind, S21Key};
+
+/// Why an `s21car.json`, or a DLL that should hold one, does not read.
+#[derive(Debug)]
+pub enum Error {
+    Json(serde_json::Error),
+    /// `at` (a graft, a part or the car) lacks the text `key`.
+    NoText {
+        at: String,
+        key: S21Key,
+    },
+    /// `at`'s `key` is there but not text.
+    NotText {
+        at: String,
+        key: S21Key,
+    },
+    NotList {
+        key: S21Key,
+    },
+    /// A graft's `ty` is not a 32-bit number.
+    NotNumber {
+        at: String,
+    },
+    NotPe,
+    /// An `S21PTCH1` file is cut short, or names a file outside the title.
+    Patch(String),
+    /// The DLL's record of `s21car.json` does not read.
+    RecordCut,
+    NoTable,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Json(e) => write!(f, "s21car.json: {e}"),
+            Self::NoText { at, key } => write!(f, "s21car.json: {at} has no text `{key}`"),
+            Self::NotText { at, key } => write!(f, "s21car.json: {at}: `{key}` is not text"),
+            Self::NotList { key } => write!(f, "s21car.json: `{key}` is not a list"),
+            Self::NotNumber { at } => write!(f, "s21car.json: {at}: `ty` is not a number"),
+            Self::NotPe => f.write_str("not a 64-bit PE image"),
+            Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
+            Self::RecordCut => f.write_str("the s21car.json record is cut off"),
+            Self::NoTable => f.write_str("no s21 file table"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Car {
+    pub name: String,
+    pub grafts: Vec<Graft>,
+    pub parts: Vec<Part>,
+    /// The kinds of the parts s21 does not know, as the file spells them: left out.
+    pub unknown_parts: Vec<String>,
+    pub register: Option<String>,
+    /// `S21PTCH1` texture patches (file names).
+    pub patches: Vec<String>,
+}
+
+/// One same-length byte range of an `S21PTCH1` texture patch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PatchPart {
+    pub offset: u64,
+    /// FNV-1a of the title's own bytes there.
+    pub old_fnv: u64,
+    /// Where the new bytes are in the patch file.
+    pub at: usize,
+    pub len: usize,
+}
+
+/// An `S21PTCH1` texture patch: byte ranges of one title file (s21build `main.rs:patch_build`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Patch {
+    /// The title file, `/`-separated.
+    pub file: String,
+    /// Its size, as the patch was made for.
+    pub size: u64,
+    pub parts: Vec<PatchPart>,
+}
+
+pub const PATCH_MAGIC: &[u8] = b"S21PTCH1";
+/// What starts an `S21DIFF1` file (`.s21diff`: a stock entry's changes).
+pub const DIFF_MAGIC: &[u8] = b"S21DIFF1";
+const U32: usize = size_of::<u32>();
+/// `S21PTCH1` header fields (layout: `FORMATS.md`).
+const PATCH_PARTS: usize = 12;
+const PATCH_SIZE: usize = 16;
+const PATCH_PATH_LEN: usize = 24;
+const PATCH_PATH: usize = 28;
+/// A part's start count and FNV-1a, and the bytes before its starts.
+const PART_STARTS: usize = 24;
+const PART_FNV: usize = 32;
+const PART_HEAD: usize = 40;
+
+/// Reads an `S21PTCH1` file (layout: `FORMATS.md`, "s21 shared lists"). Only same-length parts
+/// are taken.
+///
+/// # Errors
+/// Cut short, a path outside the title, or a part that changes the file's length.
+pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
+    let cut = || Error::Patch("cut short".into());
+    let bytes = |o: usize, n: usize| b.get(o..o + n).ok_or_else(cut);
+    let u32_at = |o: usize| -> Result<usize, Error> {
+        let raw: [u8; U32] = bytes(o, U32)?.try_into().map_err(|_| cut())?;
+        usize::try_from(u32::from_le_bytes(raw)).map_err(|_| cut())
+    };
+    let u64_at = |o: usize| -> Result<u64, Error> {
+        let raw: [u8; U64] = bytes(o, U64)?.try_into().map_err(|_| cut())?;
+        Ok(u64::from_le_bytes(raw))
+    };
+    if !b.starts_with(PATCH_MAGIC) {
+        return Err(Error::Patch("no magic".into()));
+    }
+    let (n, size, pl) = (
+        u32_at(PATCH_PARTS)?,
+        u64_at(PATCH_SIZE)?,
+        u32_at(PATCH_PATH_LEN)?,
+    );
+    let path = bytes(PATCH_PATH, pl)?;
+    let file = std::str::from_utf8(path)
+        .map_err(|_| Error::Patch("the path is not text".into()))?
+        .replace('\\', "/");
+    if file.contains("..") || file.contains(':') || file.starts_with('/') {
+        return Err(Error::Patch(format!("{file}: not a title file")));
+    }
+    let mut at = PATCH_PATH + pl;
+    let mut parts = Vec::new();
+    for _ in 0..n {
+        let offset = u64_at(at)?;
+        let old = u64_at(at + U64)?;
+        let new = u64_at(at + 2 * U64)?;
+        let starts = u32_at(at + PART_STARTS)?;
+        let old_fnv = u64_at(at + PART_FNV)?;
+        if old != new {
+            return Err(Error::Patch(format!(
+                "a part at 0x{offset:x} changes the length"
+            )));
+        }
+        let len = usize::try_from(new).map_err(|_| cut())?;
+        at += PART_HEAD + U64 * starts;
+        if b.len() < at + len {
+            return Err(cut());
+        }
+        parts.push(PatchPart {
+            offset,
+            old_fnv,
+            at,
+            len,
+        });
+        at += len;
+    }
+    if at != b.len() {
+        return Err(Error::Patch("trailing bytes".into()));
+    }
+    Ok(Patch { file, size, parts })
+}
+
+/// The resource type of a model (`.zft`).
+pub const MODEL_TYPE: u32 = 3;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Graft {
+    pub file: String,
+    pub archive: Option<String>,
+    pub name: String,
+    /// Resource type; absent for an entry that replaces one already in the archive.
+    pub ty: Option<u32>,
+    pub like: Option<String>,
+    pub path: String,
+    /// For an `S21DIFF1` file: the entry it changes, when not the one in `like`.
+    pub from: Option<String>,
+    pub from_archive: Option<String>,
+    /// Bytes of a resource's virtual block (0: not a resource).
+    pub virt: u64,
+    /// Names (64-bit keys, hex) of textures the entry needs besides its donor's.
+    pub needs: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Part {
+    pub kind: PartKind,
+    pub path: String,
+}
+
+fn text(v: &Value, key: S21Key, at: &str) -> Result<String, Error> {
+    v.get(key.as_str())
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .ok_or_else(|| Error::NoText {
+            at: at.to_owned(),
+            key,
+        })
+}
+
+fn opt_text(v: &Value, key: S21Key, at: &str) -> Result<Option<String>, Error> {
+    match v.get(key.as_str()) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s.clone())),
+        Some(_) => Err(Error::NotText {
+            at: at.to_owned(),
+            key,
+        }),
+    }
+}
+
+fn list<'a>(v: &'a Value, key: S21Key) -> Result<&'a [Value], Error> {
+    match v.get(key.as_str()) {
+        None | Some(Value::Null) => Ok(&[]),
+        Some(Value::Array(a)) => Ok(a),
+        Some(_) => Err(Error::NotList { key }),
+    }
+}
+
+/// # Errors
+/// The text is not an `s21car.json` this reader knows.
+pub fn read(json: &str) -> Result<Car, Error> {
+    let v: Value = serde_json::from_str(json).map_err(Error::Json)?;
+    let grafts = list(&v, S21Key::Grafts)?
+        .iter()
+        .enumerate()
+        .map(|(i, g)| {
+            let at = format!("graft {i}");
+            let ty = match g.get(S21Key::Ty.as_str()) {
+                None | Some(Value::Null) => None,
+                Some(t) => Some(
+                    t.as_u64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .ok_or_else(|| Error::NotNumber { at: at.clone() })?,
+                ),
+            };
+            Ok(Graft {
+                file: text(g, S21Key::File, &at)?,
+                archive: opt_text(g, S21Key::Archive, &at)?,
+                name: text(g, S21Key::Name, &at)?,
+                ty,
+                like: opt_text(g, S21Key::Like, &at)?,
+                path: text(g, S21Key::Path, &at)?,
+                from: opt_text(g, S21Key::From, &at)?,
+                from_archive: opt_text(g, S21Key::FromArchive, &at)?,
+                virt: g
+                    .get(S21Key::Virt.as_str())
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0),
+                needs: list(g, S21Key::Needs)?
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect(),
+            })
+        })
+        .collect::<Result<_, Error>>()?;
+    let mut parts = Vec::new();
+    let mut unknown_parts = Vec::new();
+    for (i, p) in list(&v, S21Key::Parts)?.iter().enumerate() {
+        let at = format!("part {i}");
+        let kind = text(p, S21Key::Kind, &at)?;
+        let path = text(p, S21Key::Path, &at)?;
+        match PartKind::of(&kind) {
+            Some(kind) => parts.push(Part { kind, path }),
+            None => unknown_parts.push(kind),
+        }
+    }
+    Ok(Car {
+        name: text(&v, S21Key::Name, "the car")?,
+        grafts,
+        parts,
+        unknown_parts,
+        register: opt_text(&v, S21Key::Register, "the car")?,
+        patches: list(&v, S21Key::Patches)?
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect(),
+    })
+}
+
+/// Shared tables a `.s21diff` file name points at: `dials.s21diff` -> `dials`, `rt_hi.s21diff` -> `rt`.
+#[must_use]
+pub fn table_of(file_name: &str) -> Option<String> {
+    let stem = file_name.strip_suffix(".s21diff")?;
+    let base = stem.split('_').next().unwrap_or(stem);
+    Some(base.to_ascii_lowercase())
+}
+
+/// Most files read from a DLL's table.
+const MAX_DLL_FILES: usize = 4096;
+const U64: usize = size_of::<u64>();
+/// Bytes of a DLL table record: four `u64`.
+const RECORD: usize = 4 * U64;
+/// Longest file name a DLL table record may give.
+const MAX_NAME: u64 = 255;
+
+// A 64-bit PE image (Microsoft's PE format), as `pe_sections` reads it.
+/// Where the DOS header keeps the offset of the PE signature.
+const E_LFANEW: usize = 0x3c;
+const PE_SIGNATURE: &[u8] = b"PE\0\0";
+/// From the signature: the section count (`u16`).
+const SECTION_COUNT: usize = 6;
+/// From the signature: the optional header's size (`u16`).
+const OPTIONAL_SIZE: usize = 20;
+/// From the signature: the optional header.
+const OPTIONAL: usize = 24;
+/// The optional header's magic for a 64-bit image.
+const PE32_PLUS: u16 = 0x20b;
+/// From the signature: the image base (`u64`).
+const IMAGE_BASE: usize = OPTIONAL + 24;
+const SECTION_HEADER: usize = 40;
+/// In a section header: virtual size, virtual address, raw size and raw offset (`u32` each).
+const VIRTUAL_SIZE: usize = 8;
+const VIRTUAL_ADDRESS: usize = 12;
+const RAW_SIZE: usize = 16;
+const RAW_AT: usize = 20;
+
+/// The files of an s21 car packed in its own DLL (Royal Enfield Bullet 350).
+///
+/// A table of `(name VA, name length, data VA, data length)` records, `u64` each, whose last file is
+/// `s21car.json`, with each file's data right after its name. Gives each file's name and its bytes'
+/// place in `dll`.
+///
+/// # Errors
+/// `dll` is not a PE image, or holds no such table.
+pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Error> {
+    const LAST: &[u8] = b"s21car.json";
+    let sections = pe_sections(dll).ok_or(Error::NotPe)?;
+    let to_off = |va: u64, len: u64| -> Option<std::ops::Range<usize>> {
+        sections.iter().find_map(|&(start, size, raw, raw_size)| {
+            let end = va.checked_add(len)?;
+            if va < start || end > start + size.min(raw_size) {
+                return None;
+            }
+            let o = usize::try_from(va - start + raw).ok()?;
+            let len = usize::try_from(len).ok()?;
+            Some(o..o.checked_add(len)?)
+        })
+    };
+    let from_off = |o: usize| -> Option<u64> {
+        let o = u64::try_from(o).ok()?;
+        sections.iter().find_map(|&(start, size, raw, raw_size)| {
+            (o >= raw && o < raw + size.min(raw_size)).then(|| o - raw + start)
+        })
+    };
+    // The record of `s21car.json` points at the name, which comes right before the JSON.
+    let mut from = 0;
+    while let Some(i) = dll[from..]
+        .windows(LAST.len() + 1)
+        .position(|w| w == b"s21car.json{")
+    {
+        let name_at = from + i;
+        from = name_at + 1;
+        let Some(va) = from_off(name_at) else {
+            continue;
+        };
+        let mut key = va.to_le_bytes().to_vec();
+        key.extend_from_slice(&(LAST.len() as u64).to_le_bytes());
+        let Some(last) = dll.windows(key.len()).position(|w| w == key.as_slice()) else {
+            continue;
+        };
+        // Walks back while each record is a name followed by its data.
+        let record = |at: usize| -> Option<(String, std::ops::Range<usize>)> {
+            let end = at.checked_add(RECORD)?;
+            let mut fields = dll
+                .get(at..end)?
+                .as_chunks::<U64>()
+                .0
+                .iter()
+                .map(|b| u64::from_le_bytes(*b));
+            let (nv, nl, dv, dl) = (
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+                fields.next()?,
+            );
+            if nl == 0 || nl > MAX_NAME || dv != nv.checked_add(nl)? {
+                return None;
+            }
+            let span = to_off(nv, nl)?;
+            let name = std::str::from_utf8(dll.get(span)?).ok()?;
+            if !name.bytes().all(|b| b.is_ascii_graphic()) || name.contains(['/', '\\']) {
+                return None;
+            }
+            Some((name.to_owned(), to_off(dv, dl)?))
+        };
+        let mut files = vec![record(last).ok_or(Error::RecordCut)?];
+        let mut at = last;
+        while files.len() < MAX_DLL_FILES {
+            let Some(r) = at.checked_sub(RECORD).and_then(record) else {
+                break;
+            };
+            files.push(r);
+            at -= RECORD;
+        }
+        files.reverse();
+        return Ok(files);
+    }
+    Err(Error::NoTable)
+}
+
+/// A 64-bit PE image's sections: (virtual address with the image base, virtual size, file offset,
+/// file size).
+fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
+    let u16_at = |o: usize| Some(u16::from_le_bytes(dll.get(o..o + 2)?.try_into().ok()?));
+    let u32_at = |o: usize| {
+        Some(u32::from_le_bytes(
+            dll.get(o..o + size_of::<u32>())?.try_into().ok()?,
+        ))
+    };
+    if dll.get(..2)? != b"MZ" {
+        return None;
+    }
+    let pe = usize::try_from(u32_at(E_LFANEW)?).ok()?;
+    if dll.get(pe..pe + PE_SIGNATURE.len())? != PE_SIGNATURE || u16_at(pe + OPTIONAL)? != PE32_PLUS
+    {
+        return None;
+    }
+    let base_at = pe + IMAGE_BASE;
+    let base = u64::from_le_bytes(dll.get(base_at..base_at + U64)?.try_into().ok()?);
+    let count = usize::from(u16_at(pe + SECTION_COUNT)?);
+    let first = pe + OPTIONAL + usize::from(u16_at(pe + OPTIONAL_SIZE)?);
+    (0..count)
+        .map(|i| {
+            let s = first + SECTION_HEADER * i;
+            Some((
+                base + u64::from(u32_at(s + VIRTUAL_ADDRESS)?),
+                u64::from(u32_at(s + VIRTUAL_SIZE)?),
+                u64::from(u32_at(s + RAW_AT)?),
+                u64::from(u32_at(s + RAW_SIZE)?),
+            ))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_car() {
+        let car = read(
+            r#"{"name":"golfgti","grafts":[{"file":"levels.rpf","archive":"c06c9f372dc51ddf",
+            "name":"fdd573ab679c0cc6","ty":3,"like":"9132b1fa6b156c7c","h32":1,"virt":2,"path":"golfgti.zft"},
+            {"file":"audio.rpf","archive":"224809cfb0444ed7","name":"1f59393d72ae05bb",
+            "path":"game_common.s21diff","from":"1f59393d72ae05bb"}],
+            "parts":[{"kind":"models","path":"golfgti.s21models"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(car.name, "golfgti");
+        assert_eq!(car.grafts[0].like.as_deref(), Some("9132b1fa6b156c7c"));
+        assert_eq!(car.grafts[0].ty, Some(3));
+        assert_eq!(car.grafts[0].virt, 2);
+        assert_eq!(car.grafts[1].ty, None);
+        assert_eq!(car.grafts[1].from.as_deref(), Some("1f59393d72ae05bb"));
+        assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
+        assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
+    }
+
+    #[test]
+    fn reads_texture_patches() {
+        let path = b"data/x.ttpf";
+        let mut b = PATCH_MAGIC.to_vec();
+        for v in [0u32, 1] {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend(4096u64.to_le_bytes());
+        b.extend(u32::try_from(path.len()).unwrap().to_le_bytes());
+        b.extend(path);
+        for v in [0x100u64, 3, 3] {
+            b.extend(v.to_le_bytes());
+        }
+        b.extend(1u32.to_le_bytes());
+        b.extend(0u32.to_le_bytes());
+        b.extend(7u64.to_le_bytes());
+        b.extend(0x100u64.to_le_bytes());
+        b.extend(b"new");
+        let p = read_patch(&b).unwrap();
+        assert_eq!((p.file.as_str(), p.size), ("data/x.ttpf", 4096));
+        assert_eq!(
+            p.parts,
+            [PatchPart {
+                offset: 0x100,
+                old_fnv: 7,
+                at: b.len() - 3,
+                len: 3
+            }]
+        );
+        assert!(read_patch(&b[..b.len() - 1]).is_err());
+        let grown = 28 + path.len() + 16;
+        b[grown] = 4;
+        assert!(read_patch(&b).is_err());
+    }
+}

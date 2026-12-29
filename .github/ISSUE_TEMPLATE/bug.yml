@@ -1,0 +1,44 @@
+name: Bug
+description: A car pack does not load, or loads wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I put the Bugatti pack in `cars/` and started the game. I expected the car in the dealer, but it was missing.
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Car pack
+      description: A link to the pack, on gta6-mods.fr, libertycity.net or elsewhere.
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Loader
+      options:
+        - PengVIn (Linux)
+        - VISE (Windows)
+        - autoport convert
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Everything Autoport printed.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `autoport --version`, or the version of the release you installed.
+      placeholder: autoport 0.0.1
+    validations:
+      required: true
