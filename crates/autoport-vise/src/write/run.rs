@@ -390,6 +390,9 @@ fn write_package(out: &mut Out, s: &mut Session, layout: &Layout) -> bool {
         for l in &w.left_out {
             out.say(LogLevel::Warn, l.to_string());
         }
+        for line in &w.refused {
+            out.say(LogLevel::Warn, line);
+        }
     }
     match written {
         Ok(None) => false,
