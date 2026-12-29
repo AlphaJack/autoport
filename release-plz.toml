@@ -54,10 +54,6 @@ release = false
 name = "pengvin-mod"
 release = false
 
-[[package]]
-name = "vicerpf-core"
-release = false
-
 [changelog]
 header = """
 # Changelog
