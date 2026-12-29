@@ -395,7 +395,7 @@ impl Game {
         let info = file("vehicleinfo").ok_or_else(|| Error::NoOwnFile(name.to_owned()))?;
         let info = load(t, meta, info)?;
         let mut other = Vec::new();
-        for &f in newcar::OTHER_FILES {
+        for f in newcar::OTHER_FILES {
             if let Some(e) = file(f) {
                 other.push((f.to_owned(), load(t, meta, e)?));
             }
