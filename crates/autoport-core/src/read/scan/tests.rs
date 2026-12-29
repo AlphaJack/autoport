@@ -174,6 +174,30 @@ fn switched_off_s21_cars() {
     assert!(!off(&scan(&host, "p", dir)));
 }
 
+/// `LNcarLoader`'s `shared/shared.json`: stock entries replaced by the files beside it, not loose
+/// models; the bundled loader is not loaded.
+#[test]
+fn a_loader_s_shared_grafts() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let mods = dir.join("mods");
+    let shared = mods.join("LNcarLoader").join("shared");
+    host.put(
+        &shared.join("shared.json"),
+        r#"{"grafts": [{"file": "levels.rpf", "archive": "1", "name": "2", "ty": 3,
+            "like": null, "virt": 16, "needs": [], "path": "akane_hi.zft"}]}"#,
+    );
+    host.put(&shared.join("akane_hi.zft"), b"RSC8 a");
+    host.put(&mods.join("LNcarLoader.dll"), b"");
+    let pack = scan(&host, "wheel", dir);
+    assert_eq!(pack.components.len(), 1);
+    let c = &pack.components[0];
+    assert_eq!(c.format, Format::S21Grafts);
+    assert_eq!(c.path, shared);
+    assert_eq!(c.replaces, ["akane"]);
+    assert!(pack.skipped.iter().any(|s| s.why == Skipped::BundledLoader));
+}
+
 /// One car in two editions side by side: the package has one folder per pack, so only the
 /// first is used; an RSC7 file beside the title's models is not staged.
 #[test]

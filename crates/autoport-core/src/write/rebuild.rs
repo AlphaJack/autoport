@@ -175,18 +175,24 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], title_dir: &Path) -> Strin
     )
 }
 
-/// The rebuild in `out` from an earlier start, when nothing it depends on changed.
-fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
-    if !fs.read_string(&out.join(STAMP)).is_ok_and(|s| s == inputs) {
-        return None;
-    }
-    let files = crate::read::scan::files_under(fs, out)
+/// How many files the built folder `out` holds, leaving out Autoport's own (`.inputs`,
+/// `.requests` ...).
+pub(crate) fn built_files(fs: &dyn Files, out: &Path) -> usize {
+    crate::read::scan::files_under(fs, out)
         .iter()
         .filter(|f| {
             !f.strip_prefix(out)
                 .is_ok_and(|r| r.to_string_lossy().starts_with('.'))
         })
-        .count();
+        .count()
+}
+
+/// The rebuild in `out` from an earlier start, when nothing it depends on changed.
+fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
+    if !fs.read_string(&out.join(STAMP)).is_ok_and(|s| s == inputs) {
+        return None;
+    }
+    let files = built_files(fs, out);
     let skipped = fs
         .read_string(&out.join(SKIPPED))
         .unwrap_or_default()

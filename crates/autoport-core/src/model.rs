@@ -21,6 +21,8 @@ pub enum Format {
     S21,
     /// `.s21diff` files dropped into another s21 car's folder (shared lists such as dials).
     S21Shared,
+    /// The grafts of s21carloader's or `LNcarLoader`'s `shared/shared.json`: stock entries replaced.
+    S21Grafts,
     /// vise-vfs loose files (`mods/stream/...`, `mods/<mount>/...`).
     ViseStream,
     /// Czft replacement files (`carloader/<model>_hi.zft`, `<model>.ctex`; `CarsVIMod`: `CarsVIMod/cars/`).
@@ -65,6 +67,7 @@ impl fmt::Display for Format {
             Self::PatchesTxt => "patches.txt",
             Self::S21 => "s21 add-on",
             Self::S21Shared => "s21 shared list",
+            Self::S21Grafts => "s21 shared grafts",
             Self::ViseStream => "vise-vfs files",
             Self::CzftReplace => "Czft replacement",
             Self::CzftAddon => "Czft add-on",

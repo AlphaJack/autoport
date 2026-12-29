@@ -222,11 +222,20 @@ fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
     }
 }
 
+/// The description of the grafts of a loader's `shared` folder.
+pub const SHARED_JSON: &str = "shared.json";
+/// The folder, in s21carloader's own, of grafts given whatever cars are on.
+pub const SHARED_DIR: &str = "shared";
+/// The folders s21carloader and `LNcarLoader` keep their own files in, below `mods\`, lowercase.
+pub const LOADER_DIRS: [&str; 2] = ["s21carloader", "lncarloader"];
+
+/// The grafts of a description: `s21car.json`, or the `shared.json` of s21carloader's (and
+/// `LNcarLoader`'s) `shared` folder, grafts given whatever cars are on (s21build `main.rs`).
+///
 /// # Errors
-/// The text is not an `s21car.json` this reader knows.
-pub fn read(json: &str) -> Result<Car, Error> {
-    let v: Value = serde_json::from_str(json).map_err(Error::Json)?;
-    let grafts = list(&v, S21Key::Grafts)?
+/// `grafts` is not a list of grafts this reader knows.
+fn grafts_of(v: &Value) -> Result<Vec<Graft>, Error> {
+    list(v, S21Key::Grafts)?
         .iter()
         .enumerate()
         .map(|(i, g)| {
@@ -259,7 +268,23 @@ pub fn read(json: &str) -> Result<Car, Error> {
                     .collect(),
             })
         })
-        .collect::<Result<_, Error>>()?;
+        .collect()
+}
+
+/// The grafts of a `shared.json`, as `grafts_of` reads them.
+///
+/// # Errors
+/// The text is not JSON, or its `grafts` do not read.
+pub fn read_grafts(json: &str) -> Result<Vec<Graft>, Error> {
+    let v: Value = serde_json::from_str(json).map_err(Error::Json)?;
+    grafts_of(&v)
+}
+
+/// # Errors
+/// The text is not an `s21car.json` this reader knows.
+pub fn read(json: &str) -> Result<Car, Error> {
+    let v: Value = serde_json::from_str(json).map_err(Error::Json)?;
+    let grafts = grafts_of(&v)?;
     let mut parts = Vec::new();
     let mut unknown_parts = Vec::new();
     for (i, p) in list(&v, S21Key::Parts)?.iter().enumerate() {

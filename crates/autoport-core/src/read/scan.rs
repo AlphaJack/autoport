@@ -69,8 +69,9 @@ pub const VODKA_LOADER: &str = "vodka-carpacks.dll";
 pub const S21_LOADER: &str = "s21carloader.dll";
 pub const CZFT_LOADER: &str = "carloader.dll";
 /// Loaders packs bundle: never loaded.
-const LOADERS: [&str; 5] = [
+const LOADERS: [&str; 6] = [
     VODKA_LOADER,
+    "lncarloader.dll",
     "opensix_lite.dll",
     S21_LOADER,
     CZFT_LOADER,
@@ -212,6 +213,7 @@ pub fn scan_with(
         let in_s21 = s21_dirs.iter().any(|d| f.starts_with(d))
             || vicerpf_dirs.iter().any(|d| f.starts_with(d));
         match (name.as_str(), e.as_str()) {
+            (s21::SHARED_JSON, _) if is_shared_grafts(f) => read_s21_grafts(fs, &mut pack, f),
             ("patches.txt", _) => read_patches(fs, &mut pack, f),
             (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
@@ -502,6 +504,44 @@ fn read_s21_shared(pack: &mut Pack, files: &[PathBuf], s21_dirs: &BTreeSet<PathB
         c.support = Support::Planned(S21);
         pack.components.push(c);
     }
+}
+
+/// `<loader>/shared/shared.json`, `<loader>` s21carloader's or `LNcarLoader`'s own folder.
+fn is_shared_grafts(f: &Path) -> bool {
+    let dir = f.parent();
+    let named = |d: Option<&Path>, names: &[&str]| {
+        d.and_then(Path::file_name)
+            .is_some_and(|n| names.iter().any(|x| n.eq_ignore_ascii_case(x)))
+    };
+    named(dir, &[s21::SHARED_DIR]) && named(dir.and_then(Path::parent), &s21::LOADER_DIRS)
+}
+
+/// The grafts of a loader's `shared/shared.json` (s21build `main.rs`: given whatever cars are
+/// on): stock entries replaced whole by the files beside it.
+fn read_s21_grafts(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    let Some(dir) = f.parent() else { return };
+    let text = match fs.read_string(f) {
+        Ok(t) => t,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let grafts = match s21::read_grafts(&text) {
+        Ok(g) => g,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let mut c = Component::new(Format::S21Grafts, dir.to_path_buf(), pack.id.clone());
+    let replaced: BTreeSet<String> = grafts
+        .iter()
+        .filter(|g| g.like.is_none())
+        .filter_map(|g| model_stem(Path::new(&g.path)))
+        .filter(|m| stock_or_part(m))
+        .collect();
+    c.replaces = replaced.into_iter().collect();
+    c.notes.push(format!(
+        "{} grafts over stock entries, built from the title's own at start",
+        grafts.len()
+    ));
+    c.support = Support::Planned(S21);
+    pack.components.push(c);
 }
 
 /// Valoria's `recipe.bin`: its table is read now; the chunks are built from the title at start.
