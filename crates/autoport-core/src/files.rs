@@ -105,10 +105,16 @@ fn folders(path: &Path) -> impl Iterator<Item = &Path> {
     path.ancestors().filter(|d| !d.as_os_str().is_empty())
 }
 
-/// Whether `path` is in the folder `dir` itself, not in one of its folders.
-#[must_use]
-pub fn directly_in(path: &Path, dir: &Path) -> bool {
-    path.parent() == Some(dir)
+/// Where a path is.
+pub trait Located {
+    /// Whether it is in the folder `dir` itself, not in one of its folders.
+    fn directly_in(&self, dir: &Path) -> bool;
+}
+
+impl Located for Path {
+    fn directly_in(&self, dir: &Path) -> bool {
+        self.parent() == Some(dir)
+    }
 }
 
 /// A shared [`Files`]: what the title's archives keep, as they read long after opening.
@@ -366,7 +372,7 @@ impl Files for Memory {
             .range::<Path, _>((Bound::Excluded(dir), Bound::Unbounded))
             .map(|(p, _)| p)
             .take_while(|p| p.starts_with(dir))
-            .filter(|p| directly_in(p, dir))
+            .filter(|p| p.directly_in(dir))
             .cloned()
             .collect())
     }

@@ -9,7 +9,7 @@ use std::{fmt, io};
 mod generators;
 mod names;
 
-use crate::files::Files;
+use crate::files::{Files, Located as _};
 use crate::model::{
     CarCopy, Component, CopySource, Format, Pack, PackError, Range, Refusal, Skipped, SkippedFile,
     Support,
@@ -631,7 +631,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     };
     let stream = files_under(fs, dir)
         .into_iter()
-        .find_map(|x| ancestor_named(&x, "stream").filter(|s| crate::files::directly_in(s, dir)));
+        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.directly_in(dir)));
     let entries: Vec<String> = files_under(fs, dir)
         .iter()
         .filter(|x| x.as_path() != f && stream.as_ref().is_none_or(|s| !x.starts_with(s)))
