@@ -1,4 +1,6 @@
-//! How the cost of each stage grows with its input. [`main`] fails when a stage costs more than
+//! How the cost of each stage grows with its input.
+//!
+//! [`main`] fails when a stage costs more than
 //! `n^MAX_EXPONENT`, or a function of the core does on its own. So a quadratic stage shows on the
 //! change that adds it.
 //!
@@ -69,7 +71,6 @@ impl fmt::Display for Failed {
 
 /// Checks every path at every size. When callgrind runs it with `--measure` it runs one path at one
 /// size. Names on the command line (`cargo bench --bench scaling -- cars`) check only those paths.
-#[must_use]
 pub fn main(paths: &[Phased], sizes: &[usize]) -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {

@@ -1,5 +1,6 @@
-//! The cost of each function in a callgrind report, and the functions whose own cost grows faster
-//! than their input allows. A stage adds up every function, so a function that grows as n^2 hides
+//! The cost of each function in a callgrind report.
+//!
+//! And the functions whose own cost grows faster than their input allows. A stage adds up every function, so a function that grows as n^2 hides
 //! there until it outweighs the linear work around it. Its own cost shows the growth at once,
 //! whatever its share.
 
@@ -120,7 +121,9 @@ pub fn exponent((x0, y0): (f64, f64), (x1, y1): (f64, f64)) -> f64 {
     (y1 / y0).log(x1 / x0)
 }
 
-/// The functions whose own cost grew faster than `limit` between two sizes in a row. `sizes` holds
+/// The functions whose own cost grew faster than `limit` between two sizes in a row.
+///
+/// `sizes` holds
 /// the input size of each run and `reports` its reports, one per stage. Only a function with
 /// [`FLOOR`] of its stage at the largest size is judged, and only between sizes where it ran at all.
 #[must_use]
