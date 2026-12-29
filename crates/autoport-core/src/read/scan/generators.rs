@@ -261,8 +261,8 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             !FORGE_USED.contains(k) && !FORGE_HANDLING.contains(k) && !FORGE_OWN.contains(k)
         })
         .map(ForgeKey::as_str)
-        .chain(doc.other().iter().map(String::as_str))
         .collect();
+    left.extend(doc.other().iter().map(String::as_str));
     left.sort_unstable();
     c.notes.push(format!(
         "Vehicle Forge installed add-on over a car copy of {}: its models and data files over the copy",

@@ -334,7 +334,7 @@ fn changed_chunks(
     let mut changed = BTreeMap::new();
     for s in serve {
         let mut at = s.offset;
-        let mut rest = s.bytes.as_slice();
+        let mut rest: &[u8] = &s.bytes;
         while !rest.is_empty() {
             let (i, len) = pool
                 .stored_chunk(at)
@@ -578,9 +578,9 @@ pub fn rebuild_ranges(
             .iter_mut()
             .find(|(a, e, _)| *a == archive && e.name == entry.name)
         {
-            v.push((s.offset, s.bytes));
+            v.push((s.offset, s.bytes.to_vec()));
         } else {
-            groups.push((archive, entry, vec![(s.offset, s.bytes)]));
+            groups.push((archive, entry, vec![(s.offset, s.bytes.to_vec())]));
         }
     }
     fresh(host, out)?;

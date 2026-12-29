@@ -10,7 +10,6 @@ use std::fmt;
 use std::path::Path;
 
 use crate::error::{self, FileError};
-use crate::files::Files;
 use crate::write::carcopy::{self, Game};
 
 /// The loose file's head (`RSC8`, version, flags, size words).

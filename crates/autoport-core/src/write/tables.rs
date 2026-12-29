@@ -26,7 +26,7 @@ use crate::plan::{At, Plan};
 use crate::read::title::Error as TitleError;
 use crate::read::title::{Hit, Patches, TABLE, Title, loose};
 use crate::write::apply::Serve;
-use crate::write::overlay::{changed, owner_of};
+use crate::write::overlay::{Change, changed, owner_of};
 use crate::write::rebuild::RewriteError;
 
 /// The cache folder the merged tables are written to, and their package folder under `stream/`.
@@ -91,7 +91,8 @@ pub fn lay(
     let mut owner: Vec<(std::ops::Range<usize>, &str)> = Vec::new();
     let mut overlaps = Vec::new();
     for (name, table) in writers.iter().rev() {
-        let runs = changed(stock, table).ok_or_else(|| Unmerged::Size(name.clone()))?;
+        let runs =
+            changed(Change { stock, new: table }).ok_or_else(|| Unmerged::Size(name.clone()))?;
         for r in &runs {
             out[r.clone()].copy_from_slice(&table[r.clone()]);
             if let Some((o, low)) = owner_of(&owner, r) {
@@ -409,9 +410,9 @@ fn groups(
                 });
             let g = &mut groups[i];
             if let Some((_, p)) = g.writers.iter_mut().find(|(w, _)| *w == at) {
-                p.push((s.offset, s.bytes));
+                p.push((s.offset, s.bytes.to_vec()));
             } else {
-                g.writers.push((at, vec![(s.offset, s.bytes)]));
+                g.writers.push((at, vec![(s.offset, s.bytes.to_vec())]));
             }
         }
     }

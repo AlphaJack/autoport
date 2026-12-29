@@ -94,7 +94,7 @@ pub trait Files: Send + Sync + std::fmt::Debug {
     }
 
     /// These files, kept by what reads long after opening (the title's archives).
-    fn shared(&self) -> Shared;
+    fn shared(&self) -> Arc<dyn Files>;
 }
 
 /// A shared [`Files`]: what the title's archives keep, as they read long after opening.

@@ -3,6 +3,13 @@ all-features = true
 
 [advisories]
 unmaintained = "all"
+ignore = [
+    # or-io's `archives` feature (needed by `gta6`) pins ruzstd 0.8; ruzstd decodes only RPF6 zstd
+    # bodies, which Autoport never opens. Drop once or-io takes ruzstd 0.9.1.
+    { id = "RUSTSEC-2026-0344", reason = "or-io pins ruzstd 0.8; RPF6 zstd only, not opened" },
+    # paste, through or-io's texture2ddecoder (`texture-decode`, needed by `gta6`): a build-time macro.
+    { id = "RUSTSEC-2024-0436", reason = "paste via or-io's texture2ddecoder; build-time macro only" },
+]
 
 [licenses]
 allow = ["Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "MIT", "MIT-0", "Unicode-3.0", "Unlicense", "Zlib"]

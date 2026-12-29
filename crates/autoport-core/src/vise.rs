@@ -2,6 +2,8 @@
 
 /// The package's folder name and `vise.mod.json` id.
 pub const ID: &str = "autoport";
+/// A model's texture list's extension: `<model>.needs`.
+pub const NEEDS: &str = "needs";
 /// The longest id the menu takes.
 pub const MAX_ID: usize = 48;
 

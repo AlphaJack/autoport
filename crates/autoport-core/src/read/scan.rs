@@ -573,7 +573,7 @@ fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         r.files,
         r.donors.join(" and ")
     ));
-    let shown = f.parent().and_then(installer_shown);
+    let shown = f.parent().and_then(|d| installer_shown(fs, d));
     c.support = match (r.car(), r.donors.first()) {
         (Some(car), Some(donor)) => {
             c.copy = Some(CarCopy {
@@ -648,7 +648,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let mut adds: BTreeSet<String> = m.cars.iter().map(|c| c.name.clone()).collect();
     for x in stream
         .as_deref()
-        .map_or_else(Vec::new, |s| files_under(fs, fs, s))
+        .map_or_else(Vec::new, |s| files_under(fs, s))
     {
         if let Some(model) = model_stem(&x).filter(|_| ext(&x) == "zft") {
             if stock_or_part(&model) {
@@ -1012,12 +1012,12 @@ fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
 }
 
 /// Whether `f` is an `RSC8` resource (what vise-vfs streams).
-pub(crate) fn is_resource(f: &Path) -> bool {
+pub(crate) fn is_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC8")
 }
 
 /// Whether `f` is a V `RSC7` resource (`.yft`, `.ytd`, `.ydr`): not the title's.
-pub(crate) fn is_v_resource(f: &Path) -> bool {
+pub(crate) fn is_v_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC7")
 }
 
@@ -1040,7 +1040,7 @@ fn read_loose(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf], s21_dirs: &BTr
         let Some(dir) = f.parent() else { continue };
         match ext(f).as_str() {
             "dgtex" => *textures.entry(dir.to_path_buf()).or_default() += 1,
-            "zft" if is_resource(f) => {
+            "zft" if is_resource(fs, f) => {
                 if let Some(m) = model_stem(f).filter(|m| stock_or_part(m)) {
                     models.entry(dir.to_path_buf()).or_default().insert(m);
                 }
@@ -1162,7 +1162,7 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let files = files_under(fs, stream);
     // Only RSC8 resources are the title's; a `stream` folder of V ones (a FiveM resource's
     // `.yft`/`.ytd`, RSC7) and none of the title's has nothing vise-vfs could serve.
-    if !files.iter().any(|f| is_resource(f)) && files.iter().any(|f| is_v_resource(f)) {
+    if !files.iter().any(|f| is_resource(fs, f)) && files.iter().any(|f| is_v_resource(fs, f)) {
         let label = folder_label(pack, stream);
         let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
         c.support = Support::Refused(Refusal::VResources);

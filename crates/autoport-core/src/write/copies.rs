@@ -18,7 +18,7 @@ use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
 use crate::error::{self, FileError};
-use crate::files::{Files as _, Host, Op};
+use crate::files::{Host, Op};
 use crate::ir::{Asset, Base, Car, Kind, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, Support};
 use crate::plan::Plan;
@@ -196,10 +196,7 @@ pub fn whole_file(rel: &str) -> Option<&str> {
         .strip_prefix('/')
 }
 
-/// The host's files: `Files` here is a pack's files by path.
-type Fs = dyn crate::files::Files;
-
-fn stamp(fs: &Fs, paths: &[PathBuf]) -> String {
+fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
     format!("{VERSION}\n{}", crate::read::memo::file_stamps(fs, paths))
 }
 
@@ -215,7 +212,7 @@ fn write_files<'a>(root: &'a Path, files: &'a Files) -> impl Iterator<Item = Op>
     })
 }
 
-fn read_files(fs: &Fs, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
+fn read_files(fs: &dyn crate::files::Files, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
     for f in scan::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
@@ -229,7 +226,7 @@ fn read_files(fs: &Fs, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
 }
 
 /// A vicerpf mod folder's files; Autoport's own (`.autoport-unpacked`) are no part of the mod.
-fn folder_files(fs: &Fs, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
+fn folder_files(fs: &dyn crate::files::Files, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     Ok(read_files(fs, dir)?
         .into_iter()
         .filter(|(rel, _)| !rel.split('/').any(|p| p.starts_with('.')))
@@ -441,7 +438,7 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
     Ok(files)
 }
 
-fn read_capped(fs: &Fs, path: &Path, max: u64) -> R<Vec<u8>> {
+fn read_capped(fs: &dyn crate::files::Files, path: &Path, max: u64) -> R<Vec<u8>> {
     let mut b = Vec::new();
     fs.open(path)
         .and_then(|f| f.take(max.saturating_add(1)).read_to_end(&mut b))
@@ -649,7 +646,7 @@ const PIECE: &str = ".catalogue.s21reg";
 const RECORDS: &str = ".catalogue.records";
 
 /// The names of a built copy's own catalogue records ([`RECORDS`]); none when it has none.
-fn own_names(fs: &Fs, out: &Path) -> Vec<u32> {
+fn own_names(fs: &dyn crate::files::Files, out: &Path) -> Vec<u32> {
     let text = fs.read_string(&out.join(RECORDS)).unwrap_or_default();
     text.lines().filter_map(|l| l.parse().ok()).collect()
 }
@@ -775,7 +772,7 @@ pub fn shared(
         let ranges: Files = out
             .serve
             .iter()
-            .map(|s| (format!("{}@{:x}", s.file, s.offset), s.bytes.clone()))
+            .map(|s| (format!("{}@{:x}", s.file, s.offset), s.bytes.to_vec()))
             .collect();
         let (rebuilt_dir, serve_dir) = (dir.join(UNSIGNED), dir.join(SERVE));
         let mut ops = vec![Op::Remove(dir.clone())];
@@ -824,7 +821,12 @@ struct NewCars<'a> {
 }
 
 /// What [`shared`] is made from, to tell whether its cache is current.
-fn shared_inputs(fs: &Fs, title_dir: &Path, added: &[&str], cars: &NewCars<'_>) -> String {
+fn shared_inputs(
+    fs: &dyn crate::files::Files,
+    title_dir: &Path,
+    added: &[&str],
+    cars: &NewCars<'_>,
+) -> String {
     let NewCars { copies, s21 } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -859,7 +861,7 @@ const LOG: &str = ".log";
 const UNSIGNED: &str = ".unsigned";
 
 /// The title files rebuilt whole under `dir`, by their path in the package.
-fn unsigned(fs: &Fs, dir: &Path) -> Vec<Unsigned> {
+fn unsigned(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Unsigned> {
     scan::files_under(fs, dir)
         .into_iter()
         .filter_map(|src| {
@@ -877,7 +879,7 @@ fn unsigned(fs: &Fs, dir: &Path) -> Vec<Unsigned> {
 const CATALOGUE: &str = ".catalogue";
 
 /// What [`shared`] wrote to `dir` before.
-fn cached(fs: &Fs, dir: &Path) -> R<Shared> {
+fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     let mut out = Shared::default();
     for f in scan::files_under(fs, dir) {
         let Ok(rel) = f.strip_prefix(dir) else {
@@ -1021,7 +1023,11 @@ fn rebuilt(game: &Game, title_dir: &Path, by_archive: ByArchive, log: &mut Vec<S
 }
 
 /// The title file at `path` with `patches` laid over it, when it is at most [`WHOLE_MAX`].
-fn whole(fs: &Fs, path: &Path, patches: &title::Patches) -> io::Result<Option<Vec<u8>>> {
+fn whole(
+    fs: &dyn crate::files::Files,
+    path: &Path,
+    patches: &title::Patches,
+) -> io::Result<Option<Vec<u8>>> {
     let size = fs.meta(path)?.len;
     if size > WHOLE_MAX {
         return Ok(None);
@@ -1059,7 +1065,7 @@ fn handling_info(copy: &CarCopy) -> String {
 
 /// Whether the built copy in `built` has a `handlinginfo` of its own among its add-on files, so
 /// a handling row cloned from its donor's.
-fn own_handling_info(fs: &Fs, built: &Path, copy: &CarCopy) -> bool {
+fn own_handling_info(fs: &dyn crate::files::Files, built: &Path, copy: &CarCopy) -> bool {
     fs.is_file(&built.join(ADDON).join(handling_info(copy)))
 }
 
@@ -1071,7 +1077,7 @@ fn own_handling_info(fs: &Fs, built: &Path, copy: &CarCopy) -> bool {
 ///
 /// # Errors
 /// Its records do not read.
-fn built_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
+fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car> {
     let mut car = Car::of(c)
         .into_iter()
         .next()
@@ -1105,7 +1111,7 @@ fn built_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
 
 /// A built copy's car ([`built_car`]) with its vicerpf mod's files ([`MOD`]) as its assets and
 /// their patches as its rows.
-fn copy_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
+fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car> {
     let mut car = built_car(fs, c, built)?;
     car.assets = mod_assets(fs, &built.join(MOD))?;
     // its streamed files (models) are no rows
@@ -1121,7 +1127,7 @@ fn copy_car(fs: &Fs, c: &Component, built: &Path) -> R<Car> {
 }
 
 /// The files under `root` (a vicerpf mod folder) as assets, by their path in it.
-fn mod_assets(fs: &Fs, root: &Path) -> R<Vec<Named>> {
+fn mod_assets(fs: &dyn crate::files::Files, root: &Path) -> R<Vec<Named>> {
     let mut out = Vec::new();
     for f in scan::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {

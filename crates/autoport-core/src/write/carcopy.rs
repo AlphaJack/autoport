@@ -9,7 +9,6 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use vicerpf_cars::modpack::resource_file;
 use vicerpf_cars::newcar::{self, Donor, Package};
 use vicerpf_cars::write::{loose_resource, read_loose};
 use vicerpf_cars::{patch, texttable};

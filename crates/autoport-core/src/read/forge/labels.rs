@@ -9,7 +9,8 @@
 
 use serde_json::Value;
 
-use super::{Error, Manifest, field};
+use super::json::field;
+use super::{Error, Manifest};
 use crate::hash::joaat_exact;
 use crate::ir::catalogue::{Rows, Set, Value as Field};
 use crate::names::ForgeKey;

@@ -178,7 +178,7 @@ pub fn fit(
 ) -> (Vec<Staged>, Vec<LeftOut>) {
     let mut units: Vec<(&str, Vec<&Staged>)> = Vec::new();
     // where each unit is in `units`: one lookup per file, however many packs
-    let mut index = std::collections::BTreeMap::new();
+    let mut index = BTreeMap::new();
     for f in files {
         let u = unit(&f.rel);
         let i = *index.entry(u).or_insert_with(|| {
@@ -285,7 +285,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
     let wanted = |f: &Path, rel: &Path| match c.format {
         _ if c.built.is_some() => built(rel),
         // V resources beside the title's ones (RSC7) are no use to vise-vfs.
-        Format::ViseStream => !crate::read::scan::is_v_resource(f),
+        Format::ViseStream => !crate::read::scan::is_v_resource(fs, f),
         Format::CzftReplace => {
             rel.extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case("zft"))
@@ -293,7 +293,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         }
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => {
-            rel.parent() == Some(Path::new("")) && crate::read::scan::is_resource(f)
+            rel.parent() == Some(Path::new("")) && crate::read::scan::is_resource(fs, f)
         }
         Format::ViseTextures => {
             rel.parent() == Some(Path::new(""))
@@ -355,8 +355,7 @@ pub fn stages(c: &Component) -> bool {
             ))
 }
 
-/// A model's texture list's extension: `<model>.needs`.
-pub const NEEDS: &str = "needs";
+pub use crate::vise::NEEDS;
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;
 /// The models a `.needs` sidecar goes beside.

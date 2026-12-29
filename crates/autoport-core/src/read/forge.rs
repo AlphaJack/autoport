@@ -19,8 +19,10 @@ use crate::names::{ForgeKey, HandlingName, Name as _};
 
 use crate::error::HandlingError;
 use crate::ir::catalogue::{Rows, Set, Value};
+use json::field;
 
 pub mod checks;
+pub mod json;
 pub mod labels;
 
 /// The file of an installed add-on.
@@ -109,12 +111,6 @@ impl From<Json> for Manifest {
         }
         m
     }
-}
-
-/// The value of `key` in `object`, one of the manifest's objects; null when it has none.
-#[must_use]
-pub fn field(object: &Json, key: ForgeKey) -> &Json {
-    &object[key.as_str()]
 }
 
 /// `manifest`'s `handlingOverrides` (a `package.json`), as fields of the handling records.
