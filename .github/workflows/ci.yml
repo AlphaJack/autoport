@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  # Main only builds the Windows files to try in the game: a pull request already ran the checks.
   push:
     branches: [main]
   workflow_dispatch:
@@ -17,11 +18,14 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  # Without debug info test builds are faster, most of all on Windows. A panic still shows its line.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
   # Formatting and dependencies: the checks that build little, the most frequent failure first.
   policy:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -42,7 +46,7 @@ jobs:
   # Linux: lints, docs, tests, and what the catalog asks of a mod (one export, glibc 2.38 or older,
   # nothing missing).
   linux:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     # Ubuntu 24.04 has glibc 2.39: the symbol check below keeps the mod loadable on 2.38.
     runs-on: ubuntu-24.04
     steps:
@@ -57,8 +61,6 @@ jobs:
           components: clippy
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Docs
@@ -91,7 +93,7 @@ jobs:
 
   # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
   acyclic:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -106,8 +108,6 @@ jobs:
           components: rust-analyzer
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-acyclic
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
@@ -118,7 +118,7 @@ jobs:
   # Windows: lints and tests of every member but pengvin-mod (std::os::fd), and VISE's plugin.
   # crates/autoport-pengvin builds empty off Linux.
   windows:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     runs-on: windows-latest
     env:
       # Without debug info, test builds are faster on Windows. A panic still names its line.
@@ -147,8 +147,6 @@ jobs:
           components: clippy
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
       - name: Install cargo-nextest
@@ -206,7 +204,7 @@ jobs:
   # between runs. It builds in release, so a pull request runs it only when it changes the core, the bench,
   # `Cargo.toml` or `Cargo.lock`.
   bench:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -237,7 +235,6 @@ jobs:
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
         with:
           key: bench
-          save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-directories: ~/valgrind-debs
       # The runner's package index can list packages that the mirror has dropped, so it is updated first. apt then uses
       # the cached packages and downloads only what the image moved past. needrestart would scan and restart services
@@ -261,7 +258,7 @@ jobs:
 
   # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
   workflows:
-    if: github.event.pull_request.draft != true
+    if: github.event_name != 'push' && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     env:
       ACTIONLINT: v1.7.12
