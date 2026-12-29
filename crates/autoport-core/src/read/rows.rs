@@ -102,6 +102,8 @@ pub const JSON: &str = ".json";
 const MOD_JSON: &str = "vicerpf-mod.json";
 /// What starts a vicerpf mod's streamed files (models, and stock files by name).
 pub const STREAM: &str = "stream/";
+/// A vicerpf mod's `<new entry>.like`: the name of the stock entry its new entry is made like.
+pub const LIKE: &str = ".like";
 
 /// The language a vicerpf mod path's text table is for, and the table's name: `american`, `global`
 /// for `data.rpf/data/lang/american_final.rpf/global.json`.
@@ -127,7 +129,7 @@ pub fn vicerpf(car: &mut Car, files: &BTreeMap<String, Vec<u8>>) -> Result<(), E
 /// Each patch (`<table path>.patch.json`) for the table at its path, the new cars' data files named by their loose
 /// names; each language's labels (`data.rpf/data/lang/<language>_final.rpf/<table>.json`); and
 /// each other file of the title's archives as that entry whole, a loose resource's body and
-/// virtual size. Its streamed files (`stream/`) and new cars' data files are its assets, not rows:
+/// virtual size. A new entry made like a stock one (`<entry>.like`) is an asset, not a row. Its streamed files (`stream/`) and new cars' data files are its assets, not rows:
 /// whether a streamed file replaces a stock one is the title's to say.
 ///
 /// # Errors
@@ -159,7 +161,12 @@ pub fn vicerpf_rows(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<TableRows>,
                 },
                 rows: RowSet::Labels(labels),
             });
-        } else if !(path.starts_with(&meta) || path.starts_with(STREAM) || path == MOD_JSON) {
+        } else if !(path.starts_with(&meta)
+            || path.starts_with(STREAM)
+            || path == MOD_JSON
+            || path.ends_with(LIKE)
+            || files.contains_key(&format!("{path}{LIKE}")))
+        {
             let (virt, bytes) = resource_file(bytes.clone());
             out.push(TableRows {
                 table: TableId::at(path),
@@ -284,6 +291,8 @@ mod tests {
                 br#"{"0x00000001": "Car"}"#.to_vec(),
             ),
             ("data.rpf/data/x.zmt".to_owned(), vec![3]),
+            ("data.rpf/data/new.zmt".to_owned(), vec![4]),
+            (format!("data.rpf/data/new.zmt{LIKE}"), b"x.zmt".to_vec()),
         ]);
         assert_eq!(
             vicerpf(&mut car, &files),
