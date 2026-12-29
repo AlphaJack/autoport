@@ -193,7 +193,7 @@ pub fn merge(cars: &[Car], log: &mut Vec<String>) -> Merged {
 fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
     let (apply, virt) = match rows {
         RowSet::Whole { bytes, virt } => {
-            let apply: Apply = Box::new(move |_: &[u8]| Ok(bytes));
+            let apply: Apply = Box::new(move |_: &[u8]| Ok(bytes.to_vec()));
             (apply, virt)
         }
         RowSet::Diff { bytes, virt } => {
@@ -279,11 +279,25 @@ mod tests {
         };
         let stock = b"0123".to_vec();
         let bytes = s21build::tests::diff(&stock, 1, b"ab");
-        let e = whole_edit(at(), RowSet::Diff { bytes, virt: 0 }).unwrap();
+        let e = whole_edit(
+            at(),
+            RowSet::Diff {
+                bytes: bytes.into(),
+                virt: 0,
+            },
+        )
+        .unwrap();
         assert_eq!(e.virt, Virt::Same);
         assert_eq!((e.apply)(&stock).unwrap(), b"0ab3");
         let bytes = b"x".to_vec();
-        let e = whole_edit(at(), RowSet::Whole { bytes, virt: 2 }).unwrap();
+        let e = whole_edit(
+            at(),
+            RowSet::Whole {
+                bytes: bytes.into(),
+                virt: 2,
+            },
+        )
+        .unwrap();
         assert_eq!(e.virt, Virt::Given(2));
         assert_eq!((e.apply)(&stock).unwrap(), b"x");
         assert!(whole_edit(at(), RowSet::Names(Vec::new())).is_none());

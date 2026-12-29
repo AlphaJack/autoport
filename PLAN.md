@@ -61,8 +61,6 @@
         `RSC8` head: its sizes are not known, so it is left out
 - [ ] Scaling bench: the stages that need a title or formats it doesn't build (patches.txt, VRV1,
       OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
-- [ ] Types left: `RowSet`'s bytes are `Vec<u8>`, so `rows::vicerpf_rows` copies each whole entry
-      (`resource_file` takes a `Vec`)
 - [ ] Rename "title" to "game" everywhere (identifiers, docs, logs), with a conventions check.
       `carcopy::Game` needs a new name first
 - [ ] Time `autoport load --timings` on real packs locally once builds are allowed, then

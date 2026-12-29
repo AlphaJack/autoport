@@ -584,7 +584,7 @@ pub struct Merged {
     pub patches: Vec<Patch>,
     /// Stock entries replaced whole, in the cars' order: (their path in a vicerpf mod, decoded
     /// bytes, virtual size or 0 for the stock's). The first car's is kept.
-    pub whole: Vec<(String, Vec<u8>, u64)>,
+    pub whole: Vec<(String, bytes::Bytes, u64)>,
     /// Each car's labels in turn.
     pub labels: Vec<Vec<TableLabels>>,
 }
@@ -967,7 +967,7 @@ fn installed(
     }
     if tables == Tables::Changed {
         for (path, bytes, virt) in merged.whole {
-            replace_whole(game, &mut stock, &path, bytes, virt, &mut out.left_out);
+            replace_whole(game, &mut stock, &path, &bytes, virt, &mut out.left_out);
         }
         let mut labels = labels::Labels::default();
         for (car, given) in merged.labels.into_iter().enumerate() {
@@ -1001,7 +1001,7 @@ fn replace_whole(
     game: &mut Game,
     stock: &mut BTreeMap<String, Stock>,
     path: &str,
-    bytes: Vec<u8>,
+    bytes: &[u8],
     virt: u64,
     left_out: &mut Vec<String>,
 ) {
@@ -1019,7 +1019,7 @@ fn replace_whole(
             return;
         }
     };
-    s.bytes = bytes;
+    s.bytes = bytes.to_vec();
     if virt > 0 {
         s.virt = virt;
     }

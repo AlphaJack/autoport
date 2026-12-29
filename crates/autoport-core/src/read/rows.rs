@@ -7,10 +7,12 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use bytes::Bytes;
+
 use crate::read::changeset::{CarFile, rename_paths};
 use crate::read::formats::s21::{self, DIFF_MAGIC};
-use vicerpf_cars::modpack::resource_file;
 use vicerpf_cars::patch::SUFFIX;
+use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
 use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
@@ -55,9 +57,15 @@ pub fn s21<E>(
 #[must_use]
 pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
     if file.starts_with(DIFF_MAGIC) {
-        RowSet::Diff { bytes: file, virt }
+        RowSet::Diff {
+            bytes: file.into(),
+            virt,
+        }
     } else {
-        RowSet::Whole { bytes: file, virt }
+        RowSet::Whole {
+            bytes: file.into(),
+            virt,
+        }
     }
 }
 
@@ -65,12 +73,18 @@ pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
 ///
 /// Its `<id>_handlinginfo.zmt` (`file`, a loose resource), given whole. OASIS registers such a car with its donor's
 /// handling (FORMATS.md -> "OASIS"), so a writer that takes the copy's row says it left it out.
-pub fn oasis_handling(car: &mut Car, file: Vec<u8>) {
-    let (virt, bytes) = resource_file(file);
-    car.handling.base = Base::Given(RowSet::Whole {
-        bytes,
-        virt: virt.unwrap_or_default(),
-    });
+pub fn oasis_handling(car: &mut Car, file: &[u8]) {
+    let (bytes, virt) = loose_body(file);
+    car.handling.base = Base::Given(RowSet::Whole { bytes, virt });
+}
+
+/// A loose file's body and virtual size (0: the stock's), its `RSC8` header read off; a file
+/// with none as it is. The body is copied once, and shared from then on.
+fn loose_body(file: &[u8]) -> (Bytes, u64) {
+    match read_loose(file) {
+        Ok((virt, body)) => (Bytes::copy_from_slice(body), virt),
+        Err(_) => (Bytes::copy_from_slice(file), 0),
+    }
 }
 
 /// Why a vicerpf mod's files are not rows.
@@ -167,13 +181,10 @@ pub fn vicerpf_rows(files: &BTreeMap<String, Vec<u8>>) -> Result<Vec<TableRows>,
             || path.ends_with(LIKE)
             || files.contains_key(&format!("{path}{LIKE}")))
         {
-            let (virt, bytes) = resource_file(bytes.clone());
+            let (bytes, virt) = loose_body(bytes);
             out.push(TableRows {
                 table: TableId::at(path),
-                rows: RowSet::Whole {
-                    bytes,
-                    virt: virt.unwrap_or_default(),
-                },
+                rows: RowSet::Whole { bytes, virt },
             });
         }
     }
@@ -251,14 +262,14 @@ mod tests {
         assert_eq!(
             s21_whole(diff.clone(), 2),
             RowSet::Diff {
-                bytes: diff,
+                bytes: diff.into(),
                 virt: 2
             }
         );
         assert_eq!(
             s21_whole(vec![1], 0),
             RowSet::Whole {
-                bytes: vec![1],
+                bytes: vec![1].into(),
                 virt: 0
             }
         );
@@ -267,11 +278,11 @@ mod tests {
     #[test]
     fn an_oasis_handling_file_is_the_car_s_own_row() {
         let mut car = add_on();
-        oasis_handling(&mut car, vec![1, 2]);
+        oasis_handling(&mut car, &[1, 2]);
         assert_eq!(
             car.handling.base,
             Base::Given(RowSet::Whole {
-                bytes: vec![1, 2],
+                bytes: vec![1, 2].into(),
                 virt: 0
             })
         );
@@ -318,7 +329,7 @@ mod tests {
                 TableRows {
                     table: TableId::Path("data.rpf/data/x.zmt".into()),
                     rows: RowSet::Whole {
-                        bytes: vec![3],
+                        bytes: vec![3].into(),
                         virt: 0
                     },
                 },
