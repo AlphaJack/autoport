@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(said.len(), 1, "{said:?}");
         assert!(said[0].contains("buffalo6_hi.zft"), "{said:?}");
 
-        // the VODKA pack found once turned on (kept only with the title's files, so asked directly)
+        // the VODKA pack found once turned on (kept only with the game's files, so asked directly)
         let patches = Component::new(Format::PatchesTxt, vodka.join("patches.txt"), "r34");
         assert_eq!(vodka_pack(&runner, &patches), None);
         fs::rename(

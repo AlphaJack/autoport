@@ -1,6 +1,6 @@
 [package]
 name = "autoport-cli"
-description = "Dry run of Autoport on a folder of car packs, without the title."
+description = "Dry run of Autoport on a folder of car packs, without the game."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

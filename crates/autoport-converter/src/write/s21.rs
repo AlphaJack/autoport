@@ -15,6 +15,6 @@ pub const SUFFIXES: [&str; 3] = ["_hi", "_mid", ""];
 
 mod refused;
 
-/// Why a car can't be made, and the readers of the title's little-endian words.
+/// Why a car can't be made, and the readers of the game's little-endian words.
 pub use refused::{Name, Refused};
 use register::{at16, at32, at64, cut, put32, put64};

@@ -385,7 +385,7 @@ fn s21_component(
 /// Largest `pack.json` read from a `.bikepack`.
 const MAX_MANIFEST: u64 = 1 << 20;
 
-/// Holovatts' `.bikepack`: `pack.json` says the spawn name, title and donor (`base`).
+/// Holovatts' `.bikepack`: `pack.json` says the spawn name, game and donor (`base`).
 fn read_bikepack(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let manifest = (|| -> Result<serde_json::Value, ReadError> {
         let mut text = None;
@@ -415,12 +415,12 @@ fn read_bikepack(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     if name.is_empty() {
         return pack.errors.push(PackError::Unnamed(f.to_path_buf()));
     }
-    let title = if get(BikePackKey::Title).is_empty() {
+    let shown = if get(BikePackKey::Shown).is_empty() {
         name.clone()
     } else {
-        get(BikePackKey::Title).to_owned()
+        get(BikePackKey::Shown).to_owned()
     };
-    let mut c = Component::new(Format::BikePack, f.to_path_buf(), title.clone());
+    let mut c = Component::new(Format::BikePack, f.to_path_buf(), shown.clone());
     c.adds.push(name.clone());
     let base = get(BikePackKey::Base).to_ascii_lowercase();
     if let Some(l) = j
@@ -438,7 +438,7 @@ fn read_bikepack(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         ));
         c.copy = Some(CarCopy {
             name,
-            shown: title,
+            shown,
             donor: Some(base),
             source: CopySource::ZipModels,
         });
@@ -537,25 +537,25 @@ fn read_s21_grafts(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         .collect();
     c.replaces = replaced.into_iter().collect();
     c.notes.push(format!(
-        "{} grafts over stock entries, built from the title's own at start",
+        "{} grafts over stock entries, built from the game's own at start",
         grafts.len()
     ));
     c.support = Support::Planned(S21);
     pack.components.push(c);
 }
 
-/// Valoria's `recipe.bin`: its table is read now; the chunks are built from the title at start.
+/// Valoria's `recipe.bin`: its table is read now; the chunks are built from the game at start.
 fn read_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     match vrv1::read(fs, f) {
         Ok(r) => {
             let mut c = Component::new(Format::Recipe, f.to_path_buf(), folder_label(pack, f));
             c.notes.push(format!(
-                "{} chunks of {}, built at start from the title's own ({} MB of stock data read)",
+                "{} chunks of {}, built at start from the game's own ({} MB of stock data read)",
                 r.blocks.len(),
                 r.archive,
                 r.total() >> crate::text::MIB_SHIFT
             ));
-            c.support = Support::Planned("rebuilt from the title's levels.rpf at start");
+            c.support = Support::Planned("rebuilt from the game's levels.rpf at start");
             pack.components.push(c);
         }
         Err(e) => pack.errors.push(PackError::unread(f, e)),
@@ -585,7 +585,7 @@ fn read_opensix(fs: &dyn Files, pack: &mut Pack, f: &Path) {
                 s.adds.len()
             ));
         }
-        c.support = Support::Planned("rebuilt from the title's archives at start");
+        c.support = Support::Planned("rebuilt from the game's archives at start");
         pack.components.push(c);
     }
 }
@@ -661,7 +661,7 @@ fn vicerpf_manifest(fs: &dyn Files, f: &Path) -> Result<vicerpf::Manifest, ReadE
 }
 
 /// A vicerpf mod folder (`vicerpf-mod.json`). Only `stream/` replacements by stock name are vise-vfs
-/// files as they are; a mod with new cars or entries of the title's archives is put in the title's
+/// files as they are; a mod with new cars or entries of the game's archives is put in the game's
 /// tables at start, as a car copy is (`copies.rs`).
 fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Some(dir) = f.parent() else { return };
@@ -714,7 +714,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     c.adds = adds.into_iter().collect();
     c.tables = tables_of(&entries);
     c.notes.push(format!(
-        "vicerpf mod `{}` for {}: {} entries of the title's archives{}",
+        "vicerpf mod `{}` for {}: {} entries of the game's archives{}",
         m.name,
         if m.build.is_empty() {
             "an unnamed build"
@@ -737,7 +737,7 @@ fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         });
         Support::Planned(COPY)
     } else {
-        Support::Planned(TITLE_ENTRIES)
+        Support::Planned(GAME_ENTRIES)
     };
     pack.components.push(c);
 }
@@ -757,14 +757,14 @@ fn vicerpf_label(m: &vicerpf::Manifest) -> String {
     )
 }
 
-/// Why an s21 car or its shared lists wait: built from the title's files at start (`s21cars.rs`).
-const S21: &str = "built from the title's files at start (s21build)";
+/// Why an s21 car or its shared lists wait: built from the game's files at start (`s21cars.rs`).
+const S21: &str = "built from the game's files at start (s21build)";
 
-/// Why a vicerpf mod with no new car but entries of the title's archives waits.
-const TITLE_ENTRIES: &str = "its entries put in the title's tables at start";
+/// Why a vicerpf mod with no new car but entries of the game's archives waits.
+const GAME_ENTRIES: &str = "its entries put in the game's tables at start";
 
-/// Why a new car made with vicerpf's `car copy` waits: it is built from the title at start.
-const COPY: &str = "built from the title's files at start (vicerpf's car copy)";
+/// Why a new car made with vicerpf's `car copy` waits: it is built from the game at start.
+const COPY: &str = "built from the game's files at start (vicerpf's car copy)";
 
 /// Shared tables a vicerpf mod changes, by the names of its `*.patch.json` and entry files.
 fn tables_of(entries: &[String]) -> Vec<String> {
@@ -779,7 +779,7 @@ fn tables_of(entries: &[String]) -> Vec<String> {
 }
 
 /// An installer's `modifs.zip` + `liste.txt` (Seat Leon): a vicerpf mod made at install time from
-/// vicerpf's `car copy` of a stock car, the pack's diffs and stock entries of the title.
+/// vicerpf's `car copy` of a stock car, the pack's diffs and stock entries of the game.
 fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, scripts: &str) {
     let mut small: BTreeMap<String, String> = BTreeMap::new();
     let read = crate::read::unpack::zip_entries(fs, f, |name, is_dir, r| {
@@ -860,7 +860,7 @@ fn read_patches(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         Ok(r) => {
             let mut c = Component::new(Format::PatchesTxt, f.to_path_buf(), folder_label(pack, f));
             c.replaces.extend(patches_txt::model_from_files(&r));
-            c.support = Support::Planned("rebuilt from the title's archives at start");
+            c.support = Support::Planned("rebuilt from the game's archives at start");
             c.ranges = r;
             pack.components.push(c);
         }
@@ -868,7 +868,7 @@ fn read_patches(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     }
 }
 
-/// The title archive a header-less `.dat` patches: the installer script's line naming it says
+/// The game archive a header-less `.dat` patches: the installer script's line naming it says
 /// `audio` for `audio.rpf`; anything else is `levels.rpf`. Checked again at launch against the
 /// old bytes' hashes.
 fn bare_target(f: &Path, scripts: &str) -> &'static str {
@@ -1056,7 +1056,7 @@ pub(crate) fn is_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC8")
 }
 
-/// Whether `f` is a V `RSC7` resource (`.yft`, `.ytd`, `.ydr`): not the title's.
+/// Whether `f` is a V `RSC7` resource (`.yft`, `.ytd`, `.ydr`): not the game's.
 pub(crate) fn is_v_resource(fs: &dyn Files, f: &Path) -> bool {
     sniff_magic(fs, f, b"RSC7")
 }
@@ -1195,13 +1195,13 @@ fn stock_or_part(name: &str) -> bool {
             .any(|(at, _)| crate::read::stock::is_stock(&name[..at]))
 }
 
-/// vise-vfs `stream` folder: files replace the title's by name; `addon` folders add new ones.
+/// vise-vfs `stream` folder: files replace the game's by name; `addon` folders add new ones.
 fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let mut replaces = BTreeSet::new();
     let mut adds = BTreeSet::new();
     let files = files_under(fs, stream);
-    // Only RSC8 resources are the title's; a `stream` folder of V ones (a FiveM resource's
-    // `.yft`/`.ytd`, RSC7) and none of the title's has nothing vise-vfs could serve.
+    // Only RSC8 resources are the game's; a `stream` folder of V ones (a FiveM resource's
+    // `.yft`/`.ytd`, RSC7) and none of the game's has nothing vise-vfs could serve.
     if !files.iter().any(|f| is_resource(fs, f)) && files.iter().any(|f| is_v_resource(fs, f)) {
         let label = folder_label(pack, stream);
         let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
@@ -1214,7 +1214,7 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
             continue;
         }
         let Some(m) = model_stem(&f) else { continue };
-        // A name the title does not have is a new car, wherever the file sits; `<stock model>_...`
+        // A name the game does not have is a new car, wherever the file sits; `<stock model>_...`
         // is one of that car's parts (`granger_sign_mesh_police_body`), replaced by name.
         if f.has_part(stream, "addon") || !stock_or_part(&m) {
             adds.insert(m);
@@ -1357,7 +1357,7 @@ fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
     }
     if replaces.is_empty() {
         // `.ctex` alone (the Bugatti's s21 car draws with a Czft carrier texture): converted once
-        // that car is built (`from_title::build_car_textures`), not on its own, where it would
+        // that car is built (`from_game::build_car_textures`), not on its own, where it would
         // only change the stock livery it takes over
         if textures {
             let mut c =
@@ -1372,10 +1372,10 @@ fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
     let mut c = Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader");
     c.replaces = replaces.into_iter().collect();
     // The models are loose files by name, as vise-vfs takes them. A `.ctex` holds texture pieces by
-    // their place in the title's texture pools; vise-textures wants the pool's path and record, which
+    // their place in the game's texture pools; vise-textures wants the pool's path and record, which
     // only the pool itself gives.
     c.support = if textures {
-        Support::Planned("its .ctex textures need the title's texture pools to convert")
+        Support::Planned("its .ctex textures need the game's texture pools to convert")
     } else {
         c.notes
             .push("handed to VISE as files by name (needs VISE)".into());
@@ -1385,7 +1385,7 @@ fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
 }
 
 /// hazey's packs ship the same car twice: as raw ranges (`car.dat`) and as `patches.txt`.
-/// Whether `c` serves raw ranges of the title's files.
+/// Whether `c` serves raw ranges of the game's files.
 const fn serves_raw(c: &Component) -> bool {
     matches!(c.format, Format::AutoPak | Format::RangeDat)
 }

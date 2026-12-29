@@ -82,7 +82,7 @@ pub fn murmur3_x64_128(data: &[u8]) -> (u64, u64) {
     (h1, h2)
 }
 
-/// The title's 64-bit key of a name.
+/// The game's 64-bit key of a name.
 #[must_use]
 pub fn name_hash(name: &str) -> u64 {
     murmur3_x64_128(name.to_lowercase().as_bytes()).0

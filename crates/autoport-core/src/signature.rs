@@ -1,11 +1,11 @@
-//! The title's archive signature check, turned off in memory.
+//! The game's archive signature check, turned off in memory.
 //!
-//! So the title loads files rebuilt with their table in the clear (vicerpf `rebuild`), as
+//! So the game loads files rebuilt with their table in the clear (vicerpf `rebuild`), as
 //! s21carloader's loader does (`signature_check_off`, s21carloader by S21, MIT, THIRD-PARTY.txt).
 //!
 //! The check is found by its bytes in the image's executable sections, not by address: `mov
 //! al,[rdx+8]; test al,1; sete dl; jmp` ("check this archive's signature?"). Found exactly once,
-//! its `sete dl` becomes `xor dl,dl; nop` ("no"); otherwise the title is left alone, and so are the
+//! its `sete dl` becomes `xor dl,dl; nop` ("no"); otherwise the game is left alone, and so are the
 //! files that need it ([`crate::session::Session::unsigned`]). The hosts read and write the
 //! memory; this module finds the place.
 
@@ -15,7 +15,7 @@ use std::fmt;
 pub const PATTERN: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x0F, 0x94, 0xC2, 0xE9];
 /// Where in [`PATTERN`] the bytes written start.
 pub const AT: usize = 5;
-/// `sete dl`, as the title has it.
+/// `sete dl`, as the game has it.
 pub const ON: [u8; 3] = [0x0F, 0x94, 0xC2];
 /// `xor dl,dl; nop`.
 pub const OFF: [u8; 3] = [0x30, 0xD2, 0x90];
@@ -221,7 +221,7 @@ mod tests {
     }
 
     #[test]
-    fn twice_or_never_leaves_the_title_alone() {
+    fn twice_or_never_leaves_the_game_alone() {
         let mut text = vec![0u8; 64];
         assert_eq!(found(&image(&text)), Err(Error::Found(0)));
         text[..PATTERN.len()].copy_from_slice(&PATTERN);

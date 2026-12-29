@@ -202,7 +202,7 @@ names! {
     /// A key of a `.bikepack`'s `pack.json`, or of its `credit`.
     pub(crate) BikePackKey {
         Name = "name",
-        Title = "title",
+        Shown = "title",
         Base = "base",
         Credit = "credit",
         License = "license",

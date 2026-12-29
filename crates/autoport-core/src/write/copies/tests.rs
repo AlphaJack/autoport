@@ -86,7 +86,7 @@ fn copies_give_the_catalogue_donors_and_handling() {
 fn a_bikepack_s_models_over_the_copy() {
     use vicerpf_cars::newcar::tests::MASS;
     let host = Memory::new();
-    let dir = crate::fixture::title(&host, "bikepack_models");
+    let dir = crate::fixture::game(&host, "bikepack_models");
     let mut game = Game::fixture(&host, &dir);
     let zip = dir.join("bike.bikepack");
     let mass = format!(
@@ -134,12 +134,12 @@ fn a_bikepack_s_models_over_the_copy() {
     assert!(handling.contains(">1234.5<"), "{handling}");
 }
 
-/// A vicerpf mod with no new car: its patch put in the title's table, staged as the car
-/// copies' tables are; an entry the title doesn't have is logged.
+/// A vicerpf mod with no new car: its patch put in the game's table, staged as the car
+/// copies' tables are; an entry the game doesn't have is logged.
 #[test]
-fn a_vicerpf_mod_with_no_car_changes_the_title_s_tables() {
+fn a_vicerpf_mod_with_no_car_changes_the_game_s_tables() {
     let host = Memory::new();
-    let dir = crate::fixture::title(&host, "nocar_mod");
+    let dir = crate::fixture::game(&host, "nocar_mod");
     let mut game = Game::fixture(&host, &dir);
     let made = carcopy::copy(
         &mut game,
@@ -181,7 +181,7 @@ fn a_vicerpf_mod_with_no_car_changes_the_title_s_tables() {
 fn a_czft_add_on_s_own_handling_row() {
     use vicerpf_cars::newcar::tests::{MASS, handled};
     let host = Memory::new();
-    let dir = crate::fixture::title(&host, "czft_handling");
+    let dir = crate::fixture::game(&host, "czft_handling");
     let mut game = Game::fixture(&host, &dir);
     let car = dir.join("car").join("czcar");
     host.put_dir(&car);
@@ -220,7 +220,7 @@ fn a_czft_add_on_s_own_handling_row() {
 #[test]
 fn a_forge_add_on_s_handling_overrides() {
     let host = Memory::new();
-    let dir = crate::fixture::title(&host, "forge_overrides");
+    let dir = crate::fixture::game(&host, "forge_overrides");
     let mut game = Game::fixture(&host, &dir);
     let car = dir.join("forgecar");
     host.put_dir(&car);

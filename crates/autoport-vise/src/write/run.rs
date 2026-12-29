@@ -28,7 +28,7 @@ Start the game and Autoport loads them. What it found is in autoport.log, next t
 Each pack can be turned off, or given a higher priority when two packs change the same car, on
 Autoport's page in VISE Menu or in settings.json next to this folder (keys ending in _on and
 _priority; priority 0 to 100). Changes apply at the next start, or after the page's Rescan. Set
-\"title_dir\" in settings.json if Autoport cannot find the game's folder.
+\"game_dir\" in settings.json if Autoport cannot find the game's folder.
 ";
 
 /// Lines for VISE's log, in order.
@@ -56,16 +56,16 @@ pub struct Choice {
     pub owned: Vec<String>,
 }
 
-/// What the plugin knows about the process, for finding the title folder.
+/// What the plugin knows about the process, for finding the game folder.
 #[derive(Debug, Default, Clone)]
 pub struct Process {
-    /// The title folder, when the host gives it (`PengVIn`); else it is searched for.
-    pub title: Option<PathBuf>,
+    /// The game folder, when the host gives it (`PengVIn`); else it is searched for.
+    pub game: Option<PathBuf>,
     pub image: Option<PathBuf>,
     pub exe: Option<PathBuf>,
     pub cwd: Option<PathBuf>,
-    /// The title's signature check turned off in memory at start (a line for the log), or why
-    /// not; `None`: not tried. Title files rebuilt whole load only with it off.
+    /// The game's signature check turned off in memory at start (a line for the log), or why
+    /// not; `None`: not tried. Game files rebuilt whole load only with it off.
     pub signature: Option<Result<String, signature::Error>>,
 }
 
@@ -181,26 +181,20 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
     if let Some(e) = &settings.error {
         out.say(LogLevel::Warn, format!("{e}; using defaults"));
     }
-    let title = find_title(&mut out, &settings, layout, process, env);
+    let game = find_game(&mut out, &settings, layout, process, env);
     let mut saved = Ok(false);
     let mut owned = Vec::new();
     let mut choices = Vec::new();
     let cache = data.join("cache");
-    let mut s = session::open(
-        &Disk,
-        &cars,
-        Cache(&cache),
-        title.as_deref().ok(),
-        |packs| {
-            saved = settings.save_new_keys(data, packs);
-            let mut order = settings.order(packs);
-            owned = order.add_owned(&Disk, packs, data, Some(&layout.scripts));
-            choices = choices_of(&settings, &order, packs);
-            order
-        },
-    );
+    let mut s = session::open(&Disk, &cars, Cache(&cache), game.as_deref().ok(), |packs| {
+        saved = settings.save_new_keys(data, packs);
+        let mut order = settings.order(packs);
+        owned = order.add_owned(&Disk, packs, data, Some(&layout.scripts));
+        choices = choices_of(&settings, &order, packs);
+        order
+    });
     opened(&mut out, &mut s, &owned, process);
-    if let Ok(t) = &title {
+    if let Ok(t) = &game {
         let mut lines = s.ranges_in_package(&Disk, t, Cache(&cache));
         // what vise-vfs does not take as ranges: archive entries rebuilt as loose files
         lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
@@ -209,7 +203,7 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
         }
     }
     said_saved(&mut out, saved, data);
-    report(&mut out, &s, title.is_err());
+    report(&mut out, &s, game.is_err());
     if let Vise::Runner(runner) = &layout.vise {
         for w in crate::read::loaders::twice(runner, &s) {
             out.say(LogLevel::Warn, w);
@@ -232,8 +226,8 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
     }
 }
 
-/// The opened session's lines and the `owned` add-ons' warnings; then the title files rebuilt
-/// whole staged, or left out, by whether `process` turned the title's signature check off
+/// The opened session's lines and the `owned` add-ons' warnings; then the game files rebuilt
+/// whole staged, or left out, by whether `process` turned the game's signature check off
 /// (`Session::unsigned`).
 fn opened(out: &mut Out, s: &mut Session, owned: &[String], process: &Process) {
     for line in owned {
@@ -325,7 +319,7 @@ fn vise_supported(out: &mut Out, vise: &Vise) -> bool {
     }
 }
 
-fn find_title(
+fn find_game(
     out: &mut Out,
     settings: &Settings,
     layout: &Layout,
@@ -336,10 +330,10 @@ fn find_title(
         Vise::Runner(r) => r.as_path(),
         Vise::Port(_) => layout.data.as_path(),
     };
-    let title = match &process.title {
+    let game = match &process.game {
         Some(t) => Ok(t.clone()),
         None => game_dir::find(&game_dir::Hints {
-            setting: settings.title_dir(),
+            setting: settings.game_dir(),
             image: process.image.clone(),
             exe: process.exe.clone(),
             runner,
@@ -347,31 +341,31 @@ fn find_title(
             cwd: process.cwd.clone(),
         }),
     };
-    match &title {
-        Ok(t) => out.say(LogLevel::Info, format!("{}: title folder", t.display())),
+    match &game {
+        Ok(t) => out.say(LogLevel::Info, format!("{}: game folder", t.display())),
         Err(e) => out.say(
             LogLevel::Warn,
-            format!("{e}; packs that need the title's files are left out"),
+            format!("{e}; packs that need the game's files are left out"),
         ),
     }
-    title
+    game
 }
 
-/// The session's report, and the packs left out for want of the title folder.
-fn report(out: &mut Out, s: &Session, no_title: bool) {
+/// The session's report, and the packs left out for want of the game folder.
+fn report(out: &mut Out, s: &Session, no_game: bool) {
     for line in filled_lines(&s.report()) {
         out.say(LogLevel::Info, line);
     }
-    if !no_title {
+    if !no_game {
         return;
     }
-    // the title's archives are needed to serve ranges or rebuild their entries
+    // the game's archives are needed to serve ranges or rebuild their entries
     for at in s.ranges() {
         let c = s.component(at);
         out.say(
             LogLevel::Warn,
             format!(
-                "{} / {}: byte patches need the game's folder: set \"title_dir\" in settings.json",
+                "{} / {}: byte patches need the game's folder: set \"game_dir\" in settings.json",
                 s.packs[at.pack].id, c.label
             ),
         );
@@ -503,7 +497,7 @@ mod tests {
         let text: Vec<&str> = lines.iter().map(|(_, l)| l.as_str()).collect();
         assert!(
             text.iter()
-                .any(|l| l.contains("not found; set \"title_dir\"")),
+                .any(|l| l.contains("not found; set \"game_dir\"")),
             "{text:#?}"
         );
         let pkg = runner.join("packages").join("autoport");

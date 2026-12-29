@@ -19,7 +19,7 @@ const DRAWABLE: usize = 0x18;
 const DRAWABLE_SPAN: u64 = 0x80;
 const FIRST_LEVEL: usize = 0x50;
 const DISTANCE: usize = 0x70;
-/// The distance the close-up and the middle model hand over at, in the title's cars.
+/// The distance the close-up and the middle model hand over at, in the game's cars.
 const HI: (&str, f32) = ("_hi", 15.0);
 const MID: (&str, f32) = ("_mid", 30.0);
 /// Converted models state "never" (9998); a stock distance is under 1000.

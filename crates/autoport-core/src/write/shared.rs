@@ -1,4 +1,4 @@
-//! The shared tables with every kept car's rows: one merge of [`Car`]s into the title's edits.
+//! The shared tables with every kept car's rows: one merge of [`Car`]s into the game's edits.
 //!
 //! Each table takes its cars' rows in priority order by its own rule (s21build `main.rs`): the
 //! register every `S21REG01` fragment, the car list every name, the lists built from s21 parts
@@ -130,7 +130,7 @@ impl Given {
     }
 }
 
-/// The edits of the title's shared tables with `cars`' rows (priority order).
+/// The edits of the game's shared tables with `cars`' rows (priority order).
 ///
 /// The register with every car's records, the car list with their names, the lists with their
 /// parts, the entries they replace whole or change by a diff (the first car's, when two differ).
@@ -213,7 +213,7 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
     })
 }
 
-/// The edit adding `frags` (`S21REG01` fragments, priority order) to the title's register.
+/// The edit adding `frags` (`S21REG01` fragments, priority order) to the game's register.
 #[must_use]
 fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
     Edit {
@@ -232,7 +232,7 @@ fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
 }
 
 /// The tints with the cars' items (s21build `main.rs`): the stock lines without their
-/// indentation, the cars' items after the last. Of another size than the title's, they go in
+/// indentation, the cars' items after the last. Of another size than the game's, they go in
 /// `common.rpf` rebuilt whole (`copies.rs`).
 fn tints(own: &[u8], parts: &[Vec<u8>]) -> Result<Vec<u8>, s21build::Error> {
     lists::tints_merge(&lists::tints_unindented(own), parts)

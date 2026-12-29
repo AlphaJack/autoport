@@ -1,6 +1,6 @@
-//! Every pack layout Autoport knows, end to end and offline: a stand-in title folder and one made-up
-//! pack per format, built here from invented bytes (nothing of the title), then scanned, planned,
-//! checked against the stand-in title, staged as a VISE package and listed in `cars-metadata.json`.
+//! Every pack layout Autoport knows, end to end and offline: a stand-in game folder and one made-up
+//! pack per format, built here from invented bytes (nothing of the game), then scanned, planned,
+//! checked against the stand-in game, staged as a VISE package and listed in `cars-metadata.json`.
 
 #![expect(
     clippy::unwrap_used,
@@ -9,7 +9,7 @@
 )]
 #![expect(
     clippy::disallowed_methods,
-    reason = "the packs and the title are written to the disk, as players have them"
+    reason = "the packs and the game are written to the disk, as players have them"
 )]
 
 use std::fs;
@@ -81,12 +81,12 @@ fn zip(path: &Path, files: &[(&str, &[u8])]) {
 }
 
 /// A Kagasaki range `.dat`: magic, count, then `{i64 offset, i32 size, old sha, new sha, data}`.
-fn range_records(title: &[u8], records: &[(usize, &[u8])]) -> Vec<u8> {
+fn range_records(game: &[u8], records: &[(usize, &[u8])]) -> Vec<u8> {
     let mut v = Vec::new();
     for (off, data) in records {
         v.extend(i64_of(*off));
         v.extend(i32_of(data.len()));
-        v.extend(sha(&title[*off..*off + data.len()]));
+        v.extend(sha(&game[*off..*off + data.len()]));
         v.extend(sha(data));
         v.extend(*data);
     }
@@ -195,7 +195,7 @@ fn rsc(tag: &str) -> Vec<u8> {
 
 struct World {
     dir: PathBuf,
-    title: PathBuf,
+    game: PathBuf,
     packs: PathBuf,
     levels: Vec<u8>,
     packs_rpf: Vec<u8>,
@@ -205,15 +205,15 @@ struct World {
 fn world(name: &str) -> World {
     let dir = std::env::temp_dir().join(format!("autoport-formats-{name}-{}", std::process::id()));
     fs::remove_dir_all(&dir).ok();
-    let (title, packs) = (dir.join("Title"), dir.join("cars"));
+    let (game, packs) = (dir.join("Game"), dir.join("cars"));
     let (levels, packs_rpf, audio) = (stock(LEVELS, 0), stock(PACKS, 0x5a), stock(AUDIO, 0xa5));
-    write(&title, "levels.rpf", &levels);
-    write(&title, "packs.rpf", &packs_rpf);
-    write(&title, "Audio.RPF", &audio);
+    write(&game, "levels.rpf", &levels);
+    write(&game, "packs.rpf", &packs_rpf);
+    write(&game, "Audio.RPF", &audio);
     fs::create_dir_all(&packs).unwrap();
     World {
         dir,
-        title,
+        game,
         packs,
         levels,
         packs_rpf,
@@ -221,18 +221,18 @@ fn world(name: &str) -> World {
     }
 }
 
-/// A copy of `w`'s title, in a folder named after `file`, with `bytes` in place of `file`: Windows
-/// writes no file that is mapped, and the title's are, once read.
-fn title_with(w: &World, file: &str, bytes: &[u8]) -> PathBuf {
-    let title = w.dir.join(format!("Title-{file}"));
+/// A copy of `w`'s game, in a folder named after `file`, with `bytes` in place of `file`: Windows
+/// writes no file that is mapped, and the game's are, once read.
+fn game_with(w: &World, file: &str, bytes: &[u8]) -> PathBuf {
+    let game = w.dir.join(format!("Game-{file}"));
     for (name, stock) in [
         ("levels.rpf", &w.levels),
         ("packs.rpf", &w.packs_rpf),
         ("Audio.RPF", &w.audio),
     ] {
-        write(&title, name, if name == file { bytes } else { stock });
+        write(&game, name, if name == file { bytes } else { stock });
     }
-    title
+    game
 }
 
 /// One pack per layout. Range packs change disjoint bytes, except `zz-clash`, which replaces the
@@ -309,8 +309,8 @@ fn build(w: &World) {
     write(p, "laferrari/files/laferrari_inside.dgtex", b"DGTX made-up");
     write(p, "laferrari/files/setup.ps1", "# copies files to vise");
 
-    // A: Czft replacement models; one with .ctex textures, converted with the title's texture
-    // pools (the stand-in title has none).
+    // A: Czft replacement models; one with .ctex textures, converted with the game's texture
+    // pools (the stand-in game has none).
     write(p, "czft/mods/carloader/ganado_mid.zft", rsc("ganado"));
     write(p, "charger/mods/carloader/buffalo6_hi.zft", rsc("buffalo"));
     write(p, "charger/mods/carloader/buffalo6.ctex", ctex());
@@ -427,7 +427,7 @@ fn build(w: &World) {
         r#"{"name":"banshee-body"}"#,
     );
     write(p, "vicestock/stream/banshee_hi.zft", rsc("banshee"));
-    // Recipes: VRV1 (its stock chunk is not in the stand-in title), MVP1 (an add-on).
+    // Recipes: VRV1 (its stock chunk is not in the stand-in game), MVP1 (an add-on).
     write(p, "valoria/recipe.bin", vrv1());
     write(p, "multivia/files/multivia.dat", mvp1());
     write(p, "forge/my.vehicle", "{}");
@@ -500,13 +500,13 @@ fn every_layout_end_to_end() {
     let mut packs = load_packs(&Disk, &w.packs, Cache(&w.dir.join("cache")));
     let ready = Support::Ready;
 
-    // patches.txt resources are rebuilt from the title's archives: the stand-in title has no
+    // patches.txt resources are rebuilt from the game's archives: the stand-in game has no
     // executable to read them with, so the component is refused, saying why.
     assert!(matches!(
         find(&packs, "vida", Format::PatchesTxt).support,
         Support::Planned(_)
     ));
-    let log = rebuild_decoded(&Disk, &mut packs, &w.title, Cache(&w.dir.join("cache")));
+    let log = rebuild_decoded(&Disk, &mut packs, &w.game, Cache(&w.dir.join("cache")));
     assert!(
         matches!(&find(&packs, "vida", Format::PatchesTxt).support,
             Support::Refused(why) if why.to_string().contains("game_scarlett_master.exe")),
@@ -566,9 +566,9 @@ fn every_layout_end_to_end() {
     assert_eq!(find(&packs, "oasisrep", Format::ViseStream).support, ready);
     let oasis = find(&packs, "oasisadd", Format::OasisAddon);
     assert_eq!(oasis.adds, ["aeone"]);
-    // a car copy of the donor its vehicleinfostr names, made at start; the fixture has no title
+    // a car copy of the donor its vehicleinfostr names, made at start; the fixture has no game
     assert!(
-        matches!(&oasis.support, Support::Refused(why) if why.to_string().contains("not found in the title folder")),
+        matches!(&oasis.support, Support::Refused(why) if why.to_string().contains("not found in the game folder")),
         "{:?}",
         oasis.support
     );
@@ -605,7 +605,7 @@ fn every_layout_end_to_end() {
         ("Made-up Leon", &["leon".to_owned()][..])
     );
     assert_eq!(leon.tables, ["vehiclecontent"]);
-    // car copy reads the title's tables, which the stand-in title does not have
+    // car copy reads the game's tables, which the stand-in game does not have
     assert!(
         matches!(&leon.support, Support::Refused(_)),
         "{:?}",
@@ -623,7 +623,7 @@ fn every_layout_end_to_end() {
     );
     let multivia = find(&packs, "multivia", Format::BuildRecipe);
     assert_eq!(multivia.adds, ["multivia"]);
-    // built with `car copy`, as the Leon above: the stand-in title has no tables to copy from
+    // built with `car copy`, as the Leon above: the stand-in game has no tables to copy from
     assert!(
         matches!(&multivia.support, Support::Refused(_)),
         "{:?}",
@@ -672,7 +672,7 @@ fn every_layout_end_to_end() {
     let clash = &plan.clashes[0];
     assert_eq!(packs[clash.skipped.pack].id, "zz-clash");
 
-    // Checked against the stand-in title: every ready range component serves the pack's bytes.
+    // Checked against the stand-in game: every ready range component serves the pack's bytes.
     let cache = w.dir.join("cache");
     let mut served = Vec::new();
     for at in &plan.kept {
@@ -680,7 +680,7 @@ fn every_layout_end_to_end() {
         if c.support != ready || c.ranges.is_empty() {
             continue;
         }
-        let p = apply::prepare(&Disk, plan.raw(*at), &w.title, Cache(&cache))
+        let p = apply::prepare(&Disk, plan.raw(*at), &w.game, Cache(&cache))
             .unwrap_or_else(|e| panic!("{}: {e}", c.label));
         served.extend(p.serve.into_iter().map(|s| (s.file, s.offset, s.bytes)));
     }
@@ -705,14 +705,14 @@ fn every_layout_end_to_end() {
     assert_eq!(at("levels.rpf", 1280).as_deref(), Some(&b"0123456789"[..]));
     assert_eq!(served.len(), 7);
 
-    // A title that is not the stock one stops the component.
+    // A game that is not the stock one stops the component.
     let mut changed = w.levels.clone();
     changed[0x100] ^= 0xff;
     assert!(
         apply::prepare(
             &Disk,
             &find(&packs, "kagasaki", Format::RangeDat).ranges,
-            &title_with(&w, "levels.rpf", &changed),
+            &game_with(&w, "levels.rpf", &changed),
             Cache(&cache)
         )
         .is_err()
@@ -723,7 +723,7 @@ fn every_layout_end_to_end() {
         apply::prepare(
             &Disk,
             &find(&packs, "trailblazer", Format::XorDelta).ranges,
-            &title_with(&w, "packs.rpf", &other),
+            &game_with(&w, "packs.rpf", &other),
             Cache(&cache)
         )
         .is_err()

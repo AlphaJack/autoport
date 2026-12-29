@@ -31,7 +31,7 @@ pub enum Error {
         at: String,
     },
     NotPe,
-    /// An `S21PTCH1` file is cut short, or names a file outside the title.
+    /// An `S21PTCH1` file is cut short, or names a file outside the game.
     Patch(String),
     /// The DLL's record of `s21car.json` does not read.
     RecordCut,
@@ -72,17 +72,17 @@ pub struct Car {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PatchPart {
     pub offset: u64,
-    /// FNV-1a of the title's own bytes there.
+    /// FNV-1a of the game's own bytes there.
     pub old_fnv: u64,
     /// Where the new bytes are in the patch file.
     pub at: usize,
     pub len: usize,
 }
 
-/// An `S21PTCH1` texture patch: byte ranges of one title file (s21build `main.rs:patch_build`).
+/// An `S21PTCH1` texture patch: byte ranges of one game file (s21build `main.rs:patch_build`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Patch {
-    /// The title file, `/`-separated.
+    /// The game file, `/`-separated.
     pub file: String,
     /// Its size, as the patch was made for.
     pub size: u64,
@@ -107,7 +107,7 @@ const PART_HEAD: usize = 40;
 /// are taken.
 ///
 /// # Errors
-/// Cut short, a path outside the title, or a part that changes the file's length.
+/// Cut short, a path outside the game, or a part that changes the file's length.
 pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
     let cut = || Error::Patch("cut short".into());
     let bytes = |o: usize, n: usize| b.get(o..o + n).ok_or_else(cut);
@@ -132,7 +132,7 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
         .map_err(|_| Error::Patch("the path is not text".into()))?
         .replace('\\', "/");
     if file.contains("..") || file.contains(':') || file.starts_with('/') {
-        return Err(Error::Patch(format!("{file}: not a title file")));
+        return Err(Error::Patch(format!("{file}: not a game file")));
     }
     let mut at = PATCH_PATH + pl;
     let mut parts = Vec::new();

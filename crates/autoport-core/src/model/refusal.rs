@@ -71,19 +71,19 @@ pub enum Refusal {
     NoForgeDonor,
     /// A build recipe without its car or its donor.
     NoRecipeCar,
-    /// A `stream` folder of V resources (RSC7) and none of the title's.
+    /// A `stream` folder of V resources (RSC7) and none of the game's.
     VResources,
     /// A `stream` folder with the same files as this one of the pack (another version of the car).
     SameFiles(PathBuf),
     /// A `patches.txt` of a car the pack's installer data also holds.
     InstallerUsed,
-    /// A VI-VehicleMods patch of the PS5 title: its title id and game version.
-    Ps5 { title: String, version: String },
+    /// A VI-VehicleMods patch of the PS5 game: its game id and game version.
+    Ps5 { id: String, version: String },
     /// A Vehicle Forge package its own checks or files do not pass.
     Forge(Vec<ForgeFault>),
     /// Built, rebuilt or checked, and that failed.
     Failed(Failure),
-    /// Its ranges' bytes are not the title's but another pack's.
+    /// Its ranges' bytes are not the game's but another pack's.
     MadeOver(MadeOver<Failure>),
 }
 
@@ -107,10 +107,10 @@ impl fmt::Display for Refusal {
             Self::InstallerUsed => {
                 f.write_str("same car as the pack's installer data, which is used instead")
             }
-            Self::Ps5 { title, version } => write!(
+            Self::Ps5 { id, version } => write!(
                 f,
-                "made for the PS5 title ({} {version}): byte ranges of its archives, not the PC title's",
-                title.to_ascii_uppercase()
+                "made for the PS5 game ({} {version}): byte ranges of its archives, not the PC game's",
+                id.to_ascii_uppercase()
             ),
             Self::Forge(faults) => {
                 for (i, fault) in faults.iter().enumerate() {

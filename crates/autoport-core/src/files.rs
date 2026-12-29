@@ -96,7 +96,7 @@ pub trait Files: Send + Sync + std::fmt::Debug {
         self.meta(path).is_ok()
     }
 
-    /// These files, kept by what reads long after opening (the title's archives).
+    /// These files, kept by what reads long after opening (the game's archives).
     fn shared(&self) -> Arc<dyn Files>;
 }
 
@@ -117,7 +117,7 @@ impl Located for Path {
     }
 }
 
-/// A shared [`Files`]: what the title's archives keep, as they read long after opening.
+/// A shared [`Files`]: what the game's archives keep, as they read long after opening.
 pub type Shared = Arc<dyn Files>;
 
 /// One file of [`Files`] as vicerpf's source of bytes.

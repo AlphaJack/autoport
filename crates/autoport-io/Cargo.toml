@@ -14,7 +14,7 @@ workspace = true
 autoport-core = { path = "../autoport-core" }
 # Files as `Bytes`; a mapped file's pieces are slices of its map.
 bytes.workspace = true
-# The title read through mapped files: it is read in many small pieces.
+# The game read through mapped files: it is read in many small pieces.
 memmap2 = "0.9.12"
 
 [dev-dependencies]
@@ -23,5 +23,3 @@ flate2 = "1.1.11"
 rawzip = "0.5.3"
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-# `tests/title.rs`: a real title's tables through vicerpf's XML and texts.
-vicerpf-cars = { path = "../vicerpf-cars" }

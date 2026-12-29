@@ -92,20 +92,20 @@ fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Rebuilds the resources of every `patches.txt` component from the title in `title_dir`, into
+/// Rebuilds the resources of every `patches.txt` component from the game in `game_dir`, into
 /// `cache/rebuilt/`; each becomes ready to stage, or refused with the reason. Lines for the log.
 pub fn rebuild_decoded(
     host: &dyn Host,
     packs: &mut [Pack],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    let mut title = None;
-    let mut log = crate::write::from_title::build(host, packs, title_dir, cache);
-    log.extend(crate::write::copies::build(host, packs, title_dir, cache));
-    log.extend(crate::write::s21cars::build(host, packs, title_dir, cache));
-    log.extend(crate::write::from_title::build_car_textures(
-        host, packs, title_dir, cache,
+    let mut game = None;
+    let mut log = crate::write::from_game::build(host, packs, game_dir, cache);
+    log.extend(crate::write::copies::build(host, packs, game_dir, cache));
+    log.extend(crate::write::s21cars::build(host, packs, game_dir, cache));
+    log.extend(crate::write::from_game::build_car_textures(
+        host, packs, game_dir, cache,
     ));
     for pack in packs.iter_mut() {
         for c in &mut pack.components {
@@ -114,7 +114,7 @@ pub fn rebuild_decoded(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
-            match crate::write::rebuild::rebuild_patches(host, c, title_dir, &mut title, &out) {
+            match crate::write::rebuild::rebuild_patches(host, c, game_dir, &mut game, &out) {
                 Ok(r) => {
                     log.push(format!(
                         "{} / {}: {} resources {}{}",
@@ -133,7 +133,7 @@ pub fn rebuild_decoded(
                         }
                     ));
                     c.notes.extend(r.skipped);
-                    for m in crate::write::from_title::stock_models_in(host, &out) {
+                    for m in crate::write::from_game::stock_models_in(host, &out) {
                         if !c.replaces.contains(&m) {
                             c.replaces.push(m);
                         }
@@ -154,17 +154,17 @@ pub fn rebuild_decoded(
 /// Rebuilds the archive entries every ready raw-range component changes (its cars' ranges in
 /// `plan`) but those in `served`, for hosts that cannot serve byte ranges.
 ///
-/// They are rebuilt from the title in `title_dir` into `cache/rebuilt/`, so they are staged as
+/// They are rebuilt from the game in `game_dir` into `cache/rebuilt/`, so they are staged as
 /// files. A component that can't be rebuilt is refused, with the reason. Lines for the log.
 pub fn rebuild_ranges(
     host: &dyn Host,
     packs: &mut [Pack],
     plan: &Plan,
     served: &[At],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    let mut title = None;
+    let mut game = None;
     let mut log = Vec::new();
     let mut failed = Vec::new();
     for (pi, pack) in packs.iter_mut().enumerate() {
@@ -184,7 +184,7 @@ pub fn rebuild_ranges(
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
             let rebuilt = crate::write::rebuild::rebuild_ranges(
-                host, &c.path, &raw, title_dir, &mut title, cache, &out,
+                host, &c.path, &raw, game_dir, &mut game, cache, &out,
             );
             match rebuilt {
                 Ok(r) => {
@@ -220,11 +220,11 @@ pub fn rebuild_ranges(
     log
 }
 
-/// Marks the raw ranges of ready components that fall in a table of the title
+/// Marks the raw ranges of ready components that fall in a table of the game
 /// ([`crate::model::Range::table`]), so the plan lets two cars share it. Lines for the log.
-pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], title_dir: &Path) -> Vec<String> {
-    use crate::read::title::{Hit, TABLE, Title};
-    let mut title = match Title::open(fs, title_dir) {
+pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
+    use crate::read::game::{Archives, Hit, TABLE};
+    let mut game = match Archives::open(fs, game_dir) {
         Ok(t) => t,
         Err(e) => return vec![format!("tables shared by cars not looked for: {e}")],
     };
@@ -234,7 +234,7 @@ pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], title_dir: &Path) -> Vec<
         }
         for r in c.ranges.iter_mut().filter(|r| r.raw) {
             r.table = matches!(
-                title.hit(&r.file, r.offset),
+                game.hit(&r.file, r.offset),
                 Ok(Hit::Entry { entry, start, .. })
                     if entry.ty == Some(TABLE) && r.end() <= start + entry.stored
             );

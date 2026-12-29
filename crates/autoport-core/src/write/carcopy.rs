@@ -1,9 +1,9 @@
 //! New cars copied from stock donors: vicerpf's `car copy` (`vicerpf_cars::newcar`) on the
-//! title's own files, and the whole tables that put the copies in the game.
+//! game's own files, and the whole tables that put the copies in the game.
 //!
 //! [`copy`] gives what `vicerpf car copy <donor> <new>` writes: a vicerpf mod folder (the new car's
 //! own data files, patches of `vehiclecontent` and `vehiclehandling`, its label, its models).
-//! [`install`] applies the patches of one or more such cars to the title's stock tables and names
+//! [`install`] applies the patches of one or more such cars to the game's stock tables and names
 //! the files for the VISE package. Layout and delivery: FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
@@ -20,9 +20,9 @@ use crate::files::Files;
 use crate::hash::name_hash;
 use crate::ir::{Asset, Car, Named, Patch, RowSet, TableId, TableRows};
 use crate::read::changeset::{CarFile, rename_paths};
+use crate::read::game::{self, Archives, OpenError};
 use crate::read::register::Renaming;
 use crate::read::rows;
-use crate::read::title::{self, OpenError, Title};
 use crate::span::Span;
 
 pub mod labels;
@@ -32,14 +32,14 @@ type R<T> = Result<T, Error>;
 #[derive(Debug)]
 pub enum Error {
     Open(OpenError),
-    Title(title::Error),
+    Archives(game::Error),
     /// vicerpf can't read, copy or patch a table.
     Vicerpf(anyhow::Error),
     Dir(FileError),
-    /// The title has no nested archive of that name.
+    /// The game has no nested archive of that name.
     NoNested(String),
     NoContent,
-    /// `name` is not one of the title's `cars` cars.
+    /// `name` is not one of the game's `cars` cars.
     NotStock {
         name: String,
         cars: usize,
@@ -71,7 +71,7 @@ pub enum Error {
     NoEntries(String),
     /// A mod path or file name has no extension.
     NoExtension(String),
-    /// The title has no entry by that path or name.
+    /// The game has no entry by that path or name.
     NoEntry(String),
     /// A patch file is not UTF-8.
     NotUtf8(String),
@@ -86,21 +86,21 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Open(e) => write!(f, "{e}"),
-            Self::Title(e) => write!(f, "{e}"),
+            Self::Archives(e) => write!(f, "{e}"),
             Self::Vicerpf(e) => write!(f, "{e:#}"),
             Self::Dir(e) => write!(f, "{e}"),
-            Self::NoNested(nested) => write!(f, "the title has no {nested}.rpf"),
+            Self::NoNested(nested) => write!(f, "the game has no {nested}.rpf"),
             Self::NoContent => f.write_str("the vehicle metadata has no vehiclecontent.zmt"),
             Self::NotStock { name, cars } => {
-                write!(f, "{name} is not one of the title's {cars} cars")
+                write!(f, "{name} is not one of the game's {cars} cars")
             }
             Self::NoOwnFile(name) => write!(f, "{name} has no file of its own to copy"),
             Self::NoModel(model) => write!(f, "no {model}.zft beside its class file"),
             Self::NoHandling => f.write_str("data.rpf has no vehiclehandling.zmt"),
             Self::NoTextTable => f.write_str("the English text archive has no global table"),
-            Self::CarTaken(name) => write!(f, "the title has a car named {name}"),
+            Self::CarTaken(name) => write!(f, "the game has a car named {name}"),
             Self::ModelTaken { name, file } => {
-                write!(f, "the title has a model named {name} ({file})")
+                write!(f, "the game has a model named {name} ({file})")
             }
             Self::Taken {
                 archive,
@@ -108,12 +108,12 @@ impl fmt::Display for Error {
                 why,
             } => write!(f, "{archive}/{table:016x}: {why}"),
             Self::LabelTaken(label) => {
-                write!(f, "the title's text table already has the label {label}")
+                write!(f, "the game's text table already has the label {label}")
             }
             Self::NoArchive(path) => write!(f, "{path}: no archive"),
             Self::NoEntries(file) => write!(f, "{file} has no entries"),
             Self::NoExtension(path) => write!(f, "{path}: no extension"),
-            Self::NoEntry(path) => write!(f, "the title has no {path}"),
+            Self::NoEntry(path) => write!(f, "the game has no {path}"),
             Self::NotUtf8(path) => write!(f, "{path}: not UTF-8"),
             Self::S21 { path, error } => write!(f, "{path}: {error}"),
         }
@@ -128,9 +128,9 @@ impl From<OpenError> for Error {
     }
 }
 
-impl From<title::Error> for Error {
-    fn from(e: title::Error) -> Self {
-        Self::Title(e)
+impl From<game::Error> for Error {
+    fn from(e: game::Error) -> Self {
+        Self::Archives(e)
     }
 }
 
@@ -157,21 +157,21 @@ const HANDLING: &str = "data/vehiclehandling";
 const TEXTS: &str = "data/lang/american_final";
 /// The text table the new labels go into.
 const TEXT_TABLE: &str = "global";
-const TABLE_TYPE: u8 = title::TABLE;
+const TABLE_TYPE: u8 = game::TABLE;
 /// Hex digits of an entry's name key.
 const KEY_DIGITS: usize = 16;
 /// What ends an archive's name in a path into it.
 const INNER: &str = ".rpf/";
 
-/// The entries of the title's archives, read once.
+/// The entries of the game's archives, read once.
 #[derive(Debug, Default)]
 struct Index {
-    /// title file -> (archive, entry), nested archives' entries included
+    /// game file -> (archive, entry), nested archives' entries included
     files: BTreeMap<String, Vec<(usize, Entry)>>,
 }
 
 impl Index {
-    fn of<'a>(&'a mut self, t: &mut Title, file: &str) -> R<&'a [(usize, Entry)]> {
+    fn of<'a>(&'a mut self, t: &mut Archives, file: &str) -> R<&'a [(usize, Entry)]> {
         if !self.files.contains_key(file) {
             let all = t.entries(file)?;
             self.files.insert(file.to_owned(), all);
@@ -181,7 +181,7 @@ impl Index {
 }
 
 /// The archive of `file` whose label ends with the name key of `nested`.
-fn archive_of(t: &Title, entries: &[(usize, Entry)], nested: &str) -> R<usize> {
+fn archive_of(t: &Archives, entries: &[(usize, Entry)], nested: &str) -> R<usize> {
     let want = format!("/{:016x}", name_hash(nested));
     entries
         .iter()
@@ -199,7 +199,7 @@ struct FileName<'a> {
 
 /// The one entry of `archive` named `file`.
 fn find<'a>(
-    t: &Title,
+    t: &Archives,
     entries: &'a [(usize, Entry)],
     archive: usize,
     file: FileName<'_>,
@@ -217,12 +217,12 @@ fn find<'a>(
 }
 
 /// An entry as `vicerpf cat --loose` gives it: a resource under its `RSC8` header, else as is.
-fn load(t: &Title, archive: usize, e: &Entry) -> R<Vec<u8>> {
+fn load(t: &Archives, archive: usize, e: &Entry) -> R<Vec<u8>> {
     let data = t.read_entry(archive, e)?;
-    Ok(title::loose(e, &data)?)
+    Ok(game::loose(e, &data)?)
 }
 
-/// A table of the title the copies change, read once and changed in turn.
+/// A table of the game the copies change, read once and changed in turn.
 #[derive(Debug, Clone)]
 struct Stock {
     archive: usize,
@@ -231,13 +231,13 @@ struct Stock {
     /// the virtual block's size (0: not a resource)
     virt: u64,
     rsc: Option<[u32; 2]>,
-    /// Where an untyped audio metadata entry is opened by path ([`Title::rel_path`]): staged there
+    /// Where an untyped audio metadata entry is opened by path ([`Archives::rel_path`]): staged there
     /// under vise-vfs `overrides/`.
     rel: Option<String>,
 }
 
 impl Stock {
-    fn read(t: &Title, archive: usize, e: &Entry) -> R<Self> {
+    fn read(t: &Archives, archive: usize, e: &Entry) -> R<Self> {
         let bytes = t.read_entry(archive, e)?;
         let rel =
             e.ty.is_none()
@@ -283,61 +283,61 @@ impl Stock {
 /// A stock car's `vehicleinfo`, and its other metadata files by name.
 type OwnFiles = (Vec<u8>, Vec<(String, Vec<u8>)>);
 
-/// The title's files a car is copied from, and the checks of a new name.
+/// The game's files a car is copied from, and the checks of a new name.
 #[derive(Debug)]
 pub struct Game {
-    title: Title,
+    archives: Archives,
     index: Index,
     dir: std::path::PathBuf,
 }
 
 impl Game {
-    /// The title in `dir`.
+    /// The game in `dir`.
     ///
     /// # Errors
     /// No executable there, or vicerpf cannot read its keys.
     pub fn open(fs: &dyn Files, dir: &std::path::Path) -> R<Self> {
         Ok(Self {
-            title: Title::open(fs, dir)?,
+            archives: Archives::open(fs, dir)?,
             index: Index::default(),
             dir: dir.to_path_buf(),
         })
     }
 
-    /// The test title of [`crate::fixture`].
+    /// The test game of [`crate::fixture`].
     #[cfg(test)]
     pub(crate) fn fixture(fs: &dyn Files, dir: &std::path::Path) -> Self {
         Self {
-            title: Title::with_exe(fs, dir, crate::fixture::exe()),
+            archives: Archives::with_exe(fs, dir, crate::fixture::exe()),
             index: Index::default(),
             dir: dir.to_path_buf(),
         }
     }
 
     #[must_use]
-    pub const fn title(&self) -> &Title {
-        &self.title
+    pub const fn archives(&self) -> &Archives {
+        &self.archives
     }
 
-    /// The files the title is read from; a car's files are read through them too.
+    /// The files the game is read from; a car's files are read through them too.
     #[must_use]
     pub fn files(&self) -> &dyn Files {
-        self.title.files()
+        self.archives.files()
     }
 
-    pub const fn title_mut(&mut self) -> &mut Title {
-        &mut self.title
+    pub const fn archives_mut(&mut self) -> &mut Archives {
+        &mut self.archives
     }
 
     fn metadata_archive(&mut self) -> R<(usize, Vec<(usize, Entry)>)> {
-        let all = self.index.of(&mut self.title, "packs.rpf")?.to_vec();
-        Ok((archive_of(&self.title, &all, METADATA)?, all))
+        let all = self.index.of(&mut self.archives, "packs.rpf")?.to_vec();
+        Ok((archive_of(&self.archives, &all, METADATA)?, all))
     }
 
     fn content(&mut self) -> R<(usize, Entry)> {
         let (a, all) = self.metadata_archive()?;
         let e = find(
-            &self.title,
+            &self.archives,
             &all,
             a,
             FileName {
@@ -349,23 +349,23 @@ impl Game {
         Ok((a, e.clone()))
     }
 
-    /// The names of the title's own cars (`vehiclecontent`).
+    /// The names of the game's own cars (`vehiclecontent`).
     ///
     /// # Errors
     /// The table is not there or does not read.
     pub fn cars(&mut self) -> R<Vec<String>> {
         let (a, e) = self.content()?;
-        let content = load(&self.title, a, &e)?;
+        let content = load(&self.archives, a, &e)?;
         newcar::stock_cars(&content).map_err(Error::Vicerpf)
     }
 
     /// The stock car `name`'s `vehicleinfostr`, as a loose file, if it has one.
     ///
     /// # Errors
-    /// The title's metadata archive or the entry does not read.
+    /// The game's metadata archive or the entry does not read.
     pub fn info_strings(&mut self, name: &str) -> R<Option<Vec<u8>>> {
         let (meta, all) = self.metadata_archive()?;
-        let t = &self.title;
+        let t = &self.archives;
         find(
             t,
             &all,
@@ -383,7 +383,7 @@ impl Game {
     /// [`newcar::OTHER_FILES`] it has.
     fn own_files(&mut self, name: &str) -> R<OwnFiles> {
         let (meta, all) = self.metadata_archive()?;
-        let t = &self.title;
+        let t = &self.archives;
         let file = |f: &str| {
             find(
                 t,
@@ -421,13 +421,13 @@ impl Game {
         }
         let (info, other) = self.own_files(&name)?;
         let (ca, ce) = self.content()?;
-        let content = load(&self.title, ca, &ce)?;
+        let content = load(&self.archives, ca, &ce)?;
         let lists = newcar::named_in(&content, &name)?;
         // the class archive: a vehicle archive of levels.rpf with the car's model; its class file
-        // is one of its tables (vicerpf takes the one named as the archive, whose name the title
+        // is one of its tables (vicerpf takes the one named as the archive, whose name the game
         // does not store)
-        let levels = self.index.of(&mut self.title, "levels.rpf")?.to_vec();
-        let t = &self.title;
+        let levels = self.index.of(&mut self.archives, "levels.rpf")?.to_vec();
+        let t = &self.archives;
         let homes: Vec<usize> = levels
             .iter()
             .filter(|(a, e)| {
@@ -475,8 +475,8 @@ impl Game {
     }
 
     fn handling(&mut self) -> R<Stock> {
-        let all = self.index.of(&mut self.title, "data.rpf")?.to_vec();
-        let t = &self.title;
+        let all = self.index.of(&mut self.archives, "data.rpf")?.to_vec();
+        let t = &self.archives;
         let (a, e) = all
             .iter()
             .find(|(a, e)| {
@@ -493,9 +493,9 @@ impl Game {
     }
 
     fn text_table(&mut self) -> R<(Stock, String)> {
-        let all = self.index.of(&mut self.title, "data.rpf")?.to_vec();
-        let a = archive_of(&self.title, &all, TEXTS)?;
-        let t = &self.title;
+        let all = self.index.of(&mut self.archives, "data.rpf")?.to_vec();
+        let a = archive_of(&self.archives, &all, TEXTS)?;
+        let t = &self.archives;
         let (_, e) = all
             .iter()
             .find(|(x, e)| *x == a && e.name == name_hash(TEXT_TABLE))
@@ -504,7 +504,7 @@ impl Game {
         Ok((Stock::read(t, a, e)?, format!("{TEXT_TABLE}.{ext}")))
     }
 
-    /// Refuses a new name the title already uses for a car, a model, an item of the vehicle
+    /// Refuses a new name the game already uses for a car, a model, an item of the vehicle
     /// metadata or a text label (vicerpf's `Game::check_new`).
     ///
     /// # Errors
@@ -515,7 +515,7 @@ impl Game {
             return Err(Error::CarTaken(new.to_owned()));
         }
         for file in ["levels.rpf", "packs.rpf"] {
-            let all = self.index.of(&mut self.title, file)?;
+            let all = self.index.of(&mut self.archives, file)?;
             let models: Vec<u64> = ["", "_mid", "_hi"]
                 .iter()
                 .map(|p| name_hash(&format!("{new}{p}")))
@@ -535,10 +535,10 @@ impl Game {
             .iter()
             .filter(|(a, e)| *a == meta && e.ty == Some(TABLE_TYPE))
         {
-            let d = load(&self.title, *a, e)?;
+            let d = load(&self.archives, *a, e)?;
             if let Some(why) = newcar::taken_in(&d, new)? {
                 return Err(Error::Taken {
-                    archive: self.title.label(*a).to_owned(),
+                    archive: self.archives.label(*a).to_owned(),
                     table: e.name,
                     why,
                 });
@@ -614,7 +614,7 @@ impl Merged {
     }
 }
 
-/// The files that put new cars in the title through VISE.
+/// The files that put new cars in the game through VISE.
 #[derive(Debug, Default, Clone)]
 pub struct Install {
     /// New streamed files (vise-vfs `stream/addon/`) of each input in turn, by file name: each
@@ -624,12 +624,12 @@ pub struct Install {
     /// the cars' patches change, and the stock files a mod replaces.
     pub tables: BTreeMap<String, Vec<u8>>,
     /// The tables of `data.rpf` again, by their path under its mount (vise-vfs `overrides/`): the
-    /// title may open them by path (`$(target)/data/vehiclehandling` in its changeset).
+    /// game may open them by path (`$(target)/data/vehiclehandling` in its changeset).
     pub overrides: BTreeMap<String, Vec<u8>>,
     /// Files left out of the package or of byte ranges, with why.
     pub left_out: Vec<String>,
-    /// The title's entries changed, with their new decoded bytes: (archive, entry, bytes), for
-    /// [`Title::rewrite_entry`]. A resource whose virtual block changes size is not among them.
+    /// The game's entries changed, with their new decoded bytes: (archive, entry, bytes), for
+    /// [`Archives::rewrite_entry`]. A resource whose virtual block changes size is not among them.
     pub changed: Vec<(usize, Entry, Vec<u8>)>,
 }
 
@@ -654,7 +654,7 @@ impl StripExt for str {
     }
 }
 
-/// A model of the title: `<stock car>[_hi|_mid].<ext>`.
+/// A model of the game: `<stock car>[_hi|_mid].<ext>`.
 fn stock_model(file: &str) -> bool {
     let stem = file.split('.').next().unwrap_or(file);
     let car = stem
@@ -674,8 +674,8 @@ impl Game {
         let (top, rest) = path
             .split_once('/')
             .ok_or_else(|| Error::NoArchive(path.to_owned()))?;
-        let all = self.index.of(&mut self.title, top)?.to_vec();
-        let t = &self.title;
+        let all = self.index.of(&mut self.archives, top)?.to_vec();
+        let t = &self.archives;
         let (archive, entry) = if let Some(at) = rest.rfind(INNER) {
             (archive_of(t, &all, &rest[..at])?, &rest[at + INNER.len()..])
         } else {
@@ -697,7 +697,7 @@ impl Game {
 
 impl Game {
     /// A stock entry by its file name (`stream/<name>.<ext>` in a vicerpf mod), in any archive of
-    /// the title folder.
+    /// the game folder.
     fn streamed(&mut self, name: &str) -> R<Stock> {
         let (stem, ext) = name
             .rsplit_once('.')
@@ -721,10 +721,10 @@ impl Game {
         // extension for (`veh_core.zpt`)
         let mut untyped = Vec::new();
         for f in files {
-            let Ok(all) = self.index.of(&mut self.title, &f) else {
+            let Ok(all) = self.index.of(&mut self.archives, &f) else {
                 continue;
             };
-            let t = &self.title;
+            let t = &self.archives;
             for (a, e) in all.iter().filter(|(_, e)| e.name == key) {
                 match e.ty.and_then(|ty| t.ext(ty)) {
                     Some(x) if x == ext => return Stock::read(t, *a, e),
@@ -734,7 +734,7 @@ impl Game {
             }
         }
         match untyped.as_slice() {
-            [(a, e)] => Stock::read(&self.title, *a, e),
+            [(a, e)] => Stock::read(&self.archives, *a, e),
             _ => Err(Error::NoEntry(name.to_owned())),
         }
     }
@@ -743,7 +743,7 @@ impl Game {
     /// made against one of the two).
     ///
     /// # Errors
-    /// The title has no such entry.
+    /// The game has no such entry.
     pub fn stock_forms(&mut self, path: &str) -> R<(Vec<u8>, Vec<u8>)> {
         let s = self.stock(path)?;
         let loose = s.loose()?;
@@ -776,7 +776,7 @@ impl fmt::Debug for Edit {
 /// The entry an [`Edit`] changes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
-    /// Title file, nested archive's key (0: the file's own entries), entry key; of several entries
+    /// Game file, nested archive's key (0: the file's own entries), entry key; of several entries
     /// by that key, the table (type 11) is taken.
     pub file: String,
     pub archive: u64,
@@ -795,8 +795,8 @@ pub enum Virt {
     Given(u64),
 }
 
-/// Puts `cars` (each a [`copy`], or a vicerpf mod's own files in the same layout) in the title:
-/// their patches applied to the title's tables, in order, then `edits`, and every file named for
+/// Puts `cars` (each a [`copy`], or a vicerpf mod's own files in the same layout) in the game:
+/// their patches applied to the game's tables, in order, then `edits`, and every file named for
 /// vise-vfs.
 ///
 /// # Errors
@@ -820,7 +820,7 @@ pub fn install(
 ///
 /// Their assets, as
 /// a vicerpf mod's files by their path in it, give the rest (new cars' data files, streamed
-/// files, stock or new by the title's names).
+/// files, stock or new by the game's names).
 ///
 /// # Errors
 /// As [`install`], or an asset does not read.
@@ -869,7 +869,7 @@ fn read_part(fs: &dyn Files, path: &std::path::Path, span: Span<u64>) -> std::io
     fs.read_at(path, offset, len).map(Vec::from)
 }
 
-/// The add-on files of one car, as [`install`] gives them, without changing the title's tables
+/// The add-on files of one car, as [`install`] gives them, without changing the game's tables
 /// (their patches are the slow part, and the add-ons don't depend on them).
 ///
 /// # Errors
@@ -879,7 +879,7 @@ pub fn addons(game: &mut Game, files: &BTreeMap<String, Vec<u8>>) -> R<BTreeMap<
     Ok(i.addons.pop().unwrap_or_default())
 }
 
-/// Whether [`installed`] changes the title's tables.
+/// Whether [`installed`] changes the game's tables.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tables {
     Changed,
@@ -995,7 +995,7 @@ fn installed(
 }
 
 /// A stock entry replaced whole by a mod's file `path` (`bytes` decoded, `virt` its virtual size
-/// or 0 for the stock's): the higher priority mod's (the first) is kept; a path the title doesn't
+/// or 0 for the stock's): the higher priority mod's (the first) is kept; a path the game doesn't
 /// have is logged.
 fn replace_whole(
     game: &mut Game,
@@ -1011,11 +1011,11 @@ fn replace_whole(
         ));
         return;
     }
-    // an entry the title doesn't have by that path is left out, not the other mods' entries
+    // an entry the game doesn't have by that path is left out, not the other mods' entries
     let mut s = match game.stock(path) {
         Ok(s) => s,
         Err(e) => {
-            left_out.push(format!("{path}: no entry of the title by that path: {e}"));
+            left_out.push(format!("{path}: no entry of the game by that path: {e}"));
             return;
         }
     };
@@ -1028,7 +1028,7 @@ fn replace_whole(
 
 /// A vicerpf mod's new entry `new` among `files`, made like the stock entry its `<new>.like`
 /// (`like`) names: an add-on file by its name. vise-vfs reads a resource's sizes from its `RSC8`
-/// head, so a resource without one is left out, as is one the title has no `like` entry for, or of
+/// head, so a resource without one is left out, as is one the game has no `like` entry for, or of
 /// another type.
 fn like_entry(
     game: &mut Game,
@@ -1102,7 +1102,7 @@ fn refused(name: &str, bytes: &[u8], place: Place) -> Option<&'static str> {
     }
 }
 
-/// An entry of the title by its key: `key` of `file`'s nested archive `archive` (0: the file's own
+/// An entry of the game by its key: `key` of `file`'s nested archive `archive` (0: the file's own
 /// entries).
 #[derive(Debug, Clone, Copy)]
 pub struct Keyed<'a> {
@@ -1116,17 +1116,17 @@ impl Game {
     /// `ty`, or with no type given the table (type 11) before others: (archive, entry).
     ///
     /// # Errors
-    /// The title has no such archive or entry.
+    /// The game has no such archive or entry.
     pub fn keyed(&mut self, at: Keyed<'_>, ty: Option<u8>) -> R<(usize, Entry)> {
         let Keyed { file, archive, key } = at;
-        let all = self.index.of(&mut self.title, file)?;
-        let title = &self.title;
+        let all = self.index.of(&mut self.archives, file)?;
+        let archives = &self.archives;
         let want = format!("/{archive:016x}");
         let a = all
             .iter()
             .map(|(a, _)| *a)
             .find(|a| {
-                let label = title.label(*a);
+                let label = archives.label(*a);
                 if archive == 0 {
                     !label.contains('/')
                 } else {
@@ -1171,7 +1171,7 @@ impl Game {
         Ok(())
     }
 
-    /// Applies `e` to its entry in `stock` (read from the title the first time).
+    /// Applies `e` to its entry in `stock` (read from the game the first time).
     fn edit(&mut self, stock: &mut BTreeMap<String, Stock>, e: Edit) -> R<()> {
         let t = &e.at;
         let (archive, entry) = self.keyed(
@@ -1182,7 +1182,7 @@ impl Game {
             },
             None,
         )?;
-        let title = &self.title;
+        let archives = &self.archives;
         let same = |s: &Stock| {
             s.archive == archive && s.entry.name == entry.name && s.entry.ty == entry.ty
         };
@@ -1192,13 +1192,13 @@ impl Game {
             // an untyped entry of an archive without a type column has no extension
             let ext = entry
                 .ty
-                .and_then(|ty| title.ext(ty))
+                .and_then(|ty| archives.ext(ty))
                 .map_or_else(String::new, |x| format!(".{x}"));
             let path = t
                 .path
                 .clone()
                 .unwrap_or_else(|| format!("{}/{:016x}/0x{:016x}{ext}", t.file, t.archive, t.key));
-            stock.insert(path.clone(), Stock::read(title, archive, &entry)?);
+            stock.insert(path.clone(), Stock::read(archives, archive, &entry)?);
             path
         };
         if let Some(s) = stock.get_mut(&path) {
@@ -1232,7 +1232,7 @@ fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
             out.overrides.insert(rel.clone(), bytes);
         } else {
             out.left_out.push(format!(
-                "{path}: no name or type to stage it by: byte ranges, and its title file whole when small"
+                "{path}: no name or type to stage it by: byte ranges, and its game file whole when small"
             ));
         }
         if s.virt == s.entry.virt {
@@ -1320,7 +1320,7 @@ mod tests {
     #[test]
     fn shown_names_merge_per_language() {
         let host = Memory::new();
-        let mut game = Game::fixture(&host, &crate::fixture::title(&host, "names_merge"));
+        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "names_merge"));
         let a = copy(
             &mut game,
             Renaming {
@@ -1393,13 +1393,13 @@ mod tests {
         );
     }
 
-    /// A copy of the test title's car put in its tables (`crate::fixture`): its files under loose
+    /// A copy of the test game's car put in its tables (`crate::fixture`): its files under loose
     /// names, the content list naming them, a handling record of its own.
     #[test]
-    fn title_copy_installs() {
+    fn game_copy_installs() {
         use vicerpf_cars::{psin::Dict, pso};
         let host = Memory::new();
-        let mut game = Game::fixture(&host, &crate::fixture::title(&host, "copy_installs"));
+        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "copy_installs"));
         let p = copy(
             &mut game,
             Renaming {

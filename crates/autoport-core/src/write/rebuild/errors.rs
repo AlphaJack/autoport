@@ -1,17 +1,17 @@
-//! Why an entry can't be rewritten, and why a component can't be rebuilt from the title.
+//! Why an entry can't be rewritten, and why a component can't be rebuilt from the game.
 
 use std::num::TryFromIntError;
 use std::{fmt, io};
 
 use crate::error::FileError;
 use crate::read::formats::{ctex, patches_txt};
-use crate::read::title::{Error, OpenError};
+use crate::read::game::{Error, OpenError};
 use crate::write::{apply, rechunk};
 
-/// Why [`crate::read::title::Title::rewrite_entry`] gives no patches.
+/// Why [`crate::read::game::Archives::rewrite_entry`] gives no patches.
 #[derive(Debug)]
 pub enum RewriteError {
-    Title(Error),
+    Archives(Error),
     /// New data of another size than the entry's.
     EntrySize {
         name: String,
@@ -43,10 +43,10 @@ pub enum RewriteError {
 impl fmt::Display for RewriteError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Title(e) => e.fmt(f),
+            Self::Archives(e) => e.fmt(f),
             Self::EntrySize { name, new, old } => write!(
                 f,
-                "{name}: {new} bytes, the title's are {old} (the archive's chunk table would change)"
+                "{name}: {new} bytes, the game's are {old} (the archive's chunk table would change)"
             ),
             Self::Rechunk { name, chunk, error } => write!(f, "{name} chunk {chunk}: {error}"),
             Self::Codec { name, chunk, codec } => {
@@ -64,7 +64,7 @@ impl std::error::Error for RewriteError {}
 
 impl From<Error> for RewriteError {
     fn from(e: Error) -> Self {
-        Self::Title(e)
+        Self::Archives(e)
     }
 }
 
@@ -72,7 +72,7 @@ impl From<Error> for RewriteError {
 #[derive(Debug)]
 pub enum RebuildError {
     Open(OpenError),
-    Title(Error),
+    Archives(Error),
     /// A file of the rebuild can't be read or written.
     File(FileError),
     Apply(apply::Error),
@@ -92,18 +92,18 @@ pub enum RebuildError {
         name: String,
         error: Error,
     },
-    /// The pack's chunk is not the title's size (another title version).
+    /// The pack's chunk is not the game's size (another game version).
     ChunkSize {
         file: String,
         offset: u64,
         pack: u64,
-        title: u32,
+        game: u32,
     },
-    /// The title's files already hold the pack.
+    /// The game's files already hold the pack.
     Installed,
-    /// A title file is not the one an `OpenSix` Lite pack was made for.
+    /// A game file is not the one an `OpenSix` Lite pack was made for.
     NotStock(String),
-    /// No archive of the title has a redirect's archive id.
+    /// No archive of the game has a redirect's archive id.
     NoArchive(u64),
     /// A range runs past its resource.
     SpansPast {
@@ -117,7 +117,7 @@ pub enum RebuildError {
         offset: u64,
         archive: String,
     },
-    /// The title has no such texture pool.
+    /// The game has no such texture pool.
     NoPool(String),
     /// A changed chunk of a pool is in no texture.
     ChunkOwner {
@@ -129,7 +129,7 @@ pub enum RebuildError {
         file: String,
         key: u64,
     },
-    /// A range is not whole chunks of the pool (another title version?).
+    /// A range is not whole chunks of the pool (another game version?).
     NotWholeChunks {
         file: String,
         at: u64,
@@ -171,7 +171,7 @@ impl fmt::Display for RebuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Open(e) => write!(f, "{e}"),
-            Self::Title(e) => write!(f, "{e}"),
+            Self::Archives(e) => write!(f, "{e}"),
             Self::File(e) => write!(f, "{e}"),
             Self::Apply(e) => write!(f, "{e}"),
             Self::Ctex(e) => write!(f, "{e}"),
@@ -183,18 +183,18 @@ impl fmt::Display for RebuildError {
                 file,
                 offset,
                 pack,
-                title,
+                game,
             } => write!(
                 f,
-                "{file} at 0x{offset:x}: the pack's chunk is {pack} bytes, the title's {title} (another title version)"
+                "{file} at 0x{offset:x}: the pack's chunk is {pack} bytes, the game's {game} (another game version)"
             ),
             Self::NotStock(file) => write!(
                 f,
-                "{file} is not the one the pack was made for (another title version, or another tool changed it)"
+                "{file} is not the one the pack was made for (another game version, or another tool changed it)"
             ),
-            Self::NoArchive(id) => write!(f, "no archive of the title has id {id:016x}"),
+            Self::NoArchive(id) => write!(f, "no archive of the game has id {id:016x}"),
             Self::Installed => {
-                f.write_str("the title's files already hold it (installed by its own installer)")
+                f.write_str("the game's files already hold it (installed by its own installer)")
             }
             Self::SpansPast {
                 file,
@@ -209,14 +209,14 @@ impl fmt::Display for RebuildError {
                 offset,
                 archive,
             } => write!(f, "{file} at 0x{offset:x}: changes the index of {archive}"),
-            Self::NoPool(file) => write!(f, "the title has no {file}"),
+            Self::NoPool(file) => write!(f, "the game has no {file}"),
             Self::ChunkOwner { file, chunk } => {
                 write!(f, "{file}: chunk {chunk} belongs to no texture")
             }
             Self::NoTexture { file, key } => write!(f, "{file}: no texture {key:016x}"),
             Self::NotWholeChunks { file, at } => write!(
                 f,
-                "{file} at 0x{at:x}: not whole chunks of the pool (another title version?)"
+                "{file} at 0x{at:x}: not whole chunks of the pool (another game version?)"
             ),
             Self::Size(e) => write!(f, "{e}"),
             Self::NotPlaced { file, key } => write!(f, "{file}: texture {key:016x} not placed"),
@@ -251,7 +251,7 @@ impl From<OpenError> for RebuildError {
 
 impl From<Error> for RebuildError {
     fn from(e: Error) -> Self {
-        Self::Title(e)
+        Self::Archives(e)
     }
 }
 

@@ -1,5 +1,5 @@
 //! `OpenSix` Lite (`opensix-lite.txt`, `<file>.o6meta`, `<file>.bin`): archive entries redirected to
-//! data appended to a title file. Layout: `FORMATS.md`, "`OpenSix` Lite".
+//! data appended to a game file. Layout: `FORMATS.md`, "`OpenSix` Lite".
 
 use std::path::{Path, PathBuf};
 use std::{fmt, io};
@@ -46,10 +46,10 @@ pub struct Add {
     pub values: Vec<(u64, Vec<u8>)>,
 }
 
-/// One title file the pack appends to.
+/// One game file the pack appends to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Appended {
-    /// The title file, e.g. `levels.rpf`.
+    /// The game file, e.g. `levels.rpf`.
     pub file: String,
     /// Its size and first bytes, as the pack was made for.
     pub size: u64,

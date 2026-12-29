@@ -1,4 +1,4 @@
-//! A car of any format, as the rows it puts in the title's tables (the car mod IR).
+//! A car of any format, as the rows it puts in the game's tables (the car mod IR).
 //!
 //! [`crate::model::Component`] is a load plan: byte ranges and a recipe, the car's data left in
 //! the pack's files for each writer to read. A [`Car`] holds what readers decode from those files:
@@ -34,7 +34,7 @@ pub type CatalogueField = catalogue::Set;
 
 /// Handling fields by name (Vehicle Forge's, `compiler/handling_catalog.py` `FIELDS`) -> (record
 /// type, the field's path in it, as `.bikepack` handling keys). Each place is a field of the
-/// title's handling schema, found once on 1.0.2.1's `vehiclehandling`.
+/// game's handling schema, found once on 1.0.2.1's `vehiclehandling`.
 /// `fSuspensionRaise` is set on both axles, as Vehicle Forge does.
 const FIELDS: [(HandlingName, u32, &[&str]); 5] = [
     (HandlingName::Mass, 0xB4E0_F8B0, &["23762435"]),
@@ -67,13 +67,13 @@ pub struct Car {
     pub shared: Vec<TableRows>,
     /// Its files (models, texture dictionaries, ...) by name, where their bytes are.
     pub assets: Vec<Named>,
-    /// What is not decoded: byte ranges of the title's files, served as they are (or rebuilt into
+    /// What is not decoded: byte ranges of the game's files, served as they are (or rebuilt into
     /// their archive entries where the host serves no ranges). A component's ranges are on its
     /// first car only, so they are served once.
     pub raw: Vec<Range>,
     /// Stock textures vise-vfs is asked to hold (`.needs` sidecars), by name hash.
     pub needs: Vec<u64>,
-    /// The 32-bit names of the records it puts in the title's vehicle register (its own kits,
+    /// The 32-bit names of the records it puts in the game's vehicle register (its own kits,
     /// texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
     pub from: Origin,
@@ -114,7 +114,7 @@ pub enum Kind {
     AddOn {
         donor: Option<ModelName>,
     },
-    /// Changes of the title that name no car (a vicerpf mod with no new car, s21 shared lists,
+    /// Changes of the game that name no car (a vicerpf mod with no new car, s21 shared lists,
     /// byte ranges of a model not known); `id` is the component's label.
     Unnamed,
 }
@@ -140,7 +140,7 @@ impl<F> Rows<F> {
 /// Where a car's rows of a table start from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Base {
-    /// The title's own row: a replacement keeps it; a new car without a donor has none, until
+    /// The game's own row: a replacement keeps it; a new car without a donor has none, until
     /// a reader gives it its own.
     Stock,
     /// A copy of the donor's rows (`car copy`, `write::catalogue::extend`).
@@ -177,7 +177,7 @@ pub enum TableId {
     Tints,
     /// A table by the path a vicerpf mod names it with (`data.rpf/data/vehiclehandling.zmt`).
     Path(String),
-    /// A V metadata file (`carvariations.meta`): rows `convert` reads that no title table takes
+    /// A V metadata file (`carvariations.meta`): rows `convert` reads that no game table takes
     /// yet.
     V(MetaFile),
     /// A language's text table (`american`, `global`), each language archive's own.
@@ -185,7 +185,7 @@ pub enum TableId {
         language: String,
         table: String,
     },
-    /// Any other table, by its title file, archive and entry key.
+    /// Any other table, by its game file, archive and entry key.
     Entry {
         file: String,
         archive: u64,
@@ -334,7 +334,7 @@ impl Car {
         Self::from_component(id, Kind::AddOn { donor: None }, c)
     }
 
-    /// Car `id` of component `c`, its rows the title's own, with the component's ranges, texture
+    /// Car `id` of component `c`, its rows the game's own, with the component's ranges, texture
     /// needs and records.
     fn from_component(id: &str, kind: Kind, c: &Component) -> Self {
         Self {

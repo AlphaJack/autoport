@@ -1,7 +1,7 @@
 //! A [`Car`] as an s21 car's register and parts.
 //!
 //! What an add-on `autoport convert --type addon` writes takes from the IR besides its models and
-//! records, and what `write::shared::merge` puts in the title's register and lists.
+//! records, and what `write::shared::merge` puts in the game's register and lists.
 //!
 //! Rows s21 has an encoding for go in: the pack's own catalogue records (`S21REG01`), `S21PSIN1`
 //! fragments of the models, rims and handling lists, walk, rig and tint items. Rows it has none

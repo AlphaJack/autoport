@@ -1,11 +1,11 @@
-//! Why the title can't be opened or read, and why a component can't be rebuilt from it.
+//! Why the game can't be opened or read, and why a component can't be rebuilt from it.
 
 use std::fmt;
 use std::sync::Arc;
 
 use super::EXE;
 
-/// Why the title can't be opened. Kept with the title it was for, so it is cloned.
+/// Why the game can't be opened. Kept with the game it was for, so it is cloned.
 #[derive(Debug, Clone)]
 pub enum OpenError {
     NoExe,
@@ -16,7 +16,7 @@ pub enum OpenError {
 impl fmt::Display for OpenError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NoExe => write!(f, "{EXE} not found in the title folder"),
+            Self::NoExe => write!(f, "{EXE} not found in the game folder"),
             Self::Exe(e) => write!(f, "{EXE}: {e:#}"),
         }
     }
@@ -24,10 +24,10 @@ impl fmt::Display for OpenError {
 
 impl std::error::Error for OpenError {}
 
-/// Why the title's archives don't give what was asked of them.
+/// Why the game's archives don't give what was asked of them.
 #[derive(Debug)]
 pub enum Error {
-    /// A title file is not in the title folder.
+    /// A game file is not in the game folder.
     NotFound(String),
     /// vicerpf-core can't open an archive or decode an entry.
     Archive(anyhow::Error),
@@ -43,7 +43,7 @@ pub enum Error {
     },
     /// The byte is in an archive's index.
     Index { file: String, offset: u64 },
-    /// The byte is inside a resource but starts none of its chunks (another title version).
+    /// The byte is inside a resource but starts none of its chunks (another game version).
     NotAChunk {
         file: String,
         offset: u64,
@@ -58,7 +58,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::NotFound(file) => write!(f, "{file} not found in the title folder"),
+            Self::NotFound(file) => write!(f, "{file} not found in the game folder"),
             Self::Archive(e) => write!(f, "{e:#}"),
             Self::Nothing { file, offset } => write!(f, "{file} has nothing at 0x{offset:x}"),
             Self::TooDeep { file, offset } => {
@@ -77,7 +77,7 @@ impl fmt::Display for Error {
                 resource,
             } => write!(
                 f,
-                "{file} at 0x{offset:x} is inside resource {resource:016x} but not at one of its chunks (another title version)"
+                "{file} at 0x{offset:x} is inside resource {resource:016x} but not at one of its chunks (another game version)"
             ),
             Self::LooseSize { key, len, size } => write!(
                 f,

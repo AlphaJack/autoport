@@ -6,7 +6,7 @@
 //! its own path for vise-vfs's loose mount instead, with the labels of every car put in (a car's
 //! own labels for that language, else its American English ones). The language archives are the
 //! nested archives of `data.rpf` that hold a `global` text table; their names are tried from
-//! `LANGUAGES` (the title stores only name keys).
+//! `LANGUAGES` (the game stores only name keys).
 
 use std::collections::BTreeMap;
 
@@ -16,14 +16,14 @@ use vicerpf_core::rpf::Entry;
 use super::{Game, Install, R, Stock, TEXT_TABLE};
 use crate::hash::name_hash;
 use crate::read::rows::{FINAL, JSON, LANG};
-/// A language archive's name as the title hashes it: `data/lang/<language>_final`.
+/// A language archive's name as the game hashes it: `data/lang/<language>_final`.
 const ARCHIVE_NAME: &str = "data/lang/";
 const ARCHIVE_END: &str = "_final";
 /// Why a mod's other text tables are left out.
 pub(super) const ONLY_GLOBAL: &str = "only the `global` text tables are staged";
 /// The language whose labels stand for those a car does not give.
 const ENGLISH: &str = "american";
-/// Names tried for the language archives found (RAGE titles' language names; `brazilian` and
+/// Names tried for the language archives found (RAGE games' language names; `brazilian` and
 /// `chinesetrad` found by their name hashes in 1.0.2.1's `data.rpf`).
 const LANGUAGES: [&str; 16] = [
     "american",
@@ -96,7 +96,7 @@ impl Labels {
             .extend(labels);
     }
 
-    /// Puts every car's labels into each language's table of the title, as stock entries in
+    /// Puts every car's labels into each language's table of the game, as stock entries in
     /// `stock` by their paths (`data.rpf/data/lang/<language>_final.rpf/global.<ext>`). The later
     /// car's text wins when two give one label, as for the files they replace.
     pub(super) fn apply(
@@ -112,10 +112,10 @@ impl Labels {
         // an archive with no type column (German, 1.0.2.1) holds the same kind of table
         let typed = languages
             .iter()
-            .find_map(|(_, e)| e.ty.and_then(|ty| game.title.ext(ty)))
+            .find_map(|(_, e)| e.ty.and_then(|ty| game.archives.ext(ty)))
             .map(str::to_owned);
         for (archive, entry) in languages {
-            let label = game.title.label(archive).to_owned();
+            let label = game.archives.label(archive).to_owned();
             let Some(language) = LANGUAGES.iter().find(|l| {
                 label.ends_with(&format!(
                     "/{:016x}",
@@ -140,7 +140,7 @@ impl Labels {
             }
             let Some(ext) = entry
                 .ty
-                .and_then(|ty| game.title.ext(ty))
+                .and_then(|ty| game.archives.ext(ty))
                 .map(str::to_owned)
                 .or_else(|| typed.clone())
             else {
@@ -151,7 +151,7 @@ impl Labels {
                 continue;
             };
             let path = format!("{LANG}{language}{FINAL}/{TEXT_TABLE}.{ext}");
-            let mut s = Stock::read(&game.title, archive, &entry)?;
+            let mut s = Stock::read(&game.archives, archive, &entry)?;
             let old = s.bytes.len();
             s.bytes = texttable::apply(&s.bytes, &edits)?;
             if s.virt == old as u64 {
@@ -167,14 +167,14 @@ impl Game {
     /// The language archives: nested archives of `data.rpf` holding a `global` text table, with that
     /// table's entry.
     fn languages(&mut self) -> R<Vec<(usize, Entry)>> {
-        let all = self.index.of(&mut self.title, "data.rpf")?.to_vec();
+        let all = self.index.of(&mut self.archives, "data.rpf")?.to_vec();
         let key = name_hash(TEXT_TABLE);
         let mut out = Vec::new();
         for (a, e) in all {
-            if e.name != key || !self.title.label(a).contains('/') {
+            if e.name != key || !self.archives.label(a).contains('/') {
                 continue;
             }
-            let d = self.title.read_entry(a, &e)?;
+            let d = self.archives.read_entry(a, &e)?;
             if texttable::is_table(&d) {
                 out.push((a, e));
             }

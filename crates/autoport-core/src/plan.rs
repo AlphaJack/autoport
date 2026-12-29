@@ -147,9 +147,9 @@ pub enum Why {
     SameModel(ModelName),
     /// Both add a model with this name.
     SameAddon(ModelName),
-    /// Both change these bytes of a title file.
+    /// Both change these bytes of a game file.
     Bytes { file: String, at: u64 },
-    /// Both put a record of this 32-bit name in the title's vehicle register.
+    /// Both put a record of this 32-bit name in the game's vehicle register.
     SameRecord(u32),
 }
 

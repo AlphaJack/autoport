@@ -11,7 +11,7 @@ fn forge_package_and_bikepack_donors() {
     );
     assert_eq!(forge_package("[package]\nname = mycar\n"), None);
     let host = Memory::new();
-    let dir = crate::fixture::title(&host, "bikepack_scan");
+    let dir = crate::fixture::game(&host, "bikepack_scan");
     let zip = dir.join("bike.bikepack");
     host.put(
         &zip,
@@ -199,7 +199,7 @@ fn a_loader_s_shared_grafts() {
 }
 
 /// One car in two editions side by side: the package has one folder per pack, so only the
-/// first is used; an RSC7 file beside the title's models is not staged.
+/// first is used; an RSC7 file beside the game's models is not staged.
 #[test]
 fn same_files_in_two_stream_folders() {
     let host = Memory::new();

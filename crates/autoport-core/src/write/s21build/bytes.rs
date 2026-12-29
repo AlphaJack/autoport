@@ -11,7 +11,7 @@ pub enum Error {
     Short { at: usize },
     /// An offset or size does not fit in memory or in its field.
     Size,
-    /// An `S21DIFF1` file is not one, or is for another stock entry (another title version).
+    /// An `S21DIFF1` file is not one, or is for another stock entry (another game version).
     Diff(&'static str),
     /// The vehicle register (`lights_and_vehicleinfo`) or a register fragment (`S21REG01`) is not
     /// as the builder expects.

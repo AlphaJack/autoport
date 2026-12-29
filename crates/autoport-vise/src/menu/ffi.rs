@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use vise_plugin::{Host, HostApiV1, LogLevel, OK, Status};
 
-use super::{ABOUT, PAGE, Page, RESCAN, RESCAN_ABOUT, STATUS, TITLE, system};
+use super::{ABOUT, HEADING, PAGE, Page, RESCAN, RESCAN_ABOUT, STATUS, system};
 use crate::read::settings::MOST_PRIORITY;
 use crate::write::run::Done;
 
@@ -48,7 +48,7 @@ pub struct ExtV1 {
     register_submenu: Option<
         unsafe extern "C" fn(
             page: *const c_char,
-            title: *const c_char,
+            heading: *const c_char,
             description: *const c_char,
             out: *mut Handle,
         ) -> Status,
@@ -175,10 +175,10 @@ impl Ext {
         let Some(f) = field!(self, register_submenu) else {
             return false;
         };
-        let (page, title, about) = (c(PAGE), c(TITLE), c(ABOUT));
+        let (page, heading, about) = (c(PAGE), c(HEADING), c(ABOUT));
         let mut h = 0;
         // SAFETY: the strings and `h` outlive the call; VISE Menu copies the strings.
-        unsafe { f(page.as_ptr(), title.as_ptr(), about.as_ptr(), &raw mut h) == OK }
+        unsafe { f(page.as_ptr(), heading.as_ptr(), about.as_ptr(), &raw mut h) == OK }
     }
 
     fn info(&self, line: Line<'_>) -> Option<Handle> {

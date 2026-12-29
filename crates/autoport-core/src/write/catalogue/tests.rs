@@ -495,7 +495,7 @@ fn other_layouts_refused() {
         extend(&corrupt, &[])
             .unwrap_err()
             .to_string()
-            .contains("another title version")
+            .contains("another game version")
     );
     // a field of another type
     let mut corrupt = t.clone();
@@ -515,14 +515,14 @@ fn other_layouts_refused() {
     );
 }
 
-/// The test title's table (`crate::fixture`), read from its archive by name: round trip, an
+/// The test game's table (`crate::fixture`), read from its archive by name: round trip, an
 /// add-on of its donor, a vehicle without one refused. The fixture stores the table as a plain
 /// file (vicerpf's writer adds no resources), so the loose file is the table itself.
 #[test]
-fn title_table() {
+fn game_table() {
     let host = crate::files::Memory::new();
-    let dir = crate::fixture::title(&host, "catalogue");
-    let mut stock = Stock::read(crate::read::title::Title::with_exe(
+    let dir = crate::fixture::game(&host, "catalogue");
+    let mut stock = Stock::read(crate::read::game::Archives::with_exe(
         &host,
         &dir,
         crate::fixture::exe(),

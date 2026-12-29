@@ -1,4 +1,4 @@
-//! The title's own vehicle models (1.0.2.1), from the vendored list in `vehicles.rs`.
+//! The game's own vehicle models (1.0.2.1), from the vendored list in `vehicles.rs`.
 
 use crate::read::vehicles::{VEHICLES, vehicle_by_model};
 
@@ -8,7 +8,7 @@ pub fn is_stock(model: &str) -> bool {
     vehicle_by_model(&model.to_ascii_lowercase()).is_some()
 }
 
-/// The stock model's display name, as the title shows it.
+/// The stock model's display name, as the game shows it.
 #[must_use]
 pub fn display_name(model: &str) -> Option<&'static str> {
     vehicle_by_model(&model.to_ascii_lowercase()).map(|v| v.name)

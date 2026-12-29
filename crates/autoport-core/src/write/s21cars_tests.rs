@@ -49,7 +49,7 @@ fn component(format: Format, path: PathBuf, label: &str) -> Component {
 #[test]
 fn a_car_s_new_entries_are_loose_files_by_name() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_addons");
+    let dir = fixture::s21_game(&host, "s21_addons");
     let car_dir = dir.join("packs").join("bcps");
     write_car(&host, &car_dir, b"AB");
     let mut game = Game::fixture(&host, &dir);
@@ -79,7 +79,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
 #[test]
 fn shared_grafts_replace_stock_entries_by_name() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_grafts");
+    let dir = fixture::s21_game(&host, "s21_grafts");
     let shared = dir.join("packs").join("LNcarLoader").join("shared");
     let archive = hex_of("levels/vehicles/fast");
     let json = serde_json::json!({ "grafts": [
@@ -108,7 +108,7 @@ fn shared_grafts_replace_stock_entries_by_name() {
 #[test]
 fn shared_tables_take_every_car_and_the_shared_lists_win() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_shared");
+    let dir = fixture::s21_game(&host, "s21_shared");
     let car_dir = dir.join("packs").join("one").join("bcps");
     write_car(&host, &car_dir, b"AB");
     // another pack's newer lists for bcps
@@ -138,7 +138,7 @@ fn shared_tables_take_every_car_and_the_shared_lists_win() {
 #[test]
 fn an_untyped_audio_file_goes_by_its_path() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_untyped");
+    let dir = fixture::s21_game(&host, "s21_untyped");
     let car_dir = dir.join("packs").join("bcps");
     let json = serde_json::json!({
         "name": "bcps",
@@ -149,7 +149,7 @@ fn an_untyped_audio_file_goes_by_its_path() {
     host.put(&car_dir.join(JSON), json.to_string());
     let mut game = Game::fixture(&host, &dir);
     let stock = {
-        let t = game.title_mut();
+        let t = game.archives_mut();
         let (a, e) = t.find("audio.rpf", name_hash(fixture::REL)).unwrap();
         t.read_entry(a, &e).unwrap()
     };
@@ -197,7 +197,7 @@ fn a_resource_takes_its_donor_s_words_with_its_own_sizes() {
 #[test]
 fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     let host = Memory::new();
-    let dir = fixture::s21_title(&host, "s21_by_key");
+    let dir = fixture::s21_game(&host, "s21_by_key");
     let car_dir = dir.join("packs").join("bcps");
     write_car(&host, &car_dir, b"AB");
     let json = car_dir.join(JSON);
@@ -245,9 +245,9 @@ fn names_are_found_by_their_keys() {
 }
 
 #[test]
-fn an_add_on_s_own_handling_row_appends_to_the_title_s_list() {
+fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
     let host = Memory::new();
-    let mut game = Game::fixture(&host, &fixture::title(&host, "s21_handling_row"));
+    let mut game = Game::fixture(&host, &fixture::game(&host, "s21_handling_row"));
     let rows = handling_rows(
         &mut game,
         Renaming {

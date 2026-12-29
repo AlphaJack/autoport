@@ -1,8 +1,8 @@
-//! `cars-metadata.json` in Autoport's data folder: which of the title's cars a loaded pack
+//! `cars-metadata.json` in Autoport's data folder: which of the game's cars a loaded pack
 //! replaces.
 //!
 //! Once add-ons load, also which it adds. It is for other mods that keep their own list of the
-//! title's cars. Rewritten at every start; a car no pack changes is not listed.
+//! game's cars. Rewritten at every start; a car no pack changes is not listed.
 
 use serde_json::{Value, json};
 

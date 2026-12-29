@@ -23,13 +23,13 @@ pub enum Error {
     NotVrv1,
     /// The recipe rebuilds an archive other than `levels.rpf`.
     Archive(String),
-    /// The title's chunk at `at` is not the stock one the recipe was made from.
+    /// The game's chunk at `at` is not the stock one the recipe was made from.
     NotStock {
         at: u64,
-        /// The title's bytes there are all zero.
+        /// The game's bytes there are all zero.
         zero: bool,
     },
-    /// The title's stored bytes of a block can't be read.
+    /// The game's stored bytes of a block can't be read.
     Stored(Box<dyn std::error::Error + Send + Sync>),
     Out(io::Error),
     /// A rebuilt block is not the one the recipe names.
@@ -53,7 +53,7 @@ impl fmt::Display for Error {
                 f,
                 "levels.rpf at 0x{at:x} is not the stock 1.0.2.1 chunk the recipe was made from{}",
                 if *zero {
-                    ": the title's bytes are all zero here (incomplete copy?)"
+                    ": the game's bytes are all zero here (incomplete copy?)"
                 } else {
                     ""
                 }
@@ -207,11 +207,11 @@ pub fn decode_stock(b: &Block, stored: &[u8]) -> Result<Vec<u8>, Error> {
 
 /// Builds the recipe into `out`.
 ///
-/// `<at hex>.bin` per block and `patches.txt` (decoded chunks of `levels.rpf`). `stored(block)` gives the title's stored bytes of a block. Each block goes to
+/// `<at hex>.bin` per block and `patches.txt` (decoded chunks of `levels.rpf`). `stored(block)` gives the game's stored bytes of a block. Each block goes to
 /// `out` as it is made: a recipe rebuilds up to a gigabyte.
 ///
 /// # Errors
-/// The title's blocks are not the stock ones, the recipe is damaged, or `out` can't be written.
+/// The game's blocks are not the stock ones, the recipe is damaged, or `out` can't be written.
 pub fn build(
     files: &dyn Files,
     recipe: &Path,
@@ -354,7 +354,7 @@ pub(crate) mod tests {
             (ranges[0].file.as_str(), ranges[0].offset, ranges[0].len),
             ("levels.rpf", 0x1000, 16)
         );
-        // another title's bytes are refused
+        // another game's bytes are refused
         let other = |_: &Block| Ok(zlib(b"something else"));
         let mut other_sink = crate::files::MemorySink {
             files: &files,

@@ -1,10 +1,10 @@
 //! Registers: resources that carry their own structure tables.
 //!
-//! A car's `vehicleinfo` and the title's merged `lights_and_vehicleinfo` are such. Ported from LCK
+//! A car's `vehicleinfo` and the game's merged `lights_and_vehicleinfo` are such. Ported from LCK
 //! Car Maker 0.2 (`source/CarCore.cs`: `Reg`, `RegPiece`, `Identity`; GPL-3.0, THIRD-PARTY.txt).
 //!
-//! A pack's whole register against the title's ([`Reg::own`]): the records it has that the
-//! title's has not, or has otherwise, copied out as an `S21REG01` piece ([`Reg::piece`]), the
+//! A pack's whole register against the game's ([`Reg::own`]): the records it has that the
+//! game's has not, or has otherwise, copied out as an `S21REG01` piece ([`Reg::piece`]), the
 //! fragment s21carloader merges (`write/s21build/register.rs`).
 
 #![expect(
@@ -23,7 +23,7 @@ use vicerpf_core::hash::joaat as h32;
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
-    /// A title file ends before the bytes read.
+    /// A game file ends before the bytes read.
     CutShort,
     /// A list of a kind of value not known (its kind).
     ListKind(u32),
@@ -44,19 +44,19 @@ pub enum Error {
     NoCar,
     /// A record of the donor is named as the donor.
     DonorNamed,
-    /// The new car's name is a record name of the title already.
+    /// The new car's name is a record name of the game already.
     NameUsed(String),
     NameTooLong,
     /// The donor's car record does not load this file of its own.
     NotLoaded(&'static str),
-    TitleName,
+    GameName,
     SharedChanged,
 }
 
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::CutShort => f.write_str("a title file is cut short"),
+            Self::CutShort => f.write_str("a game file is cut short"),
             Self::ListKind(k) => write!(f, "a register list of an unknown kind ({k:x})"),
             Self::TextEnd => f.write_str("a register's text has no end"),
             Self::TooShort => f.write_str("a register is too short"),
@@ -76,7 +76,7 @@ impl std::fmt::Display for Error {
             Self::NameUsed(name) => {
                 write!(
                     f,
-                    "the name {name} is already used in the title: pick another"
+                    "the name {name} is already used in the game: pick another"
                 )
             }
             Self::NameTooLong => f.write_str("the new name is longer than the donor's"),
@@ -84,7 +84,7 @@ impl std::fmt::Display for Error {
                 f,
                 "the donor's record does not load its own {k}: pick another donor"
             ),
-            Self::TitleName => f.write_str("a record of the new car still has the title's name"),
+            Self::GameName => f.write_str("a record of the new car still has the game's name"),
             Self::SharedChanged => {
                 f.write_str("a record the new car shares with the donor was changed")
             }
@@ -643,18 +643,18 @@ impl<'d> Reg<'d> {
     }
 }
 
-/// The records of a pack's register that the title's has not, and those it has otherwise.
+/// The records of a pack's register that the game's has not, and those it has otherwise.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Own {
-    /// Records whose structure and name the title's register has none of.
+    /// Records whose structure and name the game's register has none of.
     pub added: Vec<Rec>,
     /// Records whose structure and name it has, but none that says the same.
     pub changed: Vec<Rec>,
 }
 
 impl Reg<'_> {
-    /// What `self` (a pack's register, the title's with records of its own) has that `stock`
-    /// (the title's) has not, by structure and name; records without a name are compared by
+    /// What `self` (a pack's register, the game's with records of its own) has that `stock`
+    /// (the game's) has not, by structure and name; records without a name are compared by
     /// what they say.
     ///
     /// # Errors
@@ -938,7 +938,7 @@ pub struct Renaming<'a> {
 }
 
 impl Identity {
-    /// `info` (the donor's `vehicleinfo`) under the new car's name, checked against the title's
+    /// `info` (the donor's `vehicleinfo`) under the new car's name, checked against the game's
     /// merged register `stock`.
     ///
     /// With [`HandlingRow::Own`], the car's records name its own handling row where they named
@@ -974,7 +974,7 @@ impl Identity {
                 at64(d, o)
             }
         };
-        // 1. records that differ from the title's, the car itself, and all that name the car
+        // 1. records that differ from the game's, the car itself, and all that name the car
         let mut own: BTreeSet<Rec> = BTreeSet::new();
         for x in &v.recs {
             if x.ty == CAR {
@@ -1046,7 +1046,7 @@ impl Identity {
             to.insert(h, k);
             renamed.insert(h, t);
         }
-        // the car's record lists the files the title loads with it: they have to be the new car's
+        // the car's record lists the files the game loads with it: they have to be the new car's
         let loads: BTreeMap<u32, u32> = LOADED
             .iter()
             .map(|k| (h32(&format!("{donor}/{k}")), h32(&format!("{name}/{k}"))))
@@ -1107,7 +1107,7 @@ impl Identity {
                 return Err(Error::NotLoaded(k));
             }
         }
-        // 4. nothing of ours has a name the title has; the rest is still the title's own
+        // 4. nothing of ours has a name the game has; the rest is still the game's own
         let after = Reg::new(d.as_slice())?;
         let mut piece = Piece::new(&after);
         let (mut mine, mut shared) = (0, 0);
@@ -1115,7 +1115,7 @@ impl Identity {
             let there = index.get(&(x.ty, x.name));
             if own.contains(was) {
                 if there.is_some() && x.ty != CAR {
-                    return Err(Error::TitleName);
+                    return Err(Error::GameName);
                 }
                 piece.add(*x)?;
                 mine += 1;

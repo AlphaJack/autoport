@@ -1,7 +1,7 @@
 //! `settings.json` in the data folder: the user's choices, edited by hand or from VISE Menu
 //! (`menu.rs`).
 //!
-//! Each pack's keys (`plan::setting_key`), plus `title_dir`. New packs are added with their
+//! Each pack's keys (`plan::setting_key`), plus `game_dir`. New packs are added with their
 //! defaults so the file shows what can be changed.
 
 use std::fs;
@@ -15,7 +15,7 @@ use serde_json::{Map, Value};
 pub const FILE: &str = "settings.json";
 /// Highest priority, as on PengVIn; packs start at 0.
 pub const MOST_PRIORITY: i64 = 100;
-const TITLE_DIR: &str = "title_dir";
+const GAME_DIR: &str = "game_dir";
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Settings {
@@ -48,9 +48,9 @@ impl Settings {
     }
 
     #[must_use]
-    pub fn title_dir(&self) -> Option<PathBuf> {
+    pub fn game_dir(&self) -> Option<PathBuf> {
         self.map
-            .get(TITLE_DIR)
+            .get(GAME_DIR)
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .map(PathBuf::from)
@@ -118,7 +118,7 @@ impl Settings {
         fs::write(data.join(FILE), text + "\n")
     }
 
-    /// Adds `title_dir` and every pack's keys that are missing, and writes the file when that
+    /// Adds `game_dir` and every pack's keys that are missing, and writes the file when that
     /// changed it. Values already there are kept, also for packs that are gone.
     ///
     /// # Errors
@@ -134,7 +134,7 @@ impl Settings {
                 changed = true;
             }
         };
-        add(TITLE_DIR.to_owned(), Value::String(String::new()));
+        add(GAME_DIR.to_owned(), Value::String(String::new()));
         for p in packs {
             add(plan::setting_key(&p.id, SettingKey::On), Value::Bool(true));
             add(
@@ -185,12 +185,12 @@ mod tests {
         let edited = text
             .replace(&format!("\"{on}\": true"), &format!("\"{on}\": false"))
             .replace(&format!("\"{prio}\": 0"), &format!("\"{prio}\": 900"))
-            .replace("\"title_dir\": \"\"", "\"title_dir\": \"D:\\\\VI\"");
+            .replace("\"game_dir\": \"\"", "\"game_dir\": \"D:\\\\VI\"");
         assert_ne!(edited, text);
         fs::write(dir.join(FILE), edited).unwrap();
 
         let s = Settings::load(&dir);
-        assert_eq!(s.title_dir(), Some(PathBuf::from("D:\\VI")));
+        assert_eq!(s.game_dir(), Some(PathBuf::from("D:\\VI")));
         assert_eq!(
             s.packs(&packs),
             vec![

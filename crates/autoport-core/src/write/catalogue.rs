@@ -56,12 +56,12 @@ pub struct AddOn {
 
 pub use crate::ir::catalogue::{Rows, Set, Value};
 
-/// The archive of the title that holds the table.
+/// The archive of the game that holds the table.
 pub const ARCHIVE: &str = "packs.rpf";
 /// The loose file Autoport stages for vise-vfs: the table whole, replaced by name.
 pub const FILE: &str = "lights_and_vehicleinfo.zmt";
 
-/// The title's own table, and which stock donor each add-on is cloned from.
+/// The game's own table, and which stock donor each add-on is cloned from.
 #[derive(Debug, Clone)]
 pub struct Stock {
     pub decoded: Vec<u8>,
@@ -84,17 +84,17 @@ pub struct Built {
 }
 
 impl Stock {
-    /// The table from the title in `title_dir`, found by name in [`ARCHIVE`] and its nested
+    /// The table from the game in `game_dir`, found by name in [`ARCHIVE`] and its nested
     /// archives, and checked to be one [`extend`] understands.
     ///
     /// # Errors
-    /// The title cannot be read, the table is not there once, or is laid out otherwise.
-    pub fn from_title(fs: &dyn crate::files::Files, title_dir: &std::path::Path) -> R<Self> {
-        Self::read(crate::read::title::Title::open(fs, title_dir)?)
+    /// The game cannot be read, the table is not there once, or is laid out otherwise.
+    pub fn from_game(fs: &dyn crate::files::Files, game_dir: &std::path::Path) -> R<Self> {
+        Self::read(crate::read::game::Archives::open(fs, game_dir)?)
     }
 
-    /// Builds over `decoded` (the title's table with other records added, as s21's) instead of
-    /// the title's own.
+    /// Builds over `decoded` (the game's table with other records added, as s21's) instead of
+    /// the game's own.
     ///
     /// # Errors
     /// `decoded` is laid out otherwise than [`extend`] understands.
@@ -104,13 +104,13 @@ impl Stock {
         Ok(())
     }
 
-    /// [`Self::from_title`] from a title already open.
-    fn read(mut title: crate::read::title::Title) -> R<Self> {
-        let (archive, entry) = title.find(ARCHIVE, name_hash(NAME))?;
-        if entry.ty.and_then(|t| title.ext(t)) != Some("zmt") {
+    /// [`Self::from_game`] from a game already open.
+    fn read(mut game: crate::read::game::Archives) -> R<Self> {
+        let (archive, entry) = game.find(ARCHIVE, name_hash(NAME))?;
+        if entry.ty.and_then(|t| game.ext(t)) != Some("zmt") {
             return Err(Error::NotZmt);
         }
-        let decoded = title.read_entry(archive, &entry)?;
+        let decoded = game.read_entry(archive, &entry)?;
         Table::parse(&decoded).map_err(|e| Error::InTable(Box::new(e)))?;
         Ok(Self {
             decoded,
@@ -148,7 +148,7 @@ impl Stock {
             return out;
         }
         match extend(&self.decoded, &addons)
-            .and_then(|t| Ok(crate::read::title::loose(&self.entry, &t)?))
+            .and_then(|t| Ok(crate::read::game::loose(&self.entry, &t)?))
         {
             Ok(file) => {
                 out.file = Some(file);
@@ -163,7 +163,7 @@ impl Stock {
 }
 
 impl Stock {
-    /// A made-up table (a donor `donor1`) as the title's, for other modules' tests.
+    /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
     #[cfg(test)]
     pub(crate) fn synthetic(donors: &[(&str, &str)]) -> Self {
         let decoded = tests::synthetic(16384);
@@ -1204,7 +1204,7 @@ fn clone_vehicle(
 /// add-on and donor read back.
 ///
 /// # Errors
-/// The table is not one the writer understands (another title version), a name is invalid or
+/// The table is not one the writer understands (another game version), a name is invalid or
 /// taken, a donor is missing or not laid out as expected, or the rows do not fit.
 pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     let t = Table::parse(stock)?;
@@ -1355,6 +1355,6 @@ fn verify(old: &Table<'_>, out: &[u8], addons: &[AddOn], refs: &[u64]) -> R<()> 
 #[cfg(test)]
 #[expect(
     clippy::redundant_pub_crate,
-    reason = "`pub(crate)`: the synthetic table, for the test title"
+    reason = "`pub(crate)`: the synthetic table, for the test game"
 )]
 pub(crate) mod tests;

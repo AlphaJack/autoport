@@ -11,7 +11,7 @@ pub mod files;
 #[cfg(test)]
 #[expect(
     clippy::redundant_pub_crate,
-    reason = "`pub(crate)`: the test title, for other modules' tests"
+    reason = "`pub(crate)`: the test game, for other modules' tests"
 )]
 pub(crate) mod fixture;
 pub mod hash;

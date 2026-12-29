@@ -9,7 +9,7 @@ use crate::vector::Products;
 
 /// Bones whose names start so are wheels.
 const WHEEL: &str = "wheel_";
-/// Axes of a position, and the forward one (Y in both titles).
+/// Axes of a position, and the forward one (Y in both games).
 const AXES: usize = 3;
 const FORWARD: usize = 1;
 const CENTIMETRES: f32 = 100.0;

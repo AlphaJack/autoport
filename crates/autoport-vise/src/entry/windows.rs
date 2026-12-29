@@ -80,7 +80,7 @@ fn work(image: Option<PathBuf>) -> Done {
         };
     };
     let process = Process {
-        title: None,
+        game: None,
         image,
         exe: module_file(std::ptr::null_mut()),
         cwd: std::env::current_dir().ok(),

@@ -1,6 +1,6 @@
-//! `patches.txt` (`VIda` LARP, vodka-carpacks): files that replace chunks of the title's resources.
+//! `patches.txt` (`VIda` LARP, vodka-carpacks): files that replace chunks of the game's resources.
 //!
-//! Layout: `FORMATS.md`, "Patch list". A resource is rebuilt from the title's own copy with
+//! Layout: `FORMATS.md`, "Patch list". A resource is rebuilt from the game's own copy with
 //! those chunks replaced, and handed to vise-vfs as a loose file.
 
 use std::path::Path;

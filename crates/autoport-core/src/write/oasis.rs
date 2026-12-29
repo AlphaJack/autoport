@@ -95,7 +95,7 @@ pub const RESOURCES: &str = "resources";
 /// with the owner slot cleared.
 ///
 /// # Errors
-/// The file does not read or has no slot, the title's cars do not read, or none matches.
+/// The file does not read or has no slot, the game's cars do not read, or none matches.
 pub fn donor(game: &mut Game, resources: &Path, id: &str) -> Result<String, Error> {
     let path = resources.join(format!("{id}_vehicleinfostr.zmt"));
     let file = game

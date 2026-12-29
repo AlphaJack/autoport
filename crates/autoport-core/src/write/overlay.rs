@@ -1,7 +1,7 @@
-//! Whole title files several packs change by ranges, built once with every pack's ranges.
+//! Whole game files several packs change by ranges, built once with every pack's ranges.
 //!
 //! vise-vfs's loose mount (`overrides/<path>`) takes one whole file per path, so two packs that
-//! change the same title file by ranges (two sound packs and the shared audio metadata
+//! change the same game file by ranges (two sound packs and the shared audio metadata
 //! `game_common.dat581.rel`) would each write it whole, and only one would load. A rebuild notes
 //! the ranges its file changes against the stock one ([`note`]); the package then gets one file:
 //! the stock bytes with every pack's ranges laid over in priority order, the higher priority pack's

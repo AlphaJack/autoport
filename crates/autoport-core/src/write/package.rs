@@ -4,7 +4,7 @@
 //! packs' streaming files under `stream/<pack>/`. vise-vfs reads packages at its start and on a
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
-//! title's vehicle catalogue, that table rebuilt with their rows (`catalogue.rs`), staged whole as
+//! game's vehicle catalogue, that table rebuilt with their rows (`catalogue.rs`), staged whole as
 //! [`CATALOGUE`]. Byte ranges go in `ranges/` (`ranges.rs`).
 //!
 //! The folder is rebuilt beside the old one and swapped in, so VISE never sees half of it. Files are
@@ -268,14 +268,14 @@ pub fn stage(cars: &[Car]) -> Vec<Staged> {
 
 /// The files of component `c` the package stages, named by their place in it: `stream/<folder>/`
 /// and `textures/<folder>/` for the pack's own (`folder`: the pack's), `overrides/` for files
-/// rebuilt for vise-vfs's loose mount (a path as the title opens it, the same for every pack).
+/// rebuilt for vise-vfs's loose mount (a path as the game opens it, the same for every pack).
 fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
     // vise-vfs streams every file of a `stream` folder; of others, only the models.
     // files Autoport built for it: all of them (but its own bookkeeping, `.inputs` ...)
     let built = |rel: &Path| !rel.to_string_lossy().starts_with('.');
     let wanted = |f: &Path, rel: &Path| match c.format {
         _ if c.built.is_some() => built(rel),
-        // V resources beside the title's ones (RSC7) are no use to vise-vfs.
+        // V resources beside the game's ones (RSC7) are no use to vise-vfs.
         Format::ViseStream => !crate::read::scan::is_v_resource(fs, f),
         Format::CzftReplace => {
             rel.extension()
@@ -500,7 +500,7 @@ pub struct Written {
     pub left_out: Vec<LeftOut>,
     /// VISE Manager turned the package off (`packages/.disabled/autoport/`): nothing was written.
     pub disabled: bool,
-    /// Lines for the log: title files several packs change, merged (`overlay.rs`).
+    /// Lines for the log: game files several packs change, merged (`overlay.rs`).
     pub merged: Vec<String>,
 }
 
@@ -888,7 +888,7 @@ mod tests {
         host.put(&built.join(".inputs"), b"i".as_slice());
         let mut c = Component::new(Format::PatchesTxt, dir.join("patches.txt"), "r34");
         c.replaces.push("elegy".into());
-        c.support = Support::Planned("needs the title");
+        c.support = Support::Planned("needs the game");
         let mut packs = vec![Pack {
             id: "r34.zip".into(),
             root: dir.to_path_buf(),

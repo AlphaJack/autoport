@@ -7,8 +7,8 @@ use std::path::Path;
 /// PengVIn catalog fields that `Cargo.toml` has no key for.
 const NAME: &str = "Autoport";
 const CATEGORY: &str = "Vehicles";
-/// The oldest mod ABI with every call the mod makes: `title_dir` and `raw().detours_more` came with
-/// 1.6 (pengvin-sdk `docs/api.md`); `events`, `memory_ext` and the title's metadata are older.
+/// The oldest mod ABI with every call the mod makes: `game_dir` and `raw().detours_more` came with
+/// 1.6 (pengvin-sdk `docs/api.md`); `events`, `memory_ext` and the game's metadata are older.
 const ABI: &str = "1.6";
 /// The catalogue's one-line summary; `description` is `Cargo.toml`'s.
 const SUMMARY: &str =

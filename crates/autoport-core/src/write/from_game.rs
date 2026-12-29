@@ -1,8 +1,8 @@
-//! Builds what a pack only describes, from the player's own title files.
+//! Builds what a pack only describes, from the player's own game files.
 //!
 //! Valoria's `VRV1` recipes (rebuilt into decoded chunks, then into loose resources as `patches.txt` is) and Czft's `.ctex`
-//! textures (converted to vise-textures' `.dgtex` with the title's texture pools). Output is cached
-//! until the pack's or the title's files change.
+//! textures (converted to vise-textures' `.dgtex` with the game's texture pools). Output is cached
+//! until the pack's or the game's files change.
 
 use std::fmt;
 use std::io;
@@ -13,18 +13,18 @@ use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op};
 use crate::model::{Component, Format, Pack, Support};
 use crate::read::formats::{ctex, opensix, patches_txt, text, vrv1};
+use crate::read::game::OpenError;
+use crate::read::game::find_game_file;
 use crate::read::scan::Below as _;
-use crate::read::title::OpenError;
-use crate::read::title::find_title_file;
 use crate::span::Span;
 use crate::write::rebuild::RebuildError;
-use crate::{hash, read::scan, read::stock, read::title};
+use crate::{hash, read::game, read::scan, read::stock};
 
 #[derive(Debug)]
 pub enum Error {
     Recipe(vrv1::Error),
     OpenSix(opensix::Error),
-    /// The archive the recipe rebuilds is not in the title folder.
+    /// The archive the recipe rebuilds is not in the game folder.
     NotFound(String),
     Archive {
         archive: String,
@@ -52,7 +52,7 @@ pub enum Error {
         name: String,
         error: ctex::Error,
     },
-    /// A texture is in none of the title's vehicle pools.
+    /// A texture is in none of the game's vehicle pools.
     NotInPools {
         name: String,
         key: u64,
@@ -64,20 +64,20 @@ impl fmt::Display for Error {
         match self {
             Self::Recipe(e) => write!(f, "{e}"),
             Self::OpenSix(e) => write!(f, "{e}"),
-            Self::NotFound(archive) => write!(f, "{archive} not found in the title folder"),
+            Self::NotFound(archive) => write!(f, "{archive} not found in the game folder"),
             Self::Archive { archive, source } => write!(f, "{archive}: {source}"),
             Self::Read(e) | Self::Io(e) => write!(f, "{e}"),
             Self::ArchiveEnd(end) => write!(f, "the archive ends before 0x{end:x}"),
             Self::Patches(e) => write!(f, "{e}"),
             Self::Rebuild(e) => write!(f, "{e}"),
-            Self::NoPools => write!(f, "no texture pools in the title's {POOLS}"),
+            Self::NoPools => write!(f, "no texture pools in the game's {POOLS}"),
             Self::File(e) => write!(f, "{e}"),
             Self::TooBig(name) => write!(f, "{name}: too big"),
             Self::ReadCtex { name, source } => write!(f, "{name}: {source}"),
             Self::Ctex { name, error } => write!(f, "{name}: {error}"),
             Self::NotInPools { name, key } => write!(
                 f,
-                "{name}: texture {key:016x} is in none of the title's vehicle pools"
+                "{name}: texture {key:016x} is in none of the game's vehicle pools"
             ),
         }
     }
@@ -126,10 +126,10 @@ fn out_dir(cache: Cache<'_>, kind: &str, c: &Component) -> PathBuf {
 pub fn build(
     host: &dyn Host,
     packs: &mut [Pack],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    run(host, packs, title_dir, cache, Stage::BeforeCars)
+    run(host, packs, game_dir, cache, Stage::BeforeCars)
 }
 
 /// Converts the `.ctex` of every Czft folder with no model of its own whose pack has a new car ready.
@@ -139,10 +139,10 @@ pub fn build(
 pub fn build_car_textures(
     host: &dyn Host,
     packs: &mut [Pack],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    run(host, packs, title_dir, cache, Stage::AfterCars)
+    run(host, packs, game_dir, cache, Stage::AfterCars)
 }
 
 /// When a pass of [`run`] goes.
@@ -158,13 +158,13 @@ enum Stage {
 fn run(
     host: &dyn Host,
     packs: &mut [Pack],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
     stage: Stage,
 ) -> Vec<String> {
     let cars_built = stage == Stage::AfterCars;
     let mut log = Vec::new();
-    let mut title = None;
+    let mut game = None;
     let mut pools: Option<Vec<(String, ctex::Pool)>> = None;
     for pack in packs.iter_mut() {
         let mut added = Vec::new();
@@ -176,10 +176,10 @@ fn run(
             }
             let waits_for_car = c.replaces.is_empty();
             let done = match c.format {
-                Format::Recipe if !cars_built => recipe(host, c, title_dir, cache, &mut title)
+                Format::Recipe if !cars_built => recipe(host, c, game_dir, cache, &mut game)
                     .map(|n| format!("{n} resources rebuilt from the recipe")),
                 Format::OpenSixLite if !cars_built => {
-                    { redirects(host, c, title_dir, cache, &mut title) }
+                    { redirects(host, c, game_dir, cache, &mut game) }
                         .map(|n| format!("{n} redirected entries rebuilt as files"))
                 }
                 Format::CzftReplace
@@ -187,8 +187,8 @@ fn run(
                         && (car_ready || !cars_built)
                         && !ctex_files(host, &c.path).is_empty() =>
                 {
-                    let pools = pools.get_or_insert_with(|| read_pools(host, title_dir));
-                    textures(host, c, pools, title_dir, cache).map(|(t, n)| {
+                    let pools = pools.get_or_insert_with(|| read_pools(host, game_dir));
+                    textures(host, c, pools, game_dir, cache).map(|(t, n)| {
                         added.push(t);
                         format!("{n} .ctex texture(s) converted to .dgtex")
                     })
@@ -227,13 +227,13 @@ fn read_at(fs: &dyn Files, file: &Path, span: Span<u64>) -> Result<Vec<u8>, Erro
 fn recipe(
     host: &dyn Host,
     c: &mut Component,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
-    title: &mut Option<Result<title::Title, OpenError>>,
+    game: &mut Option<Result<game::Archives, OpenError>>,
 ) -> Result<usize, Error> {
     let archive = vrv1::read(host, &c.path).map_err(Error::Recipe)?.archive;
-    let stock = find_title_file(host, title_dir, &archive)
-        .ok_or_else(|| Error::NotFound(archive.clone()))?;
+    let stock =
+        find_game_file(host, game_dir, &archive).ok_or_else(|| Error::NotFound(archive.clone()))?;
     let chunks = out_dir(cache, "recipes", c);
     let inputs = stamp(host, &[c.path.clone(), stock.clone()]);
     if !fresh(host, &chunks, &inputs) {
@@ -267,7 +267,7 @@ fn recipe(
     let list = host.read_string(&chunks.join(vrv1::LIST))?;
     c.ranges = patches_txt::read(host, &chunks, &list).map_err(Error::Patches)?;
     let out = out_dir(cache, "rebuilt", c);
-    let r = crate::write::rebuild::rebuild_patches(host, c, title_dir, title, &out)?;
+    let r = crate::write::rebuild::rebuild_patches(host, c, game_dir, game, &out)?;
     c.notes.extend(r.skipped);
     for m in stock_models_in(host, &out) {
         if !c.replaces.contains(&m) {
@@ -283,9 +283,9 @@ fn recipe(
 fn redirects(
     host: &dyn Host,
     c: &mut Component,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
-    title: &mut Option<Result<title::Title, OpenError>>,
+    game: &mut Option<Result<game::Archives, OpenError>>,
 ) -> Result<usize, Error> {
     let lite = opensix::read(host, &c.path, c.outer.as_deref()).map_err(Error::OpenSix)?;
     let section = lite
@@ -300,8 +300,8 @@ fn redirects(
         host,
         c,
         (&section.redirects, &section.adds, &lite.files),
-        title_dir,
-        title,
+        game_dir,
+        game,
         &out,
     )?;
     for m in stock_models_in(host, &out) {
@@ -342,10 +342,10 @@ fn ctex_files(fs: &dyn Files, dir: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The title's vehicle texture pools that read, by title-relative path (`\`-separated, as
+/// The game's vehicle texture pools that read, by game-relative path (`\`-separated, as
 /// `.dgtex` stores it).
-fn read_pools(fs: &dyn Files, title_dir: &Path) -> Vec<(String, ctex::Pool)> {
-    let Some(dir) = find_title_file(fs, title_dir, POOLS) else {
+fn read_pools(fs: &dyn Files, game_dir: &Path) -> Vec<(String, ctex::Pool)> {
+    let Some(dir) = find_game_file(fs, game_dir, POOLS) else {
         return Vec::new();
     };
     let mut out = Vec::new();
@@ -353,7 +353,7 @@ fn read_pools(fs: &dyn Files, title_dir: &Path) -> Vec<(String, ctex::Pool)> {
         let is_pool = f
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"));
-        let (true, Ok(rel)) = (is_pool, f.strip_prefix(title_dir)) else {
+        let (true, Ok(rel)) = (is_pool, f.strip_prefix(game_dir)) else {
             continue;
         };
         let rel: Vec<String> = rel.components().map(scan::part_name).collect();
@@ -370,7 +370,7 @@ fn textures(
     host: &dyn Host,
     c: &mut Component,
     pools: &[(String, ctex::Pool)],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Result<(Component, usize), Error> {
     if pools.is_empty() {
@@ -379,7 +379,7 @@ fn textures(
     let files = ctex_files(host, &c.path);
     let out = out_dir(cache, "textures", c);
     let mut inputs = files.clone();
-    if let Some(d) = find_title_file(host, title_dir, POOLS) {
+    if let Some(d) = find_game_file(host, game_dir, POOLS) {
         inputs.extend(scan::files_under(host, &d));
     }
     let inputs = stamp(host, &inputs);
@@ -500,9 +500,9 @@ mod tests {
     use super::*;
     use crate::files::Memory;
 
-    /// A pack with a recipe and a Czft folder with a `.ctex`, and a title with their stock blocks
+    /// A pack with a recipe and a Czft folder with a `.ctex`, and a game with their stock blocks
     /// in `levels.rpf` and the texture pool. The `.ctex` texture's bytes.
-    fn setup(host: &Memory, packs_dir: &Path, title_dir: &Path) -> Vec<u8> {
+    fn setup(host: &Memory, packs_dir: &Path, game_dir: &Path) -> Vec<u8> {
         let (recipe, stored, _) = vrv1::tests::sample();
         let car = packs_dir.join("pack").join("cars").join("Valoria-X");
         host.put(&car.join("recipe.bin"), recipe);
@@ -515,7 +515,7 @@ mod tests {
             &carloader.join("buffalo6.ctex"),
             ctex::tests::ctex(0x20, &[(0x1000, 4096, 0), (0x1800, 8192, 4096)], &data),
         );
-        let pools = title_dir.join("data").join("ttdb").join("vehicles");
+        let pools = game_dir.join("data").join("ttdb").join("vehicles");
         host.put(
             &pools.join("ttdb_vehicles_loose_0_1.ttpf"),
             ctex::tests::pool(),
@@ -525,20 +525,20 @@ mod tests {
             let at = usize::try_from(*at).unwrap();
             levels[at..at + z.len()].copy_from_slice(z);
         }
-        host.put(&title_dir.join("levels.rpf"), levels);
+        host.put(&game_dir.join("levels.rpf"), levels);
         data
     }
 
     #[test]
-    fn recipe_and_textures_from_a_title() {
+    fn recipe_and_textures_from_a_game() {
         let host = Memory::new();
-        let (packs_dir, title_dir, cache) = (
+        let (packs_dir, game_dir, cache) = (
             Path::new("packs"),
             Path::new("title"),
             Cache(Path::new("cache")),
         );
-        let data = setup(&host, packs_dir, title_dir);
-        let pools = title_dir.join("data").join("ttdb").join("vehicles");
+        let data = setup(&host, packs_dir, game_dir);
+        let pools = game_dir.join("data").join("ttdb").join("vehicles");
 
         let mut packs = vec![scan::scan(&host, "pack", &packs_dir.join("pack"))];
         let of = |packs: &[Pack], f| {
@@ -557,7 +557,7 @@ mod tests {
             of(&packs, Format::CzftReplace).support,
             Support::Planned(_)
         ));
-        let log = build(&host, &mut packs, title_dir, cache);
+        let log = build(&host, &mut packs, game_dir, cache);
         // the recipe's chunks are built; its resources need the executable's keys, absent here
         let r = of(&packs, Format::Recipe);
         assert_eq!(r.ranges.len(), 2, "{log:?}");
@@ -576,20 +576,20 @@ mod tests {
         assert_eq!(&host.get(&staged[0]).unwrap()[512..], &data[..]);
         // a second start takes the cached output
         let mut again = vec![scan::scan(&host, "pack", &packs_dir.join("pack"))];
-        build(&host, &mut again, title_dir, cache);
+        build(&host, &mut again, game_dir, cache);
         assert_eq!(of(&again, Format::CzftReplace).support, Support::Ready);
         let plan = crate::plan::plan(&again, &crate::plan::Order::default());
         let files = crate::write::package::collect(&host, &again, &plan);
         assert!(files.iter().any(|s| s.rel.starts_with("textures/")
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));
-        // another title's pool: refused, with the reason
+        // another game's pool: refused, with the reason
         let mut other = ctex::tests::pool();
         other[16..24].copy_from_slice(&0u64.to_le_bytes());
         other.push(0);
         host.put(&pools.join("ttdb_vehicles_loose_0_1.ttpf"), other);
         let mut third = vec![scan::scan(&host, "pack", &packs_dir.join("pack"))];
-        build(&host, &mut third, title_dir, cache);
+        build(&host, &mut third, game_dir, cache);
         assert!(matches!(
             of(&third, Format::CzftReplace).support,
             Support::Refused(_)
@@ -600,13 +600,13 @@ mod tests {
     #[test]
     fn car_textures_wait_for_the_new_car() {
         let host = Memory::new();
-        let (packs_dir, title_dir, cache) = (
+        let (packs_dir, game_dir, cache) = (
             Path::new("packs"),
             Path::new("title"),
             Cache(Path::new("cache")),
         );
         let carloader = packs_dir.join("pack").join("mods").join("carloader");
-        setup(&host, packs_dir, title_dir);
+        setup(&host, packs_dir, game_dir);
         host.apply(&Changes {
             ops: vec![Op::Remove(carloader.join("buffalo6_hi.zft"))],
             undo: Vec::new(),
@@ -630,9 +630,9 @@ mod tests {
         };
 
         let mut packs = with_car(true);
-        build(&host, &mut packs, title_dir, cache);
+        build(&host, &mut packs, game_dir, cache);
         assert!(matches!(tex(&packs).support, Support::Planned(_)));
-        let log = build_car_textures(&host, &mut packs, title_dir, cache);
+        let log = build_car_textures(&host, &mut packs, game_dir, cache);
         assert_eq!(tex(&packs).support, Support::Ready, "{log:?}");
         assert!(
             packs[0]
@@ -642,7 +642,7 @@ mod tests {
         );
 
         let mut packs = with_car(false);
-        build_car_textures(&host, &mut packs, title_dir, cache);
+        build_car_textures(&host, &mut packs, game_dir, cache);
         assert!(matches!(tex(&packs).support, Support::Planned(_)));
         assert!(
             !packs[0]

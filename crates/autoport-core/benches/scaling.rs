@@ -8,7 +8,7 @@
 //!   (`package::collect`, with `package::cars` and `package::stage`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
 //!   and `changeset::declare` for its add-ons), `cars-metadata.json` (`metadata::render`) and the report (`report::render`)
-//! - `ranges`: the plan of packs that change ranges of the title, some of them the same
+//! - `ranges`: the plan of packs that change ranges of the game, some of them the same
 //! - `table`: a table several cars change, merged (`tables::lay`)
 //!
 //! A core function that reads the input of a load is named here, or the conventions say why not
@@ -89,7 +89,7 @@ fn packs(n: usize) -> Work {
     })
 }
 
-/// `n` packs that change ranges of the title, planned.
+/// `n` packs that change ranges of the game, planned.
 fn ranges(n: usize) -> Work {
     let packs = shapes::ranged_packs(n);
     let order = shapes::order(&packs);

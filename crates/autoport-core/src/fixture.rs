@@ -1,4 +1,4 @@
-//! A title for tests, in place of the real one: plaintext archives (an executable with no keys)
+//! A game for tests, in place of the real one: plaintext archives (an executable with no keys)
 //! written by vicerpf, holding vicerpf's own test tables. Its stock car is `fast` (vicerpf-cars'
 //! test donor): `packs.rpf` has the vehicle metadata archive (content list, `fast/vehicleinfo`),
 //! `levels.rpf` a vehicle archive (`fast`'s three models and its class file), `data.rpf` the
@@ -13,9 +13,9 @@ use vicerpf_core::write::{Change, empty_archive_bytes, rebuild};
 
 use crate::files::{Files, Memory};
 use crate::hash::name_hash;
-use crate::read::title::open_archive;
+use crate::read::game::open_archive;
 
-/// Entry type of a table (`.zmt`), as in the title.
+/// Entry type of a table (`.zmt`), as in the game.
 pub(crate) const TABLE: u8 = 11;
 /// Entry type given to models (`.zft`) here.
 pub(crate) const MODEL: u8 = 6;
@@ -33,7 +33,7 @@ const COLUMNS: &[(u64, u16)] = &[
     (COL_CHUNKS, 8),
 ];
 
-/// The executable of the test title: no keys, the two entry types' extensions.
+/// The executable of the test game: no keys, the two entry types' extensions.
 pub(crate) fn exe() -> Exe {
     Exe::empty_with_exts(&[(TABLE, "zmt"), (MODEL, "zft")])
 }
@@ -60,9 +60,9 @@ fn archive(entries: Vec<Change>) -> Vec<u8> {
     out
 }
 
-/// The test title's vehicle pool (`Vehicles`), as the title has it.
+/// The test game's vehicle pool (`Vehicles`), as the game has it.
 const VEHICLES: u32 = 700;
-/// The test title's vehicle model pool, as the title has it.
+/// The test game's vehicle model pool, as the game has it.
 pub(crate) const VEHICLE_MODELS: u32 = 350;
 
 /// A `data/gameconfig` with two pool sizes, vehicle models 350, and its checksum.
@@ -77,22 +77,22 @@ fn gameconfig() -> Vec<u8> {
     t
 }
 
-/// A test title in `host`'s folder `fixtures/<name>`.
-pub(crate) fn title(host: &Memory, name: &str) -> PathBuf {
-    write_title(host, name, Kind::CarCopy)
+/// A test game in `host`'s folder `fixtures/<name>`.
+pub(crate) fn game(host: &Memory, name: &str) -> PathBuf {
+    write_game(host, name, Kind::CarCopy)
 }
 
-/// What a test title's shared tables are made for.
+/// What a test game's shared tables are made for.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     /// vicerpf's content list and the catalogue's made-up table.
     CarCopy,
-    /// s21build's made-up car list and register (their layouts are the title's, vicerpf's test
+    /// s21build's made-up car list and register (their layouts are the game's, vicerpf's test
     /// content list is laid out otherwise), and a stock `data/dials`.
     S21,
 }
 
-/// The audio metadata file of [`s21_title`]'s `audio.rpf`, by the path it is opened by.
+/// The audio metadata file of [`s21_game`]'s `audio.rpf`, by the path it is opened by.
 pub(crate) const REL: &str = "config/game_common.dat581.rel";
 
 /// `audio.rpf`'s untyped entries: a manifest naming `game_common`, and [`REL`] (type 581, its
@@ -115,21 +115,21 @@ fn audio() -> Vec<Change> {
     .collect()
 }
 
-/// The stock `data/dials` of [`s21_title`].
+/// The stock `data/dials` of [`s21_game`].
 pub(crate) const DIALS: &[u8] = b"stock dials table";
-/// `fast/vehicleinfo` in [`s21_title`].
+/// `fast/vehicleinfo` in [`s21_game`].
 pub(crate) const S21_INFO: &[u8] = b"fast's vehicleinfo, as stock";
 
-/// A test title for s21 cars in `host`'s folder `fixtures/<name>`: as [`title`], with s21build's
+/// A test game for s21 cars in `host`'s folder `fixtures/<name>`: as [`game`], with s21build's
 /// made-up register and car list, a small `fast/vehicleinfo`, a stock `data/dials` and `audio.rpf`
 /// ([`REL`]).
-pub(crate) fn s21_title(host: &Memory, name: &str) -> PathBuf {
-    let dir = write_title(host, name, Kind::S21);
+pub(crate) fn s21_game(host: &Memory, name: &str) -> PathBuf {
+    let dir = write_game(host, name, Kind::S21);
     host.put(&dir.join("audio.rpf"), archive(audio()));
     dir
 }
 
-fn write_title(host: &Memory, name: &str, kind: Kind) -> PathBuf {
+fn write_game(host: &Memory, name: &str, kind: Kind) -> PathBuf {
     let dir = Path::new("fixtures").join(name);
     let d = with_body(&[], false);
     let (list, register, info) = match kind {

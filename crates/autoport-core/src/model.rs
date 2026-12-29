@@ -47,15 +47,15 @@ pub enum Format {
     ViseTextures,
     /// `<offset>.<before>` + `<offset>.<after>` pairs of raw archive bytes.
     BeforeAfter,
-    /// A build recipe (`MVP1`, Principe Multivia): files rebuilt from stock models of the title.
+    /// A build recipe (`MVP1`, Principe Multivia): files rebuilt from stock models of the game.
     BuildRecipe,
-    /// `OpenSix` Lite: archive entries redirected to data appended to a title file.
+    /// `OpenSix` Lite: archive entries redirected to data appended to a game file.
     OpenSixLite,
     /// a PROJECT OASIS add-on (`.viCAR`: `workshop.json`, Vehicle Forge's add-on set in `resources/`).
     OasisAddon,
     /// a PROJECT OASIS project (`.oasis`: `project.json` and `source.glb`), a 3D source.
     OasisProject,
-    /// VI-VehicleMods' car patch (`.vmpatch`, `VIMODPT1`): byte ranges of the PS5 title's archive.
+    /// VI-VehicleMods' car patch (`.vmpatch`, `VIMODPT1`): byte ranges of the PS5 game's archive.
     VmPatch,
 }
 
@@ -93,7 +93,7 @@ impl fmt::Display for Format {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Support {
-    /// Can be served now, given the title's files.
+    /// Can be served now, given the game's files.
     Ready,
     /// Read and understood; serving it needs a later milestone.
     Planned(&'static str),
@@ -109,11 +109,11 @@ pub struct DataRef {
     pub len: u64,
     /// The stored bytes are a zlib stream (2-byte header, then deflate).
     pub zlib: bool,
-    /// The stored bytes are a delta: the bytes to serve are the title's own XOR these.
+    /// The stored bytes are a delta: the bytes to serve are the game's own XOR these.
     pub xor: bool,
 }
 
-/// The whole title file a pack was made for, when it records that rather than the range's bytes.
+/// The whole game file a pack was made for, when it records that rather than the range's bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FileStock {
     pub size: u64,
@@ -121,10 +121,10 @@ pub struct FileStock {
     pub sha256: Option<[u8; 32]>,
 }
 
-/// Bytes of a title file the component changes.
+/// Bytes of a game file the component changes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Range {
-    /// File name relative to the title folder, `/`-separated, e.g. `levels.rpf`.
+    /// File name relative to the game folder, `/`-separated, e.g. `levels.rpf`.
     pub file: String,
     pub offset: u64,
     /// Length on disk for raw ranges; length of the decoded resource for `decoded` ones.
@@ -132,15 +132,15 @@ pub struct Range {
     /// The bytes are what the archive stores (raw). Otherwise they are a decoded resource served
     /// to a read that starts at `offset`.
     pub raw: bool,
-    /// SHA-256 of the title's own bytes there, when the pack records it.
+    /// SHA-256 of the game's own bytes there, when the pack records it.
     pub old_sha256: Option<[u8; 32]>,
     /// SHA-256 of the bytes served, when the pack records it.
     pub new_sha256: Option<[u8; 32]>,
     pub file_stock: Option<FileStock>,
     pub data: DataRef,
-    /// The raw bytes fall in a table of the title (entry type [`crate::read::title::TABLE`]):
+    /// The raw bytes fall in a table of the game (entry type [`crate::read::game::TABLE`]):
     /// data many cars share, such as the light dots, not a car's own model. Two cars' table
-    /// ranges don't clash: the table is merged ([`crate::write::tables`]). Set from the title
+    /// ranges don't clash: the table is merged ([`crate::write::tables`]). Set from the game
     /// before planning ([`crate::load::mark_tables`]).
     pub table: bool,
 }
@@ -168,7 +168,7 @@ pub struct Component {
     pub ranges: Vec<Range>,
     pub support: Support,
     pub notes: Vec<String>,
-    /// Files `Autoport` built for it from the title's own data (rebuilt resources), when it has.
+    /// Files `Autoport` built for it from the game's own data (rebuilt resources), when it has.
     pub built: Option<PathBuf>,
     /// A new car made with vicerpf's `car copy` (`carcopy.rs`), when it is one.
     pub copy: Option<CarCopy>,
@@ -176,7 +176,7 @@ pub struct Component {
     /// `package::needs`): the name-only entries of Czft `.ctex` files, and the lists of an s21
     /// car's new entries.
     pub requests: Vec<u64>,
-    /// The 32-bit names of the records this adds to the title's vehicle register (an s21 car's own
+    /// The 32-bit names of the records this adds to the game's vehicle register (an s21 car's own
     /// kits, texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
     /// The pack folder holding the archive this component was unpacked from, when it was.

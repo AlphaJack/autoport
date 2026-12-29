@@ -131,7 +131,6 @@ dependencies = [
  "rawzip",
  "serde_json",
  "sha2 0.11.3",
- "vicerpf-cars",
 ]
 
 [[package]]

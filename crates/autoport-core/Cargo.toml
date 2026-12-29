@@ -28,24 +28,24 @@ roxmltree = "0.21.2"
 serde_json = "1.0.157"
 # `.7z` packs, unpacked with size limits.
 sevenz-rust2 = { version = "0.30.0", default-features = false, features = ["util", "ppmd"] }
-# The SHA-256 hashes packs and the title are checked against.
+# The SHA-256 hashes packs and the game are checked against.
 sha2 = "0.11.3"
 # Changed table chunks recompressed into their stock room, for Linux hosts without vise-vfs.
 zopfli = { version = "0.8.4", default-features = false, features = ["std", "zlib"] }
 # vicerpf's data files (PSO to XML and back, patches, text tables) and car copy (vendored).
 vicerpf-cars = { path = "../vicerpf-cars" }
-# The title's archives and the keys in its executable; `write` rebuilds a title file whole.
+# The game's archives and the keys in its executable; `write` rebuilds a game file whole.
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
 
 [features]
-# Each range of the title's archives read appended to `<archive>.reads` where that file exists:
-# the ranges a run reads, for a local partial title copy.
+# Each range of the game's archives read appended to `<archive>.reads` where that file exists:
+# the ranges a run reads, for a local partial game copy.
 reads = ["vicerpf-core/reads"]
 
 [dev-dependencies]
 # `benches/scaling.rs`: the callgrind check of how each load stage scales.
 bench-support = { path = "../bench-support" }
-# The test title (`src/fixture.rs`): plaintext archives written by vicerpf, holding vicerpf's test tables.
+# The test game (`src/fixture.rs`): plaintext archives written by vicerpf, holding vicerpf's test tables.
 vicerpf-cars = { path = "../vicerpf-cars", features = ["fixtures"] }
 vicerpf-core = { path = "../vicerpf-core", features = ["full"] }
 

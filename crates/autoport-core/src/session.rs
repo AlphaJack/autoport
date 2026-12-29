@@ -1,6 +1,6 @@
 //! One start, minus the host.
 //!
-//! Read the packs, rebuild what needs the title, plan, stage the VISE package and say what loaded.
+//! Read the packs, rebuild what needs the game, plan, stage the VISE package and say what loaded.
 //! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their settings and log.
 
 use std::io;
@@ -21,46 +21,46 @@ pub struct Session {
     pub log: Vec<String>,
     /// Components that loaded, as the host reported them or the package staged them.
     loaded: Vec<At>,
-    /// The title's vehicle catalogue and add-on donors; with it, staged add-ons get catalogue rows
-    /// ([`package::write`]). Read with the title, over s21's table when s21 cars changed it.
+    /// The game's vehicle catalogue and add-on donors; with it, staged add-ons get catalogue rows
+    /// ([`package::write`]). Read with the game, over s21's table when s21 cars changed it.
     pub catalogue: Option<crate::write::catalogue::Stock>,
-    /// The title's tables with every kept new car, and the vehicle model pool raised
+    /// The game's tables with every kept new car, and the vehicle model pool raised
     /// (`copies.rs`).
     pub shared: crate::write::copies::Shared,
-    /// Where rebuilt files live; title files several packs change are merged under it.
+    /// Where rebuilt files live; game files several packs change are merged under it.
     cache: std::path::PathBuf,
 }
 
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
-/// resources when the title folder is known, and plans with the order `order` gives for the packs
+/// resources when the game folder is known, and plans with the order `order` gives for the packs
 /// found.
 pub fn open(
     host: &dyn Host,
     cars: &Path,
     cache: Cache<'_>,
-    title: Option<&Path>,
+    game: Option<&Path>,
     order: impl FnOnce(&[Pack]) -> Order,
 ) -> Session {
     let mut packs = crate::load::load_packs(host, cars, cache);
-    let mut log = title.map_or_else(Vec::new, |t| {
+    let mut log = game.map_or_else(Vec::new, |t| {
         crate::load::rebuild_decoded(host, &mut packs, t, cache)
     });
-    if let Some(t) = title {
+    if let Some(t) = game {
         log.extend(crate::load::mark_tables(host, &mut packs, t));
     }
     let mut plan = plan::plan(&packs, &order(&packs));
     // tables two kept cars change: merged, and served with the new cars' shared tables
-    let tables = title.map_or_else(crate::write::tables::Merged::default, |t| {
+    let tables = game.map_or_else(crate::write::tables::Merged::default, |t| {
         crate::write::tables::merge(host, &packs, &mut plan, t, cache)
     });
-    let mut shared = title.map_or_else(crate::write::copies::Shared::default, |t| {
+    let mut shared = game.map_or_else(crate::write::copies::Shared::default, |t| {
         crate::write::copies::shared(host, &packs, &plan, t, cache)
     });
     log.extend(shared.log.iter().cloned());
     log.extend(tables.log);
     shared.serve.extend(tables.serve);
     shared.staged.extend(tables.staged);
-    let catalogue = title.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
+    let catalogue = game.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
     Session {
         packs,
         plan,
@@ -72,15 +72,15 @@ pub fn open(
     }
 }
 
-/// The title's vehicle catalogue, over `s21` (s21 cars' table) when given; `None`, with a log line,
+/// The game's vehicle catalogue, over `s21` (s21 cars' table) when given; `None`, with a log line,
 /// when it does not read (add-ons then get no rows, and s21's table stays as it is).
 fn catalogue(
     fs: &dyn Files,
-    title: &Path,
+    game: &Path,
     s21: Option<Vec<u8>>,
     log: &mut Vec<String>,
 ) -> Option<crate::write::catalogue::Stock> {
-    let read = crate::write::catalogue::Stock::from_title(fs, title).and_then(|mut stock| {
+    let read = crate::write::catalogue::Stock::from_game(fs, game).and_then(|mut stock| {
         if let Some(b) = s21 {
             stock.over(b)?;
         }
@@ -129,27 +129,20 @@ impl Session {
     /// For what [`Session::ranges_in_package`] left out: rebuilds the archive entries each ready
     /// range component not yet loaded changes as loose files, so [`Session::write_package`] stages
     /// them (and [`Session::ranges`] no longer lists them). Lines for the log.
-    pub fn stage_ranges(&mut self, host: &dyn Host, title: &Path, cache: Cache<'_>) -> Vec<String> {
-        crate::load::rebuild_ranges(
-            host,
-            &mut self.packs,
-            &self.plan,
-            &self.loaded,
-            title,
-            cache,
-        )
+    pub fn stage_ranges(&mut self, host: &dyn Host, game: &Path, cache: Cache<'_>) -> Vec<String> {
+        crate::load::rebuild_ranges(host, &mut self.packs, &self.plan, &self.loaded, game, cache)
     }
 
     /// The byte ranges vise-vfs serves from the package (`write/ranges.rs`): the ranges of each
-    /// ready range component that checks out against the title in `title`, and the
-    /// shared tables' in title files not staged whole, staged as the package's `ranges/` (kept in
+    /// ready range component that checks out against the game in `game`, and the
+    /// shared tables' in game files not staged whole, staged as the package's `ranges/` (kept in
     /// `cache`). A component left out here (a decoded range, a texture pool, a range that does not
     /// check out, past vise-vfs's budget) is for [`Session::stage_ranges`]. Lines for the log.
     #[doc(hidden)]
     pub fn ranges_in_package(
         &mut self,
         host: &dyn Host,
-        title: &Path,
+        game: &Path,
         cache: Cache<'_>,
     ) -> Vec<String> {
         use crate::write::ranges;
@@ -163,10 +156,10 @@ impl Session {
             if raw.iter().any(|r| !r.raw) {
                 continue;
             }
-            let Ok(prepared) = crate::write::apply::prepare(host, raw, title, cache) else {
+            let Ok(prepared) = crate::write::apply::prepare(host, raw, game, cache) else {
                 continue;
             };
-            let Ok(got) = ranges::entries(host, title, &prepared.serve) else {
+            let Ok(got) = ranges::entries(host, game, &prepared.serve) else {
                 continue;
             };
             let (id, label) = (&self.packs[at.pack].id, &self.component(at).label);
@@ -197,7 +190,7 @@ impl Session {
             .filter(|s| !whole.iter().any(|w| w.eq_ignore_ascii_case(&s.file)))
             .cloned()
             .collect();
-        match ranges::entries(host, title, &shared) {
+        match ranges::entries(host, game, &shared) {
             Ok(got) if ranges::size(&entries) + ranges::size(&got) <= ranges::BUDGET => {
                 entries.extend(got);
             }

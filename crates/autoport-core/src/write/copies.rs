@@ -1,10 +1,10 @@
-//! New cars from packs, put in the title with vicerpf's `car copy` (`carcopy.rs`) and as s21build
+//! New cars from packs, put in the game with vicerpf's `car copy` (`carcopy.rs`) and as s21build
 //! does (`s21cars.rs`), and room for every added model (`gameconfig.rs`).
 //!
 //! Before planning, [`build`] makes each waiting car-copy component's vicerpf mod files (a vicerpf
 //! mod folder; an installer's `liste.txt` over `car copy`; the models and own records of a Czft
 //! add-on, a `.bikepack` or a Vehicle Forge add-on, over `car copy` of its donor) and its
-//! add-on files. After planning, [`shared()`] puts the kept ones into the title's tables together and
+//! add-on files. After planning, [`shared()`] puts the kept ones into the game's tables together and
 //! raises the vehicle model pool. FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
@@ -35,7 +35,7 @@ use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
 use crate::{
-    hash, read::scan, read::title, read::unpack, write::gameconfig, write::s21cars, write::shared,
+    hash, read::game, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
 };
 
 type R<T> = Result<T, Error>;
@@ -43,7 +43,7 @@ type R<T> = Result<T, Error>;
 #[derive(Debug)]
 pub enum Error {
     Car(carcopy::Error),
-    Title(title::Error),
+    Archives(game::Error),
     Unpack(unpack::Error),
     Vicerpf(vicerpf::Error),
     Pool(gameconfig::Error),
@@ -77,8 +77,8 @@ pub enum Error {
     NotMade(String),
     /// `car copy` made other bytes than the list's diff is for.
     OtherBytes(String),
-    /// Neither form of the title's entry is the one the list's diff is for.
-    NotTitleBytes(String),
+    /// Neither form of the game's entry is the one the list's diff is for.
+    NotGameBytes(String),
     /// A file made is not the one the list names.
     NotListed(String),
     /// A cached range's name is not `<file>@<offset>`.
@@ -91,7 +91,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Car(e) => write!(f, "{e}"),
-            Self::Title(e) => write!(f, "{e}"),
+            Self::Archives(e) => write!(f, "{e}"),
             Self::Unpack(e) => write!(f, "{e}"),
             Self::Vicerpf(e) => write!(f, "{e}"),
             Self::Pool(e) => write!(f, "{e}"),
@@ -111,8 +111,8 @@ impl fmt::Display for Error {
             Self::Size(e) => write!(f, "{e}"),
             Self::NotMade(path) => write!(f, "{path}: car copy did not make it"),
             Self::OtherBytes(path) => write!(f, "{path}: car copy made other bytes"),
-            Self::NotTitleBytes(path) => {
-                write!(f, "{path}: not the title's bytes the diff is for")
+            Self::NotGameBytes(path) => {
+                write!(f, "{path}: not the game's bytes the diff is for")
             }
             Self::NotListed(path) => write!(f, "{path}: made other bytes than the pack lists"),
             Self::RangeName => f.write_str("bad range name"),
@@ -129,9 +129,9 @@ impl From<carcopy::Error> for Error {
     }
 }
 
-impl From<title::Error> for Error {
-    fn from(e: title::Error) -> Self {
-        Self::Title(e)
+impl From<game::Error> for Error {
+    fn from(e: game::Error) -> Self {
+        Self::Archives(e)
     }
 }
 
@@ -179,20 +179,20 @@ const MOD: &str = ".mod";
 const VERSION: &str = "carcopy 6";
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
-/// Title files a copy is made from.
-const TITLE_FILES: [&str; 3] = ["packs.rpf", "levels.rpf", "data.rpf"];
-/// Largest title file staged whole when entries in it change (`common.rpf`, with the tints list
+/// Game files a copy is made from.
+const GAME_FILES: [&str; 3] = ["packs.rpf", "levels.rpf", "data.rpf"];
+/// Largest game file staged whole when entries in it change (`common.rpf`, with the tints list
 /// that has no name to stage it by, is 6.6 MB), or rebuilt whole when they outgrow their room.
 const WHOLE_MAX: u64 = 64 << 20;
-/// The title folder's mount under vise-vfs `overrides/` (`g:/common.rpf`).
-const TITLE_MOUNT: &str = "g";
+/// The game folder's mount under vise-vfs `overrides/` (`g:/common.rpf`).
+const GAME_MOUNT: &str = "g";
 
-/// The title file a package path stages whole (`overrides/g/common.rpf`: `common.rpf`).
+/// The game file a package path stages whole (`overrides/g/common.rpf`: `common.rpf`).
 #[must_use]
 pub fn whole_file(rel: &str) -> Option<&str> {
     rel.strip_prefix(crate::write::package::OVERRIDES)?
         .strip_prefix('/')?
-        .strip_prefix(TITLE_MOUNT)?
+        .strip_prefix(GAME_MOUNT)?
         .strip_prefix('/')
 }
 
@@ -200,8 +200,8 @@ fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
     format!("{VERSION}\n{}", crate::read::memo::file_stamps(fs, paths))
 }
 
-fn title_paths(title_dir: &Path) -> Vec<PathBuf> {
-    TITLE_FILES.iter().map(|f| title_dir.join(f)).collect()
+fn game_paths(game_dir: &Path) -> Vec<PathBuf> {
+    GAME_FILES.iter().map(|f| game_dir.join(f)).collect()
 }
 
 /// `files` written under `root`, by their path in it.
@@ -233,7 +233,7 @@ fn folder_files(fs: &dyn crate::files::Files, dir: &Path) -> R<BTreeMap<String, 
         .collect())
 }
 
-/// A vicerpf mod with no new car but entries of the title's archives: put in the title's tables
+/// A vicerpf mod with no new car but entries of the game's archives: put in the game's tables
 /// with the car copies.
 fn no_car_mod(c: &Component) -> bool {
     c.copy.is_none() && c.format == Format::Vicerpf
@@ -514,7 +514,7 @@ fn liste_files(
                 let src = <[Vec<u8>; 2]>::from(forms)
                     .into_iter()
                     .find(|s| Some(multivia::sha(s)) == l.source)
-                    .ok_or_else(|| Error::NotTitleBytes(l.path.clone()))?;
+                    .ok_or_else(|| Error::NotGameBytes(l.path.clone()))?;
                 let diff = entry(&l)?;
                 vicerpf::Diff(diff).apply(&src, size)?
             }
@@ -533,7 +533,7 @@ fn liste_files(
 pub fn build(
     host: &dyn Host,
     packs: &mut [Pack],
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
     let mut log = Vec::new();
@@ -546,7 +546,7 @@ pub fn build(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("carcopy").join(format!("{key:016x}"));
-            let mut paths = title_paths(title_dir);
+            let mut paths = game_paths(game_dir);
             paths.extend(if host.is_dir(&c.path) {
                 scan::files_under(host, &c.path)
             } else {
@@ -570,7 +570,7 @@ pub fn build(
             let made = (|| -> R<usize> {
                 let g = match &mut game {
                     Some(g) => g,
-                    None => game.insert(Game::open(host, title_dir)?),
+                    None => game.insert(Game::open(host, game_dir)?),
                 };
                 // PROJECT OASIS names no donor: its vehicleinfostr says which car it was made from
                 if let Some(copy) = copy.as_mut()
@@ -696,7 +696,7 @@ pub fn catalogue_inputs(
     }
 }
 
-/// What every kept new car shares: the title's tables with all of them, and the room for them.
+/// What every kept new car shares: the game's tables with all of them, and the room for them.
 #[derive(Debug, Default)]
 pub struct Shared {
     /// Files for the VISE package.
@@ -709,16 +709,16 @@ pub struct Shared {
     /// The vehicle catalogue decoded, when s21 cars changed it: the package builds car copies'
     /// rows over it, so both go in one table ([`catalogue::Stock::over`]).
     pub catalogue: Option<Vec<u8>>,
-    /// Title files rebuilt whole, their table changed: staged in place of their byte ranges only
+    /// Game files rebuilt whole, their table changed: staged in place of their byte ranges only
     /// when the host turned the game's signature check off
     /// ([`crate::session::Session::unsigned`]).
     pub unsigned: Vec<Unsigned>,
 }
 
-/// A title file rebuilt whole ([`crate::read::title::Title::rebuild_file`]).
+/// A game file rebuilt whole ([`crate::read::game::Archives::rebuild_file`]).
 #[derive(Debug, Clone)]
 pub struct Unsigned {
-    /// The title file (`common.rpf`).
+    /// The game file (`common.rpf`).
     pub file: String,
     /// Where it is, and its path in the package (`overrides/g/common.rpf`).
     pub staged: Staged,
@@ -752,14 +752,14 @@ fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
     (added, cars)
 }
 
-/// Puts the kept car-copy components in the title's tables together, and raises the vehicle model
+/// Puts the kept car-copy components in the game's tables together, and raises the vehicle model
 /// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
 #[must_use]
 pub fn shared(
     host: &dyn Host,
     packs: &[Pack],
     plan: &Plan,
-    title_dir: &Path,
+    game_dir: &Path,
     cache: Cache<'_>,
 ) -> Shared {
     let mut out = Shared::default();
@@ -768,7 +768,7 @@ pub fn shared(
         return out;
     }
     let dir = cache.join("carcopy").join("shared");
-    let inputs = shared_inputs(host, title_dir, &added, &cars);
+    let inputs = shared_inputs(host, game_dir, &added, &cars);
     if host
         .read_string(&dir.join(STAMP))
         .is_ok_and(|s| s == inputs)
@@ -780,10 +780,10 @@ pub fn shared(
         return out;
     }
     let done = (|| -> R<()> {
-        let mut game = Game::open(host, title_dir)?;
+        let mut game = Game::open(host, game_dir)?;
         let (mut files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
         out.catalogue = register(&changed);
-        let rebuilt = ranges(&game, title_dir, changed, &mut out, &mut files);
+        let rebuilt = ranges(&game, game_dir, changed, &mut out, &mut files);
         let ranges: Files = out
             .serve
             .iter()
@@ -838,19 +838,19 @@ struct NewCars<'a> {
 /// What [`shared`] is made from, to tell whether its cache is current.
 fn shared_inputs(
     fs: &dyn crate::files::Files,
-    title_dir: &Path,
+    game_dir: &Path,
     added: &[&str],
     cars: &NewCars<'_>,
 ) -> String {
     let NewCars { copies, s21 } = cars;
     let mut inputs = format!(
         "{}added {}\n",
-        stamp(fs, &title_paths(title_dir)),
+        stamp(fs, &game_paths(game_dir)),
         added.join(" ")
     );
     inputs.push_str(&crate::read::memo::file_stamps(
         fs,
-        s21cars::title_files().map(|f| title_dir.join(f)),
+        s21cars::game_files().map(|f| game_dir.join(f)),
     ));
     for b in copies.iter().filter_map(|c| c.built.as_deref()) {
         inputs.push_str(&fs.read_string(&b.join(STAMP)).unwrap_or_default());
@@ -871,11 +871,11 @@ fn register(changed: &[Changed]) -> Option<Vec<u8>> {
 /// Where [`shared`] keeps the byte ranges (`<file>@<offset hex>`) and its log lines.
 const SERVE: &str = ".serve";
 const LOG: &str = ".log";
-/// Where [`shared`] keeps the title files rebuilt whole ([`Shared::unsigned`]), by their path in
+/// Where [`shared`] keeps the game files rebuilt whole ([`Shared::unsigned`]), by their path in
 /// the package.
 const UNSIGNED: &str = ".unsigned";
 
-/// The title files rebuilt whole under `dir`, by their path in the package.
+/// The game files rebuilt whole under `dir`, by their path in the package.
 fn unsigned(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Unsigned> {
     scan::files_under(fs, dir)
         .into_iter()
@@ -932,25 +932,25 @@ fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     Ok(out)
 }
 
-/// `changed` as byte ranges into `out`, or a log line why not; and each title file they fall in, up
+/// `changed` as byte ranges into `out`, or a log line why not; and each game file they fall in, up
 /// to [`WHOLE_MAX`], whole with them laid over into `files` (vise-vfs `overrides/g/`). Returns the
-/// title files, up to [`WHOLE_MAX`], with an entry that does not fit its room rebuilt whole with
+/// game files, up to [`WHOLE_MAX`], with an entry that does not fit its room rebuilt whole with
 /// all of theirs, by their path in the package ([`Shared::unsigned`]).
 fn ranges(
     game: &Game,
-    title_dir: &Path,
+    game_dir: &Path,
     changed: Vec<Changed>,
     out: &mut Shared,
     files: &mut Files,
 ) -> Files {
-    let mut by_file: BTreeMap<String, title::Patches> = BTreeMap::new();
+    let mut by_file: BTreeMap<String, game::Patches> = BTreeMap::new();
     // each top-level archive's changes, and whether one of them does not fit its room
     let mut by_archive = ByArchive::new();
     // files with a change in a nested archive, which a rebuild of the top one would lose
     let mut nested = Vec::new();
     for (a, e, bytes) in changed {
-        let rewritten = game.title().rewrite_entry(a, &e, &bytes);
-        if let Some((file, _)) = game.title().label(a).split_once('/') {
+        let rewritten = game.archives().rewrite_entry(a, &e, &bytes);
+        if let Some((file, _)) = game.archives().label(a).split_once('/') {
             nested.push(file.to_owned());
         } else {
             let (all, outgrown) = by_archive.entry(a).or_default();
@@ -961,7 +961,7 @@ fn ranges(
             Ok((file, patches)) => {
                 out.log.push(format!(
                     "{}/{:016x}: {} byte ranges",
-                    game.title().label(a),
+                    game.archives().label(a),
                     e.name,
                     patches.len()
                 ));
@@ -980,9 +980,9 @@ fn ranges(
         }
     }
     for (file, patches) in by_file {
-        match whole(game.files(), &title_dir.join(&file), &patches) {
+        match whole(game.files(), &game_dir.join(&file), &patches) {
             Ok(Some(b)) => {
-                let rel = format!("{}/{TITLE_MOUNT}/{file}", crate::write::package::OVERRIDES);
+                let rel = format!("{}/{GAME_MOUNT}/{file}", crate::write::package::OVERRIDES);
                 out.log.push(format!("{file}: staged whole as {rel}"));
                 files.insert(rel, b);
             }
@@ -991,7 +991,7 @@ fn ranges(
         }
     }
     by_archive.retain(|a, (_, outgrown)| {
-        let file = game.title().label(*a);
+        let file = game.archives().label(*a);
         let keep = !*outgrown || !nested.iter().any(|n| n == file);
         if !keep {
             out.log.push(format!(
@@ -1000,34 +1000,34 @@ fn ranges(
         }
         keep
     });
-    rebuilt(game, title_dir, by_archive, &mut out.log)
+    rebuilt(game, game_dir, by_archive, &mut out.log)
 }
 
 /// Each top-level archive's changed entries with their new bytes, and whether one of them does
 /// not fit its room.
 type ByArchive = BTreeMap<usize, (Vec<(Entry, Vec<u8>)>, bool)>;
 
-/// The title files of the archives in `by_archive` with a change that does not fit its room, up to
+/// The game files of the archives in `by_archive` with a change that does not fit its room, up to
 /// [`WHOLE_MAX`], rebuilt whole with all their changes, by their path in the package.
-fn rebuilt(game: &Game, title_dir: &Path, by_archive: ByArchive, log: &mut Vec<String>) -> Files {
+fn rebuilt(game: &Game, game_dir: &Path, by_archive: ByArchive, log: &mut Vec<String>) -> Files {
     let mut out = Files::new();
     for (a, (all, outgrown)) in by_archive {
-        let file = game.title().label(a).to_owned();
+        let file = game.archives().label(a).to_owned();
         let small = game
             .files()
-            .meta(&title_dir.join(&file))
+            .meta(&game_dir.join(&file))
             .is_ok_and(|m| m.len <= WHOLE_MAX);
         if !outgrown || !small {
             continue;
         }
         let n = all.len();
-        match game.title().rebuild_file(a, all) {
+        match game.archives().rebuild_file(a, all) {
             Ok((file, bytes)) => {
                 log.push(format!(
-                    "{file}: rebuilt whole with {n} changed entries, loaded only with the title's signature check off"
+                    "{file}: rebuilt whole with {n} changed entries, loaded only with the game's signature check off"
                 ));
                 out.insert(
-                    format!("{}/{TITLE_MOUNT}/{file}", crate::write::package::OVERRIDES),
+                    format!("{}/{GAME_MOUNT}/{file}", crate::write::package::OVERRIDES),
                     bytes,
                 );
             }
@@ -1037,11 +1037,11 @@ fn rebuilt(game: &Game, title_dir: &Path, by_archive: ByArchive, log: &mut Vec<S
     out
 }
 
-/// The title file at `path` with `patches` laid over it, when it is at most [`WHOLE_MAX`].
+/// The game file at `path` with `patches` laid over it, when it is at most [`WHOLE_MAX`].
 fn whole(
     fs: &dyn crate::files::Files,
     path: &Path,
-    patches: &title::Patches,
+    patches: &game::Patches,
 ) -> io::Result<Option<Vec<u8>>> {
     let size = fs.meta(path)?.len;
     if size > WHOLE_MAX {
@@ -1063,7 +1063,7 @@ fn whole(
     Ok(Some(b))
 }
 
-/// A title entry changed: (archive, entry, new decoded bytes).
+/// A game entry changed: (archive, entry, new decoded bytes).
 type Changed = (usize, Entry, Vec<u8>);
 
 /// The file name of copy `copy`'s own handling info (`<car>_handlinginfo.zmt`).
@@ -1162,7 +1162,7 @@ fn mod_assets(fs: &dyn crate::files::Files, root: &Path) -> R<Vec<Named>> {
     Ok(out)
 }
 
-/// The shared files by their path in the package, and the title entries they change.
+/// The shared files by their path in the package, and the game entries they change.
 fn tables(
     game: &mut Game,
     new: &NewCars<'_>,
@@ -1219,7 +1219,7 @@ fn tables(
             gameconfig::VEHICLE_POOL,
             from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
         ));
-        let loose = title::loose(&e, &raised)?;
+        let loose = game::loose(&e, &raised)?;
         let name = path.rsplit('/').next().unwrap_or(&path);
         files.insert(format!("stream/{FOLDER}/{name}"), loose.clone());
         files.insert(
@@ -1231,10 +1231,10 @@ fn tables(
     Ok((files, changed))
 }
 
-/// The title's `data/gameconfig` with the vehicle model pool raised by `added`: (its path in
+/// The game's `data/gameconfig` with the vehicle model pool raised by `added`: (its path in
 /// `data.rpf` with the extension, archive, entry, raised bytes, stock size).
 fn pool(game: &mut Game, added: usize) -> R<(String, usize, Entry, Vec<u8>, u32)> {
-    let t = game.title_mut();
+    let t = game.archives_mut();
     let (a, e) = t.find(gameconfig::ARCHIVE, hash::name_hash(gameconfig::NAME))?;
     let ext = e.ty.and_then(|ty| t.ext(ty)).unwrap_or("zmt").to_owned();
     let mut bytes = t.read_entry(a, &e)?;

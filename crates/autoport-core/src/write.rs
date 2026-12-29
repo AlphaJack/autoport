@@ -6,7 +6,7 @@ pub mod catalogue;
 pub mod copies;
 pub mod czft;
 pub mod forge;
-pub mod from_title;
+pub mod from_game;
 pub mod gameconfig;
 pub mod metadata;
 pub mod multivia;

@@ -43,7 +43,7 @@ impl fmt::Display for PoolCheck {
 pub enum Error {
     /// Not a `CZTX` version 1 file, or cut short.
     NotCtex,
-    /// Not a pool directory of the title's version.
+    /// Not a pool directory of the game's version.
     NotPool(PoolCheck),
     /// Reading the pool failed.
     Read(io::Error),
@@ -51,7 +51,7 @@ pub enum Error {
     Open(FileError),
     /// The pool at `path` does not read.
     Pool { path: PathBuf, error: Box<Self> },
-    /// A texture's pieces are not the chunks of `pool` (another title version).
+    /// A texture's pieces are not the chunks of `pool` (another game version).
     Pieces { key: u64, pool: String },
     /// A texture's pieces are not whole 4 KiB pages.
     Pages { key: u64 },
@@ -64,14 +64,14 @@ impl fmt::Display for Error {
         match self {
             Self::NotCtex => f.write_str("not a Czft .ctex (CZTX 1) file, or cut short"),
             Self::NotPool(check) => {
-                write!(f, "not a texture pool the title's version has ({check})")
+                write!(f, "not a texture pool the game's version has ({check})")
             }
             Self::Read(e) => write!(f, "{e}"),
             Self::Open(e) => write!(f, "{e}"),
             Self::Pool { path, error } => write!(f, "{}: {error}", path.display()),
             Self::Pieces { key, pool } => write!(
                 f,
-                "texture {key:016x}: its pieces are not the chunks of {pool} (another title version)"
+                "texture {key:016x}: its pieces are not the chunks of {pool} (another game version)"
             ),
             Self::Pages { key } => {
                 write!(f, "texture {key:016x}: pieces are not whole 4 KiB pages")
@@ -394,10 +394,10 @@ fn base_of(record: &[u8; 16]) -> Option<u64> {
 }
 
 /// The `.dgtex` (DGTX v2, action replace) for `tex` in `pool`, found at `pool_rel` (a
-/// title-relative path, `\`-separated). `None` when the pool has no texture of that key.
+/// game-relative path, `\`-separated). `None` when the pool has no texture of that key.
 ///
 /// # Errors
-/// The texture's pieces are not that pool's chunks (another title version), or don't fit DGTX v2.
+/// The texture's pieces are not that pool's chunks (another game version), or don't fit DGTX v2.
 #[must_use]
 pub fn to_dgtex(tex: &Texture, pool: &Pool, pool_rel: &str) -> Option<Result<Vec<u8>, Error>> {
     let record = pool.record(tex.key)?;
@@ -590,7 +590,7 @@ pub(crate) mod tests {
         assert_eq!((u32_at(&d, 48), u32_at(&d, 52)), (Some(4096), Some(8192)));
         assert_eq!(&d[178..178 + rel.len()], rel.as_bytes());
         assert_eq!(&d[512..], &data[..]);
-        // a piece elsewhere: another title version
+        // a piece elsewhere: another game version
         let moved = read(&ctex(
             0x20,
             &[(0x1000, 4096, 0), (0x2000, 8192, 4096)],
