@@ -141,8 +141,8 @@ pub enum ForgeFault {
     NotModelId(String),
     /// Its component catalog does not read.
     Catalogue(Failure),
-    /// One of Vehicle Forge's own checks (`read::forge::checks`), as it words it.
-    Check(String),
+    /// One of Vehicle Forge's own checks (`read::forge::checks`).
+    Check(ForgeCheck),
     /// A file whose SHA-256 is not the one `package.json` lists for it.
     NotListed(String),
 }
@@ -152,8 +152,94 @@ impl fmt::Display for ForgeFault {
         match self {
             Self::NotModelId(name) => write!(f, "{name}: not a model id"),
             Self::Catalogue(e) => write!(f, "{e}"),
-            Self::Check(why) => f.write_str(why),
+            Self::Check(why) => write!(f, "Vehicle Forge would refuse it: {why}"),
             Self::NotListed(file) => write!(f, "{file}: not the file package.json lists"),
+        }
+    }
+}
+
+/// A check of Vehicle Forge's that a package fails (`read::forge::checks`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ForgeCheck {
+    /// Not one of the donors it builds from.
+    Donor(String),
+    Build,
+    Catalogue,
+    ModelId,
+    ModelHash,
+    InfoKey,
+    Files,
+    /// `handlingRevision` without a private handling clone.
+    RevisionWithoutClone,
+    /// `handlingOverrides` without a private handling clone.
+    OverridesWithoutClone,
+    /// A `handlingOverrides` value outside its limits.
+    OverrideValue(String),
+    /// A `handlingOverrides` field the donor takes none of.
+    OverrideField {
+        field: String,
+        donor: String,
+    },
+    Layout {
+        layout: String,
+        donor: String,
+    },
+    Class(String),
+    OmitVisuals,
+    RetainWindows,
+    /// A fixed profile with a visual, wheel or paint edit.
+    FixedEdit(String),
+    /// A fixed profile without a current private handling clone, or with retained windows.
+    FixedHandling(String),
+    DeviantHandling,
+    DeviantEdit,
+    Panels,
+}
+
+impl fmt::Display for ForgeCheck {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Donor(d) => write!(f, "donor {d:?} is not one of its donors"),
+            Self::Build => f.write_str("build is not 1.0.2.1"),
+            Self::Catalogue => f.write_str("componentCatalog is not its donor's startup profile"),
+            Self::ModelId => f.write_str("modelId is not a model id"),
+            Self::ModelHash => f.write_str("modelHash is not the model id's"),
+            Self::InfoKey => f.write_str("infoKey is not its vehicleinfostr's"),
+            Self::Files => f.write_str("files are not its set"),
+            Self::RevisionWithoutClone => {
+                f.write_str("handlingRevision without a private handling clone")
+            }
+            Self::OverridesWithoutClone => {
+                f.write_str("handlingOverrides without a private handling clone")
+            }
+            Self::OverrideValue(k) => write!(f, "handlingOverrides {k} is not a value it takes"),
+            Self::OverrideField { field, donor } => {
+                write!(
+                    f,
+                    "handlingOverrides {field} is not one it takes for {donor}"
+                )
+            }
+            Self::Layout { layout, donor } => {
+                write!(f, "occupantLayout {layout} is not one {donor} takes")
+            }
+            Self::Class(c) => write!(f, "vehicleClass {c} is not one it offers"),
+            Self::OmitVisuals => {
+                f.write_str("omitVisuals names an attachment it does not take off")
+            }
+            Self::RetainWindows => f.write_str("retainDonorWindows is not true or false"),
+            Self::FixedEdit(d) => write!(f, "{d} takes no visual, wheel or paint edit"),
+            Self::FixedHandling(d) => write!(
+                f,
+                "{d} needs a current private handling clone and no retained windows"
+            ),
+            Self::DeviantHandling => {
+                f.write_str("deviant needs retained windows and a current private handling clone")
+            }
+            Self::DeviantEdit => f.write_str("deviant takes no fit edit"),
+            Self::Panels => {
+                f.write_str("retained windows need all four moving panels of every model")
+            }
         }
     }
 }
