@@ -169,7 +169,7 @@ fn redirect(line: &str) -> Option<Redirect> {
 
 /// Whether `items` is one or more whole items.
 fn whole_items(items: &[u8]) -> bool {
-    !items.is_empty() && items.len() % ITEM == 0
+    !items.is_empty() && items.len().is_multiple_of(ITEM)
 }
 
 /// The add on `line`, None when it is not one (as `larp_addons.cpp` `Load` checks it).
