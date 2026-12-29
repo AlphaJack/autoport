@@ -1,6 +1,8 @@
-//! The host's files as the core sees them: read through [`Files`], written as [`Changes`] that the
-//! host applies (`autoport-io` on disk). The core itself never opens a file, so it runs the same
-//! over a folder, an in-memory one ([`Memory`]) or a host's own file system.
+//! The host's files as the core sees them.
+//!
+//! Read through [`Files`], written as [`Changes`] that the host applies (`autoport-io` on disk). The
+//! core itself never opens a file, so it runs the same over a folder, an in-memory one ([`Memory`])
+//! or a host's own file system.
 
 use std::collections::BTreeMap;
 use std::io::{self, Read, Seek, Write};
@@ -321,6 +323,7 @@ impl Memory {
                         v,
                     );
                 }
+                drop(files);
             }
         }
         Ok(())

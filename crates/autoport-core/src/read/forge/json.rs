@@ -2,7 +2,7 @@
 
 use serde_json::Value as Json;
 
-use crate::names::{ForgeKey, Name as _};
+use crate::names::ForgeKey;
 
 /// The value of `key` in `object`, one of the manifest's objects; null when it has none.
 #[must_use]

@@ -46,7 +46,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Damaged => f.write_str("damaged recipe"),
-            Self::Open(e) | Self::WriteList(e) => write!(f, "{e}"),
+            Self::Open(e) | Self::WriteList(e) | Self::Out(e) => write!(f, "{e}"),
             Self::NotVrv1 => f.write_str("not a VRV1 recipe"),
             Self::Archive(archive) => write!(f, "unknown archive {archive}"),
             Self::NotStock { at, zero } => write!(
@@ -59,7 +59,6 @@ impl fmt::Display for Error {
                 }
             ),
             Self::Stored(e) => write!(f, "{e}"),
-            Self::Out(e) => write!(f, "{e}"),
             Self::Rebuilt => {
                 f.write_str("damaged recipe: a rebuilt block is not the one the recipe names")
             }
@@ -206,8 +205,9 @@ pub fn decode_stock(b: &Block, stored: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(out)
 }
 
-/// Builds the recipe into `out`: `<at hex>.bin` per block and `patches.txt` (decoded chunks of
-/// `levels.rpf`). `stored(block)` gives the title's stored bytes of a block. Each block goes to
+/// Builds the recipe into `out`.
+///
+/// `<at hex>.bin` per block and `patches.txt` (decoded chunks of `levels.rpf`). `stored(block)` gives the title's stored bytes of a block. Each block goes to
 /// `out` as it is made: a recipe rebuilds up to a gigabyte.
 ///
 /// # Errors

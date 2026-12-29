@@ -47,8 +47,9 @@ pub fn s21<E>(
     Ok(left)
 }
 
-/// The rows of an s21 graft's `file` that replaces the entry of its table whole (a graft with no
-/// `like`), `virt` the entry's virtual size after it (0: the stock's): an `S21DIFF1` as the
+/// The rows of an s21 graft's `file` that replaces the entry of its table whole.
+///
+/// A graft with no `like`; `virt` the entry's virtual size after it (0: the stock's): an `S21DIFF1` as the
 /// stock entry's changes, any other file as the whole entry. A diff over another entry than the
 /// one it replaces (its `from`) is no rows of that table: the caller makes it whole.
 #[must_use]
@@ -60,8 +61,9 @@ pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
     }
 }
 
-/// Fills `car`, a PROJECT OASIS add-on, with its own `<id>_handlinginfo.zmt` (`file`, a loose
-/// resource) as its handling rows, given whole. OASIS registers such a car with its donor's
+/// Fills `car`, a PROJECT OASIS add-on, with its own handling rows.
+///
+/// Its `<id>_handlinginfo.zmt` (`file`, a loose resource), given whole. OASIS registers such a car with its donor's
 /// handling (FORMATS.md -> "OASIS"), so a writer that takes the copy's row says it left it out.
 pub fn oasis_handling(car: &mut Car, file: Vec<u8>) {
     let (virt, bytes) = resource_file(file);
@@ -120,8 +122,9 @@ pub fn vicerpf(car: &mut Car, files: &BTreeMap<String, Vec<u8>>) -> Result<(), E
     Ok(())
 }
 
-/// The rows among a vicerpf mod's `files`, by their paths in it: each patch (`<table
-/// path>.patch.json`) for the table at its path, the new cars' data files named by their loose
+/// The rows among a vicerpf mod's `files`, by their paths in it.
+///
+/// Each patch (`<table path>.patch.json`) for the table at its path, the new cars' data files named by their loose
 /// names; each language's labels (`data.rpf/data/lang/<language>_final.rpf/<table>.json`); and
 /// each other file of the title's archives as that entry whole, a loose resource's body and
 /// virtual size. Its streamed files (`stream/`) and new cars' data files are its assets, not rows:

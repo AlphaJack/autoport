@@ -239,6 +239,49 @@ fn no_car_mod(c: &Component) -> bool {
     c.copy.is_none() && c.format == Format::Vicerpf
 }
 
+/// A zipped bike pack's files (`c.path`) over the copy's `files`: its own models and records, and
+/// its manifest's handling and shape.
+fn zip_files(
+    fs: &dyn crate::files::Files,
+    c: &Component,
+    copy: &CarCopy,
+    mut files: BTreeMap<String, Vec<u8>>,
+) -> R<BTreeMap<String, Vec<u8>>> {
+    let mut manifest = None;
+    unpack::zip_entries(fs, &c.path, |name, is_dir, r| {
+        let file = name.rsplit('/').next().unwrap_or(name);
+        let of = CarFile {
+            car: &copy.name,
+            file,
+        };
+        let at = own_model(of)
+            .map(|m| format!("stream/{m}"))
+            .or_else(|| own_record(of, &files));
+        if is_dir || (at.is_none() && name != bikepack::MANIFEST) {
+            return Ok(true);
+        }
+        let mut b = Vec::new();
+        r.take(MAX_ENTRY)
+            .read_to_end(&mut b)
+            .map_err(|source| Error::ZipEntry {
+                name: name.to_owned(),
+                source,
+            })?;
+        match at {
+            Some(at) => {
+                files.insert(at, b);
+            }
+            None => manifest = Some(b),
+        }
+        Ok::<_, Error>(true)
+    })?;
+    if let Some(m) = manifest {
+        bikepack::handling(&mut files, &m).map_err(Error::Bikepack)?;
+        bikepack::shape(&mut files, &copy.name, &m).map_err(Error::Bikepack)?;
+    }
+    Ok(files)
+}
+
 /// The vicerpf mod files of `c`; what of the pack is left out goes in `log`.
 fn mod_files(
     game: &mut Game,
@@ -301,40 +344,8 @@ fn mod_files(
             Ok(files)
         }
         CopySource::ZipModels => {
-            let mut files = made(game)?;
-            let mut manifest = None;
-            unpack::zip_entries(game.files(), &c.path, |name, is_dir, r| {
-                let file = name.rsplit('/').next().unwrap_or(name);
-                let of = CarFile {
-                    car: &copy.name,
-                    file,
-                };
-                let at = own_model(of)
-                    .map(|m| format!("stream/{m}"))
-                    .or_else(|| own_record(of, &files));
-                if is_dir || (at.is_none() && name != bikepack::MANIFEST) {
-                    return Ok(true);
-                }
-                let mut b = Vec::new();
-                r.take(MAX_ENTRY)
-                    .read_to_end(&mut b)
-                    .map_err(|source| Error::ZipEntry {
-                        name: name.to_owned(),
-                        source,
-                    })?;
-                match at {
-                    Some(at) => {
-                        files.insert(at, b);
-                    }
-                    None => manifest = Some(b),
-                }
-                Ok::<_, Error>(true)
-            })?;
-            if let Some(m) = manifest {
-                bikepack::handling(&mut files, &m).map_err(Error::Bikepack)?;
-                bikepack::shape(&mut files, &copy.name, &m).map_err(Error::Bikepack)?;
-            }
-            Ok(files)
+            let files = made(game)?;
+            zip_files(game.files(), c, copy, files)
         }
         CopySource::Recipe => recipe_files(game, &c.path, copy),
         CopySource::Liste => {
@@ -715,17 +726,8 @@ pub struct Unsigned {
 /// The package folder the shared files go in.
 const FOLDER: &str = "_shared";
 
-/// Puts the kept car-copy components in the title's tables together, and raises the vehicle model
-/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
-#[must_use]
-pub fn shared(
-    host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    title_dir: &Path,
-    cache: Cache<'_>,
-) -> Shared {
-    let mut out = Shared::default();
+/// The models the kept components add (sorted, once each), and the components that are new cars.
+fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
     let kept: Vec<&Component> = plan
         .kept
         .iter()
@@ -749,6 +751,21 @@ pub fn shared(
             .filter(|c| s21cars::is_s21(c))
             .collect(),
     };
+    (added, cars)
+}
+
+/// Puts the kept car-copy components in the title's tables together, and raises the vehicle model
+/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
+#[must_use]
+pub fn shared(
+    host: &dyn Host,
+    packs: &[Pack],
+    plan: &Plan,
+    title_dir: &Path,
+    cache: Cache<'_>,
+) -> Shared {
+    let mut out = Shared::default();
+    let (added, cars) = new_cars(packs, plan);
     if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() {
         return out;
     }

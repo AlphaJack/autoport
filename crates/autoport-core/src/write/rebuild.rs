@@ -223,8 +223,7 @@ fn write_entry(
     host: &dyn Host,
     title: &Title,
     out: &Path,
-    archive: usize,
-    entry: &Entry,
+    (archive, entry): (usize, &Entry),
     name: &str,
     data: &[u8],
     done: &mut Rebuilt,
@@ -510,7 +509,15 @@ pub fn rebuild_patches(
             name: name.clone(),
             error,
         })?;
-        write_entry(host, title, out, at.archive, e, &name, &decoded, &mut done)?;
+        write_entry(
+            host,
+            title,
+            out,
+            (at.archive, e),
+            &name,
+            &decoded,
+            &mut done,
+        )?;
     }
     finish(host, out, done, &inputs)
 }
@@ -596,7 +603,7 @@ pub fn rebuild_ranges(
                     name: name.clone(),
                     error,
                 })?;
-        write_entry(host, title, out, archive, &e, &name, &decoded, &mut done)?;
+        write_entry(host, title, out, (archive, &e), &name, &decoded, &mut done)?;
     }
     // the pack's ranges change these entries together: leaving one out would load half a change
     if !done.skipped.is_empty() {
@@ -622,6 +629,22 @@ fn check_stock(fs: &dyn Files, path: &Path, a: &AppendedFile) -> Result<(), Rebu
 pub const ADDON: &str = "addon";
 /// Bumped when the same inputs rebuild to other files.
 const REDIRECTS_VERSION: &str = "redirects 2";
+
+/// The redirects of archive `id` as patches of its table of contents.
+fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
+    redirects
+        .iter()
+        .filter(|r| r.archive == id)
+        .map(|r| TocPatch {
+            record_at: r.record_at,
+            record: &r.record,
+            row: r
+                .row
+                .as_ref()
+                .map(|(at, kind, items)| (*at, *kind, &items[..])),
+        })
+        .collect()
+}
 
 /// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
 /// read from the title's files with the pack's data appended.
@@ -686,18 +709,7 @@ pub fn rebuild_redirects(
                 ar.label.clone(),
             )
             .map_err(Error::Archive)?;
-            let patches: Vec<TocPatch<'_>> = redirects
-                .iter()
-                .filter(|r| r.archive == id)
-                .map(|r| TocPatch {
-                    record_at: r.record_at,
-                    record: &r.record,
-                    row: r
-                        .row
-                        .as_ref()
-                        .map(|(at, kind, items)| (*at, *kind, &items[..])),
-                })
-                .collect();
+            let patches = toc_patches(redirects, id);
             for (_, e) in ar
                 .patched_entries(&title.exe, &patches)
                 .map_err(Error::Archive)?
@@ -710,7 +722,7 @@ pub fn rebuild_redirects(
                         name: name.clone(),
                         error: Error::Archive(error),
                     })?;
-                write_entry(host, title, out, i, &e, &name, &data, &mut done)?;
+                write_entry(host, title, out, (i, &e), &name, &data, &mut done)?;
             }
             for add in adds.iter().filter(|a| a.archive == id) {
                 write_added(host, title, &ar, i, add, out, &mut done)?;

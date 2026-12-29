@@ -376,6 +376,33 @@ impl Game {
         .transpose()
     }
 
+    /// The stock car `name`'s own metadata files: its `vehicleinfo` and those of
+    /// [`newcar::OTHER_FILES`] it has.
+    fn own_files(&mut self, name: &str) -> R<(Vec<u8>, Vec<(String, Vec<u8>)>)> {
+        let (meta, all) = self.metadata_archive()?;
+        let t = &self.title;
+        let file = |f: &str| {
+            find(
+                t,
+                &all,
+                meta,
+                FileName {
+                    stem: &format!("{name}/{f}"),
+                    ext: "zmt",
+                },
+            )
+        };
+        let info = file("vehicleinfo").ok_or_else(|| Error::NoOwnFile(name.to_owned()))?;
+        let info = load(t, meta, info)?;
+        let mut other = Vec::new();
+        for &f in newcar::OTHER_FILES {
+            if let Some(e) = file(f) {
+                other.push((f.to_owned(), load(t, meta, e)?));
+            }
+        }
+        Ok((info, other))
+    }
+
     /// Everything the stock car `name` is made of (vicerpf's `Game::donor`).
     ///
     /// # Errors
@@ -389,33 +416,7 @@ impl Game {
                 cars: cars.len(),
             });
         }
-        let (meta, all) = self.metadata_archive()?;
-        let t = &self.title;
-        let info = find(
-            t,
-            &all,
-            meta,
-            FileName {
-                stem: &format!("{name}/vehicleinfo"),
-                ext: "zmt",
-            },
-        )
-        .ok_or_else(|| Error::NoOwnFile(name.clone()))?;
-        let info = load(t, meta, info)?;
-        let mut other = Vec::new();
-        for f in newcar::OTHER_FILES {
-            if let Some(e) = find(
-                t,
-                &all,
-                meta,
-                FileName {
-                    stem: &format!("{name}/{f}"),
-                    ext: "zmt",
-                },
-            ) {
-                other.push((f.to_owned(), load(t, meta, e)?));
-            }
-        }
+        let (info, other) = self.own_files(&name)?;
         let (ca, ce) = self.content()?;
         let content = load(&self.title, ca, &ce)?;
         let lists = newcar::named_in(&content, &name)?;
@@ -581,9 +582,12 @@ pub struct Merged {
     /// Stock entries replaced whole, in the cars' order: (their path in a vicerpf mod, decoded
     /// bytes, virtual size or 0 for the stock's). The first car's is kept.
     pub whole: Vec<(String, Vec<u8>, u64)>,
-    /// Each car's labels in turn: (language, text table, labels).
-    pub labels: Vec<Vec<(String, String, Vec<(u32, String)>)>>,
+    /// Each car's labels in turn.
+    pub labels: Vec<Vec<TableLabels>>,
 }
+
+/// One text table's labels of a car: (language, text table, labels by key).
+pub type TableLabels = (String, String, Vec<(u32, String)>);
 
 impl Merged {
     /// Adds a car's `rows` after those of the cars added before: its vicerpf patches, the
@@ -809,7 +813,9 @@ pub fn install(
     installed(game, cars, Tables::Changed, merged)
 }
 
-/// As [`install`], for `cars` with their rows merged already (`shared::merge`): their assets, as
+/// As [`install`], for `cars` with their rows merged already (`shared::merge`).
+///
+/// Their assets, as
 /// a vicerpf mod's files by their path in it, give the rest (new cars' data files, streamed
 /// files, stock or new by the title's names).
 ///
@@ -877,6 +883,28 @@ enum Tables {
     Untouched,
 }
 
+/// Where a streamed file `name` goes: a stock asset by name (models, `veh_core.zpt`) is replaced,
+/// others, and those of the cars the mod adds (`added`), are new.
+fn place_of(game: &mut Game, name: &str, added: &[String]) -> Place {
+    let stem = name.split('.').next().unwrap_or(name);
+    let car = stem
+        .strip_suffix("_hi")
+        .or_else(|| stem.strip_suffix("_mid"))
+        .unwrap_or(stem);
+    let new = added.iter().any(|c| c == car);
+    let found = if new || stock_model(name) {
+        None
+    } else {
+        game.streamed(name).ok()
+    };
+    match found {
+        Some(s) if s.rsc.is_some() => Place::StockResource,
+        Some(_) => Place::Stock,
+        None if stock_model(name) => Place::Stock,
+        None => Place::AddOn,
+    }
+}
+
 fn installed(
     game: &mut Game,
     cars: &[&BTreeMap<String, Vec<u8>>],
@@ -915,32 +943,15 @@ fn installed(
                 }
             } else if let Some(name) = path.strip_prefix(rows::STREAM) {
                 let name = name.rsplit('/').next().unwrap_or(name).to_owned();
-                // a stock asset by name (models, `veh_core.zpt`) is replaced, others are new
-                let stem = name.split('.').next().unwrap_or(&name);
-                let car = stem
-                    .strip_suffix("_hi")
-                    .or_else(|| stem.strip_suffix("_mid"))
-                    .unwrap_or(stem);
-                let new = added.iter().any(|c| c == car);
-                let found = if new || stock_model(&name) {
-                    None
-                } else {
-                    game.streamed(&name).ok()
-                };
-                let place = match found {
-                    Some(s) if s.rsc.is_some() => Place::StockResource,
-                    Some(_) => Place::Stock,
-                    None if stock_model(&name) => Place::Stock,
-                    None => Place::AddOn,
-                };
+                let place = place_of(game, &name, &added);
                 if let Some(why) = refused(&name, bytes, place) {
                     out.left_out.push(format!("{path}: {why}"));
                     continue;
                 }
-                if place != Place::AddOn {
-                    out.tables.insert(name, bytes.clone());
-                } else {
+                if place == Place::AddOn {
                     addons.insert(name, bytes.clone());
+                } else {
+                    out.tables.insert(name, bytes.clone());
                 }
             }
             // any other file: read into the cars' rows, `merged.whole`

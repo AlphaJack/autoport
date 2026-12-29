@@ -122,7 +122,7 @@ impl Below for Path {
     }
 
     fn carloader_dir(&self, root: &Path) -> Option<PathBuf> {
-        let named = |a: &Path, n: &str| a.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n));
+        let named = |a: &Self, n: &str| a.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n));
         self.ancestors()
             .skip(1)
             .take_while(|a| a.starts_with(root) && *a != root)
@@ -130,7 +130,7 @@ impl Below for Path {
                 named(a, "carloader")
                     || (named(a, "cars") && a.parent().is_some_and(|p| named(p, "carsvimod")))
             })
-            .map(Path::to_path_buf)
+            .map(Self::to_path_buf)
     }
 }
 

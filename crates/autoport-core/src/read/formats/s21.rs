@@ -214,7 +214,7 @@ fn opt_text(v: &Value, key: S21Key, at: &str) -> Result<Option<String>, Error> {
     }
 }
 
-fn list<'a>(v: &'a Value, key: S21Key) -> Result<&'a [Value], Error> {
+fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
     match v.get(key.as_str()) {
         None | Some(Value::Null) => Ok(&[]),
         Some(Value::Array(a)) => Ok(a),

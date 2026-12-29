@@ -273,7 +273,9 @@ struct Fragment {
 
 /// The `(u32, u32)` pairs that make up `f`.
 fn pairs(f: &[u8]) -> R<Vec<(u32, u32)>> {
-    f.chunks_exact(PAIR)
+    f.as_chunks::<PAIR>()
+        .0
+        .iter()
         .map(|p| Ok((rd32(p, 0)?, rd32(p, U32)?)))
         .collect()
 }
@@ -339,6 +341,32 @@ pub fn record_names(schemas: &Schemas, f: &[u8]) -> R<Vec<u32>> {
     Ok(out)
 }
 
+/// Moves a fragment's references (`fixes`: block, offset) to its blocks' places from `base`.
+fn relocate(data: &mut [Vec<u8>], fixes: &[(u32, u32)], base: usize) -> R<()> {
+    let blocks = data.len();
+    for &(bt, bo) in fixes {
+        let bt = us(bt)?;
+        let bo = us(bo)?;
+        let block = data
+            .get_mut(bt)
+            .ok_or(Error::Register("a fix-up outside the fragment"))?;
+        let v = rd64(block, bo)?;
+        let to = us(v & REF_BLOCK)?;
+        check(
+            (1..=blocks).contains(&to),
+            "a reference outside the fragment",
+        )?;
+        let at = us(v >> REF_SHIFT)?;
+        let moved = Ref {
+            block: to - 1 + base,
+            at,
+        }
+        .value()?;
+        put64(block, bo, moved)?;
+    }
+    Ok(())
+}
+
 /// `reg` with every fragment's records added after its own (s21build `merge`).
 ///
 /// # Errors
@@ -366,27 +394,7 @@ pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
             return Err(Error::UnknownType(*t));
         }
         let mut data: Vec<Vec<u8>> = fr.types.iter().map(|x| x.1.clone()).collect();
-        let blocks = data.len();
-        for &(bt, bo) in &fr.fixes {
-            let bt = us(bt)?;
-            let bo = us(bo)?;
-            let block = data
-                .get_mut(bt)
-                .ok_or(Error::Register("a fix-up outside the fragment"))?;
-            let v = rd64(block, bo)?;
-            let to = us(v & REF_BLOCK)?;
-            check(
-                (1..=blocks).contains(&to),
-                "a reference outside the fragment",
-            )?;
-            let at = us(v >> REF_SHIFT)?;
-            let moved = Ref {
-                block: to - 1 + base,
-                at,
-            }
-            .value()?;
-            put64(block, bo, moved)?;
-        }
+        relocate(&mut data, &fr.fixes, base)?;
         for &(ti, at) in &fr.records {
             let block = us(ti)? + base;
             let at = us(at)?;
