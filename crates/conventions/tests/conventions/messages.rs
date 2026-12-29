@@ -115,7 +115,7 @@ impl<'ast> Visit<'ast> for Messages {
         let display = i
             .trait_
             .as_ref()
-            .and_then(|(_, path, _)| path.segments.last())
+            .and_then(|(path, _)| path.segments.last())
             .is_some_and(|s| s.ident == "Display");
         let outer = std::mem::replace(&mut self.1, display);
         visit::visit_item_impl(self, i);
