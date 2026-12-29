@@ -1,8 +1,8 @@
 //! The page in VISE Menu through its extension ABI, `vise_menu_ext_v1`
 //! (`plugins/vise-menu/src/plugin_menu_registry.hpp`, menu ABI 1.3).
 //!
-//! VISE Menu may start after this plugin, so a tick looks for it every [`TRY_EVERY`] seconds and
-//! gives up after [`GIVE_UP`]. Its rows call back on the script tick: a change saves
+//! VISE Menu may start after this plugin, so a tick looks for it every `TRY_EVERY` seconds and
+//! gives up after `GIVE_UP`. Its rows call back on the script tick: a change saves
 //! `settings.json` there; Rescan runs on a thread of its own.
 
 use std::ffi::{CString, c_char, c_void};
