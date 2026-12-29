@@ -2,85 +2,25 @@
 
 ## Left to do
 
-- [ ] Vehicle Forge installed package (`package.json`): its `own_body` path (and with it `omitVisuals`,
-      `importedWheelAssembly`, `donorWheelCatalog`, `componentCatalog`) is left out. Waits on VISE #625
-      (generic package folders), which makes it a mapping onto row clones and new entries instead of a
-      port of Vehicle Forge's `research/startup_*.py`
-- [ ] Car mod IR, left:
-  - [ ] readers: Czft class sheet (the stock class sheet of `group=` is not in the local game). A V
-        mod's `vehicles.meta`, `carvariations.meta` and `carcols.meta` rows are read as XML
-        (`TableId::V`), but no game table takes them yet
-  - [ ] a dry run of a converted add-on with its own handling row on the local game (whether
-        `psin_fragment` takes the handling list car copy's patch makes, and the game loading the
-        linked row)
-- [ ] Converter (`autoport convert`)
-  - [ ] V car mods in `mods/`: only the RS6 Avant GT (4 variants). Legacy `dlc.rpf` over jugular converts
-        (3 models; its `_hi` is simplified on a 5 mm grid to fit the donor's budget). Both Enhanced (gen9)
-        variants are refused by `or-io` `Params::open`: a block with no other slots whose `other_refs`
-        is not null (points at the samplers): [openrage #201](https://github.com/ragetools/openrage/issues/201),
-        open with the fix in its diff.
-        buffalo6 and asterope2 as donors: their models are not in the local game copy
-- [ ] Dry run of the R8 on the local game: blocked on its donor's `core_bvh4.rpf` entries (nested archive
-      `49ee96575cb0f264`), not in the local copy (Bugatti, Golf GTI, 205 and Constellation load)
-- [ ] VISE upstream
-  - [ ] #615 (shared-table merge at startup): [PR #624](https://github.com/letilav0/VISE/pull/624); once merged, write `tables/tables.json` from
-        `&[Car]` in place of whole tables in `stream/_shared/`
-  - [ ] generic package folders for add-ons ([#625](https://github.com/letilav0/VISE/issues/625), takes in
-        #609): `tables/` row clones, `entries/` stock entries under new keys, `labels/<language>.json`,
-        and a `vehicles` list in `vise.mod.json` for the model pool and the menu; would replace
-        `write/catalogue.rs`, the shared tables of `copies.rs`, `spawn_menu.rs`, `addon_list.rs` and the
-        s21-format pieces
-  - [ ] tints without rebuilding `common.rpf` ([#627](https://github.com/letilav0/VISE/issues/627))
-  - [ ] s21 `.s21patch` livery patches of `.ttpf` pools: VISE refuses ranges on pools, so convert them
-        to vise-textures `.dgtex` replacements (DGTX v2: key, pool record, BC data) in Autoport
-- [ ] Formats at 🟡 to 🟢:
-  - [ ] s21 (folder, DLL, `.s21diff`) and OpenSix Lite: entries added by key (in the game: below); s21 tints need the tints proposal (above)
-  - [ ] vicerpf replacement: a new entry made like a stock one (`<entry>.like`) that is a resource with no
-        `RSC8` head: its sizes are not known, so it is left out
-- [ ] Catalogue: room for more add-on rows. The Principe Multivia's are refused ("the new rows do not fit
-      in the table"), so it stays out of the package
-- [ ] Scaling bench: the stages that need a game or formats it doesn't build (patches.txt, VRV1,
-      OpenSix, ctex, the overlay merge, rebuilds) are `UNMEASURED`
-- [ ] Time `autoport load --timings` on real packs locally once builds are allowed, then
-      `std::thread::scope` where the time goes
-- [ ] GitHub: variable `LIBERTYCITY_FILE_ID` after the first manual libertycity.net upload
-- [ ] Release (M7, M8): `release.yml` not run on GitHub yet; tag and assets
+- [ ] Catalogue: room for more add-on rows (the Principe Multivia's do not fit, so it is left out)
+- [ ] M3 CS Touring: vise-vfs refuses its two new `0x<key>.zmt` tables (`stream:sync_error`)
+- [ ] Czft class sheet reader; V mods' `.meta` rows into game tables
+- [ ] vicerpf `.like` entries with no `RSC8` head (sizes unknown, left out)
+- [ ] s21 `.s21patch` livery patches to vise-textures `.dgtex`
+- [ ] Converter: gen9 RS6 variants wait on [openrage #201](https://github.com/ragetools/openrage/issues/201)
+- [ ] Scaling bench: stages that need a game are `UNMEASURED`
+- [ ] Once local builds are allowed: `--timings` on real packs; dry runs of the R8 and a converted add-on
+- [ ] Waiting on VISE: [#624](https://github.com/letilav0/VISE/pull/624) shared-table merge,
+      [#625](https://github.com/letilav0/VISE/issues/625) generic package folders (then Vehicle Forge
+      `own_body`), [#627](https://github.com/letilav0/VISE/issues/627) tints
+- [ ] Release: merge the release-plz fix, then tag and assets; `LIBERTYCITY_FILE_ID` after the first upload
 
 ## To check in the game
 
-- PengVIn: the port takes the plugin from `vise:register_plugin` and logs its lines.
-- vise-vfs reads a `0x<key>` stem as the archive's name key: Golf R's `0x<key>.zft` files replace their entries.
-- s21 tints: the signature check found once and turned off (VISE and PengVIn), and `overrides/g/common.rpf`
-  rebuilt whole loaded with the cars' tints.
-- The Golf GTI's and the 205's wheel `addon/0x<key>.zdr` files register as new entries, and
-  the 157-car pack's 402 `add` lines' `.zdr`.
-- An E pack and vise-vfs replacements in the same archive.
-- Audio metadata `.rel` files in `overrides/audio/config/` are read, two sound packs' merged one too.
-- A range pack served from `ranges/ranges.json` (and skipped by `expect_sha256` on another game version);
-  `.needs` sidecars holding `.ctex` name-only textures and s21 add-ons' lists.
-- An s21 graft's audio metadata in `overrides/audio/config/` (the Constellation's `game_common`).
-- New cars (car copy, s21): vise-vfs finds loose type-11 add-ons from the content list's `<car>_vehicleinfo`
-  items and `<car>_<file>` sheets; `vehiclehandling` is read through the stream replacement or the path;
-  vise-vfs's loose mount reaches a file inside a nested archive (the text tables); `core_bvh4.rpf` ray-tracing
-  data (type 17, `zbft`) is found as loose files; the car spawns.
-- The package's `scripts/main.luau` (`write/spawn_menu.luau`): its VISE Menu page spawns each add-on, on
-  Windows and on PengVIn's port; it records the add-ons the player drives in `vise.storage` (`owned.json`).
-- Autoport's VISE Menu page (`menu/ffi.rs`): found (Windows by `vise-menu.asi`, PengVIn through the port's
-  library), its rows save `settings.json`, the owned-pack warning, Rescan reruns the work on a thread and runs
-  vise-vfs's Rescan row (`ext_vise_vfs/rescan_mods_mods_stream`).
-- Whether a story save holding an add-on whose model is gone breaks (why `owned.json` keeps it loaded), and
-  whether "driven" is a fair stand-in for "owned" (a garage's cars are not visible to scripts).
-- PengVIn: VISE Menu lists Autoport's add-ons from `.pengvin/data/vise/VehicleForge/addons.tsv`; `vise:rescan`
-  applies a package written after VISE started.
-- Whether `stream/addon/` registration needs the changeset declarations at all.
-- Catalogue: whether the five fields touched are all the game needs to accept a new model; whether it takes a
-  larger table (new `RSC8` size words).
-- Models from `autoport convert` (checked only by reading them back).
-- An OASIS replacement and an AmericasM replacement through vise-vfs `stream/` (fixture-tested only).
-- M4 + Revuelto + Bugatti + Golf GTI + R8 + Mustang together; enable/disable/save/load cycles, including
-  disabling an owned add-on; alongside VicePeds, Leonida Outfitters, Kerosene and pandamart.
-- Revuelto + Bugatti: the add-on cloned from unpatched Vitello bytes while the Revuelto replaces it.
-- hazey's S65 + M5 E39 together: the merged table (`write/tables.rs`) served as byte ranges (PengVIn) and
-  as `stream/_tables/0xf2ca2e00dbf7dfeb.zmt` (vise-vfs reads a `0x<key>` stem as the entry's key); both
-  cars look right (hazey calls these bytes light dots).
-- The Bugatti hand-converted to `stream/addon/`: models, tables, `zbft`.
+- Add-ons: they spawn from the package's VISE Menu page (Leon, VCPD Cruiser, 205, R8, Bugatti, Golf GTI,
+  Mustang, Constellation); their wheels, `zbft` and audio metadata load
+- Replacements not yet seen: Golf R (`0x<key>.zft`), M5 E39 + S65 merged table, Revuelto next to the Bugatti
+- Autoport's VISE Menu page: pack switches, Rescan
+- A save holding an add-on whose pack is then turned off
+- s21 tints (`common.rpf` rebuilt); an OASIS and an AmericasM replacement; models from `autoport convert`
+- PengVIn: the port loads the plugin, lists the add-ons, `vise:rescan` applies a new package
