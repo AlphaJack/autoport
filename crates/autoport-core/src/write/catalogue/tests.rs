@@ -658,3 +658,21 @@ fn stock_makes_a_fragment() {
     assert_eq!(built.refused.len(), 1);
     assert!(built.file.unwrap().starts_with(b"S21REG01"));
 }
+
+/// A donor with two groups (a police and a civilian look): the one whose family is whole, its own.
+#[test]
+fn a_donor_with_two_groups_takes_its_whole_family() {
+    let mut b = synthetic(16384);
+    let (other, id) = (
+        name_hash("other").to_le_bytes(),
+        name_hash("donor1").to_le_bytes(),
+    );
+    // `other`'s group now names donor1: its family's presets still name `other`
+    let at = (0..b.len() - 32)
+        .find(|&i| b[i + 8..i + 12] == 0xF2u32.to_le_bytes() && b[i + 24..i + 32] == other)
+        .unwrap();
+    b[at + 24..at + 32].copy_from_slice(&id);
+    let t = Table::parse(&b).unwrap();
+    let (v, _) = vehicles::find_vehicle(&t, "donor1").unwrap();
+    assert_eq!(u32_at(&v.group, KEY).unwrap(), 0xF1);
+}
