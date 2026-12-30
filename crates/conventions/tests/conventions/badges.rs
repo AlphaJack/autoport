@@ -22,7 +22,7 @@ fn the_formats_badge_counts_the_formats_that_load() {
     let readme = fs::read_to_string(root().join("README.md")).unwrap();
     assert!(
         readme.contains(&format!(
-            "img.shields.io/badge/formats-{loads}%20supported-"
+            "img.shields.io/badge/supported%20formats-{loads}-"
         )),
         "README.md: the formats badge counts other than the {loads} formats FORMATS.md says load; set it to {loads}"
     );
