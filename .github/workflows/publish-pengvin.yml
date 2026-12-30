@@ -1,13 +1,27 @@
 name: Publish to PengVIn
 
-# Once a release is published, a pull request to pengvin-community-mods puts it in the catalogue's
+# Once release.yml has published a release, a pull request to pengvin-community-mods puts it in the catalogue's
 # `linked` list: docs/catalog-entry.json at the tag, its placeholders filled: the source pinned to
 # the tag's commit, `updated`, `added`, `upstream`, and the Linux package as `prebuilt`. The PR is
 # opened without a fork (AGit, `refs/for/main`), with the GTAHUB_TOKEN secret: a git.gtahub.st
 # token of the account that opens it.
+# release.yml calls it: a release made with the repository token starts no `release: published` run.
+# By hand: Actions, this workflow, Run, with the tag.
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      GTAHUB_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v0.0.1)
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -19,20 +33,21 @@ jobs:
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ inputs.tag }}
           persist-credentials: false
       - name: Download the Linux package
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'autoport-[0-9]*-linux-x64.tar.gz'
       - name: Check out the catalogue
         run: git clone --depth 1 https://git.gtahub.st/pengvin-community/pengvin-community-mods catalogue
       - name: Write the entry
         env:
-          TAG: ${{ github.event.release.tag_name }}
-          PUBLISHED: ${{ github.event.release.published_at }}
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          PUBLISHED=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq .publishedAt)
           asset=$(ls autoport-[0-9]*-linux-x64.tar.gz)
           sha=$(sha256sum "$asset" | cut -d' ' -f1)
           size=$(stat -c %s "$asset")
@@ -58,7 +73,7 @@ jobs:
       - name: Open the pull request
         env:
           GTAHUB_TOKEN: ${{ secrets.GTAHUB_TOKEN }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         working-directory: catalogue
         run: |
           version=${TAG#v}
