@@ -1,9 +1,13 @@
+use std::fmt::Write as _;
 use std::io::Write as _;
 
 use super::*;
 
 fn sha_hex(b: &[u8]) -> String {
-    digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    digest(b).iter().fold(String::new(), |mut s, x| {
+        write!(s, "{x:02x}").unwrap();
+        s
+    })
 }
 
 fn b64(b: &[u8]) -> String {
