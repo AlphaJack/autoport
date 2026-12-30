@@ -7,9 +7,14 @@ use crate::read::skin::Rig;
 use crate::read::source::Part;
 use crate::vector::{Products, Vector};
 
+/// The first cut tried.
+///
 /// A geometry's meshlet vertex lists hold u16 entries, and meshlets repeat the vertices they
-/// share: half the range leaves them room (`or-io` refuses lists past 65,535 entries).
+/// share: half the range leaves them room (`or-io` refuses lists past 65,535 entries). A mesh
+/// whose meshlets still pass it is cut smaller, down to [`MIN_VERTICES`].
 pub const MAX_VERTICES: usize = 0x1_0000 / 2;
+/// The smallest cut tried.
+pub const MIN_VERTICES: usize = 0x1000;
 const CORNERS: usize = 3;
 /// Below this squared length a vector counts as none.
 const TINY: f32 = 1e-12;
@@ -74,10 +79,10 @@ impl Chunk {
     }
 }
 
-/// `parts` as chunks: grouped by shader in order of first use, each cut where it would pass
-/// [`MAX_VERTICES`]. A vertex without a normal takes its faces' mean.
+/// `parts` as chunks: grouped by shader in order of first use, each cut where it would pass `cap`
+/// vertices ([`MAX_VERTICES`] first). A vertex without a normal takes its faces' mean.
 #[must_use]
-pub fn chunks(parts: &[Part], rig: &Rig) -> Vec<Chunk> {
+pub fn chunks(parts: &[Part], rig: &Rig, cap: usize) -> Vec<Chunk> {
     let mut shaders: Vec<u16> = Vec::new();
     for p in parts {
         if !shaders.contains(&p.shader) {
@@ -94,7 +99,7 @@ pub fn chunks(parts: &[Part], rig: &Rig) -> Vec<Chunk> {
             let bone = rig.follow(&part.bone);
             let mut placed: BTreeMap<u32, u32> = BTreeMap::new();
             for t in &part.triangles {
-                if chunk.positions.len() + CORNERS > MAX_VERTICES {
+                if chunk.positions.len() + CORNERS > cap {
                     out.push(finished(std::mem::replace(
                         &mut chunk,
                         Chunk {
@@ -238,7 +243,7 @@ mod tests {
             quad("door_dside_f", 1),
             quad("bonnet", 0),
         ];
-        let c = chunks(&parts, &rig());
+        let c = chunks(&parts, &rig(), MAX_VERTICES);
         assert_eq!(c.len(), 2);
         assert_eq!(
             (c[0].shader, c[0].positions.len(), c[0].triangles.len()),
@@ -260,12 +265,19 @@ mod tests {
         big.triangles = (0..=max / 3)
             .map(|k| [3 * k, 3 * k + 1, 3 * k + 2])
             .collect();
-        let c = chunks(&[big], &rig());
+        let c = chunks(std::slice::from_ref(&big), &rig(), MAX_VERTICES);
         assert_eq!(c.len(), 2);
         assert!(c.iter().all(|c| c.positions.len() <= MAX_VERTICES));
         assert_eq!(
             c.iter().map(|c| c.positions.len()).sum::<usize>(),
             3 * (MAX_VERTICES / 3 + 1)
+        );
+        let smaller = chunks(&[big], &rig(), MAX_VERTICES / 2);
+        assert_eq!(smaller.len(), 3);
+        assert!(
+            smaller
+                .iter()
+                .all(|c| c.positions.len() <= MAX_VERTICES / 2)
         );
     }
 

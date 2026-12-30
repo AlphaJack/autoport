@@ -173,7 +173,7 @@ impl std::fmt::Display for Error {
             } => {
                 write!(
                     f,
-                    "the source makes {meshes} meshes (one per shader or family, cut at 32,768 vertices), and \
+                    "the source makes {meshes} meshes (one per shader or family, cut at 32,768 vertices or fewer), and \
                      the donor's level 0 has {geometries} geometries that take new vertices"
                 )?;
                 for r in refused {
