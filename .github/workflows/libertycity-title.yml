@@ -1,0 +1,31 @@
+name: libertycity.net title
+
+# Run by hand: sets the title of the libertycity.net page (an edit sends the file id and the
+# changed fields only). The site adds "for GTA 6" to the page title itself.
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Title of the libertycity.net page
+        type: string
+        default: Autoport
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set the title
+        env:
+          LIBERTYCITY_AGENT_KEY: ${{ secrets.LIBERTYCITY_AGENT_KEY }}
+          LIBERTYCITY_FILE_ID: ${{ vars.LIBERTYCITY_FILE_ID }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          jq -n --argjson file "$LIBERTYCITY_FILE_ID" --arg t "$TITLE" \
+            '{file_id: $file, title: $t, agent: "GitHub Actions"}' > edit.json
+          answer=$(curl -fsS -H 'Content-Type: application/json' --data @edit.json \
+            "https://libertycity.net/agent/$LIBERTYCITY_AGENT_KEY/submit")
+          echo "$answer" | jq '{ok, status, error, hint}'
+          echo "$answer" | jq -e '.ok' > /dev/null
