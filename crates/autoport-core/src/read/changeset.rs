@@ -74,6 +74,7 @@ pub fn table_key(name: &str) -> u32 {
 pub(crate) fn valid_name(stem: &str) -> bool {
     let b = stem.as_bytes();
     (2..=MAX_NAME).contains(&b.len())
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
         && b.iter()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
 }
