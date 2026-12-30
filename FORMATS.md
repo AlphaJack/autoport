@@ -835,8 +835,9 @@ engine's triangles re-indexed. Every source is a file of `vicerpf car copy esske
 The recipe's own SHA-256 checks pass for all 20 files on 1.0.2.1 (dry run).
 2.0.0 (`package.ps1`) also builds from six of the game's part models as they are (the Mammoth parts
 are laid out like them), which its installer extracts with `vicerpf extract`: its sources
-`donor/levels.rpf/<archive>.rpf/<key>.zft`. Autoport reads those entries from the game and gives
-them their loose `RSC8` head, as `extract` writes them; the recipe's checks say whether they match.
+`donor/levels.rpf/<archive>.rpf/<key>.zft`. Autoport reads those entries from the game and hands
+them over decoded with no loose `RSC8` head, as `extract` writes them; with all six, the recipe's
+checks pass on 1.0.2.1 (dry run).
 
 ### OASIS (`.viCAR`)
 

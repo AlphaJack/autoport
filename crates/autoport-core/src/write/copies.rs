@@ -445,7 +445,8 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
                 .map(|(p, b)| (format!("{donor}/{p}"), b)),
         );
     }
-    // the game's entries it builds from as they are, as vicerpf's `extract` writes them
+    // the game's entries it builds from as they are, as vicerpf's `extract` writes them: their
+    // decoded bytes, with no loose header
     for part in &recipe.stock {
         let (a, e) = game.keyed(
             Keyed {
@@ -455,8 +456,7 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
             },
             None,
         )?;
-        let data = game.archives().read_entry(a, &e)?;
-        sources.insert(part.path.clone(), game::loose(&e, &data)?);
+        sources.insert(part.path.clone(), game.archives().read_entry(a, &e)?);
     }
     let mut files = multivia::build(&bytes, &sources).map_err(Error::Multivia)?;
     files.remove(multivia::MANIFEST);
