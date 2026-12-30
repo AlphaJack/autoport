@@ -180,7 +180,9 @@ pub fn render(packs: &[Pack], plan: &Plan) -> String {
     let head = format!("Autoport: {} pack(s)\n", packs.len());
     let mut s = String::with_capacity(head.len() + parts.iter().map(String::len).sum::<usize>());
     s.push_str(&head);
-    parts.iter().for_each(|p| s.push_str(p));
+    for p in &parts {
+        s.push_str(p);
+    }
     s
 }
 
