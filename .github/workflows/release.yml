@@ -49,25 +49,18 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: "1.100.1"
-      - name: Install cargo-pgo
-        run: |
-          rustup component add llvm-tools-preview
-          cargo install cargo-pgo --version 0.3.0 --locked
       - name: Install cargo-nextest
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest
-      # The pull request behind the tag passed CI: the tests run here once, instrumented, as the PGO training run that the
-      # library and the command line tool both reuse. A failing test still stops the release.
-      - name: Test and train (PGO)
-        run: |
-          p=$PWD/target/pgo-profiles
-          cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --cargo-profile release --locked --target x86_64-unknown-linux-gnu --config "target.'cfg(all())'.rustflags=['-Cprofile-generate=$p']"
+      # The pull request behind the tag passed CI: the tests run here once more, in release, before anything is packed.
+      - name: Test
+        run: cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --cargo-profile release --locked --target x86_64-unknown-linux-gnu
       # The mod and the command line tool in one build: both link glibc, like other PengVIn mods.
-      - name: Build the mod and the command line tool with PGO
+      - name: Build the mod and the command line tool
         run: |
           t=x86_64-unknown-linux-gnu
-          cargo pgo optimize -- -p autoport-pengvin -p autoport-cli --locked --target $t
+          cargo build -p autoport-pengvin -p autoport-cli --release --locked --target $t
           # not ./autoport: Package makes the mod's folder of that name
           mkdir cli
           cp target/$t/release/autoport cli/autoport
@@ -124,25 +117,18 @@ jobs:
         with:
           toolchain: "1.100.1"
           targets: x86_64-pc-windows-msvc
-      - name: Install cargo-pgo
-        run: |
-          rustup component add llvm-tools-preview
-          cargo install cargo-pgo --version 0.3.0 --locked
       - name: Install cargo-nextest
         uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-nextest
-      # The pull request behind the tag passed CI: the tests run here once, instrumented, as the PGO training run that the
-      # plugin and the command line tool both reuse. A failing test still stops the release. The static C
-      # runtime comes from .cargo/config.toml, which Cargo joins with these flags.
-      - name: Test and train (PGO)
-        run: |
-          p=$(pwd -W)/target/pgo-profiles
-          cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli -p autoport-vise -p vise-plugin --cargo-profile release --locked --target x86_64-pc-windows-msvc --config "target.'cfg(all())'.rustflags=['-Cprofile-generate=$p']"
-      - name: Build the plugin and the command line tool with PGO
+      # The pull request behind the tag passed CI: the tests run here once more, in release, before anything is packed.
+      # The static C runtime comes from .cargo/config.toml.
+      - name: Test
+        run: cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli -p autoport-vise -p vise-plugin --cargo-profile release --locked --target x86_64-pc-windows-msvc
+      - name: Build the plugin and the command line tool
         run: |
           t=x86_64-pc-windows-msvc
-          cargo pgo optimize -- -p autoport-vise -p autoport-cli --locked --target $t
+          cargo build -p autoport-vise -p autoport-cli --release --locked --target $t
           cp target/$t/release/autoport.exe autoport.exe
           ./autoport.exe --version
       - name: Package
