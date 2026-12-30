@@ -72,6 +72,9 @@ pub struct Stock {
     pub handling: BTreeSet<String>,
     /// Add-on name -> its own values ([`AddOn::sets`]).
     pub sets: BTreeMap<String, Vec<Set>>,
+    /// Add-ons whose rows the shared tables already hold (s21 cars': `copies.rs`): in, with no
+    /// row of their own here.
+    pub covered: BTreeSet<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -119,6 +122,7 @@ impl Stock {
             donors: BTreeMap::new(),
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
+            covered: BTreeSet::new(),
         })
     }
 
@@ -146,6 +150,9 @@ impl Stock {
     fn made(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<Vec<u8>>) -> Built {
         let mut out = Built::default();
         let mut addons: Vec<AddOn> = Vec::new();
+        let (covered, vehicles): (Vec<&String>, Vec<&String>) =
+            vehicles.iter().partition(|v| self.covered.contains(*v));
+        out.added.extend(covered.into_iter().cloned());
         for v in vehicles {
             let Some(donor) = self.donors.get(v) else {
                 out.refused
@@ -169,45 +176,13 @@ impl Stock {
         match make(&addons) {
             Ok(file) => {
                 out.file = Some(file);
-                out.added = addons.into_iter().map(|a| a.name).collect();
+                out.added.extend(addons.into_iter().map(|a| a.name));
             }
             Err(e) => out
                 .refused
                 .extend(addons.iter().map(|a| format!("{}: catalogue: {e}", a.name))),
         }
         out
-    }
-}
-
-impl Stock {
-    /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
-    #[cfg(test)]
-    pub(crate) fn synthetic(donors: &[(&str, &str)]) -> Self {
-        let decoded = tests::synthetic(16384);
-        let size = u32::try_from(decoded.len()).unwrap_or(0);
-        Self {
-            entry: Entry {
-                name: name_hash(NAME),
-                hash32: None,
-                ty: Some(11),
-                offset: 0,
-                stored: 0,
-                size: u64::from(size),
-                cipher: None,
-                chunks: Vec::new(),
-                chunk_fmt: 0,
-                digest: None,
-                virt: u64::from(size),
-                rsc: Some([size, 0]),
-            },
-            decoded,
-            donors: donors
-                .iter()
-                .map(|(a, d)| ((*a).to_owned(), (*d).to_owned()))
-                .collect(),
-            handling: BTreeSet::new(),
-            sets: BTreeMap::new(),
-        }
     }
 }
 

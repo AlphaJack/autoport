@@ -1,5 +1,37 @@
 use super::*;
 
+impl Stock {
+    /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
+    pub(crate) fn synthetic(donors: &[(&str, &str)]) -> Self {
+        let decoded = synthetic(16384);
+        let size = u32::try_from(decoded.len()).unwrap_or(0);
+        Self {
+            entry: Entry {
+                name: name_hash(NAME),
+                hash32: None,
+                ty: Some(11),
+                offset: 0,
+                stored: 0,
+                size: u64::from(size),
+                cipher: None,
+                chunks: Vec::new(),
+                chunk_fmt: 0,
+                digest: None,
+                virt: u64::from(size),
+                rsc: Some([size, 0]),
+            },
+            decoded,
+            donors: donors
+                .iter()
+                .map(|(a, d)| ((*a).to_owned(), (*d).to_owned()))
+                .collect(),
+            handling: BTreeSet::new(),
+            sets: BTreeMap::new(),
+            covered: BTreeSet::new(),
+        }
+    }
+}
+
 const ROOT_TAG: u32 = 0xD25F_FB01;
 const DEPS_TAG: u32 = 0xAFED_70FD;
 /// The enum of the model's named field `vehicleClass`: (value, entry name).

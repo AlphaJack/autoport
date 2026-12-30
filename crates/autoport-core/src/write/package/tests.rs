@@ -653,3 +653,41 @@ fn a_pack_of_add_ons_splits_car_by_car() {
     assert!(bins[0].iter().all(|f| f.rel.contains("/aaa")));
     assert!(bins[1].iter().all(|f| f.rel.contains("/bbb")));
 }
+
+/// An s21 car's rows come with the shared tables: it goes in with no donor, its models staged.
+#[test]
+fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
+    let host = Memory::new();
+    let addon = Path::new("src").join("addon");
+    let mut files = Vec::new();
+    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+        let n = format!("s21car{s}");
+        host.put(&addon.join(&n), n.as_bytes());
+        files.push(Staged {
+            src: addon.join(&n),
+            rel: format!("stream/p_1/addon/{n}"),
+        });
+    }
+    let mut stock = crate::write::catalogue::Stock::synthetic(&[]);
+    stock.covered.insert("s21car".to_owned());
+    let packages = Path::new("packages");
+    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    assert_eq!(
+        (w.addons, w.refused),
+        (vec!["s21car".to_owned()], Vec::<String>::new())
+    );
+    let root = packages.join(ID);
+    assert!(
+        host.exists(
+            &root
+                .join("stream")
+                .join("p_1")
+                .join("addon")
+                .join("s21car.zft")
+        )
+    );
+    let patch = host
+        .read_string(&root.join(crate::read::changeset::PATCH))
+        .unwrap();
+    assert!(patch.contains("common:/sdk_addons/s21car.zft"));
+}
