@@ -72,6 +72,9 @@ pub struct Stock {
     pub handling: BTreeSet<String>,
     /// Add-on name -> its own values ([`AddOn::sets`]).
     pub sets: BTreeMap<String, Vec<Set>>,
+    /// Add-ons whose rows the shared tables already hold (s21 cars': `copies.rs`): in, with no
+    /// row of their own here.
+    pub covered: BTreeSet<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -119,6 +122,7 @@ impl Stock {
             donors: BTreeMap::new(),
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
+            covered: BTreeSet::new(),
         })
     }
 
@@ -146,6 +150,9 @@ impl Stock {
     fn made(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<Vec<u8>>) -> Built {
         let mut out = Built::default();
         let mut addons: Vec<AddOn> = Vec::new();
+        let (covered, vehicles): (Vec<&String>, Vec<&String>) =
+            vehicles.iter().partition(|v| self.covered.contains(*v));
+        out.added.extend(covered.into_iter().cloned());
         for v in vehicles {
             let Some(donor) = self.donors.get(v) else {
                 out.refused
@@ -169,7 +176,7 @@ impl Stock {
         match make(&addons) {
             Ok(file) => {
                 out.file = Some(file);
-                out.added = addons.into_iter().map(|a| a.name).collect();
+                out.added.extend(addons.into_iter().map(|a| a.name));
             }
             Err(e) => out
                 .refused
@@ -207,6 +214,7 @@ impl Stock {
                 .collect(),
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
+            covered: BTreeSet::new(),
         }
     }
 }

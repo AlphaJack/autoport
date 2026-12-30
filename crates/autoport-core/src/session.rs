@@ -270,6 +270,7 @@ impl Session {
         }
         if let Some(stock) = &mut self.catalogue {
             crate::write::copies::catalogue_inputs(host, &self.packs, &self.plan, stock);
+            stock.covered = self.shared.rows.iter().cloned().collect();
         }
         let staged: Vec<At> = self
             .plan

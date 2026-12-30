@@ -727,6 +727,8 @@ pub struct Shared {
     /// when the host turned the game's signature check off
     /// ([`crate::session::Session::unsigned`]).
     pub unsigned: Vec<Unsigned>,
+    /// The add-ons whose catalogue rows these tables hold: the s21 cars'.
+    pub rows: Vec<String>,
 }
 
 /// A game file rebuilt whole ([`crate::read::game::Archives::rebuild_file`]).
@@ -783,6 +785,12 @@ pub fn shared(
     }
     let dir = cache.join("carcopy").join("shared");
     let inputs = shared_inputs(host, game_dir, &added, &cars);
+    let rows: Vec<String> = cars
+        .s21
+        .iter()
+        .flat_map(|c| c.add_names())
+        .map(str::to_owned)
+        .collect();
     if host
         .read_string(&dir.join(STAMP))
         .is_ok_and(|s| s == inputs)
@@ -791,6 +799,7 @@ pub fn shared(
         out = cached;
         out.log
             .push("new cars' shared tables made earlier".to_owned());
+        out.rows = rows;
         return out;
     }
     let done = (|| -> R<()> {
@@ -838,6 +847,8 @@ pub fn shared(
         out.staged.clear();
         out.serve.clear();
         out.unsigned.clear();
+    } else {
+        out.rows = rows;
     }
     out
 }
