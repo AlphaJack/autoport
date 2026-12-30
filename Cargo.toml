@@ -70,6 +70,13 @@ strip = "debuginfo"
 lto = "fat"
 codegen-units = 1
 
+# The Windows files each commit on main builds to try in the game (artifact.yml): as release, but
+# thin LTO over 16 units, faster to build; a release still builds with the profile above.
+[profile.artifact]
+inherits = "release"
+lto = "thin"
+codegen-units = 16
+
 # The scaling bench reads callgrind's per-function counts, which need the line tables that release strips.
 [profile.bench]
 strip = "none"
