@@ -21,6 +21,7 @@ use vicerpf_cars::newcar;
 
 use super::{Base, Car, RowSet, TableId, TableRows};
 use crate::names::PartKind;
+use crate::text::{dot_or_empty, lower_alnum};
 
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
@@ -264,17 +265,12 @@ fn archive_path(file: &str) -> bool {
     file.len() <= MAX_PATH
         && !file.contains(':')
         && file.to_ascii_lowercase().ends_with(".rpf")
-        && !file
-            .split(['/', '\\'])
-            .any(|p| p.is_empty() || p == "." || p == "..")
+        && !file.split(['/', '\\']).any(dot_or_empty)
 }
 
 /// Whether vise-vfs takes `ext` as an entry type: 1 to 8 lowercase letters or digits.
 fn entry_type(ext: &str) -> bool {
-    (1..=MAX_EXT).contains(&ext.len())
-        && ext
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+    (1..=MAX_EXT).contains(&ext.len()) && ext.chars().all(lower_alnum)
 }
 
 /// The tables of `cars` (priority order) that vise-vfs merges, as the package's files, and those
