@@ -37,17 +37,17 @@ jobs:
       # Its own cache: release builds share nothing with the windows job's debug ones.
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
-      # As release.yml builds them, but with the `artifact` profile: thin LTO over 16 units, faster to build.
+      # As release.yml builds them, but with the `preview` profile: thin LTO over 16 units, faster to build.
       - name: Build the plugin and the command line tool
-        run: cargo build -p autoport-vise -p autoport-cli --profile artifact --locked --target x86_64-pc-windows-msvc
+        run: cargo build -p autoport-vise -p autoport-cli --profile preview --locked --target x86_64-pc-windows-msvc
       - name: Package
         env:
           SHA: ${{ github.sha }}
         run: |
           d=autoport-${SHA::7}-windows-x64
           mkdir -p "$d/plugins" "$d/autoport/cars"
-          cp target/x86_64-pc-windows-msvc/artifact/autoport_vise.dll "$d/plugins/autoport.asi"
-          cp target/x86_64-pc-windows-msvc/artifact/autoport.exe "$d/"
+          cp target/x86_64-pc-windows-msvc/preview/autoport_vise.dll "$d/plugins/autoport.asi"
+          cp target/x86_64-pc-windows-msvc/preview/autoport.exe "$d/"
           cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
           echo "d=$d" >> "$GITHUB_ENV"
       - name: Upload
