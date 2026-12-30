@@ -132,8 +132,9 @@ fn is_asset(rel: &str) -> bool {
 }
 
 /// The unit kept or left out whole: an add-on car of a pack's `stream/.../addon/` folder (its
-/// files share the start of its name, [`car_len`]), so a pack of many cars can spread over
-/// packages; a pack's other folder under `stream/` or `textures/`; all of `ranges/` and of
+/// files share the start of its name, [`car_len`]), or a model of its other folders with its
+/// levels of detail and sidecars ([`model_len`]), so a pack of many cars can spread over
+/// packages; the rest of a pack's folder under `stream/` or `textures/`; all of `ranges/` and of
 /// `tables/` (their manifests name their data files); else the file.
 fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
@@ -152,14 +153,35 @@ fn unit(rel: &str) -> &str {
     {
         return &rel[..dir.len() + 1 + n];
     }
+    let streamed = top.eq_ignore_ascii_case("stream") || top.eq_ignore_ascii_case("textures");
+    if streamed
+        && let Some((dir, name)) = rel.rsplit_once('/')
+        && let Some(n) = model_len(name)
+    {
+        return &rel[..dir.len() + 1 + n];
+    }
     match rest.split_once('/') {
-        Some((folder, _))
-            if top.eq_ignore_ascii_case("stream") || top.eq_ignore_ascii_case("textures") =>
-        {
-            &rel[..=top.len() + folder.len()]
-        }
+        Some((folder, _)) if streamed => &rel[..=top.len() + folder.len()],
         _ => rel,
     }
+}
+
+/// The kinds of file [`model_len`] groups by model: models, their textures and sidecars.
+const MODEL_KINDS: [&str; 7] = ["zft", "ztd", "zdr", "zdd", "zbft", "dgtex", NEEDS];
+
+/// How long the name of the model is that the file `name` is part of: up to its first `.`, less
+/// a level of detail (`_hi`, `_mid`, `+hi`). `None` for a file of another kind (a table).
+fn model_len(name: &str) -> Option<usize> {
+    let (stem, _) = name.split_once('.')?;
+    let ext = name.rsplit('.').next()?;
+    if !MODEL_KINDS.iter().any(|k| ext.eq_ignore_ascii_case(k)) {
+        return None;
+    }
+    let base = ["_hi", "_mid", "+hi"]
+        .iter()
+        .find_map(|lod| stem.strip_suffix(lod))
+        .unwrap_or(stem);
+    (!base.is_empty()).then_some(base.len())
 }
 
 /// How long the name of the add-on car is that the file `name` of an `addon/` folder is part
