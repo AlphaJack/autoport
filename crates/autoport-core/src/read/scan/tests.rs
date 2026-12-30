@@ -1,4 +1,5 @@
 use super::recipe::CAR_RECIPE;
+use super::stream::forge_package;
 use super::*;
 use crate::files::Memory;
 use crate::model::ForgeFault;
@@ -95,6 +96,7 @@ fn forge_installed_package() {
 
 #[test]
 fn loose_models_textures_and_blocks() {
+    use sha2::Digest as _;
     let host = Memory::new();
     let dir = Path::new("p");
     let files = dir.join("Car").join("files");

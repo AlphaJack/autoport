@@ -1,0 +1,285 @@
+//! Loose game files: vise-vfs `stream` folders, Czft's `carloader` folders and `car.txt`, Vehicle
+//! Forge's add-ons, and the files no other component took.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stock_or_part};
+use super::walk::{Below as _, files_under, is_resource, is_v_resource};
+use super::{COPY, CarTxt};
+use crate::files::Files;
+use crate::model::{CarCopy, Component, CopySource, Format, Pack, Refusal, Support};
+
+pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    let Ok(text) = fs.read_string(f) else {
+        return;
+    };
+    let get = |k: &str| CarTxt(&text).get(k);
+    let Some(donor) = get("donor") else { return };
+    let dir = f.parent().unwrap_or(f);
+    let car = parent_label(f);
+    let mut c = Component::new(
+        Format::CzftAddon,
+        dir.to_path_buf(),
+        get("title").unwrap_or(&car).to_owned(),
+    );
+    c.adds.push(car.to_ascii_lowercase());
+    c.notes.push(format!("cloned from {donor}"));
+    c.copy = Some(CarCopy {
+        name: car.to_ascii_lowercase(),
+        shown: get("title").unwrap_or(&car).to_owned(),
+        donor: Some(donor.to_ascii_lowercase()),
+        source: CopySource::Models,
+    });
+    c.support = Support::Planned(COPY);
+    pack.components.push(c);
+}
+
+/// Files no other component took: `.dgtex` textures by folder, and folders of resources named after
+/// stock models (an installer would copy them to vise-vfs' `stream`).
+pub(super) fn read_loose(
+    fs: &dyn Files,
+    pack: &mut Pack,
+    files: &[PathBuf],
+    s21_dirs: &BTreeSet<PathBuf>,
+) {
+    let taken = |f: &Path, pack: &Pack| {
+        s21_dirs.iter().any(|d| f.starts_with(d))
+            || pack
+                .components
+                .iter()
+                .any(|c| fs.is_dir(&c.path) && f.starts_with(&c.path))
+    };
+    let mut textures: BTreeMap<PathBuf, usize> = BTreeMap::new();
+    let mut models: BTreeMap<PathBuf, BTreeSet<String>> = BTreeMap::new();
+    for f in files {
+        if taken(f, pack) {
+            continue;
+        }
+        let Some(dir) = f.parent() else { continue };
+        match ext(f).as_str() {
+            "dgtex" => *textures.entry(dir.to_path_buf()).or_default() += 1,
+            "zft" if is_resource(fs, f) => {
+                if let Some(m) = model_stem(f).filter(|m| stock_or_part(m)) {
+                    models.entry(dir.to_path_buf()).or_default().insert(m);
+                }
+            }
+            _ => {}
+        }
+    }
+    for (dir, names) in models {
+        let mut c = Component::new(
+            Format::LooseModels,
+            dir.clone(),
+            folder_label(pack, &dir.join("x")),
+        );
+        c.replaces = names.into_iter().collect();
+        c.notes
+            .push("handed to VISE as files by name (needs VISE)".into());
+        pack.components.push(c);
+    }
+    for (dir, n) in textures {
+        let mut c = Component::new(
+            Format::ViseTextures,
+            dir.clone(),
+            folder_label(pack, &dir.join("x")),
+        );
+        c.notes.push(format!(
+            "{n} .dgtex texture file(s), handed to vise-textures (needs VISE)"
+        ));
+        pack.components.push(c);
+    }
+}
+
+/// vise-vfs `stream` folder: files replace the game's by name; `addon` folders add new ones.
+pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
+    let mut replaces = BTreeSet::new();
+    let mut adds = BTreeSet::new();
+    let files = files_under(fs, stream);
+    // Only RSC8 resources are the game's; a `stream` folder of V ones (a FiveM resource's
+    // `.yft`/`.ytd`, RSC7) and none of the game's has nothing vise-vfs could serve.
+    if !files.iter().any(|f| is_resource(fs, f)) && files.iter().any(|f| is_v_resource(fs, f)) {
+        let label = folder_label(pack, stream);
+        let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
+        c.support = Support::Refused(Refusal::VResources);
+        pack.components.push(c);
+        return;
+    }
+    // a whole vehicle catalogue with the pack's cars in it (the V Cars packs)
+    let catalogue = files
+        .iter()
+        .any(|f| lower_name(f) == crate::ir::vise::REGISTER_FILE);
+    for f in files {
+        if ext(&f) != "zft" {
+            continue;
+        }
+        let Some(m) = model_stem(&f) else { continue };
+        // A name the game does not have is a new car, wherever the file sits; `<stock model>_...`
+        // is one of that car's parts (`granger_sign_mesh_police_body`), replaced by name.
+        if f.has_part(stream, "addon") || !stock_or_part(&m) {
+            adds.insert(m);
+        } else {
+            replaces.insert(m);
+        }
+    }
+    if replaces.is_empty()
+        && let Some(forged) = read_forge(fs, stream, &adds)
+    {
+        pack.components.extend(forged);
+        return;
+    }
+    let label = folder_label(pack, stream);
+    let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
+    c.replaces = replaces.into_iter().collect();
+    c.adds = new_cars(&adds);
+    // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
+    // the catalogue the pack ships (`package.rs`), else not yet (M2).
+    c.support = if c.adds.is_empty() || catalogue {
+        Support::Ready
+    } else {
+        Support::Planned("milestone M2 (add-ons need catalogue entries)")
+    };
+    if c.adds.is_empty() {
+        c.notes
+            .push("handed to VISE as files by name (needs VISE)".into());
+    } else {
+        // What the startup declarations would take of it (`changeset.rs`).
+        let files: Vec<_> = files_under(fs, stream)
+            .into_iter()
+            .filter_map(|f| {
+                let rel = f.strip_prefix(stream).ok()?.to_string_lossy().into_owned();
+                Some(crate::model::Staged { src: f, rel })
+            })
+            .collect();
+        let d = crate::read::changeset::declare(&files, "");
+        if !d.vehicles.is_empty() {
+            c.notes.push(format!(
+                "complete add-on sets, startup declarations ready: {}",
+                d.vehicles.join(", ")
+            ));
+        }
+        c.notes.extend(d.refused);
+        if catalogue {
+            c.notes.push(format!(
+                "new cars: their rows from the {} it ships, merged by vise-vfs at its start",
+                crate::ir::vise::REGISTER_FILE
+            ));
+        }
+    }
+    pack.components.push(c);
+}
+
+/// The new models `adds` that are cars: `<new car>_...` is one of that car's parts (the V Cars
+/// packs' tuning parts, `entityxf_gta5_ent_spoil`), streamed with it but no car of its own.
+fn new_cars(adds: &BTreeSet<String>) -> Vec<String> {
+    adds.iter()
+        .filter(|m| {
+            !adds.iter().any(|car| {
+                m.strip_prefix(car.as_str())
+                    .is_some_and(|rest| rest.starts_with('_'))
+            })
+        })
+        .cloned()
+        .collect()
+}
+
+/// Vehicle Forge's package file, next to a car's `addon/` folder.
+const FORGE_PACKAGE: &str = "rvr-package.ini";
+
+/// A `stream` folder whose new cars `adds` are all Vehicle Forge add-ons with a `template`: one car
+/// copy of the template per car, with the car's own models over it.
+fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<Vec<Component>> {
+    let mut out = Vec::new();
+    for f in files_under(fs, stream) {
+        if lower_name(&f) != FORGE_PACKAGE {
+            continue;
+        }
+        let text = fs.read_string(&f).ok()?;
+        let (name, template) = forge_package(&text)?;
+        let dir = f.parent()?;
+        let addon = dir.join("addon");
+        let at = if fs.is_dir(&addon) {
+            addon
+        } else {
+            dir.to_path_buf()
+        };
+        let mut c = Component::new(Format::ViseStream, at, name.clone());
+        c.adds.push(name.clone());
+        c.notes.push(format!(
+            "Vehicle Forge add-on, cloned from its template {template}: its own models and data files over the copy"
+        ));
+        c.copy = Some(CarCopy {
+            shown: name.clone(),
+            name,
+            donor: Some(template),
+            source: CopySource::Models,
+        });
+        c.support = Support::Planned(COPY);
+        out.push(c);
+    }
+    let covered: BTreeSet<&str> = out.iter().flat_map(Component::add_names).collect();
+    (!out.is_empty() && covered.into_iter().eq(adds.iter().map(String::as_str))).then_some(out)
+}
+
+/// `name` and `template` of an `rvr-package.ini`'s `[package]`, in lower case.
+pub(super) fn forge_package(text: &str) -> Option<(String, String)> {
+    let mut section = "";
+    let (mut name, mut template) = (None, None);
+    for l in text.lines().map(str::trim) {
+        if let Some(s) = l.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = s;
+        } else if section == "package"
+            && let Some((k, v)) = l.split_once('=')
+        {
+            let v = Some(v.trim().to_ascii_lowercase()).filter(|v| !v.is_empty());
+            match k.trim() {
+                "name" => name = v,
+                "template" => template = v,
+                _ => {}
+            }
+        }
+    }
+    name.zip(template)
+}
+
+pub(super) fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
+    let mut replaces = BTreeSet::new();
+    let mut textures = false;
+    for f in files_under(fs, dir) {
+        if f.has_part(dir, "new") {
+            continue;
+        }
+        match ext(&f).as_str() {
+            "zft" => replaces.extend(model_stem(&f)),
+            "ctex" => textures = true,
+            _ => {}
+        }
+    }
+    if replaces.is_empty() {
+        // `.ctex` alone (the Bugatti's s21 car draws with a Czft carrier texture): converted once
+        // that car is built (`from_game::build_car_textures`), not on its own, where it would
+        // only change the stock livery it takes over
+        if textures {
+            let mut c =
+                Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader textures");
+            c.notes
+                .push("Czft .ctex textures with no model of their own".into());
+            c.support = Support::Planned("textures for the pack's new car: converted with it");
+            pack.components.push(c);
+        }
+        return;
+    }
+    let mut c = Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader");
+    c.replaces = replaces.into_iter().collect();
+    // The models are loose files by name, as vise-vfs takes them. A `.ctex` holds texture pieces by
+    // their place in the game's texture pools; vise-textures wants the pool's path and record, which
+    // only the pool itself gives.
+    c.support = if textures {
+        Support::Planned("its .ctex textures need the game's texture pools to convert")
+    } else {
+        c.notes
+            .push("handed to VISE as files by name (needs VISE)".into());
+        Support::Ready
+    };
+    pack.components.push(c);
+}
