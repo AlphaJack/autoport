@@ -1,3 +1,6 @@
+use vicerpf_core::hash::joaat;
+
+use super::words::{Pooled, pointer, put32, put64, reference, section};
 use super::*;
 
 impl Stock {
