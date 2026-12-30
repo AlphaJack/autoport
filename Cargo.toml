@@ -65,5 +65,11 @@ redundant_explicit_links = "deny"
 
 [profile.release]
 debug = "line-tables-only"
+# The shipped files without their debug sections, about 80% of the Linux mod: a panic still names its file and line.
+strip = "debuginfo"
 lto = "fat"
 codegen-units = 1
+
+# The scaling bench reads callgrind's per-function counts, which need the line tables that release strips.
+[profile.bench]
+strip = "none"
