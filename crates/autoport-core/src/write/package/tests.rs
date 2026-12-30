@@ -501,11 +501,11 @@ fn fits_vise_caps_in_priority_order() {
         entries: 1000,
     };
     let files = [
-        staged("stream/a_1/x.zft"),
-        staged("stream/a_1/y.zft"),
-        staged("stream/b_2/x.zft"),
-        staged("stream/b_2/y.zft"),
-        staged("stream/b_2/z.zft"),
+        staged("stream/a_1/x.zmt"),
+        staged("stream/a_1/y.zmt"),
+        staged("stream/b_2/x.zmt"),
+        staged("stream/b_2/y.zmt"),
+        staged("stream/b_2/z.zmt"),
         staged("overrides/common/z.zmt"),
     ];
     let (kept, out) = fit(&files, caps, 0, |_| 10);
@@ -513,8 +513,8 @@ fn fits_vise_caps_in_priority_order() {
     assert_eq!(
         kept.iter().map(|f| f.rel.as_str()).collect::<Vec<_>>(),
         [
-            "stream/a_1/x.zft",
-            "stream/a_1/y.zft",
+            "stream/a_1/x.zmt",
+            "stream/a_1/y.zmt",
             "overrides/common/z.zmt"
         ]
     );
@@ -576,11 +576,11 @@ fn what_does_not_fit_goes_in_the_next_package() {
     let host = Memory::new();
     let packages = Path::new("packages");
     let files: Vec<Staged> = [
-        "stream/a_1/x.zft",
-        "stream/a_1/y.zft",
-        "stream/b_2/x.zft",
-        "stream/b_2/y.zft",
-        "stream/c_3/z.zft",
+        "stream/a_1/x.zmt",
+        "stream/a_1/y.zmt",
+        "stream/b_2/x.zmt",
+        "stream/b_2/y.zmt",
+        "stream/c_3/z.zmt",
     ]
     .map(staged)
     .to_vec();
@@ -603,9 +603,9 @@ fn what_does_not_fit_goes_in_the_next_package() {
     assert_eq!((w.packages, w.left_out.len()), (2, 0));
     let second = packages.join(id_of(1));
     for (dir, rel) in [
-        (packages.join(ID), "stream/a_1/x.zft"),
-        (packages.join(ID), "stream/c_3/z.zft"),
-        (second.clone(), "stream/b_2/y.zft"),
+        (packages.join(ID), "stream/a_1/x.zmt"),
+        (packages.join(ID), "stream/c_3/z.zmt"),
+        (second.clone(), "stream/b_2/y.zmt"),
     ] {
         assert!(host.is_file(&dir.join(rel)), "{rel}");
     }
@@ -690,4 +690,22 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
         .read_string(&root.join(crate::read::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/s21car.zft"));
+}
+
+/// A pack's replacement models split model by model, each with its levels of detail and
+/// sidecars; its tables stay together.
+#[test]
+fn a_pack_of_replacements_splits_model_by_model() {
+    for (rel, at) in [
+        ("stream/p_1/cypher.zft", "stream/p_1/cypher"),
+        ("stream/p_1/cypher_hi.zft", "stream/p_1/cypher"),
+        ("stream/p_1/cypher+hi.ztd", "stream/p_1/cypher"),
+        ("stream/p_1/cypher.zft.needs", "stream/p_1/cypher"),
+        ("stream/p_1/sub/neon_mid.zft", "stream/p_1/sub/neon"),
+        ("textures/p_1/neon.dgtex", "textures/p_1/neon"),
+        ("stream/p_1/carcols.zmt", "stream/p_1"),
+        ("stream/p_1/.hidden", "stream/p_1"),
+    ] {
+        assert_eq!(unit(rel), at, "{rel}");
+    }
 }
