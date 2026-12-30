@@ -29,7 +29,7 @@ use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::write::apply::Serve;
 use crate::write::bikepack;
-use crate::write::carcopy::{self, Game};
+use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::catalogue;
 use crate::write::czft;
 use crate::write::multivia;
@@ -444,6 +444,19 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
                 .into_iter()
                 .map(|(p, b)| (format!("{donor}/{p}"), b)),
         );
+    }
+    // the game's entries it builds from as they are, as vicerpf's `extract` writes them
+    for part in &recipe.stock {
+        let (a, e) = game.keyed(
+            Keyed {
+                file: &part.file,
+                archive: part.archive,
+                key: part.key,
+            },
+            None,
+        )?;
+        let data = game.archives().read_entry(a, &e)?;
+        sources.insert(part.path.clone(), game::loose(&e, &data)?);
     }
     let mut files = multivia::build(&bytes, &sources).map_err(Error::Multivia)?;
     files.remove(multivia::MANIFEST);

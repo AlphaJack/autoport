@@ -244,6 +244,85 @@ pub struct BuildRecipe {
     pub paths: Vec<String>,
     /// The stock cars its sources are `car copy` outputs of (`esskey`, `sanchez`).
     pub donors: Vec<String>,
+    /// The game's entries it builds from as they are (2.0.0's six part models), by their path
+    /// among its sources.
+    pub stock: Vec<StockPart>,
+}
+
+/// The folder of an `MVP1` recipe's sources that are the game's entries, as its installer
+/// extracts them with vicerpf: `donor/<file>/<archive>.rpf/<key>.<ext>`.
+pub const STOCK_DIR: &str = "donor";
+
+/// A game entry an `MVP1` recipe builds from as it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StockPart {
+    /// Its path among the recipe's sources.
+    pub path: String,
+    /// The game file (`levels.rpf`), its nested archive's key and the entry's key.
+    pub file: String,
+    pub archive: u64,
+    pub key: u64,
+}
+
+impl StockPart {
+    /// `path` when it names a game entry: `donor/<file>.rpf/<16 hex>.rpf/<16 hex>.<ext>`.
+    #[must_use]
+    pub fn of(path: &str) -> Option<Self> {
+        let rest = path.strip_prefix(STOCK_DIR)?.strip_prefix('/')?;
+        let &[file, archive, entry] = rest.split('/').collect::<Vec<_>>().as_slice() else {
+            return None;
+        };
+        let hex = |s: &str| {
+            if s.len() == HEX_KEY {
+                u64::from_str_radix(s, HEX_RADIX).ok()
+            } else {
+                None
+            }
+        };
+        let archive = hex(archive.strip_suffix(".rpf")?)?;
+        let key = hex(entry.split_once('.')?.0)?;
+        (file.ends_with(".rpf") && text::is_name(file.trim_end_matches(".rpf"))).then(|| Self {
+            path: path.to_owned(),
+            file: file.to_owned(),
+            archive,
+            key,
+        })
+    }
+}
+
+/// Hex digits of a 64-bit key, and their radix.
+const HEX_KEY: usize = 16;
+const HEX_RADIX: u32 = 16;
+
+/// The game entries among the sources an `MVP1` recipe's inflated `body` names: each a
+/// length-prefixed path ([`StockPart::of`]), wherever it is (the models' sources are not walked).
+fn stock_parts(body: &[u8]) -> Vec<StockPart> {
+    let mut out: Vec<StockPart> = Vec::new();
+    let dir = format!("{STOCK_DIR}/");
+    for (at, _) in body
+        .windows(dir.len())
+        .enumerate()
+        .filter(|(_, w)| *w == dir.as_bytes())
+    {
+        let Some(len) = at
+            .checked_sub(I32)
+            .and_then(|p| body.get(p..at))
+            .and_then(|b| b.try_into().ok())
+            .and_then(|b: [u8; I32]| usize::try_from(i32::from_le_bytes(b)).ok())
+        else {
+            continue;
+        };
+        let part = body
+            .get(at..at.saturating_add(len))
+            .and_then(|b| std::str::from_utf8(b).ok())
+            .and_then(StockPart::of);
+        if let Some(p) = part
+            && !out.iter().any(|x| x.path == p.path)
+        {
+            out.push(p);
+        }
+    }
+    out
 }
 
 impl BuildRecipe {
@@ -330,9 +409,11 @@ pub fn build_recipe(bytes: &[u8]) -> Result<BuildRecipe, Error> {
         files,
         paths: Vec::new(),
         donors: Vec::new(),
+        stock: stock_parts(&body),
     };
     let donor = |src: &str, out: &mut BuildRecipe| {
         if let Some((d, _)) = src.split_once('/')
+            && d != STOCK_DIR
             && !out.donors.iter().any(|x| x == d)
         {
             out.donors.push(d.to_ascii_lowercase());
@@ -440,8 +521,13 @@ mod tests {
         );
         b.extend_from_slice(&[0; 32]);
         b.extend_from_slice(&3i32.to_le_bytes());
-        b.extend_from_slice(&1i32.to_le_bytes());
+        b.extend_from_slice(&2i32.to_le_bytes());
         s(&mut b, "esskey/packs.rpf/x.zmt");
+        b.extend_from_slice(&[0; 32]);
+        s(
+            &mut b,
+            "donor/levels.rpf/01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft",
+        );
         b.extend_from_slice(&[0; 32]);
         b.extend_from_slice(&1i32.to_le_bytes());
         b.extend_from_slice(&[0, 0, 0, 0, 0, 3, 0, 0, 0]);
@@ -451,6 +537,12 @@ mod tests {
         b.extend_from_slice(&[0; 32]);
         s(&mut b, "sanchez/stream/bike.zft");
         b.extend_from_slice(&[9; 40]);
+        // a model's transforms, not walked, with a stock part's path among them
+        s(
+            &mut b,
+            "donor/levels.rpf/c06c9f372dc51ddf.rpf/14eded266362042c.zft",
+        );
+        b.extend_from_slice(&[9; 8]);
         let mut e = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
         e.write_all(&b).unwrap();
         let mut out = b"MVP1".to_vec();
@@ -465,6 +557,28 @@ mod tests {
         assert_eq!(r.files, 2);
         assert_eq!(r.donors, ["esskey", "sanchez"]);
         assert_eq!(r.car().as_deref(), Some("bike"));
+        let parts: Vec<(&str, u64, u64)> = (r.stock.iter())
+            .map(|p| (p.file.as_str(), p.archive, p.key))
+            .collect();
+        assert_eq!(
+            parts,
+            [
+                ("levels.rpf", 0x01cc_db4d_b30b_8bc6, 0x3917_266e_cdb0_67fb),
+                ("levels.rpf", 0xc06c_9f37_2dc5_1ddf, 0x14ed_ed26_6362_042c),
+            ]
+        );
+        assert_eq!(
+            r.stock[0].path,
+            "donor/levels.rpf/01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft"
+        );
+        for bad in [
+            "donor/levels.rpf/01cc.rpf/3917266ecdb067fb.zft",
+            "donor/levels.rpf/3917266ecdb067fb.zft",
+            "donor/../01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft",
+            "esskey/levels.rpf/01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft",
+        ] {
+            assert_eq!(StockPart::of(bad), None, "{bad}");
+        }
         assert!(build_recipe(b"MVP1\x10\0\0\0junk").is_err());
         assert_eq!(
             car_copy("Vicerpf --layer vodka car copy akane leon --shown 'SEAT Leon'"),
