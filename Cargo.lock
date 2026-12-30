@@ -712,7 +712,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "or-io"
 version = "0.2.0"
-source = "git+https://github.com/ragetools/openrage?rev=5f5c0d5dd4e38c6938434a289377b9694ededafc#5f5c0d5dd4e38c6938434a289377b9694ededafc"
+source = "git+https://github.com/AlphaJack/openrage?rev=da4eaa8bbc94f16e2da62811b31eb03a9f135c6e#da4eaa8bbc94f16e2da62811b31eb03a9f135c6e"
 dependencies = [
  "bcdec_rs",
  "bytemuck",
@@ -733,7 +733,7 @@ dependencies = [
 [[package]]
 name = "or-io-macros"
 version = "0.2.0"
-source = "git+https://github.com/ragetools/openrage?rev=5f5c0d5dd4e38c6938434a289377b9694ededafc#5f5c0d5dd4e38c6938434a289377b9694ededafc"
+source = "git+https://github.com/AlphaJack/openrage?rev=da4eaa8bbc94f16e2da62811b31eb03a9f135c6e#da4eaa8bbc94f16e2da62811b31eb03a9f135c6e"
 dependencies = [
  "proc-macro2",
  "quote",
