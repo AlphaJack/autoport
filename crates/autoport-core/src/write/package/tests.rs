@@ -326,7 +326,7 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&game), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
-    assert!(w.refused.is_empty(), "{:?}", w.refused);
+    assert_eq!(w.refused, Vec::<String>::new());
     let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
     assert_eq!(w.catalogues, [format!("{at}: 1 records of its own")]);
     let root = packages.join(ID);
@@ -356,7 +356,7 @@ fn a_pack_s_catalogue_that_does_not_read_stays_whole() {
     let game = crate::write::catalogue::Stock::synthetic(&[]);
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&game), None).unwrap();
-    assert!(w.addons.is_empty());
+    assert_eq!(w.addons, Vec::<String>::new());
     let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
     assert!(
         w.catalogues
