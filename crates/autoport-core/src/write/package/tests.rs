@@ -622,3 +622,34 @@ fn what_does_not_fit_goes_in_the_next_package() {
     assert_eq!((w.packages, host.exists(&second)), (1, false));
     assert_eq!(spread(w.packages), "");
 }
+
+/// A pack of add-on cars spreads car by car: each car's files (models, tables, `.zbft` and
+/// `.needs`) stay together, and the cars that do not fit go to the next package.
+#[test]
+fn a_pack_of_add_ons_splits_car_by_car() {
+    let car = |stem: &str| {
+        [
+            ".zft",
+            "_hi.zft",
+            "_mid.zft",
+            "_vehicleinfostr.zmt",
+            ".zbft",
+            ".zft.needs",
+        ]
+        .map(|s| staged(&format!("stream/v_1/addon/{stem}{s}")))
+    };
+    let files: Vec<Staged> = car("aaa").into_iter().chain(car("bbb")).collect();
+    assert_eq!(unit(&files[5].rel), "stream/v_1/addon/aaa");
+    assert_eq!(unit(&files[6].rel), "stream/v_1/addon/bbb");
+    assert_eq!(unit("stream/v_1/lights_and_vehicleinfo.zmt"), "stream/v_1");
+    // room for one car's files, their second links counted
+    let caps = Caps {
+        files: RESERVE_FILES + 12,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let (bins, out) = bins(&files, caps, 0, |_| 1);
+    assert_eq!((bins.len(), out.len()), (2, 0));
+    assert!(bins[0].iter().all(|f| f.rel.contains("/aaa")));
+    assert!(bins[1].iter().all(|f| f.rel.contains("/bbb")));
+}
