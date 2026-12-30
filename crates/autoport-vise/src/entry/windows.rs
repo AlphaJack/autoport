@@ -13,7 +13,6 @@ use autoport_core::signature;
 use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
 
 use super::Early;
-use crate::menu::ffi::set_rerun;
 use crate::read::runner;
 use crate::signature::Image;
 use crate::write::run::{self, Done, Process};
@@ -122,8 +121,6 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
             .ok()
             .filter(|b| *b != 0)
             .and_then(|b| module_file(b as *mut c_void));
-        let again = file.clone();
-        set_rerun(Box::new(move || work(again.clone())));
         if let Ok(h) = std::thread::Builder::new()
             .name("autoport".into())
             .spawn(move || work(file))
@@ -153,6 +150,5 @@ pub unsafe extern "C" fn vise_plugin_init(
 
 /// The work when VISE did not call `vise_plugin_start_early`.
 pub(super) fn late() -> Done {
-    set_rerun(Box::new(|| work(None)));
     work(None)
 }

@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use crate::model::{Pack, Skipped, Support};
-use crate::plan::{At, Plan};
+use crate::plan::{At, Dropped, Plan};
 use crate::text::MIB_SHIFT;
 
 /// The bytes of a count below its whole mebibytes.
@@ -36,7 +36,6 @@ fn short_list(names: &[String]) -> String {
 #[derive(Debug, Clone, Copy, Default)]
 struct Place {
     kept: bool,
-    hidden: bool,
     waiting: bool,
     /// The first clash that skipped it, by its index in [`Plan::clashes`].
     clash: Option<usize>,
@@ -56,9 +55,8 @@ fn places(packs: &[Pack], plan: &Plan) -> Vec<Vec<Place>> {
         .iter()
         .map(|p| vec![Place::default(); p.components.len()])
         .collect();
-    let lists: [(&[At], Mark); 3] = [
+    let lists: [(&[At], Mark); 2] = [
         (&plan.kept, |p| p.kept = true),
-        (&plan.hidden, |p| p.hidden = true),
         (&plan.waiting, |p| p.waiting = true),
     ];
     for (list, mark) in lists {
@@ -76,77 +74,114 @@ fn places(packs: &[Pack], plan: &Plan) -> Vec<Vec<Place>> {
     out
 }
 
-#[must_use]
-pub fn render(packs: &[Pack], plan: &Plan) -> String {
-    let mut s = String::new();
-    writeln!(s, "Autoport: {} pack(s)", packs.len()).ok();
-    let places = places(packs, plan);
-    let mut off = vec![false; packs.len()];
-    for &i in &plan.off {
-        if let Some(o) = off.get_mut(i) {
-            *o = true;
+/// The cars each component left out ([`Plan::dropped`]), by pack and component.
+fn dropped_by_component<'a>(packs: &[Pack], plan: &'a Plan) -> Vec<Vec<Vec<&'a Dropped>>> {
+    let mut out: Vec<Vec<Vec<&Dropped>>> = packs
+        .iter()
+        .map(|p| vec![Vec::new(); p.components.len()])
+        .collect();
+    for d in &plan.dropped {
+        if let Some(list) = out
+            .get_mut(d.at.pack)
+            .and_then(|p| p.get_mut(d.at.component))
+        {
+            list.push(d);
         }
     }
-    for (i, p) in packs.iter().enumerate() {
-        let off = if off[i] { " (turned off)" } else { "" };
-        writeln!(s, "\n== {}{off}", p.id).ok();
-        for (c, comp) in p.components.iter().enumerate() {
-            let place = places[i][c];
-            let state = if place.hidden {
-                "loads, hidden: it adds a car you own".to_owned()
-            } else if place.kept {
-                "loads".to_owned()
-            } else if let (true, Support::Planned(m)) = (place.waiting, &comp.support) {
-                format!("not yet: {m}")
-            } else if let Some(cl) = place.clash.map(|x| &plan.clashes[x]) {
-                format!("skipped: {}, kept {}", cl.why, name(packs, cl.kept))
-            } else if let Support::Refused(w) = &comp.support {
-                format!("skipped: {w}")
-            } else {
-                "off".to_owned()
-            };
-            writeln!(s, "  [{}] {} -> {state}", comp.format, comp.label).ok();
-            for d in plan
-                .dropped
-                .iter()
-                .filter(|d| d.at.pack == i && d.at.component == c)
-            {
-                writeln!(
-                    s,
-                    "      left out: `{}`, also replaced by {}, kept",
-                    d.stock,
-                    name(packs, d.kept)
-                )
-                .ok();
+    out
+}
+
+/// What the plan did with component `at`.
+fn state(packs: &[Pack], plan: &Plan, place: Place, at: At) -> String {
+    let comp = &packs[at.pack].components[at.component];
+    if place.kept {
+        "loads".to_owned()
+    } else if let (true, Support::Planned(m)) = (place.waiting, &comp.support) {
+        format!("not yet: {m}")
+    } else if let Some(cl) = place.clash.map(|x| &plan.clashes[x]) {
+        format!("skipped: {}, kept {}", cl.why, name(packs, cl.kept))
+    } else if let Support::Refused(w) = &comp.support {
+        format!("skipped: {w}")
+    } else {
+        "off".to_owned()
+    }
+}
+
+/// The lines of component `at`, at its [`Place`], with the cars it left out (`left_out`).
+fn component_lines(
+    s: &mut String,
+    packs: &[Pack],
+    plan: &Plan,
+    (place, at): (Place, At),
+    left_out: &[&Dropped],
+) {
+    let comp = &packs[at.pack].components[at.component];
+    let state = state(packs, plan, place, at);
+    writeln!(s, "  [{}] {} -> {state}", comp.format, comp.label).ok();
+    for d in left_out {
+        writeln!(
+            s,
+            "      left out: `{}`, also replaced by {}, kept",
+            d.stock,
+            name(packs, d.kept)
+        )
+        .ok();
+    }
+    if !comp.replaces.is_empty() {
+        writeln!(s, "      replaces: {}", short_list(&comp.replaces)).ok();
+    }
+    if !comp.adds.is_empty() {
+        writeln!(s, "      adds: {}", comp.adds.join(", ")).ok();
+    }
+    if !comp.tables.is_empty() {
+        writeln!(s, "      shared lists: {}", comp.tables.join(", ")).ok();
+    }
+    if !comp.ranges.is_empty() {
+        let bytes: u64 = comp.ranges.iter().map(|r| r.len).sum();
+        writeln!(
+            s,
+            "      {} ranges, {}.{} MiB",
+            comp.ranges.len(),
+            bytes >> MIB_SHIFT,
+            ((bytes & PART_MIB) * TENTHS) >> MIB_SHIFT
+        )
+        .ok();
+    }
+    for n in &comp.notes {
+        writeln!(s, "      {n}").ok();
+    }
+}
+
+/// Each pack's part of the report is written on its own, then all are joined into one string
+/// sized once: the whole report is never copied as it grows.
+#[must_use]
+pub fn render(packs: &[Pack], plan: &Plan) -> String {
+    let places = places(packs, plan);
+    let dropped = dropped_by_component(packs, plan);
+    let parts: Vec<String> = packs
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let mut s = format!("\n== {}\n", p.id);
+            for (c, (&place, left_out)) in places[i].iter().zip(&dropped[i]).enumerate() {
+                let at = At {
+                    pack: i,
+                    component: c,
+                };
+                component_lines(&mut s, packs, plan, (place, at), left_out);
             }
-            if !comp.replaces.is_empty() {
-                writeln!(s, "      replaces: {}", short_list(&comp.replaces)).ok();
+            skipped_lines(&mut s, p);
+            for e in &p.errors {
+                writeln!(s, "  error: {e}").ok();
             }
-            if !comp.adds.is_empty() {
-                writeln!(s, "      adds: {}", comp.adds.join(", ")).ok();
-            }
-            if !comp.tables.is_empty() {
-                writeln!(s, "      shared lists: {}", comp.tables.join(", ")).ok();
-            }
-            if !comp.ranges.is_empty() {
-                let bytes: u64 = comp.ranges.iter().map(|r| r.len).sum();
-                writeln!(
-                    s,
-                    "      {} ranges, {}.{} MiB",
-                    comp.ranges.len(),
-                    bytes >> MIB_SHIFT,
-                    ((bytes & PART_MIB) * TENTHS) >> MIB_SHIFT
-                )
-                .ok();
-            }
-            for n in &comp.notes {
-                writeln!(s, "      {n}").ok();
-            }
-        }
-        skipped_lines(&mut s, p);
-        for e in &p.errors {
-            writeln!(s, "  error: {e}").ok();
-        }
+            s
+        })
+        .collect();
+    let head = format!("Autoport: {} pack(s)\n", packs.len());
+    let mut s = String::with_capacity(head.len() + parts.iter().map(String::len).sum::<usize>());
+    s.push_str(&head);
+    for p in &parts {
+        s.push_str(p);
     }
     s
 }

@@ -20,6 +20,8 @@ Its page tells you to extract the zip and run `1-Install.cmd`, which writes into
 
 With Autoport you skip all of that!
 
+Packs load in alphabetical order of their names and the first wins; remove a pack from `cars/` to turn it off.
+
 ### Windows (VISE)
 
 1. Install the latest [VISE](https://github.com/letilav0/VISE) according to your launcher guide.

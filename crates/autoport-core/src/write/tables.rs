@@ -505,7 +505,7 @@ mod tests {
         use std::path::PathBuf;
 
         use crate::model::{Component, DataRef, Format, Range, Support};
-        use crate::plan::{Order, plan};
+        use crate::plan::plan;
         let range = |offset| Range {
             file: "levels.rpf".into(),
             offset,
@@ -533,7 +533,7 @@ mod tests {
             skipped: Vec::new(),
             errors: Vec::new(),
         }];
-        let mut plan = plan(&packs, &Order::default());
+        let mut plan = plan(&packs);
         let at = plan.kept[0];
         let taken = [Taken {
             file: "levels.rpf".into(),

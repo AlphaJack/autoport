@@ -812,7 +812,7 @@ mod tests {
         let mut again = vec![scan::scan(&host, "pack", &packs_dir.join("pack"))];
         build(&host, &mut again, game_dir, cache);
         assert_eq!(of(&again, Format::CzftReplace).support, Support::Ready);
-        let plan = crate::plan::plan(&again, &crate::plan::Order::default());
+        let plan = crate::plan::plan(&again);
         let files = crate::write::package::collect(&host, &again, &plan);
         assert!(files.iter().any(|s| s.rel.starts_with("textures/")
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));

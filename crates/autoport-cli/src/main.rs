@@ -52,9 +52,6 @@ struct RunArgs {
     /// The game's folder: check every loadable range against its files.
     #[arg(long)]
     game_folder: Option<PathBuf>,
-    /// The load order (default: `order.txt` in the cars folder).
-    #[arg(long = "order-file")]
-    order: Option<PathBuf>,
     /// Write the VISE package into this folder.
     #[arg(long = "output-folder")]
     package: Option<PathBuf>,
@@ -92,15 +89,10 @@ fn main() -> ExitCode {
 }
 
 #[expect(clippy::too_many_lines, reason = "one pass over the options, in order")]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the command line reads its order file"
-)]
 fn run(args: RunArgs) -> ExitCode {
     let RunArgs {
         dir,
         game_folder: game,
-        order,
         package: packages,
         files,
         print:
@@ -122,11 +114,7 @@ fn run(args: RunArgs) -> ExitCode {
         }
         lap(clock.as_mut(), "rebuild");
     }
-    let order = order
-        .or_else(|| Some(dir.join("order.txt")))
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .map_or_default(|t| plan::Order::parse(&t));
-    let mut plan = plan::plan(&packs, &order);
+    let mut plan = plan::plan(&packs);
     lap(clock.as_mut(), "plan");
     // tables two kept cars change: merged (`tables.rs`), as the session does
     let tables = game.as_ref().map_or_default(|t| {

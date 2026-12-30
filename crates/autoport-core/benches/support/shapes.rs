@@ -6,7 +6,6 @@ use std::path::Path;
 
 use autoport_core::files::Memory;
 use autoport_core::model::{Component, DataRef, Format, Pack, Range};
-use autoport_core::plan::Order;
 use autoport_core::read::stock;
 
 /// The packs folder the inputs are in.
@@ -91,14 +90,6 @@ pub(crate) fn ranged_packs(n: usize) -> Vec<Pack> {
             }
         })
         .collect()
-}
-
-/// Every pack of `packs` on, as a host's settings list them: each named, so the order ranks them
-/// all.
-pub(crate) fn order(packs: &[Pack]) -> Order {
-    let settings: Vec<(String, bool, i64)> =
-        packs.iter().map(|p| (p.id.clone(), true, 0)).collect();
-    Order::from_settings(&settings)
 }
 
 /// A zip of `n` stored files of [`FILE_BYTES`] each, each in a folder of its own as packs are.

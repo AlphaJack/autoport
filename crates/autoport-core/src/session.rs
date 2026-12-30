@@ -1,7 +1,7 @@
 //! One start, minus the host.
 //!
 //! Read the packs, rebuild what needs the game, plan, stage the VISE package and say what loaded.
-//! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their settings and log.
+//! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their log.
 
 use std::io;
 use std::path::Path;
@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::cache::Cache;
 use crate::files::{Files, Host};
 use crate::model::{Component, Pack, Range, Support};
-use crate::plan::{self, At, Order, Plan};
+use crate::plan::{self, At, Plan};
 use crate::write::addon_list::Addon;
 use crate::write::package::{self, Written};
 
@@ -32,15 +32,8 @@ pub struct Session {
 }
 
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
-/// resources when the game folder is known, and plans with the order `order` gives for the packs
-/// found.
-pub fn open(
-    host: &dyn Host,
-    cars: &Path,
-    cache: Cache<'_>,
-    game: Option<&Path>,
-    order: impl FnOnce(&[Pack]) -> Order,
-) -> Session {
+/// resources when the game folder is known, and plans with the packs in order of their names.
+pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>) -> Session {
     let mut packs = crate::load::load_packs(host, cars, cache);
     let mut log = game.map_or_else(Vec::new, |t| {
         crate::load::rebuild_decoded(host, &mut packs, t, cache)
@@ -48,7 +41,7 @@ pub fn open(
     if let Some(t) = game {
         log.extend(crate::load::mark_tables(host, &mut packs, t));
     }
-    let mut plan = plan::plan(&packs, &order(&packs));
+    let mut plan = plan::plan(&packs);
     // tables two kept cars change: merged, and served with the new cars' shared tables
     let tables = game.map_or_else(crate::write::tables::Merged::default, |t| {
         crate::write::tables::merge(host, &packs, &mut plan, t, cache)
@@ -103,7 +96,7 @@ impl Session {
     }
 
     /// Kept components that change the game's files by byte ranges ([`Session::raw`]), in
-    /// priority order.
+    /// load order.
     #[must_use]
     pub fn ranges(&self) -> Vec<At> {
         self.plan
@@ -308,16 +301,13 @@ impl Session {
         }
     }
 
-    /// The new models of what loaded, in priority order, each once (`0x...` keys, whose name
-    /// is not known, and hidden ones left out), with the shown name a car copy gives.
+    /// The new models of what loaded, in load order, each once (`0x...` keys, whose name is not
+    /// known, left out), with the shown name a car copy gives.
     #[must_use]
     pub fn addons(&self) -> Vec<Addon> {
         let mut seen = std::collections::BTreeSet::new();
         let mut out = Vec::new();
         for at in self.loaded_in_order() {
-            if self.plan.hidden.contains(&at) {
-                continue;
-            }
             let c = self.component(at);
             for id in &c.adds {
                 if id.starts_with("0x") || !seen.insert(id.as_str()) {
@@ -338,16 +328,13 @@ impl Session {
         out
     }
 
-    /// The stock cars what loaded replaces, in priority order, each once, by the pack that
-    /// replaces it (hidden ones and cars left out of their component excepted).
+    /// The stock cars what loaded replaces, in load order, each once, by the pack that replaces
+    /// it (cars left out of their component excepted).
     #[must_use]
     pub fn replaced(&self) -> Vec<Addon> {
         let mut seen = std::collections::BTreeSet::new();
         let mut out = Vec::new();
         for at in self.loaded_in_order() {
-            if self.plan.hidden.contains(&at) {
-                continue;
-            }
             for car in self.plan.cars(at) {
                 let crate::ir::Kind::Replace { stock } = &car.kind else {
                     continue;
@@ -365,13 +352,13 @@ impl Session {
         out
     }
 
-    /// `cars-metadata.json` for what loaded, in priority order.
+    /// `cars-metadata.json` for what loaded, in load order.
     #[must_use]
     pub fn metadata(&self) -> String {
         crate::write::metadata::render(&self.packs, &self.loaded_in_order())
     }
 
-    /// What loaded, in priority order, each once.
+    /// What loaded, in load order, each once.
     fn loaded_in_order(&self) -> Vec<At> {
         let mut loaded = self.loaded.clone();
         loaded.sort_by_key(|at| self.plan.kept.iter().position(|k| k == at));
