@@ -131,14 +131,26 @@ fn is_asset(rel: &str) -> bool {
     ASSET_DIRS.iter().any(|d| d.eq_ignore_ascii_case(top))
 }
 
-/// The unit kept or left out whole: a pack's folder under `stream/` or `textures/`, all of
-/// `ranges/` and of `tables/` (their manifests name their data files), else the file.
+/// The unit kept or left out whole: an add-on car of a pack's `stream/.../addon/` folder (its
+/// files share the start of its name, [`car_len`]), so a pack of many cars can spread over
+/// packages; a pack's other folder under `stream/` or `textures/`; all of `ranges/` and of
+/// `tables/` (their manifests name their data files); else the file.
 fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
         return rel;
     };
     if top == crate::write::ranges::DIR || top == vise::DIR {
         return top;
+    }
+    if top.eq_ignore_ascii_case("stream")
+        && let Some((dir, name)) = rel.rsplit_once('/')
+        && dir
+            .rsplit('/')
+            .next()
+            .is_some_and(|d| d.eq_ignore_ascii_case("addon"))
+        && let Some(n) = car_len(name)
+    {
+        return &rel[..dir.len() + 1 + n];
     }
     match rest.split_once('/') {
         Some((folder, _))
@@ -148,6 +160,21 @@ fn unit(rel: &str) -> &str {
         }
         _ => rel,
     }
+}
+
+/// How long the name of the add-on car is that the file `name` of an `addon/` folder is part
+/// of: a model or table of its set, a data file of a car copy, or a `.zbft` or `.needs` beside
+/// its model.
+fn car_len(name: &str) -> Option<usize> {
+    if !name.is_ascii() {
+        return None;
+    }
+    let lower = name.to_ascii_lowercase();
+    let base = lower.strip_suffix(&format!(".{NEEDS}")).unwrap_or(&lower);
+    let base = base
+        .strip_suffix(".zbft")
+        .map_or_else(|| base.to_owned(), |stem| format!("{stem}.zft"));
+    crate::read::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
 }
 
 /// Whether [`changeset::declare`](crate::read::changeset::declare) may link the file a second
