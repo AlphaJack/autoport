@@ -281,7 +281,10 @@ impl Session {
             .collect();
         let before = self.loaded.len();
         self.loaded.extend(staged);
-        let script = crate::write::spawn_menu::script(&self.addons());
+        let script = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
+            addons: &self.addons(),
+            replaced: &self.replaced(),
+        });
         match package::write(
             host,
             packages,
@@ -328,6 +331,33 @@ impl Session {
                 out.push(Addon {
                     id: id.clone(),
                     shown,
+                    pack: self.packs[at.pack].id.clone(),
+                });
+            }
+        }
+        out
+    }
+
+    /// The stock cars what loaded replaces, in priority order, each once, by the pack that
+    /// replaces it (hidden ones and cars left out of their component excepted).
+    #[must_use]
+    pub fn replaced(&self) -> Vec<Addon> {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut out = Vec::new();
+        for at in self.loaded_in_order() {
+            if self.plan.hidden.contains(&at) {
+                continue;
+            }
+            for car in self.plan.cars(at) {
+                let crate::ir::Kind::Replace { stock } = &car.kind else {
+                    continue;
+                };
+                if stock.starts_with("0x") || !seen.insert(stock.as_str()) {
+                    continue;
+                }
+                out.push(Addon {
+                    id: stock.as_str().to_owned(),
+                    shown: None,
                     pack: self.packs[at.pack].id.clone(),
                 });
             }

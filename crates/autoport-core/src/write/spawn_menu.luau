@@ -1,5 +1,6 @@
--- Autoport's add-ons: a VISE Menu page with a row that spawns each, and the record of the ones
--- the player has driven (`owned` in this package's vise.storage), which Autoport reads at start.
+-- Autoport's VISE Menu page: a row that spawns each add-on that loaded, then each stock car a loaded
+-- pack replaces; and the record of the add-ons the player has driven (`owned` in this package's
+-- vise.storage), which Autoport reads at start.
 -- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).
 
 local MenuBridge = require("menu_bridge")
@@ -11,17 +12,27 @@ local UP_M = 0.5 -- and this far up
 local LOOK_EVERY_S = 1 -- how often the player's car is looked at
 
 local bridge = MenuBridge.new()
-local page = bridge:add_menu("autoport_addons", "Autoport add-ons", "Spawn a car Autoport loaded")
+local page = bridge:add_menu("autoport_addons", "Autoport", "Spawn a car Autoport loads: its add-ons, then the stock cars its packs replace")
 local by_hash: { [string]: string } = {}
+local addon: { [string]: boolean } = {}
 local wanted: string? = nil
 local order: { model: string, phase: string, waited: number }? = nil
 
-for _, a in ADDONS do
-    local model = vise.mm3_64(a.id)
-    by_hash[model] = a.id
-    page:add_action("spawn_" .. a.id, a.name, a.pack, function()
+local function row(id: string, name: string, about: string)
+    local model = vise.mm3_64(id)
+    by_hash[model] = id
+    page:add_action("spawn_" .. id, name, about, function()
         wanted = model
     end)
+end
+for _, a in ADDONS do
+    addon[a.id] = true
+    row(a.id, a.name, a.pack)
+end
+for _, r in REPLACED do
+    if not addon[r.id] then
+        row(r.id, r.id, "replaced by " .. r.pack)
+    end
 end
 bridge:sync(true)
 
@@ -46,7 +57,7 @@ local function look(dt: number)
         return
     end
     local id = by_hash[call("ENTITY::GET_ENTITY_MODEL", "h->u64", car) or ""]
-    if id and not table.find(owned, id) then
+    if id and addon[id] and not table.find(owned, id) then
         table.insert(owned, id)
         vise.storage.set("owned", owned)
     end
