@@ -32,11 +32,12 @@ pub type HandlingField = HandlingValue;
 /// A field of a new car's catalogue rows, by its name in the table's own schema.
 pub type CatalogueField = catalogue::Set;
 
-/// Handling fields by name (Vehicle Forge's, `compiler/handling_catalog.py` `FIELDS`) -> (record
-/// type, the field's path in it, as `.bikepack` handling keys). Each place is a field of the
-/// game's handling schema, found once on 1.0.2.1's `vehiclehandling`.
-/// `fSuspensionRaise` is set on both axles, as Vehicle Forge does.
-const FIELDS: [(HandlingName, u32, &[&str]); 5] = [
+/// Handling fields by name (Vehicle Forge's, `compiler/handling_catalog.py` `FIELDS`, and those
+/// vicerpf's `gta5 handling` carries over, `src/gta5.rs`) -> (record type, the field's path in it,
+/// as `.bikepack` handling keys). Each place is a field of the game's handling schema, found once
+/// on 1.0.2.1's `vehiclehandling`; the five both name are at the same places in both.
+/// The suspension fields are set on both axles, as Vehicle Forge and vicerpf do.
+const FIELDS: [(HandlingName, u32, &[&str]); 13] = [
     (HandlingName::Mass, 0xB4E0_F8B0, &["23762435"]),
     (HandlingName::EngineInertia, 0x88D3_A1A3, &["4effc576"]),
     (HandlingName::BrakeForce, 0xEDF4_8412, &["e490391b"]),
@@ -45,6 +46,30 @@ const FIELDS: [(HandlingName, u32, &[&str]); 5] = [
         HandlingName::SuspensionRaise,
         0xC746_F5ED,
         &["a7494918[0].72d22009", "a7494918[1].72d22009"],
+    ),
+    (HandlingName::DriveBiasFront, 0xEDF4_8412, &["bd115d49"]),
+    (HandlingName::BrakeBiasFront, 0xEDF4_8412, &["14552442"]),
+    (HandlingName::HandBrakeForce, 0xEDF4_8412, &["4317f291"]),
+    (HandlingName::TractionBiasFront, 0xEDF4_8412, &["26689441"]),
+    (
+        HandlingName::LowSpeedTractionLossMult,
+        0xEDF4_8412,
+        &["c2d58f77"],
+    ),
+    (
+        HandlingName::InitialDriveMaxFlatVel,
+        0x6FDD_2F18,
+        &["b52d7a76"],
+    ),
+    (
+        HandlingName::SuspensionUpperLimit,
+        0xC746_F5ED,
+        &["a7494918[0].f1ca7f6c", "a7494918[1].f1ca7f6c"],
+    ),
+    (
+        HandlingName::SuspensionLowerLimit,
+        0xC746_F5ED,
+        &["a7494918[0].4e8cb375", "a7494918[1].4e8cb375"],
     ),
 ];
 

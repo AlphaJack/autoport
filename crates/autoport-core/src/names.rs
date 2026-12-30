@@ -90,13 +90,22 @@ names! {
 }
 
 names! {
-    /// A handling field by Vehicle Forge's name (`compiler/handling_catalog.py` `FIELDS`), which is V's.
+    /// A handling field by its V name: Vehicle Forge's (`compiler/handling_catalog.py` `FIELDS`)
+    /// and those vicerpf's `gta5 handling` carries over (`docs/REFERENCE.md`).
     pub HandlingName {
         Mass = "fMass",
         EngineInertia = "fEngineInertia",
         BrakeForce = "fBrakeForce",
         SteeringLock = "fSteeringLock",
         SuspensionRaise = "fSuspensionRaise",
+        DriveBiasFront = "fDriveBiasFront",
+        BrakeBiasFront = "fBrakeBiasFront",
+        HandBrakeForce = "fHandBrakeForce",
+        TractionBiasFront = "fTractionBiasFront",
+        LowSpeedTractionLossMult = "fLowSpeedTractionLossMult",
+        InitialDriveMaxFlatVel = "fInitialDriveMaxFlatVel",
+        SuspensionUpperLimit = "fSuspensionUpperLimit",
+        SuspensionLowerLimit = "fSuspensionLowerLimit",
     }
 }
 
