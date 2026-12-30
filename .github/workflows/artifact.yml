@@ -1,0 +1,59 @@
+name: Windows artifact
+
+# Each commit on main: the Windows files to try in the game before a release, kept 14 days. Its own
+# workflow, so release-plz (which follows CI) does not wait for this build.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifact-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  windows-artifact:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.101.0"
+          targets: x86_64-pc-windows-msvc
+      # Its own cache: release builds share nothing with the windows job's debug ones.
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+      # As release.yml builds them, but with the `preview` profile: thin LTO over 16 units, faster to build.
+      - name: Build the plugin and the command line tool
+        run: cargo build -p autoport-vise -p autoport-cli --profile preview --locked --target x86_64-pc-windows-msvc
+      - name: Package
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          d=autoport-${SHA::7}-windows-x64
+          mkdir -p "$d/plugins" "$d/autoport/cars"
+          cp target/x86_64-pc-windows-msvc/preview/autoport_vise.dll "$d/plugins/autoport.asi"
+          cp target/x86_64-pc-windows-msvc/preview/autoport.exe "$d/"
+          cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
+          echo "d=$d" >> "$GITHUB_ENV"
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.d }}
+          path: ${{ env.d }}
+          retention-days: 14
+          if-no-files-found: error

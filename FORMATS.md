@@ -394,6 +394,12 @@ higher priority pack's winning where two overlap (the log says where; `write/ove
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 ```
 
+A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
+whole, so the packs that do not fit in `autoport/` go in `autoport-2/` and on (up to 8), each pack's
+folder whole: their `stream/`, `textures/` and add-on second links, with a `vise.mod.json` of their
+own. The patch, the tables and the menu script stay in `autoport/`. A pack too big for any of them is
+left out and logged.
+
 Autoport needs VISE 1.2.2 or later (its `vise-bundle.json` version) and also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
@@ -827,6 +833,11 @@ engine's triangles re-indexed. Every source is a file of `vicerpf car copy esske
 `car copy sanchez multivia` output. The result is a vicerpf mod adding `multivia`
 (`crates/autoport-core/src/write/multivia.rs`); `--shown` of its `install.ps1` is the shown name.
 The recipe's own SHA-256 checks pass for all 20 files on 1.0.2.1 (dry run).
+2.0.0 (`package.ps1`) also builds from six of the game's part models as they are (the Mammoth parts
+are laid out like them), which its installer extracts with `vicerpf extract`: its sources
+`donor/levels.rpf/<archive>.rpf/<key>.zft`. Autoport reads those entries from the game and hands
+them over decoded with no loose `RSC8` head, as `extract` writes them; with all six, the recipe's
+checks pass on 1.0.2.1 (dry run).
 
 ### OASIS (`.viCAR`)
 

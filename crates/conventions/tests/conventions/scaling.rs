@@ -136,19 +136,22 @@ const BOUNDED: &[(&str, &[&str])] = &[
 /// Functions whose input grows, that the bench does not measure yet, by why.
 const UNMEASURED: &[(&str, &[&str])] = &[
     (
+        "reads or rebuilds the game, which the bench does not build: timed on a real game with `autoport load --timings` over 4, 12 and 36 packs (copies of 4 real ones, from the cache and without), they grow about as n, within n^1.3",
+        &[
+            "copies::build",
+            "from_game::build",
+            "load::mark_tables",
+            "load::rebuild_decoded",
+        ],
+    ),
+    (
         "reads, rebuilds or edits the game (its archives, tables and executable), which the bench does not build: timed on a real game with `autoport load --timings`",
         &[
             "apply::prepare",
             "apply::refusal",
-            "carcopy::install_merged",
-            "carcopy::read_assets",
-            "copies::build",
             "copies::catalogue_inputs",
             "copies::shared",
-            "from_game::build",
             "from_game::build_car_textures",
-            "load::mark_tables",
-            "load::rebuild_decoded",
             "load::rebuild_ranges",
             "overlay::merge",
             "overlay::note",
@@ -159,6 +162,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "s21cars::build",
             "s21cars::stamps",
             "shared::merge",
+            "staging::install_merged",
+            "staging::read_assets",
             "tables::merge",
             "vise::tables",
         ],

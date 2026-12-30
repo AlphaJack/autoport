@@ -45,7 +45,7 @@ jobs:
         if: steps.tested.outputs.current == 'true'
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
-          toolchain: "stable"
+          toolchain: "1.101.0"
       - name: Tag a merged release PR
         if: steps.tested.outputs.current == 'true'
         uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
@@ -62,7 +62,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_PLZ_TOKEN }}
       # release-plz bumps Cargo.toml only; mod.toml and the catalog entry are generated from it
-      # (crates/autoport-pengvin/tests/manifests.rs).
+      # (crates/autoport-pengvin/tests/manifests.rs). They go in release-plz's own commit, amended:
+      # a second commit in the release PR makes release-plz close it and open a new one each run.
       - name: Regenerate mod.toml and the catalog entry
         if: steps.tested.outputs.current == 'true'
         env:
@@ -76,7 +77,5 @@ jobs:
           git switch "$branch"
           AUTOPORT_BLESS=1 cargo test --locked -p autoport-pengvin --test manifests
           if git diff --quiet; then exit 0; fi
-          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "autoport-pengvin") | .version')
-          git -c user.name="release-plz" -c user.email="release-plz@users.noreply.github.com" \
-            commit -am "chore: regenerate mod.toml and the catalog entry for v$version"
-          git push origin "$branch"
+          git commit -a --amend --no-edit
+          git push --force-with-lease origin "$branch"

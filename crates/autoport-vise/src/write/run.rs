@@ -411,7 +411,11 @@ fn write_package(out: &mut Out, s: &mut Session, layout: &Layout) -> bool {
         Ok(Some((files, w))) => {
             out.say(
                 LogLevel::Info,
-                format!("VISE package {}: {files} files", dir.display()),
+                format!(
+                    "VISE package {}: {files} files{}",
+                    dir.display(),
+                    package::spread(w.packages)
+                ),
             );
             if w.copied > 0 {
                 out.say(

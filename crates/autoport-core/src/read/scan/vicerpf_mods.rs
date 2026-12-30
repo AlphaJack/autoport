@@ -1,0 +1,267 @@
+//! vicerpf's mods: a `vicerpf-mod.json` folder, an installer's `modifs.zip` made from vicerpf's
+//! `car copy`, and the Multivia's `MVP1` build recipe over it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::io;
+use std::path::Path;
+
+use super::names::{ext, folder_label, model_stem, stock_or_part};
+use super::walk::{ancestor_named, files_under};
+use super::{COPY, ReadError};
+use crate::files::{Files, Located as _};
+use crate::model::{CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Support};
+use crate::read::formats::vicerpf;
+
+/// Largest file read whole to sniff a build recipe.
+const MAX_BUILD_RECIPE: u64 = 64 << 20;
+
+/// The Multivia's `MVP1`: an add-on built over vicerpf's `car copy` output of stock bikes.
+pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    if fs.meta(f).map_or(true, |m| m.len > MAX_BUILD_RECIPE) {
+        return pack.errors.push(PackError::TooBig(f.to_path_buf()));
+    }
+    let read = fs
+        .read(f)
+        .map_err(ReadError::Io)
+        .and_then(|b| vicerpf::build_recipe(&b).map_err(ReadError::Vicerpf));
+    let r = match read {
+        Ok(r) => r,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let mut c = Component::new(Format::BuildRecipe, f.to_path_buf(), folder_label(pack, f));
+    c.adds.extend(r.car());
+    c.notes.push(format!(
+        "{} files of a vicerpf mod, built from vicerpf's `car copy` of {} and the recipe",
+        r.files,
+        r.donors.join(" and ")
+    ));
+    let shown = f.parent().and_then(|d| installer_shown(fs, d));
+    c.support = match (r.car(), r.donors.first()) {
+        (Some(car), Some(donor)) => {
+            c.copy = Some(CarCopy {
+                shown: shown.unwrap_or_else(|| car.clone()),
+                name: car,
+                donor: Some(donor.clone()),
+                source: CopySource::Recipe,
+            });
+            Support::Planned(COPY)
+        }
+        _ => Support::Refused(Refusal::NoRecipeCar),
+    };
+    pack.components.push(c);
+}
+
+/// What an installer script in `dir` passes to `car copy` as `--shown` (the Multivia's
+/// `install.ps1`: `'--shown', 'Principe Multivia 1200'`): the copies' shown name, which the recipe's
+/// checksums include.
+fn installer_shown(fs: &dyn Files, dir: &Path) -> Option<String> {
+    const FLAG: &str = "--shown";
+    fs.list(dir)
+        .ok()?
+        .into_iter()
+        .filter(|p| ext(p) == "ps1")
+        .flat_map(|p| fs.read_string(&p))
+        .find_map(|t| {
+            let rest = &t[t.find(FLAG)? + FLAG.len()..];
+            let rest = rest.trim_start_matches(['\'', '"', ',', ' ']);
+            let end = rest.find(['\'', '"'])?;
+            Some(rest[..end].to_owned()).filter(|s| !s.is_empty())
+        })
+}
+
+/// Largest manifest or list read from a vicerpf mod.
+const MAX_LIST: u64 = 1 << 20;
+
+/// A vicerpf mod's `vicerpf-mod.json`, read within [`MAX_LIST`].
+fn vicerpf_manifest(fs: &dyn Files, f: &Path) -> Result<vicerpf::Manifest, ReadError> {
+    let text = match fs.meta(f) {
+        Ok(m) if m.len <= MAX_LIST => fs.read_string(f).map_err(ReadError::Io),
+        Ok(_) => Err(ReadError::TooBig),
+        Err(e) => Err(ReadError::Io(e)),
+    };
+    text.and_then(|t| vicerpf::manifest(&t).map_err(ReadError::Vicerpf))
+}
+
+/// A vicerpf mod folder (`vicerpf-mod.json`). Only `stream/` replacements by stock name are vise-vfs
+/// files as they are; a mod with new cars or entries of the game's archives is put in the game's
+/// tables at start, as a car copy is (`copies.rs`).
+pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    let Some(dir) = f.parent() else { return };
+    let m = match vicerpf_manifest(fs, f) {
+        Ok(m) => m,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let stream = files_under(fs, dir)
+        .into_iter()
+        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.directly_in(dir)));
+    let entries: Vec<String> = files_under(fs, dir)
+        .iter()
+        .filter(|x| x.as_path() != f && stream.as_ref().is_none_or(|s| !x.starts_with(s)))
+        .filter_map(|x| {
+            Some(
+                x.strip_prefix(dir)
+                    .ok()?
+                    .to_string_lossy()
+                    .replace('\\', "/"),
+            )
+        })
+        .collect();
+    let mut replaces = BTreeSet::new();
+    let mut adds: BTreeSet<String> = m.cars.iter().map(|c| c.name.clone()).collect();
+    for x in stream
+        .as_deref()
+        .map_or_else(Vec::new, |s| files_under(fs, s))
+    {
+        if let Some(model) = model_stem(&x).filter(|_| ext(&x) == "zft") {
+            if stock_or_part(&model) {
+                replaces.insert(model);
+            } else {
+                adds.insert(model);
+            }
+        }
+    }
+    let label = vicerpf_label(&m);
+    // only stock models by name: vise-vfs takes them as they are
+    if let (Some(s), true, true) = (&stream, adds.is_empty(), entries.is_empty()) {
+        let mut c = Component::new(Format::ViseStream, s.clone(), label);
+        c.replaces = replaces.into_iter().collect();
+        c.notes.push(format!(
+            "vicerpf mod `{}`: its stream/ files handed to VISE by name (needs VISE)",
+            m.name
+        ));
+        return pack.components.push(c);
+    }
+    let mut c = Component::new(Format::Vicerpf, dir.to_path_buf(), label);
+    c.replaces = replaces.into_iter().collect();
+    c.adds = adds.into_iter().collect();
+    c.tables = tables_of(&entries);
+    c.notes.push(format!(
+        "vicerpf mod `{}` for {}: {} entries of the game's archives{}",
+        m.name,
+        if m.build.is_empty() {
+            "an unnamed build"
+        } else {
+            &m.build
+        },
+        entries.len(),
+        if stream.is_some() {
+            ", plus stream/ files"
+        } else {
+            ""
+        }
+    ));
+    c.support = if let Some(car) = m.cars.first() {
+        c.copy = Some(CarCopy {
+            name: car.name.clone(),
+            shown: car.shown.clone(),
+            donor: None,
+            source: CopySource::ModFolder,
+        });
+        Support::Planned(COPY)
+    } else {
+        Support::Planned(GAME_ENTRIES)
+    };
+    pack.components.push(c);
+}
+
+/// A vicerpf mod's label: its first car's shown name, else the mod's name.
+fn vicerpf_label(m: &vicerpf::Manifest) -> String {
+    m.cars.first().map_or_else(
+        || m.name.clone(),
+        |c| {
+            if c.shown.is_empty() {
+                &c.name
+            } else {
+                &c.shown
+            }
+            .clone()
+        },
+    )
+}
+
+/// Why a vicerpf mod with no new car but entries of the game's archives waits.
+const GAME_ENTRIES: &str = "its entries put in the game's tables at start";
+
+/// Shared tables a vicerpf mod changes, by the names of its `*.patch.json` and entry files.
+fn tables_of(entries: &[String]) -> Vec<String> {
+    let mut out: BTreeSet<String> = BTreeSet::new();
+    for e in entries {
+        let name = e.rsplit('/').next().unwrap_or(e);
+        if let Some(t) = name.strip_suffix(".zmt.patch.json") {
+            out.insert(t.to_owned());
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// An installer's `modifs.zip` + `liste.txt` (Seat Leon): a vicerpf mod made at install time from
+/// vicerpf's `car copy` of a stock car, the pack's diffs and stock entries of the game.
+pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, scripts: &str) {
+    let mut small: BTreeMap<String, String> = BTreeMap::new();
+    let read = crate::read::unpack::zip_entries(fs, f, |name, is_dir, r| {
+        if !is_dir
+            && (name == "liste.txt"
+                || Path::new(name)
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("neuf")))
+        {
+            let mut t = String::new();
+            // binary or big entries are not lists; skipped
+            if io::Read::read_to_string(&mut io::Read::take(r, MAX_LIST), &mut t).is_ok() {
+                small.insert(name.to_owned(), t);
+            }
+        }
+        Ok::<_, ReadError>(true)
+    });
+    let lines = read.and_then(|()| {
+        let text = small.get("liste.txt").ok_or(ReadError::NoListe)?;
+        vicerpf::liste(text).map_err(ReadError::Vicerpf)
+    });
+    let lines = match lines {
+        Ok(l) => l,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let manifest = lines
+        .iter()
+        .find(|l| l.path == "vicerpf-mod.json")
+        .and_then(|l| small.get(&l.entry))
+        .and_then(|t| vicerpf::manifest(t).ok());
+    let copy = vicerpf::car_copy(scripts);
+    let mut c = Component::new(Format::Vicerpf, f.to_path_buf(), folder_label(pack, f));
+    if let Some(m) = &manifest {
+        c.adds.extend(m.cars.iter().map(|x| x.name.clone()));
+        if let Some(x) = m.cars.first().filter(|x| !x.shown.is_empty()) {
+            c.label.clone_from(&x.shown);
+        }
+    }
+    if let Some((_, car)) = &copy
+        && !c.adds.contains(car)
+    {
+        c.adds.push(car.clone());
+    }
+    let count = |k| lines.iter().filter(|l| l.kind == k).count();
+    let copied = count(vicerpf::Kind::Copied) + count(vicerpf::Kind::CopiedDiff);
+    c.notes.push(format!(
+        "liste.txt: {} new files, {copied} from vicerpf's `car copy`{} ({} with diffs), {} stock entries with diffs",
+        count(vicerpf::Kind::New),
+        copy.as_ref().map_or_else(String::new, |(d, n)| format!(" {d} {n}")),
+        count(vicerpf::Kind::CopiedDiff),
+        count(vicerpf::Kind::StockDiff)
+    ));
+    let entries: Vec<String> = lines.iter().map(|l| l.path.clone()).collect();
+    c.tables = tables_of(&entries);
+    c.support = Support::Planned("milestone M2 (add-ons), built over vicerpf's `car copy` output");
+    if let Some((donor, car)) = copy {
+        c.copy = Some(CarCopy {
+            shown: manifest
+                .as_ref()
+                .and_then(|m| m.cars.iter().find(|x| x.name == car))
+                .map_or_else(|| car.clone(), |x| x.shown.clone()),
+            name: car,
+            donor: Some(donor),
+            source: CopySource::Liste,
+        });
+        c.support = Support::Planned(COPY);
+    }
+    pack.components.push(c);
+}

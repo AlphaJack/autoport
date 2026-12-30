@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # Main only builds the Windows files to try in the game: a pull request already ran the checks.
+  # Main runs the checks too, so two pull requests that pass apart can't break it together, and saves
+  # the caches every pull request then starts from. The Windows files to try in the game: artifact.yml.
   push:
     branches: [main]
   workflow_dispatch:
@@ -25,7 +26,7 @@ env:
 jobs:
   # Formatting and dependencies: the checks that build little, the most frequent failure first.
   policy:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -43,11 +44,9 @@ jobs:
       - name: Run cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
 
-  # Linux: lints, docs, tests, and what the catalog asks of a mod (one export, glibc 2.38 or older,
-  # nothing missing).
-  linux:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
-    # Ubuntu 24.04 has glibc 2.39: the symbol check below keeps the mod loadable on 2.38.
+  # Linux lints and docs, beside the build and tests below: the slowest job, split in two.
+  lint:
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -61,12 +60,34 @@ jobs:
           components: clippy
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Docs
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps --locked
+
+  # Linux: tests, and what the catalog asks of a mod (one export, glibc 2.38 or older,
+  # nothing missing).
+  linux:
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    # Ubuntu 24.04 has glibc 2.39: the symbol check below keeps the mod loadable on 2.38.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.101.0"
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: cargo build --workspace --locked
       - name: Install cargo-nextest
@@ -93,7 +114,7 @@ jobs:
 
   # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
   acyclic:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -108,6 +129,8 @@ jobs:
           components: rust-analyzer
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-acyclic
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
@@ -118,7 +141,7 @@ jobs:
   # Windows: lints and tests of every member but pengvin-mod (std::os::fd), and VISE's plugin.
   # crates/autoport-pengvin builds empty off Linux.
   windows:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: windows-latest
     env:
       # Without debug info, test builds are faster on Windows. A panic still names its line.
@@ -147,6 +170,8 @@ jobs:
           components: clippy
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
       - name: Install cargo-nextest
@@ -158,53 +183,12 @@ jobs:
       - name: Build the plugin
         run: cargo build -p autoport-vise --locked
 
-  # Each commit on main: the Windows release files, to try in the game before a release. Kept 14 days.
-  windows-artifact:
-    if: github.event_name == 'push'
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
-        with:
-          toolchain: "1.101.0"
-          targets: x86_64-pc-windows-msvc
-      # Its own cache: release builds share nothing with the windows job's debug ones.
-      - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
-      # As release.yml builds them.
-      - name: Build the plugin and the command line tool
-        run: cargo build -p autoport-vise -p autoport-cli --release --locked --target x86_64-pc-windows-msvc
-      - name: Package
-        env:
-          SHA: ${{ github.sha }}
-        run: |
-          d=autoport-${SHA::7}-windows-x64
-          mkdir -p "$d/plugins" "$d/autoport/cars"
-          cp target/x86_64-pc-windows-msvc/release/autoport_vise.dll "$d/plugins/autoport.asi"
-          cp target/x86_64-pc-windows-msvc/release/autoport.exe "$d/"
-          cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
-          echo "d=$d" >> "$GITHUB_ENV"
-      - name: Upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ env.d }}
-          path: ${{ env.d }}
-          retention-days: 14
-          if-no-files-found: error
-
   # The scaling bench fails when a load stage costs more than n^1.3 in its input, or a function of the core does on its
   # own (`crates/autoport-core/benches/scaling.rs`). It counts instructions under callgrind, so its counts do not move
   # between runs. It builds in release, so a pull request runs it only when it changes the core, the bench,
   # `Cargo.toml` or `Cargo.lock`.
   bench:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -236,6 +220,7 @@ jobs:
         with:
           key: bench
           cache-directories: ~/valgrind-debs
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # The runner's package index can list packages that the mirror has dropped, so it is updated first. apt then uses
       # the cached packages and downloads only what the image moved past. needrestart would scan and restart services
       # after libc6 is upgraded: nothing here needs that.
@@ -258,7 +243,7 @@ jobs:
 
   # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
   workflows:
-    if: github.event_name != 'push' && github.event.pull_request.draft != true
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     env:
       ACTIONLINT: v1.7.12

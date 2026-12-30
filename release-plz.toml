@@ -63,9 +63,15 @@ body = """
 ## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group | striptags | trim | upper_first }}
-{% for c in commits %}
-- {% if c.scope %}**{{ c.scope }}**: {% endif %}{% if c.breaking %}**Breaking:** {% endif %}{{ c.message | upper_first }}
+{% for c in commits %}{% if not c.scope %}
+- {% if c.breaking %}**Breaking:** {% endif %}{{ c.message | upper_first }}
+{%- endif %}{% endfor %}
+{% for scope, scoped in commits | group_by(attribute="scope") %}
+#### {{ scope | upper_first }}
+{% for c in scoped %}
+- {% if c.breaking %}**Breaking:** {% endif %}{{ c.message | upper_first }}
 {%- endfor %}
+{% endfor %}
 {% endfor %}
 """
 postprocessors = [{ pattern = '\n{3,}', replace = "\n\n" }]

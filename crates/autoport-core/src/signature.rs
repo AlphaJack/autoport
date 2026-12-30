@@ -45,6 +45,8 @@ pub enum Error {
     Refused(&'static str),
     /// The host gave no game image.
     NoImage,
+    /// Another mod patches the place, or will at boot: left to it.
+    Taken,
 }
 
 impl fmt::Display for Error {
@@ -55,6 +57,7 @@ impl fmt::Display for Error {
             Self::Unread(rva) => write!(f, "the game image at +0x{rva:x} can't be read"),
             Self::Refused(how) => write!(f, "{how} failed"),
             Self::NoImage => f.write_str("the host gave no game image"),
+            Self::Taken => f.write_str("another mod patches it; left to that mod"),
         }
     }
 }
@@ -155,6 +158,36 @@ pub fn find(
     }
 }
 
+/// What the check's bytes in memory say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Live {
+    /// [`ON`]: the game's own.
+    On,
+    /// [`OFF`]: another mod turned it off already.
+    Off,
+}
+
+/// What the check's bytes in memory, `now`, say.
+///
+/// # Errors
+/// They are neither [`ON`] nor [`OFF`]: another mod changed them otherwise ([`Error::Taken`]).
+pub fn live(now: [u8; 3]) -> Result<Live, Error> {
+    match now {
+        ON => Ok(Live::On),
+        OFF => Ok(Live::Off),
+        _ => Err(Error::Taken),
+    }
+}
+
+/// The log line of a check another mod turned off at `rva` before Autoport.
+#[must_use]
+pub fn found_off(rva: usize) -> String {
+    format!(
+        "signature check off in memory already (game +0x{:x}), by another mod",
+        rva.saturating_sub(AT)
+    )
+}
+
 /// The log line of a check turned off at `rva`.
 #[must_use]
 pub fn turned_off(rva: usize) -> String {
@@ -218,6 +251,14 @@ mod tests {
             turned_off(rva),
             format!("signature check off in memory (game +0x{:x})", 0x2000 + at)
         );
+    }
+
+    #[test]
+    fn bytes_another_mod_changed_are_left_to_it() {
+        assert_eq!(live(ON), Ok(Live::On));
+        assert_eq!(live(OFF), Ok(Live::Off));
+        assert_eq!(live([0xE9, 0, 0]), Err(Error::Taken));
+        assert!(found_off(0x10 + AT).contains("+0x10"));
     }
 
     #[test]

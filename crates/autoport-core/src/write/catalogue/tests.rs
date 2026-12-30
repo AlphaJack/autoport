@@ -1,4 +1,39 @@
+use vicerpf_core::hash::joaat;
+
+use super::words::{Pooled, pointer, put32, put64, reference, section};
 use super::*;
+
+impl Stock {
+    /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
+    pub(crate) fn synthetic(donors: &[(&str, &str)]) -> Self {
+        let decoded = synthetic(16384);
+        let size = u32::try_from(decoded.len()).unwrap_or(0);
+        Self {
+            entry: Entry {
+                name: name_hash(NAME),
+                hash32: None,
+                ty: Some(11),
+                offset: 0,
+                stored: 0,
+                size: u64::from(size),
+                cipher: None,
+                chunks: Vec::new(),
+                chunk_fmt: 0,
+                digest: None,
+                virt: u64::from(size),
+                rsc: Some([size, 0]),
+            },
+            decoded,
+            donors: donors
+                .iter()
+                .map(|(a, d)| ((*a).to_owned(), (*d).to_owned()))
+                .collect(),
+            handling: BTreeSet::new(),
+            sets: BTreeMap::new(),
+            covered: BTreeSet::new(),
+        }
+    }
+}
 
 const ROOT_TAG: u32 = 0xD25F_FB01;
 const DEPS_TAG: u32 = 0xAFED_70FD;
@@ -622,4 +657,22 @@ fn stock_makes_a_fragment() {
     assert_eq!(built.added, ["mycar"]);
     assert_eq!(built.refused.len(), 1);
     assert!(built.file.unwrap().starts_with(b"S21REG01"));
+}
+
+/// A donor with two groups (a police and a civilian look): the one whose family is whole, its own.
+#[test]
+fn a_donor_with_two_groups_takes_its_whole_family() {
+    let mut b = synthetic(16384);
+    let (other, id) = (
+        name_hash("other").to_le_bytes(),
+        name_hash("donor1").to_le_bytes(),
+    );
+    // `other`'s group now names donor1: its family's presets still name `other`
+    let at = (0..b.len() - 32)
+        .find(|&i| b[i + 8..i + 12] == 0xF2u32.to_le_bytes() && b[i + 24..i + 32] == other)
+        .unwrap();
+    b[at + 24..at + 32].copy_from_slice(&id);
+    let t = Table::parse(&b).unwrap();
+    let (v, _) = vehicles::find_vehicle(&t, "donor1").unwrap();
+    assert_eq!(u32_at(&v.group, KEY).unwrap(), 0xF1);
 }

@@ -67,11 +67,14 @@ pub fn table_key(name: &str) -> u32 {
     joaat(name)
 }
 
-/// Vehicle Forge's rule for a vehicle name (`stock_vfs.py` `stream_keys`): `[a-z][a-z0-9_]{1,47}`.
+/// A vehicle name Autoport declares: `[a-z0-9][a-z0-9_]{1,47}`. Vehicle Forge's rule
+/// (`stock_vfs.py` `stream_keys`) wants a letter first, but vise-vfs's startup manifest takes a
+/// digit there (`stream_hook.hpp`, `parse_startup_resource_manifest`), and s21 cars such as
+/// `205evo2` are named so.
 pub(crate) fn valid_name(stem: &str) -> bool {
     let b = stem.as_bytes();
     (2..=MAX_NAME).contains(&b.len())
-        && b[0].is_ascii_lowercase()
+        && (b[0].is_ascii_lowercase() || b[0].is_ascii_digit())
         && b.iter()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
 }
@@ -213,7 +216,7 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
     }
     for (stem, parts) in sets {
         let why = if !valid_name(&stem) {
-            Some("not a valid vehicle name ([a-z][a-z0-9_]{1,47})")
+            Some("not a valid vehicle name ([a-z0-9][a-z0-9_]{1,47})")
         } else if crate::read::stock::is_stock(&stem) {
             Some("a stock vehicle's name")
         } else if parts.values().any(|v| v.len() > 1) {
@@ -363,6 +366,13 @@ mod tests {
         assert_eq!(d.links, []);
         assert_eq!(d.patch, None);
         assert_eq!(d.refused.len(), 5, "{:?}", d.refused);
+    }
+
+    #[test]
+    fn a_name_may_start_with_a_digit() {
+        let d = declare(&set("stream/a", "205evo2", false), "autoport");
+        assert_eq!(d.vehicles, ["205evo2"]);
+        assert!(valid_name("205evo2") && !valid_name("_x") && !valid_name("Bad-Name"));
     }
 
     #[test]

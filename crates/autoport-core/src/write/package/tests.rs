@@ -501,11 +501,11 @@ fn fits_vise_caps_in_priority_order() {
         entries: 1000,
     };
     let files = [
-        staged("stream/a_1/x.zft"),
-        staged("stream/a_1/y.zft"),
-        staged("stream/b_2/x.zft"),
-        staged("stream/b_2/y.zft"),
-        staged("stream/b_2/z.zft"),
+        staged("stream/a_1/x.zmt"),
+        staged("stream/a_1/y.zmt"),
+        staged("stream/b_2/x.zmt"),
+        staged("stream/b_2/y.zmt"),
+        staged("stream/b_2/z.zmt"),
         staged("overrides/common/z.zmt"),
     ];
     let (kept, out) = fit(&files, caps, 0, |_| 10);
@@ -513,8 +513,8 @@ fn fits_vise_caps_in_priority_order() {
     assert_eq!(
         kept.iter().map(|f| f.rel.as_str()).collect::<Vec<_>>(),
         [
-            "stream/a_1/x.zft",
-            "stream/a_1/y.zft",
+            "stream/a_1/x.zmt",
+            "stream/a_1/y.zmt",
             "overrides/common/z.zmt"
         ]
     );
@@ -569,4 +569,167 @@ fn disabled_package_untouched() {
     }];
     assert!(write(&host, packages, &files, None, None).unwrap().disabled);
     assert!(!host.exists(&packages.join(ID)));
+}
+
+#[test]
+fn what_does_not_fit_goes_in_the_next_package() {
+    let host = Memory::new();
+    let packages = Path::new("packages");
+    let files: Vec<Staged> = [
+        "stream/a_1/x.zmt",
+        "stream/a_1/y.zmt",
+        "stream/b_2/x.zmt",
+        "stream/b_2/y.zmt",
+        "stream/c_3/z.zmt",
+    ]
+    .map(staged)
+    .to_vec();
+    for f in &files {
+        host.put(&f.src, b"m".as_slice());
+    }
+    let caps = Caps {
+        files: RESERVE_FILES + 3,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let write_within = |files: &[Staged]| {
+        let p = packaged(&host, packages, files, None, None, caps);
+        host.apply(&p.changes).unwrap();
+        p.written
+    };
+    // b's two files would pass three in the first: in the second, the files after them still in
+    // the first
+    let w = write_within(&files);
+    assert_eq!((w.packages, w.left_out.len()), (2, 0));
+    let second = packages.join(id_of(1));
+    for (dir, rel) in [
+        (packages.join(ID), "stream/a_1/x.zmt"),
+        (packages.join(ID), "stream/c_3/z.zmt"),
+        (second.clone(), "stream/b_2/y.zmt"),
+    ] {
+        assert!(host.is_file(&dir.join(rel)), "{rel}");
+    }
+    let json: serde_json::Value =
+        serde_json::from_slice(&host.get(&second.join("vise.mod.json")).unwrap()).unwrap();
+    assert_eq!(
+        (json["id"].as_str(), json["name"].as_str()),
+        (Some("autoport-2"), Some("Autoport 2"))
+    );
+    assert!(spread(w.packages).contains("autoport to autoport-2"));
+    assert!(write_within(&files).unchanged);
+    // all in one again: the second is removed
+    let w = write_within(&files[..2]);
+    assert_eq!((w.packages, host.exists(&second)), (1, false));
+    assert_eq!(spread(w.packages), "");
+}
+
+/// A pack of add-on cars spreads car by car: each car's files (models, tables, `.zbft` and
+/// `.needs`) stay together, and the cars that do not fit go to the next package.
+#[test]
+fn a_pack_of_add_ons_splits_car_by_car() {
+    let car = |stem: &str| {
+        [
+            ".zft",
+            "_hi.zft",
+            "_mid.zft",
+            "_vehicleinfostr.zmt",
+            ".zbft",
+            ".zft.needs",
+        ]
+        .map(|s| staged(&format!("stream/v_1/addon/{stem}{s}")))
+    };
+    let files: Vec<Staged> = car("aaa").into_iter().chain(car("bbb")).collect();
+    assert_eq!(unit(&files[5].rel), "stream/v_1/addon/aaa");
+    assert_eq!(unit(&files[6].rel), "stream/v_1/addon/bbb");
+    assert_eq!(unit("stream/v_1/lights_and_vehicleinfo.zmt"), "stream/v_1");
+    // room for one car's files, their second links counted
+    let caps = Caps {
+        files: RESERVE_FILES + 12,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let (bins, out) = bins(&files, caps, 0, |_| 1);
+    assert_eq!((bins.len(), out.len()), (2, 0));
+    assert!(bins[0].iter().all(|f| f.rel.contains("/aaa")));
+    assert!(bins[1].iter().all(|f| f.rel.contains("/bbb")));
+}
+
+/// An s21 car's rows come with the shared tables: it goes in with no donor, its models staged.
+#[test]
+fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
+    let host = Memory::new();
+    let addon = Path::new("src").join("addon");
+    let mut files = Vec::new();
+    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+        let n = format!("s21car{s}");
+        host.put(&addon.join(&n), n.as_bytes());
+        files.push(Staged {
+            src: addon.join(&n),
+            rel: format!("stream/p_1/addon/{n}"),
+        });
+    }
+    let mut stock = crate::write::catalogue::Stock::synthetic(&[]);
+    stock.covered.insert("s21car".to_owned());
+    let packages = Path::new("packages");
+    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    assert_eq!(
+        (w.addons, w.refused),
+        (vec!["s21car".to_owned()], Vec::<String>::new())
+    );
+    let root = packages.join(ID);
+    assert!(
+        host.exists(
+            &root
+                .join("stream")
+                .join("p_1")
+                .join("addon")
+                .join("s21car.zft")
+        )
+    );
+    let patch = host
+        .read_string(&root.join(crate::read::changeset::PATCH))
+        .unwrap();
+    assert!(patch.contains("common:/sdk_addons/s21car.zft"));
+}
+
+/// A pack's replacement models split model by model, each with its levels of detail and
+/// sidecars; its tables stay together.
+#[test]
+fn a_pack_of_replacements_splits_model_by_model() {
+    for (rel, at) in [
+        ("stream/p_1/cypher.zft", "stream/p_1/cypher"),
+        ("stream/p_1/cypher_hi.zft", "stream/p_1/cypher"),
+        ("stream/p_1/cypher+hi.ztd", "stream/p_1/cypher"),
+        ("stream/p_1/cypher.zft.needs", "stream/p_1/cypher"),
+        ("stream/p_1/sub/neon_mid.zft", "stream/p_1/sub/neon"),
+        ("textures/p_1/neon.dgtex", "textures/p_1/neon"),
+        ("stream/p_1/carcols.zmt", "stream/p_1"),
+        ("stream/p_1/.hidden", "stream/p_1"),
+    ] {
+        assert_eq!(unit(rel), at, "{rel}");
+    }
+}
+
+/// The tables go in the first package whatever their priority, so the rows written into them count
+/// against its reserve, not against a later package with none.
+#[test]
+fn tables_go_in_the_first_package() {
+    let files = [
+        staged("stream/a_1/x.zmt"),
+        staged("stream/b_2/x.zmt"),
+        staged("tables/tables.json"),
+    ];
+    let caps = Caps {
+        files: RESERVE_FILES + 2,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let (packed, out) = bins(&files, caps, 0, |_| 1);
+    assert_eq!(out, []);
+    assert!(packed[0].iter().any(|f| f.rel == "tables/tables.json"));
+    // and every package keeps a margin
+    let (margins, _) = bins(&files[..2], caps, 0, |_| {
+        VISE_CAPS.bytes - RESERVE_PATCH_BYTES
+    });
+    assert_eq!(margins.len(), 2);
 }
