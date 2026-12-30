@@ -573,13 +573,13 @@ mod tests {
             r.stock[0].path,
             "donor/levels.rpf/01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft"
         );
-        for bad in [
+        for malformed in [
             "donor/levels.rpf/01cc.rpf/3917266ecdb067fb.zft",
             "donor/levels.rpf/3917266ecdb067fb.zft",
             "donor/../01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft",
             "esskey/levels.rpf/01ccdb4db30b8bc6.rpf/3917266ecdb067fb.zft",
         ] {
-            assert_eq!(StockPart::of(bad), None, "{bad}");
+            assert_eq!(StockPart::of(malformed), None, "{malformed}");
         }
         assert!(build_recipe(b"MVP1\x10\0\0\0junk").is_err());
         assert_eq!(
