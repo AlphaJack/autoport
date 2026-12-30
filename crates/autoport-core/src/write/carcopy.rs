@@ -15,7 +15,7 @@ use vicerpf_cars::{patch, texttable};
 use vicerpf_core::hash::joaat;
 use vicerpf_core::rpf::Entry;
 
-use crate::error::FileError;
+use crate::error::{self, FileError};
 use crate::files::Files;
 use crate::hash::name_hash;
 use crate::ir::{Patch, RowSet, TableId, TableRows};
