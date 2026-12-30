@@ -36,7 +36,7 @@ jobs:
           targets: x86_64-pc-windows-msvc
       # Its own cache: release builds share nothing with the windows job's debug ones.
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
       # As release.yml builds them, but with the `preview` profile: thin LTO over 16 units, faster to build.
       - name: Build the plugin and the command line tool
         run: cargo build -p autoport-vise -p autoport-cli --profile preview --locked --target x86_64-pc-windows-msvc

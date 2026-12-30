@@ -40,7 +40,7 @@ jobs:
         with:
           toolchain: "1.101.0"
       - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
           # A cache whose key matches is never saved again: a new build command needs a new key.
           shared-key: mutants
@@ -67,12 +67,12 @@ jobs:
         with:
           toolchain: "1.101.0"
       - name: Restore the dependencies built once
-        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
           shared-key: mutants
           save-if: false
       - name: Install cargo-mutants
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-mutants
       - name: Mutate
