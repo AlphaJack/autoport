@@ -19,6 +19,7 @@ use vicerpf_core::rpf::Entry;
 use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op};
+use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, Support};
 use crate::plan::Plan;
@@ -176,7 +177,7 @@ const STAMP: &str = ".inputs";
 /// The vicerpf mod files a built folder keeps for [`shared`] (a dot folder: not staged).
 const MOD: &str = ".mod";
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "carcopy 6";
+const VERSION: &str = "carcopy 7";
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
 /// Game files a copy is made from.
@@ -1197,15 +1198,26 @@ fn tables(
     let mut changed = if cars.is_empty() {
         Vec::new()
     } else {
-        if let Err(e) = crate::ir::vise::tables(&cars) {
-            log.push(e.to_string());
-        }
         let merged = shared::merge(&cars, log);
         let i = carcopy::install_merged(game, &cars, merged)?;
         log.extend(i.left_out);
-        for (name, b) in i.tables {
-            files.insert(format!("stream/{FOLDER}/{name}"), b);
+        // the tables vise-vfs merges at its start go to it as rows, not whole
+        let mut handed = vise::tables(&cars, &mut |at: Located<'_>| entry_ext(game, at));
+        log.append(&mut handed.left);
+        if !handed.merged.is_empty() {
+            log.push(format!(
+                "shared tables: {} merged by vise-vfs from {}/{}",
+                handed.merged.join(", "),
+                vise::DIR,
+                vise::MANIFEST
+            ));
         }
+        for (name, b) in i.tables {
+            if !handed.serves(&name) {
+                files.insert(format!("stream/{FOLDER}/{name}"), b);
+            }
+        }
+        files.append(&mut handed.files);
         for (rel, b) in i.overrides {
             files.insert(format!("{}/{rel}", crate::write::package::OVERRIDES), b);
         }
@@ -1229,6 +1241,24 @@ fn tables(
         changed.push((a, e, raised));
     }
     Ok((files, changed))
+}
+
+/// The type (extension) of the game's entry `at`, when its file has one entry by that key and it is
+/// in the nested archive `at` names.
+fn entry_ext(game: &mut Game, at: Located<'_>) -> Option<String> {
+    let t = game.archives_mut();
+    let (a, e) = t.find(at.file, at.key).ok()?;
+    let label = t.label(a);
+    let inside = if at.archive == 0 {
+        !label.contains('/')
+    } else {
+        label.ends_with(&format!("/{:016x}", at.archive))
+    };
+    if !inside {
+        return None;
+    }
+    let ty = e.ty?;
+    t.ext(ty).map(str::to_owned)
 }
 
 /// The game's `data/gameconfig` with the vehicle model pool raised by `added`: (its path in

@@ -5,7 +5,8 @@
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
 //! game's vehicle catalogue, that table rebuilt with their rows (`catalogue.rs`), staged whole as
-//! [`CATALOGUE`]. Byte ranges go in `ranges/` (`ranges.rs`).
+//! [`CATALOGUE`]. Byte ranges go in `ranges/` (`ranges.rs`), and the rows of the shared tables
+//! vise-vfs merges at its start in `tables/` (`ir/vise.rs`).
 //!
 //! The folder is rebuilt beside the old one and swapped in, so VISE never sees half of it. Files are
 //! hard links to the unpacked pack when the disk allows, copies otherwise.
@@ -25,10 +26,10 @@ use crate::write::spawn_menu;
 
 pub use crate::vise::ID;
 /// The first VISE whose vise-vfs reads all Autoport writes: byte ranges from `ranges/`, `.needs`
-/// sidecars and new streamed files by key (`addon/0x<key>`).
-pub const MIN_VISE: [u32; 3] = [1, 2, 1];
+/// sidecars, new streamed files by key (`addon/0x<key>`) and shared-table rows from `tables/`.
+pub const MIN_VISE: [u32; 3] = [1, 2, 2];
 
-/// The three numbers VISE `version` starts with (`1.2.1`, or `1.2.1-pengvin.1` for `PengVIn`'s port).
+/// The three numbers VISE `version` starts with (`1.2.2`, or `1.2.2-pengvin.1` for `PengVIn`'s port).
 fn release(version: &str) -> Option<[u32; 3]> {
     let core = version.split(['-', '+']).next()?;
     let mut parts = core.split('.').map(|p| p.parse::<u32>().ok());
@@ -127,12 +128,12 @@ fn is_asset(rel: &str) -> bool {
 }
 
 /// The unit kept or left out whole: a pack's folder under `stream/` or `textures/`, all of
-/// `ranges/` (its manifest names its data files), else the file.
+/// `ranges/` and of `tables/` (their manifests name their data files), else the file.
 fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
         return rel;
     };
-    if top == crate::write::ranges::DIR {
+    if top == crate::write::ranges::DIR || top == crate::ir::vise::DIR {
         return top;
     }
     match rest.split_once('/') {
@@ -803,11 +804,12 @@ mod tests {
 
     #[test]
     fn knows_the_supported_vise() {
-        assert_eq!(vise_supported("1.2.1"), Some(true));
-        assert_eq!(vise_supported("1.2.1-pengvin.1"), Some(true));
+        assert_eq!(vise_supported("1.2.2"), Some(true));
+        assert_eq!(vise_supported("1.2.2-pengvin.1"), Some(true));
         assert_eq!(vise_supported("1.10.0"), Some(true));
+        assert_eq!(vise_supported("1.2.1"), Some(false));
+        assert_eq!(vise_supported("1.2.1-pengvin.1"), Some(false));
         assert_eq!(vise_supported("1.2.0"), Some(false));
-        assert_eq!(vise_supported("1.2.0-pengvin.3"), Some(false));
         assert_eq!(vise_supported("dev"), None);
     }
 
@@ -1162,6 +1164,10 @@ mod tests {
         assert_eq!((kept.len(), out.len()), (2, 0));
         let (kept, out) = fit(&ranges, caps, 0, |_| 60);
         assert_eq!((kept.len(), out[0].at.as_str()), (0, "ranges"));
+        // and so is tables/
+        let tables = [staged("tables/tables.json"), staged("tables/parts/a.bin")];
+        let (kept, out) = fit(&tables, caps, 0, |_| 60);
+        assert_eq!((kept.len(), out[0].at.as_str()), (0, "tables"));
     }
 
     #[test]

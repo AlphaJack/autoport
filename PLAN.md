@@ -19,5 +19,6 @@
 - Replacements not yet seen: Golf R (`0x<key>.zft`), M5 E39 + S65 merged table, Revuelto next to the Bugatti
 - Autoport's VISE Menu page: pack switches, Rescan
 - A save holding an add-on whose pack is then turned off
+- Shared-table rows merged by vise-vfs from `tables/tables.json` next to another package's
 - s21 tints (`common.rpf` rebuilt); an OASIS and an AmericasM replacement; models from `autoport convert`
 - PengVIn: the port loads the plugin, lists the add-ons, `vise:rescan` applies a new package
