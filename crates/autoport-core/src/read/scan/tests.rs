@@ -227,6 +227,37 @@ fn same_files_in_two_stream_folders() {
     assert!(staged[0].src.starts_with(dir.join("A")));
 }
 
+/// New cars beside the whole vehicle catalogue their pack ships (the V Cars packs): ready, their
+/// rows from it; without it, not yet.
+#[test]
+fn new_cars_with_their_catalogue_are_ready() {
+    for with in [true, false] {
+        let host = Memory::new();
+        let stream = Path::new("p").join("mods").join("stream").join("pack1");
+        let addon = stream.join("newcar").join("addon");
+        for s in [".zft", "_hi.zft", "_mid.zft"] {
+            host.put(&addon.join(format!("newcar{s}")), b"RSC8....".as_slice());
+        }
+        host.put(
+            &addon.join("newcar_vehicleinfostr.zmt"),
+            b"RSC8....".as_slice(),
+        );
+        if with {
+            host.put(
+                &stream.join("lights_and_vehicleinfo.zmt"),
+                b"RSC8....".as_slice(),
+            );
+        }
+        let pack = scan(&host, "v", Path::new("p"));
+        let c = (pack.components.iter())
+            .find(|c| c.format == Format::ViseStream)
+            .unwrap();
+        assert_eq!(c.adds, ["newcar"]);
+        assert_eq!(c.support == Support::Ready, with, "{:?}", c.support);
+        assert_eq!(c.notes.iter().any(|n| n.starts_with("new cars: ")), with);
+    }
+}
+
 /// A pack with a VISE of its own (the Golf R's `ZoomStream`): its core, renamed, and VISE's
 /// plugins are bundled loaders; the pack's own plugin is a plugin; its stream folder loads.
 #[test]

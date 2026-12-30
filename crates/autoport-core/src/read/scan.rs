@@ -1222,6 +1222,10 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
         pack.components.push(c);
         return;
     }
+    // a whole vehicle catalogue with the pack's cars in it (the V Cars packs)
+    let catalogue = files
+        .iter()
+        .any(|f| lower_name(f) == crate::ir::vise::REGISTER_FILE);
     for f in files {
         if ext(&f) != "zft" {
             continue;
@@ -1245,13 +1249,14 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
     c.replaces = replaces.into_iter().collect();
     c.adds = adds.into_iter().collect();
-    // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries (M2).
-    c.support = if c.adds.is_empty() {
+    // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
+    // the catalogue the pack ships (`package.rs`), else not yet (M2).
+    c.support = if c.adds.is_empty() || catalogue {
         Support::Ready
     } else {
         Support::Planned("milestone M2 (add-ons need catalogue entries)")
     };
-    if c.support == Support::Ready {
+    if c.adds.is_empty() {
         c.notes
             .push("handed to VISE as files by name (needs VISE)".into());
     } else {
@@ -1271,6 +1276,12 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
             ));
         }
         c.notes.extend(d.refused);
+        if catalogue {
+            c.notes.push(format!(
+                "new cars: their rows from the {} it ships, merged by vise-vfs at its start",
+                crate::ir::vise::REGISTER_FILE
+            ));
+        }
     }
     pack.components.push(c);
 }

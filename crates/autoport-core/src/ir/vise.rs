@@ -45,7 +45,7 @@ const CONTENT_FILE: &str = "vehiclecontent.zmt";
 
 /// The register, its file name as Autoport stages it whole, and its fragment's file under [`DIR`].
 const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
-const REGISTER_FILE: &str = "lights_and_vehicleinfo.zmt";
+pub const REGISTER_FILE: &str = "lights_and_vehicleinfo.zmt";
 pub const REGISTER_DATA: &str = "register.s21reg";
 /// The manifest's key of the register fragment.
 const REGISTER_KEY: &str = "register";

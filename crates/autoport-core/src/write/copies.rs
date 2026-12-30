@@ -369,7 +369,7 @@ fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec
             stock: &stock,
             pack: &pack,
         };
-        let own = czft::catalogue(catalogues).map_err(Error::Czft)?;
+        let own = czft::catalogue(catalogues, czft::CATALOGUE).map_err(Error::Czft)?;
         log.extend(own.log);
         if let Some(p) = own.piece {
             files.insert(PIECE.to_owned(), p);

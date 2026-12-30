@@ -17,6 +17,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 |---|---|---|---|---|
 | [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
 | [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
+| [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟡 [^ownrows] |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
 | [AUTOPAK1 (`car.dat`)](#autopak1-cardat) | Replacement | Imperative | [Audi ABT RS7-R](https://gta6-mods.fr/en/audi-abt-rs7rreplaces-obey-animus/) | 🟢 |
 | [Before/after blocks (`.antes`)](#beforeafter-blocks-antes) | Replacement | Imperative | [BMW M 1000RR](https://gta6-mods.fr/en/bmw-m-1000rr/) | 🟢 |
@@ -59,6 +60,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
     head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
+[^ownrows]: Built and checked in tests only; not yet tried in the game.
 [^nodonor]: New cars with no stock car to build on: nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
 [^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
@@ -348,6 +350,11 @@ Seen in the Celta 2014; `.dgtex`: [Loose models and `.dgtex`](#loose-models-and-
 `mods/stream/.../addon/...`: new files registered with the streamer.
 A name the game does not have is a new car wherever it sits (it needs catalogue entries);
 `<stock model>_...` is one of that car's parts, replaced by name.
+New cars beside a whole vehicle catalogue the pack ships (`lights_and_vehicleinfo.zmt`, the V Cars
+packs'; both ship the same one) load: given the game's folder, the records it adds to the game's
+(`Reg::own`) go in the register fragment vise-vfs merges at its start, as a Czft add-on's do, and
+the catalogue is no longer staged whole, so other packs' rows are kept. Its add-ons need no donor.
+A catalogue that changes any of the game's records, or does not read, stays whole.
 A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its core renamed
 `ZoomStream.dll`, `plugins/`): those are loaders the pack bundles, never used; its `mods/stream` and
 `mods/textures` load as any other.

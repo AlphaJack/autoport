@@ -29,7 +29,7 @@ use crate::write::s21build::psin_diff::{Against, psin_fragment};
 
 /// The installer's handling table and vehicle catalogue, next to the car's folder.
 const HANDLING: &str = "vehiclehandling.zmt";
-const CATALOGUE: &str = "merged.zmt";
+pub const CATALOGUE: &str = "merged.zmt";
 /// The car's settings in its folder, and the one naming its group.
 const CAR_TXT: &str = "car.txt";
 const GROUP: &str = "group";
@@ -69,8 +69,8 @@ impl fmt::Display for Error {
             Self::NoPatch => f.write_str("the copy has no handling patch"),
             Self::Type(t) => write!(f, "{HANDLING}: record type {t}"),
             Self::NoClass => f.write_str("the copy has no class file"),
-            Self::Register(e) => write!(f, "{CATALOGUE}: {e}"),
-            Self::CutShort => write!(f, "{CATALOGUE}: a resource cut short"),
+            Self::Register(e) => write!(f, "vehicle catalogue: {e}"),
+            Self::CutShort => write!(f, "vehicle catalogue: a resource cut short"),
             Self::S21(e) => write!(f, "{HANDLING}: {e}"),
         }
     }
@@ -234,46 +234,49 @@ pub struct Catalogue {
     pub piece: Option<Vec<u8>>,
     /// Their 32-bit names (those that have one), compared for clashes (`plan.rs`).
     pub names: Vec<u32>,
+    /// How many of the game's records it says otherwise: left out of the piece.
+    pub changed: usize,
     /// What is left out, for the log.
     pub log: Vec<String>,
 }
 
-/// The records of the pack's vehicle catalogue (a loose resource) that the game's (decoded)
-/// lacks.
+/// The records of the pack's vehicle catalogue `file` (a loose resource) that the game's
+/// (decoded) lacks.
 ///
 /// # Errors
 /// A catalogue does not read.
-pub fn catalogue(catalogues: Against<'_>) -> Result<Catalogue, Error> {
+pub fn catalogue(catalogues: Against<'_>, file: &str) -> Result<Catalogue, Error> {
     let Against { stock, pack } = catalogues;
     let (virt, body) = read_loose(pack).map_err(Error::Vicerpf)?;
     let decoded = usize::try_from(virt)
         .ok()
         .and_then(|v| body.get(..v))
         .ok_or(Error::CutShort)?;
-    own_records(Against {
-        stock,
-        pack: decoded,
-    })
+    own_records(
+        Against {
+            stock,
+            pack: decoded,
+        },
+        file,
+    )
 }
 
 /// [`catalogue`] of the pack's catalogue decoded.
-fn own_records(catalogues: Against<'_>) -> Result<Catalogue, Error> {
+fn own_records(catalogues: Against<'_>, file: &str) -> Result<Catalogue, Error> {
     let Against { stock, pack } = catalogues;
     let stock = Reg::new(stock).map_err(Error::Register)?;
     let pack = Reg::new(pack).map_err(Error::Register)?;
     let own = pack.own(&stock).map_err(Error::Register)?;
-    let mut log = vec![format!(
-        "{CATALOGUE}: {} records of its own",
-        own.added.len()
-    )];
-    if !own.changed.is_empty() {
+    let mut log = vec![format!("{file}: {} records of its own", own.added.len())];
+    let changed = own.changed.len();
+    if changed > 0 {
         log.push(format!(
-            "{CATALOGUE}: {} records of the game's changed, left out",
-            own.changed.len()
+            "{file}: {changed} records of the game's changed, left out"
         ));
     }
     if own.added.is_empty() {
         return Ok(Catalogue {
+            changed,
             log,
             ..Catalogue::default()
         });
@@ -290,6 +293,7 @@ fn own_records(catalogues: Against<'_>) -> Result<Catalogue, Error> {
     Ok(Catalogue {
         piece: Some(piece),
         names,
+        changed,
         log,
     })
 }
@@ -543,10 +547,13 @@ mod tests {
         let stock = made_up::synthetic();
         let piece = made_up::fragment(0x33);
         let pack = merge(&stock, std::slice::from_ref(&piece)).unwrap();
-        let got = own_records(Against {
-            stock: &stock,
-            pack: &pack,
-        })
+        let got = own_records(
+            Against {
+                stock: &stock,
+                pack: &pack,
+            },
+            CATALOGUE,
+        )
         .unwrap();
         assert_eq!(got.piece, Some(piece));
         // the made-up records have no name field
@@ -556,12 +563,12 @@ mod tests {
             stock: &stock,
             pack: &stock,
         };
-        assert_eq!(own_records(same).unwrap().piece, None);
+        assert_eq!(own_records(same, CATALOGUE).unwrap().piece, None);
         let same = Against {
             stock: &stock,
             pack: &stock,
         };
-        assert!(matches!(catalogue(same), Err(Error::Vicerpf(_))));
+        assert!(matches!(catalogue(same, CATALOGUE), Err(Error::Vicerpf(_))));
     }
 
     #[test]
