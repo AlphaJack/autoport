@@ -796,7 +796,7 @@ fn shared_out<'a>(
             by_src.insert(f.src.as_path(), n);
         }
     }
-    let mut out: Vec<Contents> = bins.iter().map(|_| Contents::default()).collect();
+    let mut out: Vec<Contents<'_>> = bins.iter().map(|_| Contents::default()).collect();
     for f in files {
         out[by_rel.get(f.rel.as_str()).copied().unwrap_or(0)]
             .files
@@ -821,7 +821,7 @@ fn built(
     host: &dyn Files,
     packages: &Path,
     id: &str,
-    c: Contents,
+    c: Contents<'_>,
 ) -> Option<(Vec<Op>, Changes, PathBuf)> {
     let [dest, work, old] = folders(packages, id);
     let manifest = manifest(id, c.files.len(), c.script);
