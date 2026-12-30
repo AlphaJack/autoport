@@ -695,6 +695,7 @@ mod tests {
 
     #[test]
     fn a_pack_of_model_files_loses_only_the_car_it_shares() {
+        let at = |pack| At { pack, component: 0 };
         // Valoria's GT3RS over a big pack that also replaces the Comet S2.
         let packs = vec![
             pack("valoria", comp(&["comet7"], vec![range(0, 10, true)])),
