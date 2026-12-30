@@ -378,7 +378,7 @@ fn write_package(out: &mut Out, s: &mut Session, layout: &Layout) -> bool {
     let dir = packages.join(package::ID);
     let written = s.write_package(&Disk, packages);
     if let Ok(Some((_, w))) = &written {
-        for line in &w.merged {
+        for line in w.merged.iter().chain(&w.catalogues) {
             out.say(LogLevel::Info, line);
         }
         for l in &w.left_out {
