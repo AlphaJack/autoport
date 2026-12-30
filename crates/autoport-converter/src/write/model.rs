@@ -19,7 +19,7 @@ use or_io::gta6::headerless::{
 };
 
 use crate::fit::material::{family, role};
-use crate::fit::mesh::{Chunk, chunks, simplified};
+use crate::fit::mesh::{Chunk, MAX_VERTICES, MIN_VERTICES, chunks, simplified};
 use crate::fit::occupant::seat;
 use crate::read::layout::{BUFFER_WORDS, COUNT, RECORD_COUNTS, places, row0};
 use crate::read::skin::Rig;
@@ -82,6 +82,9 @@ const ALONE: [f32; LANES] = [1.0, 0.0, 0.0, 0.0];
 /// Lanes of a weight or blend-index element, and corners of a triangle.
 const LANES: usize = 4;
 const CORNERS: usize = 3;
+/// What `or-io`'s refusals of a mesh whose meshlet index data passes its 16-bit fields say (too
+/// many meshlets, list entries or triangles before a meshlet): a smaller mesh fits.
+const PAST_U16: &str = "65,535";
 
 /// The written `.zft` and what went where.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -131,13 +134,14 @@ pub fn convert(
         virtual_section: std::mem::take(&mut loose.virtual_section),
         physical: std::mem::take(&mut loose.physical),
     };
-    // as many meshes as geometries, one fewer each time a geometry refuses every mesh
-    let mut room = targets(models, shaders).0.len();
+    // as many meshes as geometries, one fewer each time a geometry refuses every mesh; each cut
+    // smaller while a mesh's meshlets pass `or-io`'s 16-bit fields
+    let (mut room, mut cap) = (targets(models, shaders).0.len(), MAX_VERTICES);
     // a far level of detail stays near the donor's weight
     let budget = BUDGET * weight(models);
     let mut pieces;
     let (mut sections, (pairs, rest, refused)) = loop {
-        pieces = pieces_for(source, &rig, (room, budget), progress);
+        pieces = pieces_for(source, &rig, (room, budget, cap), progress);
         progress(&format!(
             "writing {} meshes over {room} donor geometries",
             pieces.len()
@@ -145,6 +149,14 @@ pub fn convert(
         let mut trial = start.clone();
         let offered = targets(models, shaders);
         match assign(&pieces, offered, &mut trial, &rig, &want, progress) {
+            Err(Error::NoRoom { refused, .. })
+                if cap > MIN_VERTICES && refused.iter().any(past_u16) =>
+            {
+                cap /= 2;
+                progress(&format!(
+                    "a mesh's meshlets passed 65,535: cutting at {cap} vertices"
+                ));
+            }
             Err(Error::NoRoom { .. }) if room > 1 && pieces.len() >= room => {
                 room -= 1;
                 progress(&format!("a donor geometry refused: fitting {room} meshes"));
@@ -152,17 +164,7 @@ pub fn convert(
             assigned => break (trial, assigned?),
         }
     };
-    let mut report: Vec<String> = refused.iter().map(ToString::to_string).collect();
-    for (chunk, t) in &pairs {
-        report.push(format!(
-            "geometry {}/{}: {} vertices, {} triangles from {}",
-            t.at.model,
-            t.at.geometry,
-            chunk.positions.len(),
-            chunk.triangles.len(),
-            chunk.from.join(", ")
-        ));
-    }
+    let mut report = placed(&refused, &pairs);
     for (at, g) in rest {
         report.push(hide(&mut sections, at, g));
     }
@@ -190,6 +192,22 @@ pub fn convert(
     })
 }
 
+/// The report's lines for the refusals and for each mesh written.
+fn placed(refused: &[MeshRefused], pairs: &[(&Chunk, Target<'_>)]) -> Vec<String> {
+    let mut report: Vec<String> = refused.iter().map(ToString::to_string).collect();
+    for (chunk, t) in pairs {
+        report.push(format!(
+            "geometry {}/{}: {} vertices, {} triangles from {}",
+            t.at.model,
+            t.at.geometry,
+            chunk.positions.len(),
+            chunk.triangles.len(),
+            chunk.from.join(", ")
+        ));
+    }
+    report
+}
+
 /// The model and drawable boxes grown around each written mesh.
 fn refit_boxes(sections: &mut Rpf9Sections, pairs: &[(&Chunk, Target<'_>)]) -> Result<(), Error> {
     let fitted: Vec<_> = pairs
@@ -213,16 +231,16 @@ fn weight(models: &[Model]) -> usize {
 fn pieces_for(
     source: &Source,
     rig: &Rig,
-    (room, budget): (usize, usize),
+    (room, budget, cap): (usize, usize, usize),
     progress: &dyn Fn(&str),
 ) -> Vec<Chunk> {
     let over = |pieces: &[Chunk]| {
         pieces.len() > room || pieces.iter().map(|c| c.positions.len()).sum::<usize>() > budget
     };
-    let mut pieces = chunks(&source.parts, rig);
+    let mut pieces = chunks(&source.parts, rig, cap);
     if pieces.len() > room {
         // a lower level of detail has few geometries: one mesh per family, not per shader
-        pieces = chunks(&by_family(source), rig);
+        pieces = chunks(&by_family(source), rig, cap);
     }
     // still too many: a far level of detail, simplified on a grid coarser each time
     let mut cell = FIRST_CELL;
@@ -234,10 +252,18 @@ fn pieces_for(
             pieces.iter().map(|c| c.positions.len()).sum::<usize>(),
             cell * MILLIMETRES
         ));
-        pieces = chunks(&simplified(&by_family(source), cell), rig);
+        pieces = chunks(&simplified(&by_family(source), cell), rig, cap);
         cell += cell;
     }
     pieces
+}
+
+/// Whether `or-io` refused a mesh for its size, not the geometry: its meshlets pass a 16-bit field.
+fn past_u16(r: &MeshRefused) -> bool {
+    matches!(
+        &*r.why,
+        GeometryReplaceError::Write(GeometryWriteError::Refused(why)) if why.contains(PAST_U16)
+    )
 }
 
 /// The Vehicle Forge shader family a source shader maps to.
