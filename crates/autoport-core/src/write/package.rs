@@ -4,9 +4,10 @@
 //! packs' streaming files under `stream/<pack>/`. vise-vfs reads packages at its start and on a
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
-//! game's vehicle catalogue, that table rebuilt with their rows (`catalogue.rs`), staged whole as
-//! [`CATALOGUE`]. Byte ranges go in `ranges/` (`ranges.rs`), and the rows of the shared tables
-//! vise-vfs merges at its start in `tables/` (`ir/vise.rs`).
+//! game's vehicle catalogue, their rows (`catalogue.rs`) as a register fragment that vise-vfs
+//! merges at its start (`tables/`), or in that table rebuilt whole as [`CATALOGUE`] when something
+//! vise-vfs does not take changes it too. Byte ranges go in `ranges/` (`ranges.rs`), and the
+//! rows of the shared tables vise-vfs merges at its start in `tables/` (`ir/vise.rs`).
 //!
 //! The folder is rebuilt beside the old one and swapped in, so VISE never sees half of it. Files are
 //! hard links to the unpacked pack when the disk allows, copies otherwise.
@@ -18,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use crate::files::{Changes, Files, Host, Op};
 
-use crate::ir::{Asset, Car, Named};
+use crate::ir::{Asset, Car, Named, vise};
 use crate::model::{Component, Format, Pack, Support};
 use crate::names::ViseModKey;
 use crate::plan::{self, Plan};
@@ -92,8 +93,9 @@ pub const VISE_CAPS: Caps = Caps {
     entries: 16384,
 };
 
-/// Room kept for what [`write()`] adds: the catalogue and the patch, and their folders.
-const RESERVE_FILES: usize = 2;
+/// Room kept for what [`write()`] adds: the catalogue or the register fragment and its manifest,
+/// the patch, and their folders.
+const RESERVE_FILES: usize = 3;
 const RESERVE_ENTRIES: usize = 8;
 /// The patch's bytes: [`crate::read::changeset`]'s limit of declarations keeps it far under.
 const RESERVE_PATCH_BYTES: u64 = 1 << 20;
@@ -583,9 +585,9 @@ pub fn write(
 /// Packs past VISE's caps are left out ([`fit`]).
 ///
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
-/// those that go into the rebuilt catalogue are declared and staged, and the table is staged as
-/// [`CATALOGUE`]; without, they are declared with no catalogue rows (no car). `script` is the
-/// package's Luau entry (`spawn_menu.rs`).
+/// those whose catalogue rows go in are declared and staged, the rows in the register fragment
+/// (`tables/`) or in the table staged as [`CATALOGUE`]; without, they are declared with no
+/// catalogue rows (no car). `script` is the package's Luau entry (`spawn_menu.rs`).
 #[must_use]
 pub fn package(
     host: &dyn Files,
@@ -634,10 +636,10 @@ fn fitted(
             ..Package::default()
         };
     }
-    let (declared, table, addons, files) = catalogued(files, catalogue);
+    let (declared, tables, addons, files) = catalogued(host, files, catalogue);
     let mut stamp = stamp(host, &files, script);
-    if let Some(t) = &table {
-        writeln!(stamp, "{CATALOGUE}\t{}", sha256_hex(t)).ok();
+    for (rel, t) in &tables {
+        writeln!(stamp, "{rel}\t{}", sha256_hex(t)).ok();
     }
     let written = Written {
         addons,
@@ -658,8 +660,9 @@ fn fitted(
         };
     }
     ops.push(Op::Dir(work.clone()));
-    // s21's table, when the catalogue built over it is written in its place
-    let replaced = |f: &&Staged| table.is_some() && f.rel == CATALOGUE;
+    // s21's table, when the catalogue built over it is written in its place, and the register
+    // fragment and manifest, when the add-ons' fragment is added to them
+    let replaced = |f: &&Staged| tables.iter().any(|(rel, _)| *rel == f.rel);
     for f in files.iter().filter(|f| !replaced(f)).chain(&declared.links) {
         ops.push(Op::Link {
             at: work.join(&f.rel),
@@ -667,8 +670,13 @@ fn fitted(
         });
     }
     let manifest = manifest(files.len(), script);
+    for (rel, bytes) in tables {
+        ops.push(Op::Write {
+            at: work.join(rel),
+            bytes: bytes.into(),
+        });
+    }
     for (rel, bytes) in [
-        (CATALOGUE, table),
         (
             crate::read::changeset::PATCH,
             declared.patch.map(String::into_bytes),
@@ -691,21 +699,97 @@ fn fitted(
     }
 }
 
+/// Files the package writes in place of those staged: by their path in it.
+type Writes = Vec<(String, Vec<u8>)>;
+
+/// Why the add-ons' register fragment does not go in.
+#[derive(Debug)]
+enum RegisterError {
+    /// A staged file does not read.
+    Read(io::Error),
+    Fragment(crate::write::s21build::Error),
+    /// The staged manifest is no JSON object.
+    Manifest,
+}
+
+impl std::fmt::Display for RegisterError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Read(e) => write!(f, "{e}"),
+            Self::Fragment(e) => write!(f, "{e}"),
+            Self::Manifest => write!(f, "{}/{}: no JSON object", vise::DIR, vise::MANIFEST),
+        }
+    }
+}
+
+/// The register fragment staged among `files` (the cars' records) with `fragment` (the add-ons'
+/// rows) after it, and the manifest naming it (a new one when none is staged).
+fn register_writes(
+    host: &dyn Files,
+    files: &[Staged],
+    fragment: Vec<u8>,
+) -> Result<Writes, RegisterError> {
+    let staged = |rel: &str| {
+        files
+            .iter()
+            .find(|f| f.rel == rel)
+            .map(|f| host.read(&f.src).map(Vec::from))
+            .transpose()
+            .map_err(RegisterError::Read)
+    };
+    let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
+    let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
+    let fragments: Vec<Vec<u8>> = staged(&data)?.into_iter().chain([fragment]).collect();
+    let one =
+        crate::write::s21build::register::combine(&fragments).map_err(RegisterError::Fragment)?;
+    let manifest = staged(&at)?;
+    let json = vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?;
+    Ok(vec![(data, one), (at, json)])
+}
+
 /// The declarations (`changeset.rs`) and catalogue rows of the add-ons among `files`, with the
-/// catalogue table, the add-ons it took, and `files` less the add-ons it had no room for.
+/// files written for them, the add-ons that went in, and `files` less the add-ons left out.
+///
+/// The rows go in a register fragment vise-vfs merges at its start, with the cars' one staged
+/// ([`crate::ir::vise`]); when the register is staged whole instead ([`CATALOGUE`], something
+/// vise-vfs does not take changes it), in that table, as far as it has room.
 fn catalogued(
+    host: &dyn Files,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
 ) -> (
     crate::read::changeset::Declared,
-    Option<Vec<u8>>,
+    Writes,
     Vec<String>,
     Vec<Staged>,
 ) {
     let mut declared = crate::read::changeset::declare(files, ID);
     let (table, addons, left) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
         Some(stock) => {
-            let built = stock.build(&declared.vehicles);
+            let whole = files.iter().any(|f| f.rel == CATALOGUE);
+            let mut built = if whole {
+                stock.build(&declared.vehicles)
+            } else {
+                stock.fragment(&declared.vehicles)
+            };
+            let writes = built.file.take().map(|file| {
+                if whole {
+                    Ok(vec![(CATALOGUE.to_owned(), file)])
+                } else {
+                    register_writes(host, files, file)
+                }
+            });
+            let table = match writes {
+                None => Vec::new(),
+                Some(Ok(w)) => w,
+                Some(Err(e)) => {
+                    let added = std::mem::take(&mut built.added);
+                    built
+                        .refused
+                        .extend(added.iter().map(|v| format!("{v}: catalogue: {e}")));
+                    Vec::new()
+                }
+            };
             let left: Vec<String> = declared
                 .vehicles
                 .iter()
@@ -714,9 +798,9 @@ fn catalogued(
                 .collect();
             declared.keep(&built.added, ID);
             declared.refused.extend(built.refused);
-            (built.file, built.added, left)
+            (table, built.added, left)
         }
-        None => (None, Vec::new(), Vec::new()),
+        None => (Vec::new(), Vec::new(), Vec::new()),
     };
     // an add-on with no catalogue row stays out whole: vise-vfs registers its models from the
     // stream folder anyway, and the game crashes on a car with no row
@@ -1034,6 +1118,53 @@ mod tests {
                 .unwrap()
                 .unchanged
         );
+    }
+
+    /// Without s21's table staged whole, an add-on's catalogue rows go in the register fragment
+    /// vise-vfs merges, after the cars' one, and the manifest names it.
+    #[test]
+    fn addon_rows_go_in_the_register_fragment() {
+        let host = Memory::new();
+        let src = Path::new("src");
+        let mut files = Vec::new();
+        for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+            let n = format!("mycar{s}");
+            host.put(&src.join(&n), n.as_bytes());
+            files.push(Staged {
+                src: src.join(&n),
+                rel: format!("stream/p_1/addon/{n}"),
+            });
+        }
+        // the cars' fragment (no blocks) and the manifest, as the shared tables stage them
+        let mut cars = b"S21REG01".to_vec();
+        cars.resize(24, 0);
+        let manifest = br#"{"schema":"vise.table_merge.v1","vehicles":["s21car"]}"#.to_vec();
+        for (name, bytes) in [("register.s21reg", cars), ("tables.json", manifest)] {
+            host.put(&src.join(name), bytes);
+            files.push(Staged {
+                src: src.join(name),
+                rel: format!("tables/{name}"),
+            });
+        }
+        let stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+        let packages = Path::new("packages");
+        let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+        assert_eq!(w.addons, ["mycar"]);
+        let root = packages.join(ID);
+        assert!(!host.exists(&root.join(CATALOGUE)));
+        let tables = root.join("tables");
+        let fragment = host.get(&tables.join("register.s21reg")).unwrap();
+        assert!(fragment.starts_with(b"S21REG01") && fragment.len() > 24);
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
+        assert_eq!(manifest["register"], "register.s21reg");
+        assert_eq!(manifest["vehicles"], serde_json::json!(["s21car"]));
+        // the staged sources stay as they were
+        assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
+        let patch = host
+            .read_string(&root.join(crate::read::changeset::PATCH))
+            .unwrap();
+        assert!(patch.contains("common:/sdk_addons/mycar.zft"));
     }
 
     #[test]

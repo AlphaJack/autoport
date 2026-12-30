@@ -916,13 +916,16 @@ fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
             bytes: bytes.into(),
         });
     }
-    // s21's table staged: its decoded copy too (a cache from before it was kept is made again)
+    // s21's table staged: its decoded copy too (a cache from before it was kept is made again);
+    // handed to vise-vfs as a fragment, the copy the package builds its fragment over, if kept
     if out
         .staged
         .iter()
         .any(|s| s.rel == crate::write::package::CATALOGUE)
     {
         out.catalogue = Some(Vec::from(fs.read(&dir.join(CATALOGUE))?));
+    } else {
+        out.catalogue = fs.read(&dir.join(CATALOGUE)).ok().map(Vec::from);
     }
     out.unsigned = unsigned(fs, &dir.join(UNSIGNED));
     out.log = fs
@@ -1204,6 +1207,19 @@ fn tables(
         // the tables vise-vfs merges at its start go to it as rows, not whole
         let mut handed = vise::tables(&cars, &mut |at: Located<'_>| entry_ext(game, at));
         log.append(&mut handed.left);
+        if let Some(frags) = handed.register.take() {
+            let one = if frags.is_empty() {
+                Ok(None)
+            } else {
+                crate::write::s21build::register::combine(&frags).map(Some)
+            };
+            match one {
+                Ok(fragment) => handed.hand_register(fragment),
+                Err(e) => log.push(format!(
+                    "shared tables: register not merged by vise-vfs; {e}"
+                )),
+            }
+        }
         if !handed.merged.is_empty() {
             log.push(format!(
                 "shared tables: {} merged by vise-vfs from {}/{}",

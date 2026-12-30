@@ -5,11 +5,12 @@
 //!
 //! vise-vfs merges every package's rows into the stock tables and serves each merged table in place
 //! of the stock entry, over any package's whole copy of it. It takes car names for the content list,
-//! `S21PSIN1` fragments of the models, rims and handling lists, walk and rig items, a register
+//! `S21PSIN1` fragments of the models, rims and handling lists, walk and rig items, one register
 //! fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
 //! when it takes every row Autoport puts in that table, so the two never both change one entry;
-//! Autoport stages the others whole, as before:
-//! - the register, which `catalogue.rs` builds add-ons' rows over
+//! the register's fragment is made by the caller ([`Tables::hand_register`]), with the add-ons'
+//! catalogue rows added by the package (`catalogue.rs`). Autoport stages the others whole, as
+//! before:
 //! - the tints, which vise-vfs does not serve
 //! - a table that a vicerpf patch or an entry replaced by its path changes too: Autoport applies
 //!   them over its own merge, and a path it cannot tell apart from the lists' counts for each
@@ -42,8 +43,13 @@ const VEHICLES: &str = "vehicles";
 /// The content list's file name, as Autoport stages it.
 const CONTENT_FILE: &str = "vehiclecontent.zmt";
 
-/// The register and the tints: shared tables Autoport keeps.
+/// The register, its file name as Autoport stages it whole, and its fragment's file under [`DIR`].
 const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
+const REGISTER_FILE: &str = "lights_and_vehicleinfo.zmt";
+pub const REGISTER_DATA: &str = "register.s21reg";
+/// The manifest's key of the register fragment.
+const REGISTER_KEY: &str = "register";
+/// The tints, which vise-vfs does not serve.
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 
 /// The rows a table vise-vfs merges takes.
@@ -128,11 +134,33 @@ pub struct Tables {
     pub merged: Vec<String>,
     /// The tables left to Autoport, and why, for the log.
     pub left: Vec<String>,
+    /// The cars' register fragments (`S21REG01`), when vise-vfs may merge the register: nothing
+    /// else changes it. [`Tables::hand_register`] hands it over.
+    pub register: Option<Vec<Vec<u8>>>,
     /// The keys of the entries vise-vfs merges.
     keys: Vec<u64>,
 }
 
 impl Tables {
+    /// Hands the register to vise-vfs: `fragment`, the cars' fragments made one, as the manifest's
+    /// `register` (none: no rows of the cars, the stock register stays). Autoport then stages no
+    /// copy of it; the package adds its add-ons' rows to the fragment.
+    pub fn hand_register(&mut self, fragment: Option<Vec<u8>>) {
+        self.register = None;
+        self.keys.push(REGISTER);
+        let Some(fragment) = fragment else {
+            return;
+        };
+        let at = format!("{DIR}/{MANIFEST}");
+        let Some(json) = with_register(self.files.get(&at).map(Vec::as_slice)) else {
+            return;
+        };
+        self.files.insert(at, json);
+        self.files
+            .insert(format!("{DIR}/{REGISTER_DATA}"), fragment);
+        self.merged.push(REGISTER_KEY.to_owned());
+    }
+
     /// Whether vise-vfs serves the entry Autoport stages as the file `name` (`vehiclecontent.zmt`,
     /// `0x<key>.zmt`): it takes a file by an entry's name and by its number for one entry.
     #[must_use]
@@ -151,6 +179,7 @@ fn last(path: &str) -> String {
 /// the table it is.
 fn names_entry(name: &str, key: u64) -> bool {
     name.starts_with(&format!("0x{key:016x}."))
+        || (key == REGISTER && name == REGISTER_FILE)
         || TABLES
             .iter()
             .any(|t| t.key == key && t.file() == Some(name))
@@ -159,7 +188,35 @@ fn names_entry(name: &str, key: u64) -> bool {
 /// Whether the file name `name` (lowercase) tells which entry it is: by its number, or as a
 /// table's.
 fn named(name: &str) -> bool {
-    name.starts_with("0x") || TABLES.iter().any(|t| t.file() == Some(name))
+    name.starts_with("0x") || name == REGISTER_FILE || TABLES.iter().any(|t| t.file() == Some(name))
+}
+
+/// A new manifest: its schema and description.
+fn new_manifest() -> serde_json::Map<String, serde_json::Value> {
+    let mut json = serde_json::Map::new();
+    json.insert("schema".to_owned(), SCHEMA.into());
+    json.insert(
+        "description".to_owned(),
+        "Autoport: the shared-table rows of the car packs it loads".into(),
+    );
+    json
+}
+
+/// The manifest `manifest` (none: a new one) naming [`REGISTER_DATA`] as the register fragment;
+/// none when `manifest` is no JSON object.
+#[must_use]
+pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
+    let mut json = match manifest {
+        Some(b) => {
+            let serde_json::Value::Object(object) = serde_json::from_slice(b).ok()? else {
+                return None;
+            };
+            object
+        }
+        None => new_manifest(),
+    };
+    json.insert(REGISTER_KEY.to_owned(), REGISTER_DATA.into());
+    Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
 /// Whether a table changed by the path whose file name is `name` (lowercase) may be the entry
@@ -181,8 +238,8 @@ fn by_path(t: &TableRows) -> Option<&str> {
 struct Given {
     names: Vec<String>,
     items: BTreeMap<PartKind, Vec<Vec<u8>>>,
-    /// Whether a car has register records of its own.
-    register: bool,
+    /// The cars' register fragments.
+    frags: Vec<Vec<u8>>,
     /// Entries replaced whole or by a diff: the first car's rows of each.
     entries: BTreeMap<(String, u64, u64), RowSet>,
     /// The file names of the tables changed by their path (lowercase).
@@ -191,8 +248,9 @@ struct Given {
 
 impl Given {
     fn add(&mut self, car: &Car) {
-        self.register |= matches!(car.catalogue.base, Base::Given(RowSet::Register(_)));
-        for (kind, b) in super::s21::parts(car).parts {
+        let own = super::s21::parts(car);
+        self.frags.extend(own.register);
+        for (kind, b) in own.parts {
             let items = self.items.entry(kind).or_default();
             if !items.contains(&b) {
                 items.push(b);
@@ -283,11 +341,16 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     }
     let mut out = Tables::default();
     let mut manifest = Manifest::default();
-    if given.register {
-        out.left.push(left(
-            "register",
-            Why("add-ons' catalogue rows are built over it"),
-        ));
+    let register = if given.entries.keys().any(|(_, _, key)| *key == REGISTER) {
+        Some(GRAFTED)
+    } else if given.paths.iter().any(|p| names_entry(p, REGISTER)) {
+        Some(PATCHED)
+    } else {
+        None
+    };
+    match register {
+        Some(why) => out.left.push(left(REGISTER_KEY, why)),
+        None => out.register = Some(given.frags.clone()),
     }
     if given.items.contains_key(&PartKind::Tints) {
         out.left.push(left(
@@ -313,12 +376,7 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     if lists.is_empty() {
         return out;
     }
-    let mut json = serde_json::Map::new();
-    json.insert("schema".to_owned(), SCHEMA.into());
-    json.insert(
-        "description".to_owned(),
-        "Autoport: the shared-table rows of the car packs it loads".into(),
-    );
+    let mut json = new_manifest();
     for (key, values) in lists {
         json.insert(key.to_owned(), values.into());
     }
@@ -609,7 +667,6 @@ mod tests {
         assert_eq!(
             why,
             [
-                "shared tables: register",
                 "shared tables: tints",
                 "shared tables: vehicles",
                 "shared tables: handling",
@@ -617,8 +674,10 @@ mod tests {
                 "shared tables: b.rpf/0x0000000000000002",
             ]
         );
-        assert!(t.left[3].ends_with(PATCHED.0), "{}", t.left[3]);
-        assert!(t.left[5].ends_with("its type is not known"));
+        assert!(t.left[2].ends_with(PATCHED.0), "{}", t.left[2]);
+        assert!(t.left[4].ends_with("its type is not known"));
+        // nothing else changes the register: its fragments may go to vise-vfs
+        assert_eq!(t.register, Some(vec![vec![1]]));
     }
 
     #[test]
@@ -641,8 +700,45 @@ mod tests {
 
     #[test]
     fn nothing_to_merge_writes_no_manifest() {
-        assert_eq!(tables(&[], &mut no_type), Tables::default());
-        assert_eq!(tables(&[car("one")], &mut no_type), Tables::default());
+        let free = Tables {
+            register: Some(Vec::new()),
+            ..Tables::default()
+        };
+        assert_eq!(tables(&[], &mut no_type), free);
+        assert_eq!(tables(&[car("one")], &mut no_type), free);
+    }
+
+    #[test]
+    fn the_register_goes_to_vise_vfs_unless_patched() {
+        let mut a = car("one");
+        a.shared = vec![rows(TableId::Content, RowSet::Names(vec!["one".into()]))];
+        let mut t = tables(std::slice::from_ref(&a), &mut no_type);
+        t.hand_register(Some(b"S21REG01".to_vec()));
+        let m = manifest(&t);
+        assert_eq!(m["register"], "register.s21reg");
+        assert_eq!(m["vehicles"], serde_json::json!(["one"]));
+        assert_eq!(t.files["tables/register.s21reg"], b"S21REG01");
+        assert!(t.register.is_none() && t.serves("lights_and_vehicleinfo.zmt"));
+        // no manifest yet: one is made
+        let mut t = tables(&[], &mut no_type);
+        t.hand_register(Some(b"S21REG01".to_vec()));
+        assert_eq!(manifest(&t)["schema"], "vise.table_merge.v1");
+        // no fragment: the stock register stays, Autoport's copy is not staged
+        let mut t = tables(&[], &mut no_type);
+        t.hand_register(None);
+        assert!(t.files.is_empty() && t.serves("lights_and_vehicleinfo.zmt"));
+        // a vicerpf patch of the register keeps it with Autoport
+        a.shared.push(rows(
+            TableId::Path(
+                "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/lights_and_vehicleinfo.zmt"
+                    .into(),
+            ),
+            RowSet::XmlPatch("{}".into()),
+        ));
+        let t = tables(&[a], &mut no_type);
+        assert!(t.register.is_none());
+        assert_eq!(t.left, [left("register", PATCHED)]);
+        assert_eq!(t.merged, ["vehicles"]);
     }
 
     #[test]

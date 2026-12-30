@@ -98,6 +98,31 @@ fn fragments_add_records_into_the_stock_blocks() {
 }
 
 #[test]
+fn fragments_combined_merge_as_they_do_apart() {
+    let (a, b) = (fragment(0x33), fragment(0x44));
+    let one = combine(&[a.clone(), b.clone()]).unwrap();
+    assert_eq!(
+        merge(&synthetic(), &[one]).unwrap(),
+        merge(&synthetic(), &[a.clone(), b]).unwrap()
+    );
+    // a later fragment's reference at a fix-up moves past the blocks before it
+    let mut linked = fragment(0x55);
+    linked[FRAGMENT_FIXES..FRAGMENT_FIXES + 4].copy_from_slice(&1u32.to_le_bytes());
+    let block = FRAGMENT_HEAD + PAIR;
+    w64(&mut linked, block, 1 | 8 << REF_SHIFT);
+    linked.extend([0u8; 8]);
+    let one = fragment_of(&combine(&[a, linked]).unwrap());
+    assert_eq!(one.records, [(0, 0), (1, 0)]);
+    assert_eq!(one.fixes, [(1, 0)]);
+    assert_eq!(rd64(&one.types[1].1, 0).unwrap(), 2 | 8 << REF_SHIFT);
+    assert!(combine(&[b"S21REG01".to_vec()]).is_err());
+}
+
+fn fragment_of(f: &[u8]) -> Fragment {
+    super::fragment(f).unwrap()
+}
+
+#[test]
 fn a_fragment_s_records_are_named_by_the_schema_s_name_field() {
     let name_at = 4;
     let mut s = Schemas::new();

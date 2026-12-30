@@ -538,6 +538,10 @@ the end. New rows go at the end of the pool of their type in that area, which is
 pools from its end move to those zero bytes when it is full; the size stays 26,083,328 (so the
 entry's `RSC8` size words stay). One pool holds at most 1 MiB. Measured: phoenix (16 appearances,
 12 presets), akane and italirsx fit; sanchez (58 appearances; 12,992 bytes of rows) does not.
+That room binds only a whole catalogue copy: when vise-vfs takes the register (below), the same rows
+go in an `S21REG01` fragment instead (`catalogue::fragment`), one block per pool with new rows, the
+new models as records, and a fixup for each reference to a new row. vise-vfs appends the blocks
+after the register's and relocates the fixups, so the limit is 1 MiB per block and per record list.
 
 ### Czft (`.zft`, `.ctex`)
 
@@ -699,8 +703,11 @@ Delivery, all in the package:
   for `vehiclecontent`, s21 parts of the models, walk, rig, rims and handling lists, `S21DIFF1` diffs
   of other stock entries), so another package's rows of the same table join them. vise-vfs serves
   its merged table over a package's whole copy, so a table goes there only when vise-vfs takes every
-  row Autoport puts in it, and it is then left out of `stream/_shared/`. Staged whole as before: the
-  register (add-ons' and car copies' catalogue rows are built over it), the tints (vise-vfs does not
+  row Autoport puts in it, and it is then left out of `stream/_shared/`. The register goes there as
+  one `S21REG01` fragment (`register.s21reg`): the s21 cars' fragments, then the add-ons' and car
+  copies' catalogue rows ([room](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
+  whole as before: the register when a graft or a patch by path changes it (the add-ons' rows are
+  then built over that copy, in its room), the tints (vise-vfs does not
   serve them), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
   patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
   game does not tell. The log names each. `overrides/platform/data/vehiclehandling` keeps Autoport's

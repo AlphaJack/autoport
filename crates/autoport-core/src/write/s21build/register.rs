@@ -316,6 +316,50 @@ fn fragment(f: &[u8]) -> R<Fragment> {
     })
 }
 
+/// One `S21REG01` fragment with the blocks, records and fix-ups of each of `fragments` in turn:
+/// vise-vfs takes one register fragment from a package. A later fragment's block numbers, and the
+/// references at its fix-ups, move past the blocks before it.
+///
+/// # Errors
+/// One of `fragments` is not a fragment, or the whole is too large.
+pub fn combine(fragments: &[Vec<u8>]) -> R<Vec<u8>> {
+    let mut all = Fragment {
+        types: Vec::new(),
+        records: Vec::new(),
+        fixes: Vec::new(),
+    };
+    for f in fragments {
+        let mut fr = fragment(f)?;
+        let shift = u32_of(all.types.len())?;
+        let mut data: Vec<Vec<u8>> = fr.types.iter().map(|x| x.1.clone()).collect();
+        relocate(&mut data, &fr.fixes, all.types.len())?;
+        for (t, d) in fr.types.iter_mut().zip(data) {
+            t.1 = d;
+        }
+        let moved = |(block, at): (u32, u32)| (block + shift, at);
+        all.records.extend(fr.records.into_iter().map(moved));
+        all.fixes.extend(fr.fixes.into_iter().map(moved));
+        all.types.extend(fr.types);
+    }
+    let mut out = FRAGMENT_MAGIC.to_vec();
+    for n in [all.types.len(), all.records.len(), all.fixes.len()] {
+        out.extend(u32_of(n)?.to_le_bytes());
+    }
+    out.resize(FRAGMENT_HEAD, 0);
+    for (t, d) in &all.types {
+        out.extend(t.to_le_bytes());
+        out.extend(u32_of(d.len())?.to_le_bytes());
+        out.extend(d);
+        // padded by its own length, not to the fragment's alignment
+        out.resize(out.len() + d.len().next_multiple_of(ALIGN) - d.len(), 0);
+    }
+    for (block, at) in all.records.iter().chain(&all.fixes) {
+        out.extend(block.to_le_bytes());
+        out.extend(at.to_le_bytes());
+    }
+    Ok(out)
+}
+
 /// The field holding a record's 32-bit name (LCK Car Maker `CarCore.cs` `Reg.NameField`).
 const NAME_FIELD: u32 = 0xe6e1_7f14;
 

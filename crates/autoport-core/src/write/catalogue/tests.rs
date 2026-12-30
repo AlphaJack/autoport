@@ -553,3 +553,73 @@ fn build_links_handling_of_add_ons_that_have_a_row() {
     assert!(deps("withrow").contains(&joaat("withrow_handlinginfo")));
     assert!(deps("norow").contains(&joaat("donor1/handlinginfo")));
 }
+
+/// Past the table's room (no room in place for their rows), add-ons still go in as a register
+/// fragment: a block per pool with new rows, a record per row, a fix-up per reference to new
+/// bytes, each inside its block.
+#[test]
+fn many_add_ons_past_the_room_make_a_fragment() {
+    let t = synthetic(crate::fixture::CATALOGUE_ROOM);
+    let many: Vec<AddOn> = (0..40).map(|k| add(&format!("addon{k}"), false)).collect();
+    assert!(matches!(extend(&t, &many), Err(Error::NoFit)));
+    let frag = fragment(&t, &many).unwrap();
+    assert!(frag.starts_with(b"S21REG01"));
+    let word = |at: usize| usize_at(&frag, at).unwrap();
+    let (blocks, records, fixes) = (word(8), word(12), word(16));
+    // strings, key lists, appearances, presets, groups, models
+    assert_eq!(blocks, 6);
+    // each: two appearances, two presets, a group and a model
+    assert_eq!(records, 40 * 6);
+    // each model: two key lists and its name
+    assert_eq!(fixes, 40 * 3);
+    let mut at = 24;
+    let mut data = Vec::new();
+    for _ in 0..blocks {
+        let (tag, len) = (u32_at(&frag, at).unwrap(), word(at + 4));
+        data.push((tag, frag[at + 8..at + 8 + len].to_vec()));
+        at += 8 + len.next_multiple_of(16);
+    }
+    assert_eq!(at + 8 * (records + fixes), frag.len());
+    let tags: Vec<u32> = data.iter().map(|d| d.0).collect();
+    assert_eq!(
+        tags,
+        [
+            POOL_STRINGS,
+            POOL_HASHES,
+            APPEARANCE.tag,
+            PRESET.tag,
+            GROUP.tag,
+            MODEL.tag
+        ]
+    );
+    let pair = |k: usize| (word(at + 8 * k), word(at + 8 * k + 4));
+    for k in 0..records {
+        let (block, offset) = pair(k);
+        assert!(offset < data[block].1.len(), "record {k}");
+    }
+    for k in records..records + fixes {
+        let (block, offset) = pair(k);
+        let value = u64_at(&data[block].1, offset).unwrap();
+        let to = usize_of(value & REF_POOL).unwrap();
+        assert!((1..=blocks).contains(&to), "fix-up {k}");
+        assert!(usize_of(value >> REF_OFFSET_SHIFT).unwrap() < data[to - 1].1.len());
+    }
+    // the first model's name is the first add-on's, in the strings block
+    let model = &data[5].1[..1152];
+    let name = u64_at(model, MODEL_NAME).unwrap();
+    assert_eq!(name & REF_POOL, 1);
+    let at = usize_of(name >> REF_OFFSET_SHIFT).unwrap();
+    assert_eq!(&data[0].1[at..at + 7], b"addon0\0");
+    // a fragment of the table with no rows: none of the room needed, and the table unchanged
+    assert_eq!(fragment(&t, &[]).unwrap().len(), 24);
+}
+
+/// The add-ons' rows as a fragment from [`Stock`]: the same add-ons and refusals as the table.
+#[test]
+fn stock_makes_a_fragment() {
+    let stock = Stock::synthetic(&[("mycar", "donor1")]);
+    let built = stock.fragment(&["mycar".into(), "nodonor".into()]);
+    assert_eq!(built.added, ["mycar"]);
+    assert_eq!(built.refused.len(), 1);
+    assert!(built.file.unwrap().starts_with(b"S21REG01"));
+}
