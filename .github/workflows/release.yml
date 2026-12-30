@@ -185,9 +185,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Autoport $TAG" --notes-file notes.md autoport-* SHA256SUMS.txt
 
+  # `./`, not zizmor's `$/`: actionlint 1.7.12, the latest, does not read `$/` yet.
   pengvin:
     needs: release
-    uses: $/.github/workflows/publish-pengvin.yml
+    uses: ./.github/workflows/publish-pengvin.yml # zizmor: ignore[self-repository]
     with:
       tag: ${{ github.ref_name }}
     secrets:
@@ -195,7 +196,7 @@ jobs:
 
   libertycity:
     needs: release
-    uses: $/.github/workflows/publish-libertycity.yml
+    uses: ./.github/workflows/publish-libertycity.yml # zizmor: ignore[self-repository]
     with:
       tag: ${{ github.ref_name }}
     secrets:
