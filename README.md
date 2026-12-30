@@ -2,6 +2,9 @@
 
 # Autoport
 
+[![libertycity.net](https://img.shields.io/badge/libertycity.net-Autoport-2f6fdf)](https://libertycity.net/files/file252025.html)
+[![gta6-mods.fr](https://img.shields.io/badge/gta6--mods.fr-Autoport-e8590c)](https://gta6-mods.fr/en/autoport/)
+
 Autoport is the ultimate vehicles mod loader for [VISE](https://github.com/letilav0/VISE) and [PengVIn](https://radicle.network/nodes/iris.radicle.network/rad%3Az2K8fticzSEZb5PF9YDFk2GHY3V3b): just drop a car mod zip archive into a `cars/` folder and start your game.
 
 **No need to unpack mods or run fragile install scripts that alter your game files!**
