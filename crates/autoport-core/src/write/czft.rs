@@ -268,6 +268,12 @@ fn own_records(catalogues: Against<'_>, file: &str) -> Result<Catalogue, Error> 
     let pack = Reg::new(pack).map_err(Error::Register)?;
     let own = pack.own(&stock).map_err(Error::Register)?;
     let mut log = vec![format!("{file}: {} records of its own", own.added.len())];
+    let foreign = own.foreign.len();
+    if foreign > 0 {
+        log.push(format!(
+            "{file}: {foreign} records of a kind the game's register has none of, left out; vise-vfs takes no fragment with one"
+        ));
+    }
     let changed = own.changed.len();
     if changed > 0 {
         log.push(format!(
