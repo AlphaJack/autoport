@@ -13,7 +13,7 @@
 
 ## To check in the game
 
-- With VISE #686: R8, Bugatti, Golf GTI, Mustang, Constellation, 205evo2, VCPD Cruiser, V Cars, Multivia 2.0.0
+- With VISE #686, after #79 and #81: R8, Bugatti, Golf GTI, Mustang, Constellation, 205evo2, VCPD Cruiser, V Cars
 - Valoria and the 157-car pack together after #75 (only the shared cars left out); with the other packs
 - Autoport's VISE Menu page: pack switches, Rescan; a save holding an add-on whose pack is turned off
 - PengVIn: the port loads the plugin, lists the add-ons, `vise:rescan` applies a new package
