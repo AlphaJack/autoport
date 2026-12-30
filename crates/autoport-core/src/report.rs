@@ -106,6 +106,19 @@ pub fn render(packs: &[Pack], plan: &Plan) -> String {
                 "off".to_owned()
             };
             writeln!(s, "  [{}] {} -> {state}", comp.format, comp.label).ok();
+            for d in plan
+                .dropped
+                .iter()
+                .filter(|d| d.at.pack == i && d.at.component == c)
+            {
+                writeln!(
+                    s,
+                    "      left out: `{}`, also replaced by {}, kept",
+                    d.stock,
+                    name(packs, d.kept)
+                )
+                .ok();
+            }
             if !comp.replaces.is_empty() {
                 writeln!(s, "      replaces: {}", short_list(&comp.replaces)).ok();
             }

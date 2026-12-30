@@ -181,11 +181,21 @@ pub struct Clash {
     pub why: Why,
 }
 
+/// A car left out of a component that loads: a pack kept before it replaces the same stock model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dropped {
+    pub at: At,
+    pub stock: ModelName,
+    pub kept: At,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Plan {
     /// Components that load, highest priority first.
     pub kept: Vec<At>,
     pub clashes: Vec<Clash>,
+    /// Cars left out of kept components that only replace models with files ([`drops`]).
+    pub dropped: Vec<Dropped>,
     /// Understood but not loadable yet: they claim nothing, so they can't push out a car that loads.
     pub waiting: Vec<At>,
     /// Packs turned off in `order.txt`.
@@ -367,7 +377,7 @@ pub fn plan(packs: &[Pack], order: &Order) -> Plan {
             .collect(),
         ..Plan::default()
     };
-    let cars: Vec<Vec<Vec<Car>>> = packs
+    let mut cars: Vec<Vec<Vec<Car>>> = packs
         .iter()
         .map(|p| {
             p.components
@@ -404,8 +414,44 @@ pub fn plan(packs: &[Pack], order: &Order) -> Plan {
             }
         }
     }
+    for d in &out.dropped {
+        cars[d.at.pack][d.at.component]
+            .retain(|c| !matches!(&c.kind, Kind::Replace { stock } if *stock == d.stock));
+    }
     out.cars = cars;
     out
+}
+
+/// The cars of `mine` (component `here`) that a component of another pack kept before replaces,
+/// when `mine` only replaces models with files (no bytes, no records), so each car can go alone:
+/// the rest of it still loads. `None` when it does not, or when none or all of its cars clash.
+fn drops(out: &Plan, claims: &Claims, mine: &[Car], here: At) -> Option<Vec<Dropped>> {
+    let files_only = mine.iter().all(|c| {
+        matches!(c.kind, Kind::Replace { .. }) && c.raw.is_empty() && c.records.is_empty()
+    });
+    if !files_only {
+        return None;
+    }
+    let dropped: Vec<Dropped> = mine
+        .iter()
+        .filter_map(|c| {
+            let Kind::Replace { stock } = &c.kind else {
+                return None;
+            };
+            let kept = claims
+                .models
+                .get(stock)?
+                .iter()
+                .map(|&i| out.kept[i])
+                .find(|k| k.pack != here.pack)?;
+            Some(Dropped {
+                at: here,
+                stock: stock.clone(),
+                kept,
+            })
+        })
+        .collect();
+    (!dropped.is_empty() && dropped.len() < mine.len()).then_some(dropped)
 }
 
 /// Keeps `here` unless it waits, is refused or clashes with a component kept before it; whether
@@ -427,6 +473,21 @@ fn consider(
         Support::Ready => {}
     }
     let mine = &cars[here.pack][here.component];
+    if let Some(dropped) = drops(out, claims, mine, here) {
+        let left: Vec<Car> = mine
+            .iter()
+            .filter(|c| {
+                !dropped
+                    .iter()
+                    .any(|d| matches!(&c.kind, Kind::Replace { stock } if *stock == d.stock))
+            })
+            .cloned()
+            .collect();
+        claims.add(&left, out.kept.len());
+        out.kept.push(here);
+        out.dropped.extend(dropped);
+        return true;
+    }
     // Only the kept components that claim a car, record or bytes of this one can clash with it.
     let found = claims.of(mine).into_iter().find_map(|i| {
         let k = out.kept[i];
@@ -630,6 +691,35 @@ mod tests {
                 },
             }]
         );
+    }
+
+    #[test]
+    fn a_pack_of_model_files_loses_only_the_car_it_shares() {
+        // Valoria's GT3RS over a big pack that also replaces the Comet S2.
+        let packs = vec![
+            pack("valoria", comp(&["comet7"], vec![range(0, 10, true)])),
+            pack("big", comp(&["comet7", "neon", "cypher"], Vec::new())),
+        ];
+        let p = plan(&packs, &Order::parse("valoria\n"));
+        assert_eq!(p.kept, [at(0), at(1)]);
+        assert_eq!(p.clashes, []);
+        assert_eq!(
+            p.dropped,
+            [Dropped {
+                at: at(1),
+                stock: "comet7".into(),
+                kept: at(0)
+            }]
+        );
+        let left: Vec<&str> = p.cars(at(1)).iter().map(|c| c.id.as_str()).collect();
+        assert!(!left.contains(&"comet7") && left.len() == 2, "{left:?}");
+        // a pack whose one car clashes is skipped whole, as before
+        let one = vec![
+            pack("valoria", comp(&["comet7"], vec![range(0, 10, true)])),
+            pack("one", comp(&["comet7"], Vec::new())),
+        ];
+        let p = plan(&one, &Order::parse("valoria\n"));
+        assert_eq!((p.kept.len(), p.clashes.len()), (1, 1));
     }
 
     #[test]
