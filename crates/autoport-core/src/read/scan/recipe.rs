@@ -12,10 +12,10 @@ use crate::read::formats::car_json;
 /// Largest `installer/car.json` read; the M2's is 84 KB.
 const MAX_CAR_RECIPE: u64 = 16 << 20;
 /// What a car recipe's component waits for.
-pub const CAR_RECIPE: &str = "built from the game's files at start (the pack's car recipe)";
+pub(super) const CAR_RECIPE: &str = "built from the game's files at start (the pack's car recipe)";
 
 /// Whether `f` is a car recipe: `car.json` in an `installer` folder.
-pub fn is_car_recipe(f: &Path) -> bool {
+pub(crate) fn is_car_recipe(f: &Path) -> bool {
     lower_name(f) == car_json::FILE
         && f.parent()
             .and_then(Path::file_name)
@@ -23,7 +23,7 @@ pub fn is_car_recipe(f: &Path) -> bool {
 }
 
 /// Reads the car recipe `f`.
-pub fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadError> {
+pub(crate) fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadError> {
     if fs.meta(f).map_err(ReadError::Io)?.len > MAX_CAR_RECIPE {
         return Err(ReadError::TooBig);
     }
@@ -32,20 +32,20 @@ pub fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadErro
 }
 
 /// The folder a car recipe's files are relative to: `files` beside its `installer` folder.
-pub fn recipe_root(f: &Path) -> PathBuf {
+pub(crate) fn recipe_root(f: &Path) -> PathBuf {
     let pack = f.parent().and_then(Path::parent).unwrap_or(f);
     pack.join(car_json::FILES)
 }
 
 /// `rel` (`cars/M2/patches.txt`, `/` between its folders) below `root`, a component at a time.
-pub fn rel_path(root: &Path, rel: &str) -> PathBuf {
+pub(crate) fn rel_path(root: &Path, rel: &str) -> PathBuf {
     rel.split(['/', '\\'])
         .filter(|c| !c.is_empty() && *c != "." && *c != "..")
         .fold(root.to_path_buf(), |p, c| p.join(c))
 }
 
 /// The pack's files a car recipe `f` lists, and the tables it builds, as paths.
-pub fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
+pub(super) fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
     let root = recipe_root(f);
     (r.files.iter())
         .chain(r.tables.iter().map(|t| &t.file))
@@ -54,7 +54,7 @@ pub fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
 }
 
 /// A car recipe: its tables and stream parts are built from the game at start (`from_game`).
-pub fn read_car_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+pub(super) fn read_car_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let r = match car_recipe(fs, f) {
         Ok(r) => r,
         Err(e) => return pack.errors.push(PackError::unread(f, e)),
