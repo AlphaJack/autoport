@@ -36,17 +36,17 @@ Logs: `.pengvin/data/autoport/autoport.log`
 ## Disable
 
 1. Turn off the `autoport.asi` plugin or Autoport mod from PengVIn.
-2. Remove the generated `packages/autoport/` folder. It's safe because Autoport can regenerate it.
+2. Remove the generated `packages/autoport/` folder, and `packages/autoport-2/` and on if present. It's safe because Autoport can regenerate them.
 3. Start the game: the cars are stock again.
 
-Turning off only Autoport's `.asi` plugin or PengVIn mod is not enough: VISE still loads the folder that Autoport generated.
+Turning off only Autoport's `.asi` plugin or PengVIn mod is not enough: VISE still loads the folders that Autoport generated.
 
-If you re-enable Autoport, it will regenerate the `packages/autoport/` folder.
+If you re-enable Autoport, it will regenerate the `packages/autoport/` folder and the others.
 
 ## Uninstall
 
 1. Remove the `autoport.asi` plugin or Autoport mod from PengVIn.
-2. Remove the generated `packages/autoport/` folder.
+2. Remove the generated `packages/autoport/` folder, and `packages/autoport-2/` and on if present.
 3. Remove `autoport/cars/` if you also want your car mods gone.
 4. Start the game: the cars are stock again.
 

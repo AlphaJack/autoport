@@ -570,3 +570,55 @@ fn disabled_package_untouched() {
     assert!(write(&host, packages, &files, None, None).unwrap().disabled);
     assert!(!host.exists(&packages.join(ID)));
 }
+
+#[test]
+fn what_does_not_fit_goes_in_the_next_package() {
+    let host = Memory::new();
+    let packages = Path::new("packages");
+    let files: Vec<Staged> = [
+        "stream/a_1/x.zft",
+        "stream/a_1/y.zft",
+        "stream/b_2/x.zft",
+        "stream/b_2/y.zft",
+        "stream/c_3/z.zft",
+    ]
+    .map(staged)
+    .to_vec();
+    for f in &files {
+        host.put(&f.src, b"m".as_slice());
+    }
+    let caps = Caps {
+        files: RESERVE_FILES + 3,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let write_within = |files: &[Staged]| {
+        let p = packaged(&host, packages, files, None, None, caps);
+        host.apply(&p.changes).unwrap();
+        p.written
+    };
+    // b's two files would pass three in the first: in the second, the files after them still in
+    // the first
+    let w = write_within(&files);
+    assert_eq!((w.packages, w.left_out.len()), (2, 0));
+    let second = packages.join(id_of(1));
+    for (dir, rel) in [
+        (packages.join(ID), "stream/a_1/x.zft"),
+        (packages.join(ID), "stream/c_3/z.zft"),
+        (second.clone(), "stream/b_2/y.zft"),
+    ] {
+        assert!(host.is_file(&dir.join(rel)), "{rel}");
+    }
+    let json: serde_json::Value =
+        serde_json::from_slice(&host.get(&second.join("vise.mod.json")).unwrap()).unwrap();
+    assert_eq!(
+        (json["id"].as_str(), json["name"].as_str()),
+        (Some("autoport-2"), Some("Autoport 2"))
+    );
+    assert!(spread(w.packages).contains("autoport to autoport-2"));
+    assert!(write_within(&files).unchanged);
+    // all in one again: the second is removed
+    let w = write_within(&files[..2]);
+    assert_eq!((w.packages, host.exists(&second)), (1, false));
+    assert_eq!(spread(w.packages), "");
+}
