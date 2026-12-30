@@ -8,7 +8,7 @@ use std::{fmt, io};
 
 mod generators;
 mod names;
-mod recipe;
+pub mod recipe;
 
 use crate::files::{Files, Located as _};
 use crate::model::{
