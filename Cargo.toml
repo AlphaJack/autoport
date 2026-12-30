@@ -6,7 +6,7 @@ exclude = ["crates/vicerpf-core"]
 default-members = ["crates/autoport-pengvin"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 authors = ["AlphaJack"]
 edition = "2024"
 rust-version = "1.100"
