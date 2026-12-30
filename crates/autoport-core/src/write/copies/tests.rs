@@ -1,5 +1,8 @@
+use super::sources::own_model;
 use super::*;
 use crate::files::Memory;
+use crate::model::CopySource;
+use crate::read::register::Renaming;
 
 #[test]
 fn own_files_are_the_models_and_the_texture_dictionary() {
