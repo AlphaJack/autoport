@@ -725,14 +725,30 @@ fn packaged(
     p
 }
 
-/// `files` in packages within `caps`, the first less `reserve` bytes: each takes ([`fit`]) what
-/// the ones before left out, up to [`MAX_PACKAGES`]. And what none took.
+/// `files` in packages within `caps`, the first less `reserve` bytes and the others less
+/// [`RESERVE_PATCH_BYTES`]: each takes ([`fit`]) what the ones before left out, up to
+/// [`MAX_PACKAGES`]. And what none took.
+///
+/// `tables/` and `ranges/` go first, so in the first package: what [`write()`] writes in place of
+/// their files (the register fragment with the add-ons' rows) can be larger than what is staged,
+/// and only the first package's reserve counts the catalogue.
 fn bins(
     files: &[Staged],
     caps: Caps,
     reserve: u64,
     size: impl Fn(&Staged) -> u64,
 ) -> (Vec<Vec<Staged>>, Vec<LeftOut>) {
+    let written = |f: &&Staged| {
+        let u = unit(&f.rel);
+        u == vise::DIR || u == crate::write::ranges::DIR
+    };
+    let files: Vec<Staged> = files
+        .iter()
+        .filter(written)
+        .chain(files.iter().filter(|f| !written(f)))
+        .cloned()
+        .collect();
+    let files = files.as_slice();
     let (first, mut out) = fit(files, caps, reserve, &size);
     let mut bins = vec![first];
     while !out.is_empty() && bins.len() < MAX_PACKAGES {
@@ -742,7 +758,7 @@ fn bins(
             .filter(|f| units.contains(unit(&f.rel)))
             .cloned()
             .collect();
-        let (next, still) = fit(&rest, caps, 0, &size);
+        let (next, still) = fit(&rest, caps, RESERVE_PATCH_BYTES, &size);
         if next.is_empty() {
             break;
         }
