@@ -709,3 +709,27 @@ fn a_pack_of_replacements_splits_model_by_model() {
         assert_eq!(unit(rel), at, "{rel}");
     }
 }
+
+/// The tables go in the first package whatever their priority, so the rows written into them count
+/// against its reserve, not against a later package with none.
+#[test]
+fn tables_go_in_the_first_package() {
+    let files = [
+        staged("stream/a_1/x.zmt"),
+        staged("stream/b_2/x.zmt"),
+        staged("tables/tables.json"),
+    ];
+    let caps = Caps {
+        files: RESERVE_FILES + 2,
+        bytes: VISE_CAPS.bytes,
+        entries: 1000,
+    };
+    let (packed, out) = bins(&files, caps, 0, |_| 1);
+    assert_eq!(out, []);
+    assert!(packed[0].iter().any(|f| f.rel == "tables/tables.json"));
+    // and every package keeps a margin
+    let (margins, _) = bins(&files[..2], caps, 0, |_| {
+        VISE_CAPS.bytes - RESERVE_PATCH_BYTES
+    });
+    assert_eq!(margins.len(), 2);
+}
