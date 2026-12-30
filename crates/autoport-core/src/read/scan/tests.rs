@@ -226,3 +226,34 @@ fn same_files_in_two_stream_folders() {
     assert_eq!(staged.len(), 1);
     assert!(staged[0].src.starts_with(dir.join("A")));
 }
+
+/// A pack with a VISE of its own (the Golf R's `ZoomStream`): its core, renamed, and VISE's
+/// plugins are bundled loaders; the pack's own plugin is a plugin; its stream folder loads.
+#[test]
+fn a_bundled_vise_is_a_loader() {
+    let host = Memory::new();
+    let vise = Path::new("p").join("files").join("ZoomStream");
+    host.put(&vise.join("vise.ini"), "[core]\n");
+    host.put(&vise.join("ZoomStream.dll"), b"MZ".as_slice());
+    host.put(&vise.join("plugins").join("vise-vfs.asi"), b"MZ".as_slice());
+    host.put(
+        &Path::new("p").join("files").join("ZoomGolf.asi"),
+        b"MZ".as_slice(),
+    );
+    let stream = vise.join("mods").join("stream").join("golf-r");
+    host.put(&stream.join("akane.zft"), b"RSC8....".as_slice());
+    let pack = scan(&host, "golf", Path::new("p"));
+    let why = |n: &str| {
+        (pack.skipped.iter())
+            .find(|f| f.path.file_name().is_some_and(|f| f == n))
+            .map(|f| f.why.clone())
+    };
+    assert_eq!(why("ZoomStream.dll"), Some(Skipped::BundledLoader));
+    assert_eq!(why("vise-vfs.asi"), Some(Skipped::BundledLoader));
+    assert_eq!(why("ZoomGolf.asi"), Some(Skipped::WindowsPlugin));
+    assert!(
+        pack.components
+            .iter()
+            .any(|c| c.format == Format::ViseStream)
+    );
+}

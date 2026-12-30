@@ -68,15 +68,28 @@ const MAX_DELTA_MANIFEST: u64 = 1 << 20;
 pub const VODKA_LOADER: &str = "vodka-carpacks.dll";
 pub const S21_LOADER: &str = "s21carloader.dll";
 pub const CZFT_LOADER: &str = "carloader.dll";
-/// Loaders packs bundle: never loaded.
-const LOADERS: [&str; 6] = [
+/// Loaders packs bundle: never loaded. VISE's own files too, which some packs ship (the Golf R's
+/// `ZoomStream`): the player's VISE loads Autoport's package.
+const LOADERS: [&str; 9] = [
     VODKA_LOADER,
     "lncarloader.dll",
     "opensix_lite.dll",
     S21_LOADER,
     CZFT_LOADER,
     "xinput1_4.dll",
+    "vise_core.dll",
+    "vise-vfs.asi",
+    "vise-textures.asi",
 ];
+/// VISE's settings file: a folder holding it is a VISE the pack bundles, whatever its core is named.
+const VISE_INI: &str = "vise.ini";
+
+/// Whether `f` is a loader the pack bundles: one of [`LOADERS`], or a plugin in the folder of a
+/// bundled VISE (its core renamed, as the Golf R's `ZoomStream.dll`).
+fn bundled_loader(fs: &dyn Files, f: &Path) -> bool {
+    LOADERS.contains(&lower_name(f).as_str())
+        || f.parent().is_some_and(|d| fs.exists(&d.join(VISE_INI)))
+}
 
 pub(crate) fn files_under(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
@@ -238,9 +251,9 @@ pub fn scan_with(
             (_, "lua") => skip(&mut pack, f, Skipped::Lua),
             (_, "bikepack") => read_bikepack(fs, &mut pack, f),
             (_, "delta" | "pmdelta") => read_xor_delta(fs, &mut pack, f, &scripts),
-            (_, "dll") if !LOADERS.contains(&name.as_str()) && read_s21_dll(fs, &mut pack, f) => {}
+            (_, "dll") if !bundled_loader(fs, f) && read_s21_dll(fs, &mut pack, f) => {}
             (_, "dll" | "asi") => {
-                let why = if LOADERS.contains(&name.as_str()) {
+                let why = if bundled_loader(fs, f) {
                     Skipped::BundledLoader
                 } else if is_switch(fs, f, &s21_dirs) {
                     Skipped::Switch
