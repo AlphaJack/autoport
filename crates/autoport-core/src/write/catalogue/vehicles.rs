@@ -63,24 +63,35 @@ pub(super) fn find_vehicle(t: &Table<'_>, name: &str) -> R<(Vehicle, Vec<u64>)> 
         .into_iter()
         .filter(|r| at64(r.2, GROUP_MODEL) == id)
         .collect();
-    let group = one(groups, &format!("{name} group"))?;
-    let family = at32(group.2, KEY);
-    let appearances: Vec<_> = t
-        .rows(&APPEARANCE)?
-        .into_iter()
-        .filter(|r| at32(r.2, APPEARANCE_FAMILY) == family)
-        .collect();
-    let presets: Vec<_> = t
-        .rows(&PRESET)?
-        .into_iter()
-        .filter(|r| at32(r.2, PRESET_FAMILY) == family)
-        .collect();
-    if appearances.is_empty()
-        || presets.is_empty()
-        || presets.iter().any(|r| at64(r.2, PRESET_MODEL) != id)
-    {
-        return Err(Error::NotFamily(name.to_owned()));
+    if groups.is_empty() {
+        return Err(Error::NoneOf(format!("{name} group")));
     }
+    let appearance_rows = t.rows(&APPEARANCE)?;
+    let preset_rows = t.rows(&PRESET)?;
+    // a model with several groups (a police and a civilian look): the first whole family
+    let family_of = |group: &Row<'_>| {
+        let family = at32(group.2, KEY);
+        let appearances: Vec<_> = appearance_rows
+            .iter()
+            .filter(|r| at32(r.2, APPEARANCE_FAMILY) == family)
+            .copied()
+            .collect();
+        let presets: Vec<_> = preset_rows
+            .iter()
+            .filter(|r| at32(r.2, PRESET_FAMILY) == family)
+            .copied()
+            .collect();
+        let whole = !appearances.is_empty()
+            && !presets.is_empty()
+            && presets.iter().all(|r| at64(r.2, PRESET_MODEL) == id);
+        whole.then_some((appearances, presets))
+    };
+    let Some((group, (appearances, presets))) = groups
+        .into_iter()
+        .find_map(|g| family_of(&g).map(|f| (g, f)))
+    else {
+        return Err(Error::NotFamily(name.to_owned()));
+    };
     let model = model_row(t, name)?;
     let mut dependencies = Vec::new();
     for (_, (_, at), cap) in dependency_arrays(t, model.2)? {
