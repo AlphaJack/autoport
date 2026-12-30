@@ -1166,6 +1166,34 @@ fn mod_assets(fs: &dyn crate::files::Files, root: &Path) -> R<Vec<Named>> {
     Ok(out)
 }
 
+/// The tables vise-vfs merges at its start, as rows rather than whole; the register as one fragment.
+fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables {
+    let mut handed = vise::tables(cars, &mut |at: Located<'_>| entry_ext(game, at));
+    log.append(&mut handed.left);
+    if let Some(frags) = handed.register.take() {
+        let one = if frags.is_empty() {
+            Ok(None)
+        } else {
+            crate::write::s21build::register::combine(&frags).map(Some)
+        };
+        match one {
+            Ok(fragment) => handed.hand_register(fragment),
+            Err(e) => log.push(format!(
+                "shared tables: register not merged by vise-vfs; {e}"
+            )),
+        }
+    }
+    if !handed.merged.is_empty() {
+        log.push(format!(
+            "shared tables: {} merged by vise-vfs from {}/{}",
+            handed.merged.join(", "),
+            vise::DIR,
+            vise::MANIFEST
+        ));
+    }
+    handed
+}
+
 /// The shared files by their path in the package, and the game entries they change.
 fn tables(
     game: &mut Game,
@@ -1204,30 +1232,7 @@ fn tables(
         let merged = shared::merge(&cars, log);
         let i = carcopy::install_merged(game, &cars, merged)?;
         log.extend(i.left_out);
-        // the tables vise-vfs merges at its start go to it as rows, not whole
-        let mut handed = vise::tables(&cars, &mut |at: Located<'_>| entry_ext(game, at));
-        log.append(&mut handed.left);
-        if let Some(frags) = handed.register.take() {
-            let one = if frags.is_empty() {
-                Ok(None)
-            } else {
-                crate::write::s21build::register::combine(&frags).map(Some)
-            };
-            match one {
-                Ok(fragment) => handed.hand_register(fragment),
-                Err(e) => log.push(format!(
-                    "shared tables: register not merged by vise-vfs; {e}"
-                )),
-            }
-        }
-        if !handed.merged.is_empty() {
-            log.push(format!(
-                "shared tables: {} merged by vise-vfs from {}/{}",
-                handed.merged.join(", "),
-                vise::DIR,
-                vise::MANIFEST
-            ));
-        }
+        let mut handed = to_vise(game, &cars, log);
         for (name, b) in i.tables {
             if !handed.serves(&name) {
                 files.insert(format!("stream/{FOLDER}/{name}"), b);

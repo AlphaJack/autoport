@@ -135,7 +135,7 @@ fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
         return rel;
     };
-    if top == crate::write::ranges::DIR || top == crate::ir::vise::DIR {
+    if top == crate::write::ranges::DIR || top == vise::DIR {
         return top;
     }
     match rest.split_once('/') {

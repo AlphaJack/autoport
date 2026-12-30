@@ -316,7 +316,8 @@ fn fragment(f: &[u8]) -> R<Fragment> {
     })
 }
 
-/// One `S21REG01` fragment with the blocks, records and fix-ups of each of `fragments` in turn:
+/// One `S21REG01` fragment with the blocks, records and fix-ups of each of `fragments` in turn.
+///
 /// vise-vfs takes one register fragment from a package. A later fragment's block numbers, and the
 /// references at its fix-ups, move past the blocks before it.
 ///

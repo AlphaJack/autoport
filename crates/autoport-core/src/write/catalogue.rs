@@ -1313,8 +1313,9 @@ fn additions(
 const FRAGMENT_MAGIC: &[u8] = b"S21REG01";
 const FRAGMENT_HEAD: usize = 24;
 
-/// Each of `addons`' rows as a register fragment (`S21REG01`) over `stock`, for vise-vfs to merge
-/// at its start: one block per pool that takes new rows, holding them; a record for each row the
+/// Each of `addons`' rows as a register fragment (`S21REG01`) over `stock`, for vise-vfs to merge.
+///
+/// One block per pool that takes new rows, holding them; a record for each row the
 /// root vector would take; a fix-up at each reference to new bytes (a model's key lists and name).
 /// The rows' other references stay those of the stock rows they are cloned from. vise-vfs lays a
 /// block beside the stock one of its type when the two together pass 1 MiB, so the rows need no
