@@ -1,14 +1,14 @@
 //! A reader of a V car mod's metadata (`handling.meta`, `vehicles.meta`, `carcols.meta`,
 //! `carvariations.meta`) into a [`Car`]'s rows.
 //!
-//! Handling values are read only where they have a name on both sides and the same unit. The
+//! Handling values are read only where they have a name on both sides and a known unit. The
 //! game's handling fields have no V names of their own (their schema hashes are not `joaat` of
-//! the V names); Vehicle Forge names five of them (`crate::ir::named`), and its own V importer
-//! (`studio/gta5_convert.py`) reads `fMass`, `fInitialDriveForce`, `fBrakeForce`, `fSteeringLock`
-//! and `fSuspensionRaise` but carries only `fMass` over, as it is (kilograms on both sides: the
-//! game's stock masses are 1,660-2,250). The others' units in the game are not known (its
-//! `fSteeringLock` is 0.35-0.725, where V's is in degrees), so their values are left out, by name,
-//! for the log. The car's other metadata (its `vehicles.meta` and `carvariations.meta` items, its
+//! the V names); Vehicle Forge names five of them and vicerpf's `gta5 handling` thirteen
+//! (`crate::ir::named`). vicerpf carries them over as they are, but `fSteeringLock` (degrees in V,
+//! radians in the game: its stock locks are 0.35-0.725) and `fInitialDriveMaxFlatVel` (to m/s);
+//! it read them back in the game and drove a converted car (`docs/REFERENCE.md`, "gta5 handling").
+//! `fEngineInertia`'s unit in the game is not known, so its value is left out, by name, for the
+//! log, as are values with no known field. The car's other metadata (its `vehicles.meta` and `carvariations.meta` items, its
 //! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no game table
 //! takes them yet.
 
@@ -16,8 +16,28 @@ use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
 use crate::xml::{self, Document, Node};
 
-/// The V handling values whose unit is the game's: taken as they are.
-const SAME_UNIT: [HandlingName; 1] = [HandlingName::Mass];
+/// A V value the game takes as it is.
+const AS_IS: f32 = 1.0;
+/// V's steering lock in degrees, to the game's radians.
+const DEGREES: f32 = std::f32::consts::PI / 180.0;
+/// V's `fInitialDriveMaxFlatVel` to the game's: vicerpf's factor (`src/gta5.rs`, to m/s).
+const FLAT_VEL: f32 = 1.32 / 3.6 / 0.9;
+
+/// The V handling values whose unit in the game is known, and what they are multiplied by.
+const UNITS: [(HandlingName, f32); 12] = [
+    (HandlingName::Mass, AS_IS),
+    (HandlingName::BrakeForce, AS_IS),
+    (HandlingName::SteeringLock, DEGREES),
+    (HandlingName::SuspensionRaise, AS_IS),
+    (HandlingName::DriveBiasFront, AS_IS),
+    (HandlingName::BrakeBiasFront, AS_IS),
+    (HandlingName::HandBrakeForce, AS_IS),
+    (HandlingName::TractionBiasFront, AS_IS),
+    (HandlingName::LowSpeedTractionLossMult, AS_IS),
+    (HandlingName::InitialDriveMaxFlatVel, FLAT_VEL),
+    (HandlingName::SuspensionUpperLimit, AS_IS),
+    (HandlingName::SuspensionLowerLimit, AS_IS),
+];
 
 /// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
 const LIGHT_IDS: [MetaTag; 2] = [MetaTag::LightSettings, MetaTag::SirenSettings];
@@ -178,13 +198,14 @@ fn values(car: &mut Car, record: Node<'_, '_>) -> Result<Vec<String>, Error> {
             unnamed.push(tag.to_owned());
             continue;
         };
-        if !SAME_UNIT.contains(&name) {
+        let Some((_, scale)) = UNITS.iter().find(|(n, _)| *n == name) else {
             unknown_unit.push(format!("{tag} {value}"));
             continue;
-        }
+        };
         let v: f32 = value
             .parse()
             .map_err(|_| Error::Value(name, value.to_owned()))?;
+        let v = v * scale;
         car.handling
             .fields
             .extend(paths.iter().map(|p| HandlingField {
@@ -295,7 +316,8 @@ mod tests {
               <fMass value="9.0" /></Item>
             <Item type="CHandlingData"><handlingName>FUSION</handlingName>
               <fMass value="1500.0" /><fInitialDriveForce value="0.3" />
-              <fSuspensionRaise value="0.1" /></Item>
+              <fSteeringLock value="40.0" /><fInitialDriveMaxFlatVel value="150.0" />
+              <fSuspensionRaise value="0.1" /><fEngineInertia value="1.2" /></Item>
             </HandlingData></CHandlingDataMgr>"#;
         let vehicles = r"<CVehicleModelInfo__InitDataList><InitDatas><Item>
             <modelName>Fusion</modelName><handlingId>FUSION</handlingId>
@@ -313,14 +335,25 @@ mod tests {
             .iter()
             .map(|f| (f.path.as_str(), f.values[0]))
             .collect();
-        assert_eq!(set, [("23762435", 1500.0)]);
+        let want = [
+            ("23762435", 1500.0),
+            ("d9cd734b", 0.698_131_7),
+            ("b52d7a76", 61.111_11),
+            ("a7494918[0].72d22009", 0.1),
+            ("a7494918[1].72d22009", 0.1),
+        ];
+        assert_eq!(set.len(), want.len(), "{set:?}");
+        for ((p, v), (q, w)) in set.iter().zip(want) {
+            assert_eq!(*p, q);
+            assert!((v - w).abs() < 1e-4, "{p}: {v} is not {w}");
+        }
         let v: Vec<&TableId> = c.shared.iter().map(|t| &t.table).collect();
         assert_eq!(v, [&TableId::V(MetaFile::Vehicles)]);
         assert!(
             matches!(&c.shared[0].rows, RowSet::Xml(x) if x.starts_with("<Item>") && x.contains("FUSION"))
         );
         assert_eq!(left.len(), 3, "{left:?}");
-        assert!(left[1].contains("fSuspensionRaise 0.1"), "{left:?}");
+        assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
     }
 
     #[test]
