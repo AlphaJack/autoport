@@ -1,6 +1,7 @@
-//! The writer of the rows vise-vfs merges into the shared tables at its start (VISE 1.2.2,
-//! `plugins/vise-vfs/README.md`, "Shared tables"): a package's `tables/tables.json`
-//! (`vise.table_merge.v1`) and its data files.
+//! The rows vise-vfs merges into the shared tables at its start: `tables/tables.json`.
+//!
+//! VISE 1.2.2 reads a package's `tables/tables.json` (`vise.table_merge.v1`) and its data files
+//! (`plugins/vise-vfs/README.md`, "Shared tables").
 //!
 //! vise-vfs merges every package's rows into the stock tables and serves each merged table in place
 //! of the stock entry, over any package's whole copy of it. It takes car names for the content list,
@@ -352,10 +353,9 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
                 "vise-vfs takes car names of 1 to 15 characters with no space",
             )),
             Takes::Names if count > MAX_ITEMS => Some(TOO_MANY),
-            Takes::Names => None,
             Takes::Items(_) if manifest.parts.len() + count > MAX_ITEMS => Some(TOO_MANY),
             Takes::Items(_) if items.iter().any(|item| item.len() > MAX_DATA) => Some(TOO_BIG),
-            Takes::Items(_) => None,
+            Takes::Names | Takes::Items(_) => None,
         });
     if let Some(why) = why {
         out.left.push(left(table.name(), why));
