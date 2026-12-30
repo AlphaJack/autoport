@@ -1,6 +1,5 @@
 -- Autoport's VISE Menu page: a row that spawns each add-on that loaded, then each stock car a loaded
--- pack replaces; and the record of the add-ons the player has driven (`owned` in this package's
--- vise.storage), which Autoport reads at start.
+-- pack replaces.
 -- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).
 
 local MenuBridge = require("menu_bridge")
@@ -9,7 +8,6 @@ local GIVE_UP_S = 5 -- seconds a model may take to load
 local KEEP_S = 3 -- seconds the model stays loaded after the game took the request
 local AHEAD_M = 6 -- the car goes this far in front of the player
 local UP_M = 0.5 -- and this far up
-local LOOK_EVERY_S = 1 -- how often the player's car is looked at
 
 local bridge = MenuBridge.new()
 local page = bridge:add_menu("autoport_addons", "Autoport", "Spawn a car Autoport loads: its add-ons, then the stock cars its packs replace")
@@ -39,28 +37,6 @@ bridge:sync(true)
 local function call(name: string, sig: string, ...: any): any
     local ok, value = pcall(vise.native.call, name, sig, ...)
     return if ok then value else nil
-end
-
-local owned: { string } = vise.storage.get("owned") or {}
-local since = 0
-
--- Records the add-on the player is in, once.
-local function look(dt: number)
-    since += dt
-    if since < LOOK_EVERY_S then
-        return
-    end
-    since = 0
-    local me = call("PLAYER::PLAYER_PED_ID", "->h")
-    local car = me and call("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", me, false)
-    if not car or not vise.native.handle_valid(car) then
-        return
-    end
-    local id = by_hash[call("ENTITY::GET_ENTITY_MODEL", "h->u64", car) or ""]
-    if id and addon[id] and not table.find(owned, id) then
-        table.insert(owned, id)
-        vise.storage.set("owned", owned)
-    end
 end
 
 -- Loads the wanted model, then asks the game's vehicle queue for it in front of the player.
@@ -117,6 +93,5 @@ vise.on_tick(function(dt: number)
     if not vise.native.available() then
         return
     end
-    look(dt)
     spawn(dt)
 end)

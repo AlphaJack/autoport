@@ -14,7 +14,7 @@ const ABI: &str = "1.6";
 const SUMMARY: &str =
     "Drop car mod archives in a folder: replacements and add-ons load at start, no installer.";
 /// Other entries' wording for a mod with no keys.
-const HOTKEYS: &str = "None (VISE Menu: Autoport page, each pack on or off and its priority)";
+const HOTKEYS: &str = "None (VISE Menu: Autoport add-ons page, a row that spawns each add-on)";
 /// The catalogue's inline icon, the one the launcher shows beside `mod.toml` (`release.yml`).
 const ICON: &str = include_str!("../../../assets/icon.svg");
 /// Filled in when a release is published (`.github/workflows/publish-pengvin.yml`).

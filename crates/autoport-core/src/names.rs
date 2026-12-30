@@ -242,14 +242,6 @@ names! {
 }
 
 names! {
-    /// What a key of `settings.json` holds for one pack (`plan::setting_key`).
-    pub SettingKey {
-        On = "on",
-        Priority = "priority",
-    }
-}
-
-names! {
     /// A key of `cars-metadata.json` (`write/metadata.rs`), or of one of its cars.
     pub(crate) CarsKey {
         Schema = "schema",

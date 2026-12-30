@@ -179,8 +179,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "reads records of the host, not the packs: VISE's add-on list, the player's owned cars, the stamps of a cache",
-        &["addon_list::update", "memo::file_stamps", "owned::update"],
+        "reads records of the host, not the packs: VISE's add-on list, the stamps of a cache",
+        &["addon_list::update", "memo::file_stamps"],
     ),
     (
         "a whole start: its stages are measured here one by one, the game's with `autoport load --timings`",

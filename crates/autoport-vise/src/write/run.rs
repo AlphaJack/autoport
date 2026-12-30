@@ -5,8 +5,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
-use autoport_core::model::Pack;
-use autoport_core::plan::Order;
 use autoport_core::session::{self, Session};
 use autoport_core::signature;
 use autoport_core::text::{MIB_SHIFT, filled_lines};
@@ -14,7 +12,7 @@ use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
 use vise_plugin::LogLevel;
 
-use crate::read::{game_dir, runner, settings::Settings};
+use crate::read::{game_dir, runner};
 
 /// Autoport's folder in the runner folder.
 pub const DATA_DIR: &str = "autoport";
@@ -25,10 +23,8 @@ const README: &str = "\
 Put car packs here: the archive as downloaded (zip, 7z, rar) or its extracted folder.
 Start the game and Autoport loads them. What it found is in autoport.log, next to this folder.
 
-Each pack can be turned off, or given a higher priority when two packs change the same car, on
-Autoport's page in VISE Menu or in settings.json next to this folder (keys ending in _on and
-_priority; priority 0 to 100). Changes apply at the next start, or after the page's Rescan. Set
-\"game_dir\" in settings.json if Autoport cannot find the game's folder.
+Packs load in alphabetical order of their names and the first wins; remove a pack from this
+folder to turn it off.
 ";
 
 /// Lines for VISE's log, in order.
@@ -41,19 +37,6 @@ pub struct Done {
     /// The package was written anew or removed: a VISE that already read `packages/` reads it
     /// again only when told (PengVIn's port: `vise:rescan`).
     pub changed: bool,
-    /// The data folder, for the menu page (`menu.rs`).
-    pub data: PathBuf,
-    /// Each pack's settings, for the menu page.
-    pub packs: Vec<Choice>,
-}
-
-/// A pack's settings and the add-ons it adds that the player owns (`owned.rs`).
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Choice {
-    pub id: String,
-    pub on: bool,
-    pub priority: i64,
-    pub owned: Vec<String>,
 }
 
 /// What the plugin knows about the process, for finding the game folder.
@@ -72,11 +55,9 @@ pub struct Process {
 /// Where a host keeps what a launch reads and writes.
 #[derive(Debug, Clone)]
 pub struct Layout {
-    /// Autoport's data folder: `cars/`, `cache/`, `settings.json`, the log, `cars-metadata.json`.
+    /// Autoport's data folder: `cars/`, `cache/`, the log, `cars-metadata.json`.
     pub data: PathBuf,
     pub packages: PathBuf,
-    /// VISE's scripts folder (`owned.rs` reads its `vise.storage`).
-    pub scripts: PathBuf,
     /// Warnings about where VISE reads (`ini.rs`), for the log.
     pub notes: Vec<String>,
     /// The folder of VISE's add-on list (`addon_list.rs`), when known.
@@ -94,8 +75,8 @@ pub enum Vise {
 }
 
 impl Layout {
-    /// The Windows layout: everything in the runner folder, `packages` and `scripts` where VISE's
-    /// config files put them (`ini.rs`), the add-on list under `local` (`%LOCALAPPDATA%`).
+    /// The Windows layout: everything in the runner folder, `packages` where VISE's config files
+    /// put it (`ini.rs`), the add-on list under `local` (`%LOCALAPPDATA%`).
     #[must_use]
     pub fn windows(runner: &Path, local: Option<PathBuf>) -> Self {
         let folders = crate::read::ini::Folders::read(runner);
@@ -103,7 +84,6 @@ impl Layout {
             data: runner.join(DATA_DIR),
             notes: folders.warnings(),
             packages: folders.packages,
-            scripts: folders.scripts,
             addon_list: local,
             vise: Vise::Runner(runner.to_path_buf()),
         }
@@ -138,24 +118,6 @@ impl Out {
     }
 }
 
-/// Logs whether the settings file got the new packs.
-fn said_saved(out: &mut Out, saved: std::io::Result<bool>, data: &Path) {
-    match saved {
-        Ok(true) => out.say(
-            LogLevel::Info,
-            format!(
-                "added new packs to {}",
-                data.join(crate::read::settings::FILE).display()
-            ),
-        ),
-        Ok(false) => {}
-        Err(e) => out.say(
-            LogLevel::Warn,
-            format!("{}: {e}", crate::read::settings::FILE),
-        ),
-    }
-}
-
 /// One launch in `layout`, with the environment `env`.
 #[must_use]
 #[expect(
@@ -177,23 +139,10 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
 
     let supported = supported(&mut out, layout);
 
-    let mut settings = Settings::load(data);
-    if let Some(e) = &settings.error {
-        out.say(LogLevel::Warn, format!("{e}; using defaults"));
-    }
-    let game = find_game(&mut out, &settings, layout, process, env);
-    let mut saved = Ok(false);
-    let mut owned = Vec::new();
-    let mut choices = Vec::new();
+    let game = find_game(&mut out, layout, process, env);
     let cache = data.join("cache");
-    let mut s = session::open(&Disk, &cars, Cache(&cache), game.as_deref().ok(), |packs| {
-        saved = settings.save_new_keys(data, packs);
-        let mut order = settings.order(packs);
-        owned = order.add_owned(&Disk, packs, data, Some(&layout.scripts));
-        choices = choices_of(&settings, &order, packs);
-        order
-    });
-    opened(&mut out, &mut s, &owned, process);
+    let mut s = session::open(&Disk, &cars, Cache(&cache), game.as_deref().ok());
+    opened(&mut out, &mut s, process);
     if let Ok(t) = &game {
         let mut lines = s.ranges_in_package(&Disk, t, Cache(&cache));
         // what vise-vfs does not take as ranges: archive entries rebuilt as loose files
@@ -202,7 +151,6 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
             out.say(LogLevel::Info, line);
         }
     }
-    said_saved(&mut out, saved, data);
     report(&mut out, &s, game.is_err());
     if let Vise::Runner(runner) = &layout.vise {
         for w in crate::read::loaders::twice(runner, &s) {
@@ -221,18 +169,12 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
     Done {
         lines: out.0,
         changed,
-        data: data.clone(),
-        packs: choices,
     }
 }
 
-/// The opened session's lines and the `owned` add-ons' warnings; then the game files rebuilt
-/// whole staged, or left out, by whether `process` turned the game's signature check off
-/// (`Session::unsigned`).
-fn opened(out: &mut Out, s: &mut Session, owned: &[String], process: &Process) {
-    for line in owned {
-        out.say(LogLevel::Warn, line);
-    }
+/// The opened session's lines; then the game files rebuilt whole staged, or left out, by whether
+/// `process` turned the game's signature check off (`Session::unsigned`).
+fn opened(out: &mut Out, s: &mut Session, process: &Process) {
     for line in &s.log {
         out.say(LogLevel::Info, line);
     }
@@ -248,20 +190,6 @@ fn opened(out: &mut Out, s: &mut Session, owned: &[String], process: &Process) {
         };
         out.say(level, line);
     }
-}
-
-fn choices_of(settings: &Settings, order: &Order, packs: &[Pack]) -> Vec<Choice> {
-    settings
-        .packs(packs)
-        .into_iter()
-        .zip(packs)
-        .map(|((id, on, priority), p)| Choice {
-            id,
-            on,
-            priority,
-            owned: order.owned_in(p).into_iter().map(str::to_owned).collect(),
-        })
-        .collect()
 }
 
 #[expect(clippy::disallowed_methods, reason = "the host: the log file")]
@@ -321,7 +249,6 @@ fn vise_supported(out: &mut Out, vise: &Vise) -> bool {
 
 fn find_game(
     out: &mut Out,
-    settings: &Settings,
     layout: &Layout,
     process: &Process,
     env: &dyn Fn(&str) -> Option<PathBuf>,
@@ -333,7 +260,6 @@ fn find_game(
     let game = match &process.game {
         Some(t) => Ok(t.clone()),
         None => game_dir::find(&game_dir::Hints {
-            setting: settings.game_dir(),
             image: process.image.clone(),
             exe: process.exe.clone(),
             runner,
@@ -365,7 +291,7 @@ fn report(out: &mut Out, s: &Session, no_game: bool) {
         out.say(
             LogLevel::Warn,
             format!(
-                "{} / {}: byte patches need the game's folder: set \"game_dir\" in settings.json",
+                "{} / {}: byte patches need the game's folder",
                 s.packs[at.pack].id, c.label
             ),
         );
@@ -470,8 +396,6 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
-    use autoport_core::names::SettingKey;
-    use autoport_core::plan;
 
     #[test]
     fn stages_a_stream_pack_into_the_runner() {
@@ -500,13 +424,12 @@ mod tests {
         let lines = run_with_env(&runner, &Process::default(), &none).lines;
         let text: Vec<&str> = lines.iter().map(|(_, l)| l.as_str()).collect();
         assert!(
-            text.iter()
-                .any(|l| l.contains("not found; set \"game_dir\"")),
+            text.iter().any(|l| l.contains("not found; tried:")),
             "{text:#?}"
         );
         let pkg = runner.join("packages").join("autoport");
         assert!(pkg.join("vise.mod.json").is_file(), "{text:#?}");
-        assert!(runner.join("autoport").join("settings.json").is_file());
+        assert!(!runner.join("autoport").join("settings.json").exists());
         assert!(runner.join("autoport").join("cars-metadata.json").is_file());
         assert!(
             fs::read_to_string(runner.join("autoport").join("autoport.log"))
@@ -520,16 +443,13 @@ mod tests {
             "{again:#?}"
         );
 
-        // Turned off in settings.json: the package goes away at the next launch.
-        let key = plan::setting_key("celta", SettingKey::On);
-        let s = fs::read_to_string(runner.join("autoport").join("settings.json")).unwrap();
-        fs::write(
-            runner.join("autoport").join("settings.json"),
-            s.replace(&format!("\"{key}\": true"), &format!("\"{key}\": false")),
-        )
-        .unwrap();
+        // Moved out of the cars folder: the package goes away at the next launch.
+        let celta = runner.join("autoport").join("cars").join("celta");
+        let away = runner.join("celta");
+        fs::rename(&celta, &away).unwrap();
         let _lines = run_with_env(&runner, &Process::default(), &none);
         assert!(!pkg.exists());
+        fs::rename(&away, &celta).unwrap();
 
         // An older VISE: nothing written there.
         fs::write(
@@ -537,7 +457,6 @@ mod tests {
             r#"{"version":"1.2.1","features":["packages"]}"#,
         )
         .unwrap();
-        fs::write(runner.join("autoport").join("settings.json"), "{}").unwrap();
         let lines = run_with_env(&runner, &Process::default(), &none).lines;
         assert!(
             lines

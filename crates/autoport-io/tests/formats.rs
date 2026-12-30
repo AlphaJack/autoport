@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
 use autoport_core::model::{Component, Format, Pack, Support};
-use autoport_core::plan::{Order, plan};
+use autoport_core::plan::plan;
 use autoport_core::{load_packs, rebuild_decoded, write::apply, write::metadata, write::package};
 use autoport_io::Disk;
 use sha2::{Digest, Sha256};
@@ -667,7 +667,7 @@ fn every_layout_end_to_end() {
     );
 
     // The plan: everything loads together except the clash.
-    let plan = plan(&packs, &Order::default());
+    let plan = plan(&packs);
     assert_eq!(plan.clashes.len(), 1, "{:?}", plan.clashes);
     let clash = &plan.clashes[0];
     assert_eq!(packs[clash.skipped.pack].id, "zz-clash");

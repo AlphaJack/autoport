@@ -111,7 +111,6 @@ mod tests {
     )]
     use super::*;
     use autoport_core::cache::Cache;
-    use autoport_core::plan::Order;
     use autoport_core::session::open;
 
     #[test]
@@ -132,9 +131,7 @@ mod tests {
         .unwrap();
         fs::write(vodka.join("a.bin"), b"abcd").unwrap();
         let cache = root.join("cache");
-        let s = open(&autoport_io::Disk, &cars, Cache(&cache), None, |_| {
-            Order::default()
-        });
+        let s = open(&autoport_io::Disk, &cars, Cache(&cache), None);
 
         let mods = runner.join("mods");
         fs::create_dir_all(mods.join("carloader")).unwrap();

@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn merges_two_packs_rebuilds() {
         use crate::model::{Component, Format, Pack, Support};
-        use crate::plan::{Order, plan};
+        use crate::plan::plan;
         let host = Memory::new();
         let dir = PathBuf::from("merge");
         let rel = "audio/config/a.dat1.rel";
@@ -392,7 +392,7 @@ mod tests {
             }
         };
         let packs = vec![pack("a", b"Atock bytes"), pack("b", b"stock byteB")];
-        let cars = crate::write::package::cars(&host, &packs, &plan(&packs, &Order::default()));
+        let cars = crate::write::package::cars(&host, &packs, &plan(&packs));
         let mut files = crate::write::package::stage(&cars);
         assert_eq!(files.len(), 1);
         let log = merge(&host, &cars, &mut files, &dir.join(MERGED));

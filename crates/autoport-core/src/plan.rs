@@ -1,4 +1,4 @@
-//! Which components load: packs in priority order, each component kept unless its cars
+//! Which components load: packs in load order, each component kept unless its cars
 //! ([`Car::of`]) clash with those of one kept before it (same car, same bytes outside a table,
 //! same add-on name).
 //!
@@ -10,134 +10,42 @@
 //! car copy's kit and text code. An add-on cloned from a stock car another pack replaces is cloned
 //! from the unchanged stock bytes, which Autoport still has: it only overrides reads.
 //!
-//! A pack turned off keeps the components adding a car the player owns (`read/owned.rs`): they
-//! load after every pack that is on, hidden from the spawn menus.
+//! Packs load in the order of their names in `cars/` (`order`); a pack is turned off by moving it
+//! out of that folder.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::path::Path;
 
-use crate::files::Host;
 use crate::ir::{Car, Kind, ModelName};
-use crate::model::{Component, Pack, Range, Support};
-use crate::names::SettingKey;
-use crate::read::owned;
+use crate::model::{Pack, Range, Support};
 
-/// The user's choices: `order.txt` in the data folder, one pack per line, highest priority
-/// first. `-name` turns a pack off. Packs not listed follow, by name.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Order {
-    pub first: Vec<String>,
-    pub off: Vec<String>,
-    pub owned: BTreeSet<String>,
+/// The archive extensions a pack's name is compared without.
+const ARCHIVE_EXTENSIONS: [&str; 3] = ["zip", "7z", "rar"];
+
+/// A pack's name without its archive extension (any case), and whether it had one.
+fn without_extension(id: &str) -> (&str, bool) {
+    id.rsplit_once('.')
+        .filter(|(stem, ext)| {
+            !stem.is_empty()
+                && !stem.ends_with('/')
+                && ARCHIVE_EXTENSIONS
+                    .iter()
+                    .any(|a| ext.eq_ignore_ascii_case(a))
+        })
+        .map_or((id, false), |(stem, _)| (stem, true))
 }
 
-impl Order {
-    pub fn parse(text: &str) -> Self {
-        let mut o = Self::default();
-        for line in text
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty() && !l.starts_with('#'))
-        {
-            match line.strip_prefix('-') {
-                Some(name) => o.off.push(name.trim().to_owned()),
-                None => o.first.push(line.to_owned()),
-            }
-        }
-        o
-    }
-
-    /// From per-pack settings `(pack id, on, priority)`: higher priority first, ties by name.
-    #[must_use]
-    pub fn from_settings(settings: &[(String, bool, i64)]) -> Self {
-        let mut on: Vec<&(String, bool, i64)> = settings.iter().filter(|s| s.1).collect();
-        on.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)));
-        Self {
-            first: on.into_iter().map(|s| s.0.clone()).collect(),
-            off: settings
-                .iter()
-                .filter(|s| !s.1)
-                .map(|s| s.0.clone())
-                .collect(),
-            owned: BTreeSet::new(),
-        }
-    }
-
-    fn owned_by<'a>(&self, c: &'a Component) -> Vec<&'a str> {
-        c.adds
-            .iter()
-            .filter(|a| self.owned.iter().any(|o| o.eq_ignore_ascii_case(a)))
-            .map(String::as_str)
-            .collect()
-    }
-
-    /// The owned add-ons pack `p` adds.
-    #[must_use]
-    pub fn owned_in<'a>(&self, p: &'a Pack) -> Vec<&'a str> {
-        p.components.iter().flat_map(|c| self.owned_by(c)).collect()
-    }
-
-    /// Puts the owned add-ons ([`owned::update`], `scripts` being VISE's scripts folder) in this
-    /// order; lines for the log: the packs turned off that stay loaded, and a write error.
-    #[doc(hidden)]
-    pub fn add_owned(
-        &mut self,
-        host: &dyn Host,
-        packs: &[Pack],
-        data: &Path,
-        scripts: Option<&Path>,
-    ) -> Vec<String> {
-        let storage = scripts.map(owned::storage_file);
-        let mut lines = Vec::new();
-        let (owned, changes) = owned::update(host, data, storage.as_deref());
-        self.owned = owned;
-        if let Err(e) = host.apply(&changes) {
-            lines.push(format!("{}: {e}", data.join(owned::FILE).display()));
-        }
-        lines.extend(self.kept_owned(packs));
-        lines
-    }
-
-    /// A warning for each pack turned off that keeps an owned add-on loaded.
-    #[must_use]
-    pub fn kept_owned(&self, packs: &[Pack]) -> Vec<String> {
-        packs
-            .iter()
-            .filter(|p| self.off.contains(&p.id))
-            .filter_map(|p| {
-                let ids = self.owned_in(p);
-                (!ids.is_empty()).then(|| {
-                    format!(
-                        "{}: turned off, but you own {}: kept loaded so saves holding it still load, hidden from the spawn menus (remove it from {} to unload it)",
-                        p.id,
-                        ids.join(", "),
-                        owned::FILE
-                    )
-                })
-            })
-            .collect()
-    }
-
-    /// Pack indexes, highest priority first, without the ones turned off.
-    #[must_use]
-    pub fn sort(&self, packs: &[Pack]) -> Vec<usize> {
-        // looked up once each: a host's settings name every pack
-        let off: BTreeSet<&str> = self.off.iter().map(String::as_str).collect();
-        let mut first: BTreeMap<&str, usize> = BTreeMap::new();
-        for (at, name) in self.first.iter().enumerate() {
-            first.entry(name.as_str()).or_insert(at);
-        }
-        let mut idx: Vec<usize> = (0..packs.len())
-            .filter(|&i| !off.contains(packs[i].id.as_str()))
-            .collect();
-        idx.sort_by_cached_key(|&i| {
-            let id = &packs[i].id;
-            let at = first.get(id.as_str()).copied().unwrap_or(usize::MAX);
-            (at, id.to_lowercase())
-        });
-        idx
-    }
+/// Pack indexes in load order, the first winning a clash: by name without the archive
+/// extension, lowercase (`_` before letters); on a tie the archive first, as it is usually the
+/// newer download, then by the whole id.
+fn order(packs: &[Pack]) -> Vec<usize> {
+    let mut idx: Vec<usize> = (0..packs.len()).collect();
+    idx.sort_by_cached_key(|&i| {
+        let id = &packs[i].id;
+        let (name, archive) = without_extension(id);
+        (name.to_lowercase(), !archive, id.clone())
+    });
+    idx
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -191,17 +99,13 @@ pub struct Dropped {
 
 #[derive(Debug, Clone, Default)]
 pub struct Plan {
-    /// Components that load, highest priority first.
+    /// Components that load, in load order.
     pub kept: Vec<At>,
     pub clashes: Vec<Clash>,
     /// Cars left out of kept components that only replace models with files (`drops`).
     pub dropped: Vec<Dropped>,
     /// Understood but not loadable yet: they claim nothing, so they can't push out a car that loads.
     pub waiting: Vec<At>,
-    /// Packs turned off in `order.txt`.
-    pub off: Vec<usize>,
-    /// Kept components of packs turned off: they add a car the player owns.
-    pub hidden: Vec<At>,
     /// Every component's cars ([`Car::in_pack`]), by pack and component. The write side reads
     /// their byte ranges ([`Car::raw`]) here; merging tables takes ranges out of them
     /// ([`crate::write::tables::merge`]).
@@ -370,13 +274,8 @@ fn spans(cars: &[Car], side: Side) -> Vec<(&str, u64, u64, Side, usize, usize)> 
 }
 
 #[must_use]
-pub fn plan(packs: &[Pack], order: &Order) -> Plan {
-    let mut out = Plan {
-        off: (0..packs.len())
-            .filter(|&i| order.off.contains(&packs[i].id))
-            .collect(),
-        ..Plan::default()
-    };
+pub fn plan(packs: &[Pack]) -> Plan {
+    let mut out = Plan::default();
     let mut cars: Vec<Vec<Vec<Car>>> = packs
         .iter()
         .map(|p| {
@@ -387,7 +286,7 @@ pub fn plan(packs: &[Pack], order: &Order) -> Plan {
         })
         .collect();
     let mut claims = Claims::default();
-    for p in order.sort(packs) {
+    for p in order(packs) {
         for c in 0..packs[p].components.len() {
             consider(
                 &mut out,
@@ -399,19 +298,6 @@ pub fn plan(packs: &[Pack], order: &Order) -> Plan {
                     component: c,
                 },
             );
-        }
-    }
-    for p in out.off.clone() {
-        for (c, comp) in packs[p].components.iter().enumerate() {
-            let here = At {
-                pack: p,
-                component: c,
-            };
-            if !order.owned_by(comp).is_empty()
-                && consider(&mut out, &mut claims, packs, &cars, here)
-            {
-                out.hidden.push(here);
-            }
         }
     }
     for d in &out.dropped {
@@ -454,21 +340,14 @@ fn drops(out: &Plan, claims: &Claims, mine: &[Car], here: At) -> Option<Vec<Drop
     (!dropped.is_empty() && dropped.len() < mine.len()).then_some(dropped)
 }
 
-/// Keeps `here` unless it waits, is refused or clashes with a component kept before it; whether
-/// it was kept.
-fn consider(
-    out: &mut Plan,
-    claims: &mut Claims,
-    packs: &[Pack],
-    cars: &[Vec<Vec<Car>>],
-    here: At,
-) -> bool {
+/// Keeps `here` unless it waits, is refused or clashes with a component kept before it.
+fn consider(out: &mut Plan, claims: &mut Claims, packs: &[Pack], cars: &[Vec<Vec<Car>>], here: At) {
     let comp = &packs[here.pack].components[here.component];
     match comp.support {
-        Support::Refused(_) => return false,
+        Support::Refused(_) => return,
         Support::Planned(_) => {
             out.waiting.push(here);
-            return false;
+            return;
         }
         Support::Ready => {}
     }
@@ -486,7 +365,7 @@ fn consider(
         claims.add(&left, out.kept.len());
         out.kept.push(here);
         out.dropped.extend(dropped);
-        return true;
+        return;
     }
     // Only the kept components that claim a car, record or bytes of this one can clash with it.
     let found = claims.of(mine).into_iter().find_map(|i| {
@@ -503,11 +382,10 @@ fn consider(
             skipped: here,
             why,
         });
-        return false;
+        return;
     }
     claims.add(mine, out.kept.len());
     out.kept.push(here);
-    true
 }
 
 /// Spans of kept ranges ([`span`]) by start, as (end, kept), and the longest.
@@ -577,16 +455,10 @@ impl Claims {
     }
 }
 
-/// Letters of a pack's name in its settings key, at most.
+/// Letters of a pack's name in its stem, at most.
 const KEY_SLUG: usize = 48;
 
-/// A settings key for one pack, stable across launches: [`pack_stem`], then `what`.
-#[must_use]
-pub fn setting_key(pack_id: &str, what: SettingKey) -> String {
-    format!("{}_{what}", pack_stem(pack_id))
-}
-
-/// One pack's stem of its settings keys: the name in plain letters, cut short, and part of its
+/// One pack's stem, stable across launches: the name in plain letters, cut short, and part of its
 /// hash so two names that clean up alike still differ.
 #[must_use]
 pub fn pack_stem(pack_id: &str) -> String {
@@ -611,7 +483,7 @@ pub fn pack_stem(pack_id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{DataRef, Format};
+    use crate::model::{Component, DataRef, Format};
     use std::path::PathBuf;
     use vicerpf_core::hash::joaat;
 
@@ -659,7 +531,7 @@ mod tests {
             pack("m4", comp(&["cypher"], vec![range(0, 10, true)])),
             pack("revuelto", comp(&["vitello"], vec![range(10, 10, true)])),
         ];
-        let p = plan(&packs, &Order::default());
+        let p = plan(&packs);
         assert_eq!(p.kept.len(), 2);
         assert_eq!(p.clashes, []);
     }
@@ -670,15 +542,15 @@ mod tests {
     fn the_first_kept_clash_is_told() {
         let at = |pack| At { pack, component: 0 };
         let packs = vec![
-            pack("long", comp(&["a"], vec![range(0, 1000, true)])),
-            pack("near", comp(&["b"], vec![range(2000, 10, true)])),
-            pack("named", comp(&["c"], vec![range(3000, 10, true)])),
+            pack("a-long", comp(&["a"], vec![range(0, 1000, true)])),
+            pack("b-near", comp(&["b"], vec![range(2000, 10, true)])),
+            pack("c-named", comp(&["c"], vec![range(3000, 10, true)])),
             pack(
-                "late",
+                "d-late",
                 comp(&["c"], vec![range(2005, 1, false), range(900, 1, true)]),
             ),
         ];
-        let p = plan(&packs, &Order::parse("long\nnear\nnamed\n"));
+        let p = plan(&packs);
         assert_eq!(p.kept, [at(0), at(1), at(2)]);
         assert_eq!(
             p.clashes,
@@ -698,10 +570,10 @@ mod tests {
         let at = |pack| At { pack, component: 0 };
         // Valoria's GT3RS over a big pack that also replaces the Comet S2.
         let packs = vec![
-            pack("valoria", comp(&["comet7"], vec![range(0, 10, true)])),
-            pack("big", comp(&["comet7", "neon", "cypher"], Vec::new())),
+            pack("a-valoria", comp(&["comet7"], vec![range(0, 10, true)])),
+            pack("b-big", comp(&["comet7", "neon", "cypher"], Vec::new())),
         ];
-        let p = plan(&packs, &Order::parse("valoria\n"));
+        let p = plan(&packs);
         assert_eq!(p.kept, [at(0), at(1)]);
         assert_eq!(p.clashes, []);
         assert_eq!(
@@ -716,21 +588,21 @@ mod tests {
         assert!(!left.contains(&"comet7") && left.len() == 2, "{left:?}");
         // a pack whose one car clashes is skipped whole, as before
         let one = vec![
-            pack("valoria", comp(&["comet7"], vec![range(0, 10, true)])),
-            pack("one", comp(&["comet7"], Vec::new())),
+            pack("a-valoria", comp(&["comet7"], vec![range(0, 10, true)])),
+            pack("b-one", comp(&["comet7"], Vec::new())),
         ];
-        let p = plan(&one, &Order::parse("valoria\n"));
+        let p = plan(&one);
         assert_eq!((p.kept.len(), p.clashes.len()), (1, 1));
     }
 
     #[test]
-    fn same_model_priority_decides() {
-        // Two GT3s on the Comet S2.
+    fn same_model_the_first_name_wins() {
+        // Two GT3s on the Comet S2: `_` sorts before letters.
         let packs = vec![
-            pack("gt3", comp(&["comet7"], vec![range(0, 10, true)])),
-            pack("gt3rs", comp(&["comet7"], vec![range(100, 10, true)])),
+            pack("gt3.zip", comp(&["comet7"], vec![range(0, 10, true)])),
+            pack("_gt3rs.zip", comp(&["comet7"], vec![range(100, 10, true)])),
         ];
-        let p = plan(&packs, &Order::parse("gt3rs\n"));
+        let p = plan(&packs);
         assert_eq!(
             p.kept,
             vec![At {
@@ -739,8 +611,6 @@ mod tests {
             }]
         );
         assert_eq!(p.clashes[0].why, Why::SameModel("comet7".into()));
-        let p = plan(&packs, &Order::parse("-gt3rs"));
-        assert_eq!((p.kept.len(), p.clashes.len(), p.off), (1, 0, vec![1]));
     }
 
     #[test]
@@ -752,7 +622,7 @@ mod tests {
             pack("a-celta", celta),
             pack("b-golfr", comp(&["akane"], vec![range(0, 4, true)])),
         ];
-        let p = plan(&packs, &Order::default());
+        let p = plan(&packs);
         assert_eq!(
             p.kept,
             vec![At {
@@ -778,7 +648,7 @@ mod tests {
             c
         };
         let packs = vec![pack("a", add("Leon")), pack("b", add("leon"))];
-        let p = plan(&packs, &Order::default());
+        let p = plan(&packs);
         assert_eq!(p.kept.len(), 1);
         assert_eq!(p.clashes[0].why, Why::SameAddon("leon".into()));
     }
@@ -805,35 +675,12 @@ mod tests {
             pack("c", s21(vec![1])),
             pack("d", s21(vec![2])),
         ];
-        let p = plan(&packs, &Order::default());
+        let p = plan(&packs);
         assert_eq!(p.kept.len(), 2);
         assert_eq!(
             p.clashes.iter().map(|c| c.why.clone()).collect::<Vec<_>>(),
             [Why::SameRecord(kit), Why::SameRecord(1)]
         );
-    }
-
-    #[test]
-    fn an_owned_add_on_stays_hidden_when_its_pack_is_off() {
-        let add = |id: &str| {
-            let mut c = comp(&[], vec![]);
-            c.adds = vec![id.into()];
-            c
-        };
-        let packs = vec![pack("a", add("leon")), pack("b", add("golf"))];
-        let mut order = Order::parse("-a\n-b");
-        order.owned.insert("Leon".into());
-        let p = plan(&packs, &order);
-        let a = At {
-            pack: 0,
-            component: 0,
-        };
-        assert_eq!(
-            (p.kept.clone(), p.hidden, p.off),
-            (vec![a], vec![a], vec![0, 1])
-        );
-        let said = order.kept_owned(&packs);
-        assert!(said.len() == 1 && said[0].starts_with("a: turned off, but you own leon"));
     }
 
     #[test]
@@ -909,29 +756,46 @@ mod tests {
         assert_eq!(one(&a[4..], &b[4..5]), Some((0, 0, 0)));
     }
 
+    /// Packs by name without the archive extension, lowercase: `_` before letters, an archive
+    /// before a folder of the same name, then the whole id.
     #[test]
-    fn settings_order_and_keys() {
-        let o = Order::from_settings(&[
-            ("b".into(), true, 0),
-            ("a".into(), true, 0),
-            ("c".into(), true, 5),
-            ("d".into(), false, 9),
-        ]);
-        assert_eq!(o.first, ["c", "a", "b"]);
-        assert_eq!(o.off, ["d"]);
-        let k = setting_key("BMW M4 (G82) by Kagasaki.zip", SettingKey::On);
-        assert!(
-            k.starts_with("pack_bmw_m4_g82_by_kagasaki_zip_") && k.ends_with("_on"),
-            "{k}"
-        );
-        assert!(k.len() <= 128);
-        assert_ne!(
-            setting_key("a b", SettingKey::On),
-            setting_key("a_b", SettingKey::On)
-        );
+    fn packs_load_by_name() {
+        let ids = [
+            "animus-r8.zip",
+            "Zonda",
+            "_animus-rs",
+            "_animus-rs.ZIP",
+            "golf.7z",
+            "Golf.rar",
+            "dl/inner.7z",
+            "notes.txt",
+        ];
+        let packs: Vec<Pack> = ids.iter().map(|id| pack(id, comp(&[], vec![]))).collect();
+        let sorted: Vec<&str> = order(&packs).into_iter().map(|i| ids[i]).collect();
         assert_eq!(
-            setting_key("x", SettingKey::On),
-            setting_key("x", SettingKey::On)
+            sorted,
+            [
+                "_animus-rs.ZIP",
+                "_animus-rs",
+                "animus-r8.zip",
+                "dl/inner.7z",
+                "Golf.rar",
+                "golf.7z",
+                "notes.txt",
+                "Zonda",
+            ]
         );
+        assert_eq!(without_extension("a.b.zip"), ("a.b", true));
+        assert_eq!(without_extension(".zip"), (".zip", false));
+        assert_eq!(without_extension("dl/.rar"), ("dl/.rar", false));
+    }
+
+    #[test]
+    fn pack_stems() {
+        let k = pack_stem("BMW M4 (G82) by Kagasaki.zip");
+        assert!(k.starts_with("pack_bmw_m4_g82_by_kagasaki_zip_"), "{k}");
+        assert!(k.len() <= 128);
+        assert_ne!(pack_stem("a b"), pack_stem("a_b"));
+        assert_eq!(pack_stem("x"), pack_stem("x"));
     }
 }

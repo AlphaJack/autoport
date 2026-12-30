@@ -1,6 +1,6 @@
 use super::*;
 use crate::files::Memory;
-use crate::plan::{Order, plan};
+use crate::plan::plan;
 
 /// Whole files staged by their place, the first car's kept; parts and zip entries left out.
 #[test]
@@ -67,7 +67,7 @@ fn writes_swaps_and_removes() {
         c.support = Support::Ready;
     }
     let packs = vec![pack];
-    let files = collect(&host, &packs, &plan(&packs, &Order::default()));
+    let files = collect(&host, &packs, &plan(&packs));
     assert_eq!(files.len(), 2);
     assert!(files.iter().all(|f| f.rel.starts_with("stream/celta_zip_")));
     assert!(files.iter().any(|f| f.rel.ends_with("/addon/new.zft")));
@@ -139,10 +139,10 @@ fn rebuilt_resources_staged() {
         skipped: Vec::new(),
         errors: Vec::new(),
     }];
-    assert_eq!(collect(&host, &packs, &plan(&packs, &Order::default())), []);
+    assert_eq!(collect(&host, &packs, &plan(&packs)), []);
     packs[0].components[0].support = Support::Ready;
     packs[0].components[0].built = Some(built);
-    let files = collect(&host, &packs, &plan(&packs, &Order::default()));
+    let files = collect(&host, &packs, &plan(&packs));
     assert_eq!(files.len(), 1);
     assert!(files[0].rel.starts_with("stream/") && files[0].rel.ends_with("/elegy_hi.zft"));
 }
@@ -168,13 +168,13 @@ fn carloader_models_only() {
         (c.replaces.as_slice(), &c.support),
         (["comet7".to_owned()].as_slice(), &Support::Ready)
     );
-    let files = collect(&host, &packs, &plan(&packs, &Order::default()));
+    let files = collect(&host, &packs, &plan(&packs));
     assert_eq!(files.len(), 1);
     assert!(files[0].rel.ends_with("/comet7_hi.zft"));
 
     host.put(&loader.join("comet7.ctex"), b"t".as_slice());
     let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
-    assert_eq!(collect(&host, &packs, &plan(&packs, &Order::default())), []);
+    assert_eq!(collect(&host, &packs, &plan(&packs)), []);
 }
 
 #[test]
@@ -458,7 +458,7 @@ fn needs_beside_each_model_of_the_pack() {
     for c in &mut packs[0].components {
         c.requests = vec![0x24f9, 0x24f9, 1];
     }
-    let p = plan(&packs, &Order::default());
+    let p = plan(&packs);
     let files = collect(&host, &packs, &p);
     let got = needs(&packs, &p, &files);
     assert_eq!(got.len(), 1);

@@ -4,7 +4,7 @@
 //! At init, before the game reads its archives, the mod turns the game's archive signature check
 //! off through `PengVIn`'s mod ABI (`signature.rs`; rebuilt archives load only with it off) and does
 //! the launch's work of the VISE plugin (`autoport_vise::write::run`, the same as on Windows: packs,
-//! settings, the VISE package with its byte ranges and `.needs` sidecars, the add-on list): the
+//! the VISE package with its byte ranges and `.needs` sidecars, the add-on list): the
 //! port has no `vise_plugin_start_early`. Then it hands the plugin's `vise_plugin_init` to the port
 //! with `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and
 //! sends `vise:rescan` when the package changed after the port read `packages/`.
@@ -18,7 +18,6 @@ use std::sync::Mutex;
 use std::{fmt, fs, io};
 
 use autoport_vise::entry::{self, Early};
-use autoport_vise::menu::ffi::set_rerun;
 use autoport_vise::write::run::{self, Layout, Process, Vise};
 use pengvin_mod::events::{EVENT_EXCLUDE_SELF, Events};
 use pengvin_mod::{Host, LogLevel, NativeMod, Utf8, declare_mod};
@@ -79,7 +78,7 @@ fn mod_version(toml: &str) -> Option<&str> {
 }
 
 /// Where the launch reads and writes: this mod's data folder, and VISE's (`.pengvin/data/vise/`)
-/// for `packages/`, `scripts/` and the add-on list (the port's README).
+/// for `packages/` and the add-on list (the port's README).
 #[expect(
     clippy::disallowed_methods,
     reason = "the host: VISE's mod manifest beside this mod"
@@ -93,7 +92,6 @@ fn layout(host: Host, data: &Path) -> Layout {
     Layout {
         data: data.to_path_buf(),
         packages: vise.join("packages"),
-        scripts: vise.join("scripts"),
         notes: Vec::new(),
         addon_list: Some(vise),
         vise: Vise::Port(version),
@@ -146,10 +144,6 @@ impl Autoport {
         let none = |_: &str| None;
         let layout = layout(host, &data);
         let done = run::run_with(&layout, &process, &none);
-        // vise-vfs is told through VISE Menu (`menu/ffi.rs`)
-        set_rerun(Box::new(move || {
-            run::run_with(&layout, &process, &|_: &str| None)
-        }));
         host.log(
             LogLevel::Info,
             &format!(

@@ -63,8 +63,7 @@ fn take() -> Option<Done> {
     })
 }
 
-/// VISE's entry point, `vise_plugin_init`: logs the launch's work and starts what needs the
-/// host (the page in VISE Menu).
+/// VISE's entry point, `vise_plugin_init`: logs the launch's work.
 ///
 /// # Safety
 /// `host` and `info` are null or valid, per VISE's contract.
@@ -90,8 +89,6 @@ pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginIn
         for (level, line) in &done.lines {
             checked.log(*level, line);
         }
-        // SAFETY: VISE keeps `host` valid until shutdown.
-        unsafe { crate::menu::ffi::start(checked, host, &done) };
         OK
     }))
     .unwrap_or(ERR_INTERNAL)

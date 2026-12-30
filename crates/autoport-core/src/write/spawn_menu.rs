@@ -1,6 +1,5 @@
 //! The VISE package's Luau entry, [`ENTRY`]: a VISE Menu page spawning each add-on that loaded and
-//! each stock car a loaded pack replaces, and the record of the add-ons the player drives
-//! (`owned.rs`).
+//! each stock car a loaded pack replaces.
 //!
 //! The script is `spawn_menu.luau` after tables of the add-ons and the replaced cars; it uses VISE's `menu_bridge` and
 //! `VISE::_CREATE_VEHICLE`, which `PengVIn`'s port of VISE has too. With no add-ons it is

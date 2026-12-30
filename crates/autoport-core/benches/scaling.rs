@@ -78,8 +78,7 @@ fn packs(n: usize) -> Work {
                     .collect::<Vec<Car>>(),
             )
         })?;
-        let order = shapes::order(&packs);
-        let plan = phase(|| black_box(plan::plan(&packs, &order)))?;
+        let plan = phase(|| black_box(plan::plan(&packs)))?;
         let files = phase(|| black_box(package::collect(&host, &packs, &plan)))?;
         let packages = Path::new(shapes::PACKAGES);
         phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;
@@ -92,9 +91,8 @@ fn packs(n: usize) -> Work {
 /// `n` packs that change ranges of the game, planned.
 fn ranges(n: usize) -> Work {
     let packs = shapes::ranged_packs(n);
-    let order = shapes::order(&packs);
     Box::new(move || {
-        phase(|| black_box(plan::plan(&packs, &order)))?;
+        phase(|| black_box(plan::plan(&packs)))?;
         Some(())
     })
 }

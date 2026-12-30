@@ -1,7 +1,7 @@
 //! The game folder: the one holding the game's executable and archives.
 //!
 //! It is found the way VISE finds it (`plugins/runner_paths.hpp` `find_game_root`, `plugins/vodka_paths.hpp`), with the
-//! game image's own file and the user's `game_dir` setting tried first.
+//! game image's own file tried first.
 
 use std::path::{Path, PathBuf};
 use std::{fmt, fs};
@@ -11,8 +11,6 @@ use autoport_core::read::game::EXE;
 
 /// What the search may look at besides the disk.
 pub struct Hints<'a> {
-    /// `game_dir` from `settings.json`.
-    pub setting: Option<PathBuf>,
     /// The game image's file, when Windows knows it as a module.
     pub image: Option<PathBuf>,
     pub exe: Option<PathBuf>,
@@ -25,7 +23,6 @@ pub struct Hints<'a> {
 impl fmt::Debug for Hints<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Hints")
-            .field("setting", &self.setting)
             .field("image", &self.image)
             .field("exe", &self.exe)
             .field("runner", &self.runner)
@@ -124,11 +121,7 @@ pub struct NotFound {
 impl fmt::Display for NotFound {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let tried: Vec<String> = self.tried.iter().map(|p| p.display().to_string()).collect();
-        write!(
-            f,
-            "{EXE} not found; set \"game_dir\" in settings.json. Tried: {}",
-            tried.join(", ")
-        )
+        write!(f, "{EXE} not found; tried: {}", tried.join(", "))
     }
 }
 
@@ -185,7 +178,6 @@ fn exe_dir(h: &Hints<'_>) -> Option<PathBuf> {
 /// Folders that may be the game folder themselves, in VISE's order.
 fn direct_dirs(h: &Hints<'_>) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
-    dirs.extend(h.setting.clone());
     dirs.extend(folder_of(h.image.as_deref()));
     for var in ["VISE_GAME_DIR", "LARP_GAME_DIR"] {
         dirs.extend((h.env)(var));
@@ -274,7 +266,6 @@ mod tests {
         fs::write(game.join("content").join("Game_Scarlett_Master.EXE"), b"").unwrap();
         let none = |_: &str| None;
         let mut h = Hints {
-            setting: None,
             image: None,
             exe: Some(runner.join("vodka.exe")),
             runner: &runner,
@@ -300,12 +291,6 @@ mod tests {
         fs::create_dir_all(&other).unwrap();
         fs::write(other.join(EXE), b"").unwrap();
         fs::write(runner.join("game-dir.txt"), other.to_str().unwrap()).unwrap();
-        assert_eq!(find(&h).unwrap(), other);
-
-        // The setting comes first of all; a relative one is ignored.
-        h.setting = Some(game.join("content"));
-        assert_eq!(find(&h).unwrap(), game.join("content"));
-        h.setting = Some(PathBuf::from("relative"));
         assert_eq!(find(&h).unwrap(), other);
         fs::remove_dir_all(&root).unwrap();
     }
