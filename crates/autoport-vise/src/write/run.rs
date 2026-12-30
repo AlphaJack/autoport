@@ -476,7 +476,7 @@ mod tests {
         fs::create_dir_all(&runner).unwrap();
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.1","features":["packages"]}"#,
+            r#"{"version":"1.2.2","features":["packages"]}"#,
         )
         .unwrap();
         let stream = runner
@@ -530,7 +530,7 @@ mod tests {
         // An older VISE: nothing written there.
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.0","features":["packages"]}"#,
+            r#"{"version":"1.2.1","features":["packages"]}"#,
         )
         .unwrap();
         fs::write(runner.join("autoport").join("settings.json"), "{}").unwrap();

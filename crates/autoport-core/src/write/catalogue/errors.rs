@@ -101,6 +101,8 @@ pub enum Error {
     NotFamily(String),
     /// A pool would pass the 1 MiB limit.
     PoolLimit(usize),
+    /// A new row's reference `.0` is to none of the new bytes (a register fragment's).
+    NotAdded(u64),
     DonorKeyTwice {
         name: String,
         key: u32,
@@ -197,6 +199,7 @@ impl fmt::Display for Error {
             Self::NotKeyList => f.write_str("a dependency array that is not a key list"),
             Self::NotFamily(name) => write!(f, "{name}: its rows are not one family"),
             Self::PoolLimit(pool) => write!(f, "pool {pool} would pass 1 MiB"),
+            Self::NotAdded(r) => write!(f, "reference {r:#x}: to none of the new rows"),
             Self::DonorKeyTwice { name, key } => write!(f, "{name}: donor key {key:08x} twice"),
             Self::NoFreeKey { name, key } => write!(f, "{name}: no free key for {key:08x}"),
             Self::NoDependencies(donor) => write!(f, "donor {donor}: no dependencies"),

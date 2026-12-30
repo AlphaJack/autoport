@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 
 use autoport_core::ir;
 use autoport_core::names::PartKind;
+use autoport_core::text::lower_alnum;
 
 use super::donors::Donor;
 use super::model::Model;
@@ -160,13 +161,10 @@ pub fn model_entry(donor: &Donor, suffix: &str) -> Entry<'static> {
 pub fn check_name(car: Renaming<'_>) -> Option<Name> {
     let Renaming { donor, name } = car;
     let first = name.chars().next();
-    if !first.is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) {
+    if !first.is_some_and(lower_alnum) {
         return Some(Name::Start);
     }
-    if !name
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-    {
+    if !name.chars().all(|c| lower_alnum(c) || c == '_') {
         return Some(Name::Letters);
     }
     if name.len() > donor.len() {

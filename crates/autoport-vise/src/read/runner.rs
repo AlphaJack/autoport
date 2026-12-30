@@ -126,7 +126,7 @@ mod tests {
         assert_eq!(runner_dir(&hot.join("autoport.asi")), None);
         assert!(matches!(version(&dir), Ok(None)));
 
-        fs::write(dir.join(BUNDLE), r#"{"version":"1.2.0"}"#).unwrap();
+        fs::write(dir.join(BUNDLE), r#"{"version":"1.2.1"}"#).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), Some(dir.clone()));
         assert_eq!(
             runner_dir(&dir.join("plugins").join("autoport.asi")),
@@ -136,14 +136,14 @@ mod tests {
             version(&dir)
                 .unwrap_err()
                 .to_string()
-                .contains("1.2.1 or later")
+                .contains("1.2.2 or later")
         );
         fs::write(
             dir.join(BUNDLE),
-            "\u{feff}{\"version\":\"1.2.1\",\"features\":[\"packages\"]}",
+            "\u{feff}{\"version\":\"1.2.2\",\"features\":[\"packages\"]}",
         )
         .unwrap();
-        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.1"));
+        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.2"));
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -155,12 +155,12 @@ mod tests {
         fs::create_dir_all(&native).unwrap();
         fs::create_dir_all(&mods).unwrap();
         fs::write(native.join("vise_core.dll"), b"").unwrap();
-        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.1"}"#).unwrap();
+        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.2"}"#).unwrap();
         assert_eq!(
             runner_dir(&native.join("plugins").join("autoport.asi")),
             Some(native.clone())
         );
-        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.1"));
+        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.2"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }

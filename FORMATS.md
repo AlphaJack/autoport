@@ -375,13 +375,14 @@ higher priority pack's winning where two overlap (the log says where; `write/ove
 <data>/vise/packages/autoport/overrides/audio/config/<file>        audio metadata (above)
 <data>/vise/packages/autoport/patches/vehicles.vpatch.json         their changeset declarations
 <data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
+<data>/vise/packages/autoport/tables/tables.json                   rows of the tables new cars share (below)
 <data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)
 <data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path
 <data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (below)
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 ```
 
-Autoport needs VISE 1.2.1 or later (its `vise-bundle.json` version) and also writes:
+Autoport needs VISE 1.2.2 or later (its `vise-bundle.json` version) and also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
@@ -537,6 +538,10 @@ the end. New rows go at the end of the pool of their type in that area, which is
 pools from its end move to those zero bytes when it is full; the size stays 26,083,328 (so the
 entry's `RSC8` size words stay). One pool holds at most 1 MiB. Measured: phoenix (16 appearances,
 12 presets), akane and italirsx fit; sanchez (58 appearances; 12,992 bytes of rows) does not.
+That room binds only a whole catalogue copy: when vise-vfs takes the register (below), the same rows
+go in an `S21REG01` fragment instead (`catalogue::fragment`), one block per pool with new rows, the
+new models as records, and a fixup for each reference to a new row. vise-vfs appends the blocks
+after the register's and relocates the fixups, so the limit is 1 MiB per block and per record list.
 
 ### Czft (`.zft`, `.ctex`)
 
@@ -693,6 +698,20 @@ Delivery, all in the package:
   `veh_core.zpt`), and `gameconfig`; and the vehicle catalogue (`lights_and_vehicleinfo`): s21 cars'
   records, then each declared car copy's rows cloned from its donor (`catalogue.rs`). Each is `RSC8` exactly when its stock entry is a resource, as
   vise-vfs `a5728c0d` and `53b3ba98` require of raw `.zmt` files.
+- `tables/tables.json` (`vise.table_merge.v1`; `crates/autoport-core/src/ir/vise.rs`) and its data
+  files: the shared tables vise-vfs merges at its start, as rows instead of whole (the cars' names
+  for `vehiclecontent`, s21 parts of the models, walk, rig, rims and handling lists, `S21DIFF1` diffs
+  of other stock entries), so another package's rows of the same table join them. vise-vfs serves
+  its merged table over a package's whole copy, so a table goes there only when vise-vfs takes every
+  row Autoport puts in it, and it is then left out of `stream/_shared/`. The register goes there as
+  one `S21REG01` fragment (`register.s21reg`): the s21 cars' fragments, then the add-ons' and car
+  copies' catalogue rows ([room](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
+  whole as before: the register when a graft or a patch by path changes it (the add-ons' rows are
+  then built over that copy, in its room), the tints (vise-vfs does not
+  serve them), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
+  patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
+  game does not tell. The log names each. `overrides/platform/data/vehiclehandling` keeps Autoport's
+  own merge for opens by path.
 - `overrides/platform/data/`: `vehiclehandling` and `gameconfig` again, since the game may open
   `data.rpf` tables by path (`HANDLING_FILE` is `$(target)/data/vehiclehandling`).
 - `overrides/platform/data/lang/<language>_final.rpf/global.<ext>`: each language's text table with

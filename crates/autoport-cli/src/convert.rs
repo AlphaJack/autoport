@@ -337,11 +337,17 @@ fn own_handling(args: &ConvertArgs, car: &mut Car) -> Result<(), Failure> {
 fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
     match kind {
         Kind::Addon => ir::s21::parts(car).left,
-        Kind::Replacement => match ir::vise::tables(std::slice::from_ref(car)) {
-            Ok(_) => Vec::new(),
-            Err(e) if e.left.is_empty() => Vec::new(),
-            Err(e) => vec![e.to_string()],
-        },
+        Kind::Replacement => {
+            let unplaced = ir::vise::unplaced(car);
+            if unplaced.is_empty() {
+                Vec::new()
+            } else {
+                vec![format!(
+                    "shared tables: no place in vise-vfs's merge for {}",
+                    unplaced.join(", ")
+                )]
+            }
+        }
     }
 }
 

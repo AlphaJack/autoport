@@ -2,7 +2,6 @@
 
 ## Left to do
 
-- [ ] VISE 1.2.2: shared tables and catalogue rows as `tables/tables.json` fragments; then the Principe Multivia's rows fit
 - [ ] Czft class sheet reader; V mods' `.meta` rows into game tables
 - [ ] vicerpf `.like` entries with no `RSC8` head (sizes unknown, left out)
 - [ ] s21 `.s21patch` livery patches to vise-textures `.dgtex`
@@ -19,5 +18,7 @@
 - Replacements not yet seen: Golf R (`0x<key>.zft`), M5 E39 + S65 merged table, Revuelto next to the Bugatti
 - Autoport's VISE Menu page: pack switches, Rescan
 - A save holding an add-on whose pack is then turned off
+- Shared-table rows merged by vise-vfs from `tables/tables.json` next to another package's
+- Add-ons' catalogue rows (Principe Multivia's included) from the register fragment in `tables/`
 - s21 tints (`common.rpf` rebuilt); an OASIS and an AmericasM replacement; models from `autoport convert`
 - PengVIn: the port loads the plugin, lists the add-ons, `vise:rescan` applies a new package

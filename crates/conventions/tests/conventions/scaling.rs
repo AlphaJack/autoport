@@ -119,10 +119,6 @@ fn an_input_is_the_hosts_files_or_a_slice_of_what_a_load_reads() {
 /// Functions whose input cannot grow in a load, by why.
 const BOUNDED: &[(&str, &[&str])] = &[
     (
-        "refuses every car until VISE takes tables at its start (#615): no load reaches it",
-        &["vise::tables"],
-    ),
-    (
         "one item: the bytes of a range, a file name of the game, the installer tables of a car folder or a list read up to its cap",
         &[
             "apply::load",
@@ -164,6 +160,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "s21cars::stamps",
             "shared::merge",
             "tables::merge",
+            "vise::tables",
         ],
     ),
     (

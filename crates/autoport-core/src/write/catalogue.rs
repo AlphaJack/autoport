@@ -76,7 +76,8 @@ pub struct Stock {
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Built {
-    /// The loose file ([`FILE`]); `None` when no add-on went in.
+    /// The loose file ([`FILE`]), or the register fragment ([`Stock::fragment`]); `None` when no
+    /// add-on went in.
     pub file: Option<Vec<u8>>,
     pub added: Vec<String>,
     /// Add-ons left out, with why.
@@ -125,6 +126,24 @@ impl Stock {
     /// it that went in), as the loose file vise-vfs takes.
     #[must_use]
     pub fn build(&self, vehicles: &[String]) -> Built {
+        self.made(vehicles, &|addons: &[AddOn]| {
+            let t = extend(&self.decoded, addons)?;
+            Ok(crate::read::game::loose(&self.entry, &t)?)
+        })
+    }
+
+    /// As many of `vehicles` as go in, in order, as a register fragment ([`fragment`]) for
+    /// vise-vfs to merge at its start: no room in the table needed.
+    #[must_use]
+    pub fn fragment(&self, vehicles: &[String]) -> Built {
+        self.made(vehicles, &|addons: &[AddOn]| {
+            fragment(&self.decoded, addons)
+        })
+    }
+
+    /// As many of `vehicles` as `make` takes, in order (each is tried with those before it that
+    /// went in), and what `make` makes of them.
+    fn made(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<Vec<u8>>) -> Built {
         let mut out = Built::default();
         let mut addons: Vec<AddOn> = Vec::new();
         for v in vehicles {
@@ -139,7 +158,7 @@ impl Stock {
                 handling: self.handling.contains(v),
                 sets: self.sets.get(v).cloned().unwrap_or_default(),
             });
-            if let Err(e) = extend(&self.decoded, &addons) {
+            if let Err(e) = make(&addons) {
                 addons.pop();
                 out.refused.push(format!("{v}: catalogue: {e}"));
             }
@@ -147,9 +166,7 @@ impl Stock {
         if addons.is_empty() {
             return out;
         }
-        match extend(&self.decoded, &addons)
-            .and_then(|t| Ok(crate::read::game::loose(&self.entry, &t)?))
-        {
+        match make(&addons) {
             Ok(file) => {
                 out.file = Some(file);
                 out.added = addons.into_iter().map(|a| a.name).collect();
@@ -951,19 +968,43 @@ fn apply(t: &Table<'_>, spec: &Spec, which: Rows, sets: &[Set], row: &mut [u8]) 
     Ok(())
 }
 
-/// Bytes appended to pools, by pool index.
-struct Additions {
-    by_pool: BTreeMap<usize, Vec<u8>>,
+/// What the 1 MiB limit of a pool counts: the pool grown in place, or only its new bytes (a
+/// register fragment's block, which vise-vfs lays beside the stock one when both do not fit).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Room {
+    Pool,
+    Added,
 }
 
-/// Vehicle Forge's limit on a pool (`StartupCapacityError`); no stock pool is larger.
+/// Bytes appended to pools, by pool index, and where they hold references to other new bytes.
+struct Additions {
+    by_pool: BTreeMap<usize, Vec<u8>>,
+    /// (pool index, offset in its new bytes) of each reference to new bytes.
+    refs_at: Vec<(usize, usize)>,
+    room: Room,
+}
+
+/// Vehicle Forge's limit on a pool (`StartupCapacityError`); no stock pool is larger. vise-vfs's
+/// limit on a register block (`MOST`) is the same.
 const POOL_LIMIT: usize = 1 << 20;
 
 impl Additions {
+    const fn new(room: Room) -> Self {
+        Self {
+            by_pool: BTreeMap::new(),
+            refs_at: Vec::new(),
+            room,
+        }
+    }
+
     fn add(&mut self, t: &Table<'_>, pool: usize, bytes: &[u8]) -> R<u64> {
         let extra = self.by_pool.entry(pool).or_default();
         let off = t.blocks[pool].size + extra.len();
-        if off + bytes.len() > POOL_LIMIT {
+        let counted = match self.room {
+            Room::Pool => off,
+            Room::Added => extra.len(),
+        };
+        if counted + bytes.len() > POOL_LIMIT {
             return Err(Error::PoolLimit(pool + 1));
         }
         extra.extend_from_slice(bytes);
@@ -971,6 +1012,15 @@ impl Additions {
             pool: pool + 1,
             offset: off,
         })
+    }
+
+    /// [`Self::add`] of a row that holds references to new bytes at `refs` (offsets in the row).
+    fn add_row(&mut self, t: &Table<'_>, pool: usize, row: &[u8], refs: &[usize]) -> R<u64> {
+        let start = self.by_pool.get(&pool).map_or(0, Vec::len);
+        let r = self.add(t, pool, row)?;
+        self.refs_at
+            .extend(refs.iter().map(|at| (pool, start + at)));
+        Ok(r)
     }
 }
 
@@ -1114,7 +1164,12 @@ fn clone_model(
     let mut text = name.as_bytes().to_vec();
     text.push(0);
     put64(&mut model, MODEL_NAME, adds.add(t, to.strings, &text)?);
-    adds.add(t, to.model, &model)
+    let refs: Vec<usize> = arrays
+        .iter()
+        .map(|(field, ..)| field + ARRAY_REF)
+        .chain([MODEL_NAME])
+        .collect();
+    adds.add_row(t, to.model, &model, &refs)
 }
 
 /// Clones `add`'s donor rows into `adds`, returning the new rows' references.
@@ -1209,26 +1264,7 @@ fn clone_vehicle(
 pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     let t = Table::parse(stock)?;
     let area = t.area()?;
-    let to = Targets {
-        appearance: t.target(&area, APPEARANCE.tag, "appearance")?,
-        preset: t.target(&area, PRESET.tag, "preset")?,
-        group: t.target(&area, GROUP.tag, "group")?,
-        model: t.target(&area, MODEL.tag, "model")?,
-        strings: t.target(&area, POOL_STRINGS, "string")?,
-        hashes: t.target(&area, POOL_HASHES, "key list")?,
-    };
-    let mut adds = Additions {
-        by_pool: BTreeMap::new(),
-    };
-    let mut reserved = BTreeSet::new();
-    let mut names = BTreeSet::new();
-    let mut refs = Vec::new();
-    for a in addons {
-        if !names.insert(a.name.as_str()) {
-            return Err(Error::AddedTwice(a.name.clone()));
-        }
-        refs.extend(clone_vehicle(&t, &to, a, &mut adds, &mut reserved)?);
-    }
+    let (mut adds, refs) = additions(&t, &area, addons, Room::Pool)?;
     let packed: Vec<u8> = refs.iter().flat_map(|r| r.to_le_bytes()).collect();
     if !packed.is_empty() {
         adds.add(&t, t.refs, &packed)?;
@@ -1239,6 +1275,107 @@ pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     put32(&mut out, t.root + ROOT_VECTOR, count);
     put32(&mut out, t.root + ROOT_VECTOR + ARRAY_COUNT, count);
     verify(&t, &out, addons, &refs)?;
+    Ok(out)
+}
+
+/// Each of `addons`' rows cloned into new bytes of the pools of `area` (`room` says what their
+/// limit counts), and the new rows' references, in the order the root vector takes them.
+fn additions(
+    t: &Table<'_>,
+    area: &[usize],
+    addons: &[AddOn],
+    room: Room,
+) -> R<(Additions, Vec<u64>)> {
+    let to = Targets {
+        appearance: t.target(area, APPEARANCE.tag, "appearance")?,
+        preset: t.target(area, PRESET.tag, "preset")?,
+        group: t.target(area, GROUP.tag, "group")?,
+        model: t.target(area, MODEL.tag, "model")?,
+        strings: t.target(area, POOL_STRINGS, "string")?,
+        hashes: t.target(area, POOL_HASHES, "key list")?,
+    };
+    let mut adds = Additions::new(room);
+    let mut reserved = BTreeSet::new();
+    let mut names = BTreeSet::new();
+    let mut refs = Vec::new();
+    for a in addons {
+        if !names.insert(a.name.as_str()) {
+            return Err(Error::AddedTwice(a.name.clone()));
+        }
+        refs.extend(clone_vehicle(t, &to, a, &mut adds, &mut reserved)?);
+    }
+    Ok((adds, refs))
+}
+
+/// `S21REG01`: magic, then the block, record and fix-up counts (`u32` at 8, 12, 16); from 24 each
+/// block `{type: u32, length: u32, bytes padded to 16}`, then records and fix-ups, `{u32, u32}`
+/// each (`s21build/register.rs`, vise-vfs `table_merge.hpp`).
+const FRAGMENT_MAGIC: &[u8] = b"S21REG01";
+const FRAGMENT_HEAD: usize = 24;
+
+/// Each of `addons`' rows as a register fragment (`S21REG01`) over `stock`, for vise-vfs to merge.
+///
+/// One block per pool that takes new rows, holding them; a record for each row the
+/// root vector would take; a fix-up at each reference to new bytes (a model's key lists and name).
+/// The rows' other references stay those of the stock rows they are cloned from. vise-vfs lays a
+/// block beside the stock one of its type when the two together pass 1 MiB, so the rows need no
+/// room in the table, only each block at most 1 MiB.
+///
+/// # Errors
+/// As [`extend`], but for room: the table is not one the writer understands, a name is invalid
+/// or taken, a donor is missing or not laid out as expected, or a block would pass 1 MiB.
+pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
+    let t = Table::parse(stock)?;
+    let area = t.area()?;
+    let (adds, refs) = additions(&t, &area, addons, Room::Added)?;
+    let pools: Vec<usize> = adds.by_pool.keys().copied().collect();
+    // a reference to new bytes as (fragment block, offset in it)
+    let block_of = |pool: usize| pools.iter().position(|&other| other == pool);
+    let local = |value: u64| -> R<(usize, usize)> {
+        let number = usize_of(value & REF_POOL)?;
+        let offset = usize_of(value >> REF_OFFSET_SHIFT)?;
+        number
+            .checked_sub(1)
+            .and_then(|pool| {
+                let block = block_of(pool)?;
+                Some((block, offset.checked_sub(t.blocks[pool].size)?))
+            })
+            .ok_or(Error::NotAdded(value))
+    };
+    let mut blocks: Vec<Vec<u8>> = adds.by_pool.values().cloned().collect();
+    let mut fixes = Vec::new();
+    for &(pool, at) in &adds.refs_at {
+        let block = block_of(pool).ok_or(Error::PoolNumber(pool + 1))?;
+        let value = u64_at(&blocks[block], at)?;
+        let (to, offset) = local(value)?;
+        let moved = reference(Pooled {
+            pool: to + 1,
+            offset,
+        })?;
+        put64(&mut blocks[block], at, moved);
+        fixes.push((block, at));
+    }
+    let records = refs
+        .iter()
+        .map(|&value| local(value))
+        .collect::<R<Vec<_>>>()?;
+    let word = |v: usize| u32::try_from(v).map_err(|_| Error::TooManyRows);
+    let mut out = FRAGMENT_MAGIC.to_vec();
+    for count in [blocks.len(), records.len(), fixes.len()] {
+        out.extend(word(count)?.to_le_bytes());
+    }
+    out.resize(FRAGMENT_HEAD, 0);
+    for (&pool, data) in pools.iter().zip(&blocks) {
+        out.extend(t.blocks[pool].tag.to_le_bytes());
+        out.extend(word(data.len())?.to_le_bytes());
+        out.extend(data);
+        // padded by its own length, not to the fragment's alignment
+        out.resize(out.len() + align16(data.len()) - data.len(), 0);
+    }
+    for (block, at) in records.into_iter().chain(fixes) {
+        out.extend(word(block)?.to_le_bytes());
+        out.extend(word(at)?.to_le_bytes());
+    }
     Ok(out)
 }
 

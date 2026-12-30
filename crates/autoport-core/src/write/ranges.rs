@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use crate::error::FileError;
 use crate::files::Files;
 use crate::read::formats::text::SHA_LEN;
-use crate::text::MIB_SHIFT;
+use crate::text::{MIB_SHIFT, dot_or_empty};
 use crate::write::apply::{Serve, hex};
 
 /// The package folder vise-vfs reads ranges from.
@@ -87,11 +87,8 @@ pub fn check(file: &str) -> Result<(), Error> {
     {
         return Err(Error::Pool(file.to_owned()));
     }
-    let rejected = file.len() > MAX_PATH
-        || file.contains(':')
-        || file
-            .split(['/', '\\'])
-            .any(|p| p.is_empty() || p == "." || p == "..");
+    let rejected =
+        file.len() > MAX_PATH || file.contains(':') || file.split(['/', '\\']).any(dot_or_empty);
     if rejected {
         return Err(Error::Path(file.to_owned()));
     }
