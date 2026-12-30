@@ -2,18 +2,15 @@
 
 ## Left to do
 
-- [ ] Catalogue: room for more add-on rows (the Principe Multivia's do not fit, so it is left out)
-- [ ] M3 CS Touring: vise-vfs refuses its two new `0x<key>.zmt` tables (`stream:sync_error`)
+- [ ] VISE 1.2.2: shared tables and catalogue rows as `tables/tables.json` fragments; then the Principe Multivia's rows fit
 - [ ] Czft class sheet reader; V mods' `.meta` rows into game tables
 - [ ] vicerpf `.like` entries with no `RSC8` head (sizes unknown, left out)
 - [ ] s21 `.s21patch` livery patches to vise-textures `.dgtex`
+- [ ] Vehicle Forge `own_body` in Autoport until [VISE #625](https://github.com/letilav0/VISE/issues/625) ships
+- [ ] M3 CS Touring: its two new `0x<key>.zmt` tables need [VISE #625](https://github.com/letilav0/VISE/issues/625) (PR in progress)
+- [ ] Tints without rebuilding `common.rpf`: [VISE #627](https://github.com/letilav0/VISE/issues/627) (PR in progress)
 - [ ] Converter: gen9 RS6 variants wait on [openrage #201](https://github.com/ragetools/openrage/issues/201)
-- [ ] Scaling bench: stages that need a game are `UNMEASURED`
-- [ ] Once local builds are allowed: `--timings` on real packs; dry runs of the R8 and a converted add-on
-- [ ] Waiting on VISE: [#624](https://github.com/letilav0/VISE/pull/624) shared-table merge,
-      [#625](https://github.com/letilav0/VISE/issues/625) generic package folders (then Vehicle Forge
-      `own_body`), [#627](https://github.com/letilav0/VISE/issues/627) tints
-- [ ] Release: merge the release-plz fix, then tag and assets; `LIBERTYCITY_FILE_ID` after the first upload
+- [ ] Tequila Native: add-ons crash at start (`tequila_native.dll` via RegisterStreamingFile); retest with VISE 1.2.2
 
 ## To check in the game
 
