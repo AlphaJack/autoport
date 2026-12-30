@@ -1,3 +1,4 @@
+pub mod car_json;
 pub mod ctex;
 pub mod opensix;
 pub mod patches_txt;

@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, io};
 
-use super::text::HEX;
+use super::text::{HEX, hex_bytes};
 use crate::files::Files;
 
 pub const LIST: &str = "opensix-lite.txt";
@@ -114,16 +114,6 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-fn hex(s: &str) -> Option<Vec<u8>> {
-    if !s.len().is_multiple_of(2) {
-        return None;
-    }
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(s.get(i..i + 2)?, HEX).ok())
-        .collect()
-}
-
 fn read_capped(fs: &dyn Files, f: &Path, max: u64) -> Result<Vec<u8>, Error> {
     let name = f
         .file_name()
@@ -149,13 +139,15 @@ fn redirect(line: &str) -> Option<Redirect> {
     let ["redirect", archive, record_at, row_at, record, kind, items] = f[..] else {
         return None;
     };
-    let record = hex(record).filter(|r| r.len() >= MIN_RECORD)?;
+    let record = hex_bytes(record).filter(|r| r.len() >= MIN_RECORD)?;
     let row = match (row_at, items) {
         ("-", "-") => None,
         (_, "-") | ("-", _) => return None,
         _ => {
-            let [kind] = hex(kind)?[..] else { return None };
-            let items = hex(items).filter(|i| whole_items(i))?;
+            let [kind] = hex_bytes(kind)?[..] else {
+                return None;
+            };
+            let items = hex_bytes(items).filter(|i| whole_items(i))?;
             Some((u32::from_str_radix(row_at, HEX).ok()?, kind, items))
         }
     };
@@ -178,16 +170,18 @@ fn add(line: &str) -> Option<Add> {
     let ["add", archive, kind, items, values @ ..] = f.as_slice() else {
         return None;
     };
-    let [kind] = hex(kind)?[..] else { return None };
+    let [kind] = hex_bytes(kind)?[..] else {
+        return None;
+    };
     let items = match *items {
         "-" if kind == 0 => Vec::new(),
-        _ => hex(items).filter(|i| whole_items(i))?,
+        _ => hex_bytes(items).filter(|i| whole_items(i))?,
     };
     let values = values
         .iter()
         .map(|v| {
             let (id, value) = v.split_once('=')?;
-            let value = hex(value).filter(|v| !v.is_empty())?;
+            let value = hex_bytes(value).filter(|v| !v.is_empty())?;
             (id.len() == COLUMN_ID).then_some((u64::from_str_radix(id, HEX).ok()?, value))
         })
         .collect::<Option<Vec<_>>>()

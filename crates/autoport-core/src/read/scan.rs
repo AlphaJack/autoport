@@ -16,12 +16,12 @@ use crate::model::{
 };
 use crate::names::BikePackKey;
 use crate::read::formats::ranges::Hashes;
-use crate::read::formats::{opensix, patches_txt, ranges, s21, vicerpf, vrv1, xor_delta};
+use crate::read::formats::{car_json, opensix, patches_txt, ranges, s21, vicerpf, vrv1, xor_delta};
 use names::{ext, lower_name};
 
 /// Why a pack file that looks like a known layout does not read.
 #[derive(Debug)]
-enum ReadError {
+pub(crate) enum ReadError {
     Unpack(crate::read::unpack::Error),
     Io(io::Error),
     NoPackJson,
@@ -30,6 +30,7 @@ enum ReadError {
     Vicerpf(vicerpf::Error),
     /// An installer's `modifs.zip` has no `liste.txt`.
     NoListe,
+    CarRecipe(car_json::Error),
 }
 
 impl fmt::Display for ReadError {
@@ -42,6 +43,7 @@ impl fmt::Display for ReadError {
             Self::TooBig => f.write_str("too big"),
             Self::Vicerpf(e) => write!(f, "{e}"),
             Self::NoListe => f.write_str("no liste.txt in modifs.zip"),
+            Self::CarRecipe(e) => write!(f, "{e}"),
         }
     }
 }
@@ -203,6 +205,14 @@ pub fn scan_with(
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
+    // The `patches.txt` of a car recipe list files it builds: read once they are built.
+    let recipe_lists: BTreeSet<PathBuf> = files
+        .iter()
+        .filter(|f| is_car_recipe(f))
+        .filter_map(|f| Some(recipe_files(f, &car_recipe(fs, f).ok()?)))
+        .flatten()
+        .filter(|f| lower_name(f) == patches_txt::LIST)
+        .collect();
     let scripts: String = files
         .iter()
         .filter(|f| {
@@ -227,7 +237,9 @@ pub fn scan_with(
             || vicerpf_dirs.iter().any(|d| f.starts_with(d));
         match (name.as_str(), e.as_str()) {
             (s21::SHARED_JSON, _) if is_shared_grafts(f) => read_s21_grafts(fs, &mut pack, f),
-            ("patches.txt", _) => read_patches(fs, &mut pack, f),
+            (patches_txt::LIST, _) if recipe_lists.contains(f) => {}
+            (patches_txt::LIST, _) => read_patches(fs, &mut pack, f),
+            (car_json::FILE, _) if is_car_recipe(f) => read_car_recipe(fs, &mut pack, f),
             (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
@@ -639,6 +651,67 @@ fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         }
         _ => Support::Refused(Refusal::NoRecipeCar),
     };
+    pack.components.push(c);
+}
+
+/// Largest `installer/car.json` read; the M2's is 84 KB.
+const MAX_CAR_RECIPE: u64 = 16 << 20;
+/// What a car recipe's component waits for.
+pub(crate) const CAR_RECIPE: &str = "built from the game's files at start (the pack's car recipe)";
+
+/// Whether `f` is a car recipe: `car.json` in an `installer` folder.
+pub(crate) fn is_car_recipe(f: &Path) -> bool {
+    lower_name(f) == car_json::FILE
+        && f.parent()
+            .and_then(Path::file_name)
+            .is_some_and(|d| d.eq_ignore_ascii_case(car_json::DIR))
+}
+
+/// Reads the car recipe `f`.
+pub(crate) fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadError> {
+    if fs.meta(f).map_err(ReadError::Io)?.len > MAX_CAR_RECIPE {
+        return Err(ReadError::TooBig);
+    }
+    let text = fs.read_string(f).map_err(ReadError::Io)?;
+    car_json::read(&text).map_err(ReadError::CarRecipe)
+}
+
+/// The folder a car recipe's files are relative to: `files` beside its `installer` folder.
+pub(crate) fn recipe_root(f: &Path) -> PathBuf {
+    let pack = f.parent().and_then(Path::parent).unwrap_or(f);
+    pack.join(car_json::FILES)
+}
+
+/// `rel` (`cars/M2/patches.txt`, `/` between its folders) below `root`, a component at a time.
+pub(crate) fn rel_path(root: &Path, rel: &str) -> PathBuf {
+    rel.split(['/', '\\'])
+        .filter(|c| !c.is_empty() && *c != "." && *c != "..")
+        .fold(root.to_path_buf(), |p, c| p.join(c))
+}
+
+/// The pack's files a car recipe `f` lists, and the tables it builds, as paths.
+fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
+    let root = recipe_root(f);
+    (r.files.iter())
+        .chain(r.tables.iter().map(|t| &t.file))
+        .map(|rel| rel_path(&root, rel))
+        .collect()
+}
+
+/// A car recipe: its tables and stream parts are built from the game at start (`from_game`).
+fn read_car_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    let r = match car_recipe(fs, f) {
+        Ok(r) => r,
+        Err(e) => return pack.errors.push(PackError::unread(f, e)),
+    };
+    let mut c = Component::new(Format::CarRecipe, f.to_path_buf(), r.name.clone());
+    c.notes.push(format!(
+        "{} table(s) and {} stream part(s) built from the game's files over the {}",
+        r.tables.len(),
+        r.parts.len(),
+        r.donor
+    ));
+    c.support = Support::Planned(CAR_RECIPE);
     pack.components.push(c);
 }
 

@@ -257,3 +257,33 @@ fn a_bundled_vise_is_a_loader() {
             .any(|c| c.format == Format::ViseStream)
     );
 }
+
+/// A car recipe (`installer/car.json`): planned, and the `patches.txt` it builds the files of is
+/// read once they are built, not now, when they are missing.
+#[test]
+fn a_car_recipe_waits_for_its_build() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    host.put(
+        &dir.join("installer").join("car.json"),
+        r#"{"id":"m2","name":"BMW M2","donor":"Cypher",
+            "tables":[{"file":"cars/M2/car/a.bin","archive":"packs.rpf","size":4,"parts":[[0,4,0]],
+              "sha":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "files":[{"file":"cars/M2/patches.txt","sha":"00"}]}"#,
+    );
+    host.put(
+        &dir.join("files")
+            .join("cars")
+            .join("M2")
+            .join("patches.txt"),
+        "packs.rpf\t0xa934010\t4\tcar\\a.bin\n",
+    );
+    let pack = scan(&host, "m2", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let [c] = &pack.components[..] else {
+        panic!("{:?}", pack.components)
+    };
+    assert_eq!(c.format, Format::CarRecipe);
+    assert_eq!(c.support, Support::Planned(CAR_RECIPE));
+    assert_eq!(c.label, "BMW M2");
+}

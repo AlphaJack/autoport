@@ -14,6 +14,17 @@ pub(crate) fn hex32(s: &str) -> Option<[u8; SHA_LEN]> {
     Some(out)
 }
 
+/// The bytes written in hex in `s`, two digits each.
+pub(crate) fn hex_bytes(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(s.get(i..i + 2)?, HEX).ok())
+        .collect()
+}
+
 /// Whether `c` may stand in a name the formats' text refers to: an ASCII letter, digit or `_`.
 #[must_use]
 pub const fn is_name_char(c: char) -> bool {
