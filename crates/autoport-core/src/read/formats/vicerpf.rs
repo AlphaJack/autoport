@@ -279,8 +279,10 @@ impl StockPart {
                 None
             }
         };
-        let (archive, (key, _)) = (archive.strip_suffix(".rpf")?, entry.split_once('.')?);
-        let (archive, key) = (hex(archive)?, hex(key)?);
+        let archive = archive.strip_suffix(".rpf")?;
+        let (key, _) = entry.split_once('.')?;
+        let archive = hex(archive)?;
+        let key = hex(key)?;
         file.rsplit_once('.')
             .is_some_and(|(stem, ext)| ext.eq_ignore_ascii_case("rpf") && text::is_name(stem))
             .then(|| Self {
