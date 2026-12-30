@@ -33,17 +33,25 @@ fn luau_string(s: &str) -> String {
     out
 }
 
-/// The script for `addons` and the stock cars `replaced` (each by the pack that replaces it);
-/// with neither, `EMPTY`.
+/// The cars the page spawns: the add-ons, and the stock cars `replaced` (each by the pack that
+/// replaces it).
+#[derive(Debug, Clone, Copy)]
+pub struct Cars<'a> {
+    pub addons: &'a [Addon],
+    pub replaced: &'a [Addon],
+}
+
+/// The script for `cars`; with none, `EMPTY`.
 #[must_use]
-pub fn script(addons: &[Addon], replaced: &[Addon]) -> String {
+pub fn script(cars: Cars<'_>) -> String {
+    let Cars { addons, replaced } = cars;
     if addons.is_empty() && replaced.is_empty() {
         return EMPTY.to_owned();
     }
     let mut out = String::new();
-    for (table, cars) in [("ADDONS", addons), ("REPLACED", replaced)] {
+    for (table, rows) in [("ADDONS", addons), ("REPLACED", replaced)] {
         writeln!(out, "local {table} = {{").ok();
-        for a in cars {
+        for a in rows {
             writeln!(
                 out,
                 "    {{ id = {}, name = {}, pack = {} }},",
@@ -76,7 +84,10 @@ mod tests {
             shown: None,
             pack: "m2.zip".into(),
         };
-        let s = script(&[a], &[r]);
+        let s = script(Cars {
+            addons: &[a],
+            replaced: &[r],
+        });
         assert!(
             s.starts_with(
                 "local ADDONS = {\n    { id = \"leon\", name = \"SEAT \\034Leon\\034 \\195\\169\", pack = \"leon.zip\" },\n}\nlocal REPLACED = {\n    { id = \"cypher\", name = \"cypher\", pack = \"m2.zip\" },\n}\n"
@@ -88,7 +99,10 @@ mod tests {
 
     #[test]
     fn with_no_add_ons_syncs_no_pages() {
-        let s = script(&[], &[]);
+        let s = script(Cars {
+            addons: &[],
+            replaced: &[],
+        });
         assert_eq!(s, EMPTY);
         assert!(
             s.ends_with("require(\"menu_bridge\").new():sync(true)\n"),

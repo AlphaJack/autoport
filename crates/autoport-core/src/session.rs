@@ -281,7 +281,10 @@ impl Session {
             .collect();
         let before = self.loaded.len();
         self.loaded.extend(staged);
-        let script = crate::write::spawn_menu::script(&self.addons(), &self.replaced());
+        let script = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
+            addons: &self.addons(),
+            replaced: &self.replaced(),
+        });
         match package::write(
             host,
             packages,
