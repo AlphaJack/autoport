@@ -281,12 +281,14 @@ impl StockPart {
         };
         let archive = hex(archive.strip_suffix(".rpf")?)?;
         let key = hex(entry.split_once('.')?.0)?;
-        (file.ends_with(".rpf") && text::is_name(file.trim_end_matches(".rpf"))).then(|| Self {
-            path: path.to_owned(),
-            file: file.to_owned(),
-            archive,
-            key,
-        })
+        file.rsplit_once('.')
+            .is_some_and(|(stem, ext)| ext.eq_ignore_ascii_case("rpf") && text::is_name(stem))
+            .then(|| Self {
+                path: path.to_owned(),
+                file: file.to_owned(),
+                archive,
+                key,
+            })
     }
 }
 
