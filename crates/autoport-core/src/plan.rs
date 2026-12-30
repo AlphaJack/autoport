@@ -194,7 +194,7 @@ pub struct Plan {
     /// Components that load, highest priority first.
     pub kept: Vec<At>,
     pub clashes: Vec<Clash>,
-    /// Cars left out of kept components that only replace models with files ([`drops`]).
+    /// Cars left out of kept components that only replace models with files (`drops`).
     pub dropped: Vec<Dropped>,
     /// Understood but not loadable yet: they claim nothing, so they can't push out a car that loads.
     pub waiting: Vec<At>,
