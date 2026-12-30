@@ -13,9 +13,9 @@
 
 ## To check in the game
 
-- Add-ons: they spawn from the package's VISE Menu page (Leon, VCPD Cruiser, 205, R8, Bugatti, Golf GTI,
-  Mustang, Constellation); their wheels, `zbft` and audio metadata load
-- Replacements not yet seen: Golf R (`0x<key>.zft`), M5 E39 + S65 merged table, Revuelto next to the Bugatti
+- Add-ons still not spawning: VCPD Cruiser, R8, Bugatti, Golf GTI, Mustang, Constellation (#59), 205evo2 (#61),
+  V Cars (#60), Multivia 2.0.0 (#62); then their wheels, `zbft`, audio metadata, the Revuelto next to the Bugatti
+- Golf R `lights_and_vehicleinfo.zmt` and M2 `0xd5ad9b21ad36303a.zmt` lose vise-vfs stem collisions (merged register, Golf R)
 - Autoport's VISE Menu page: pack switches, Rescan
 - A save holding an add-on whose pack is then turned off
 - Shared-table rows merged by vise-vfs from `tables/tables.json` next to another package's
