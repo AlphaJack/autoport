@@ -443,13 +443,13 @@ mod tests {
             "{again:#?}"
         );
 
-        // Moved out of the cars folder: the package goes away at the next launch.
+        // Taken out of the cars folder: the package goes away at the next launch.
         let celta = runner.join("autoport").join("cars").join("celta");
-        let away = runner.join("celta");
-        fs::rename(&celta, &away).unwrap();
+        fs::remove_dir_all(&celta).unwrap();
         let _lines = run_with_env(&runner, &Process::default(), &none);
         assert!(!pkg.exists());
-        fs::rename(&away, &celta).unwrap();
+        fs::create_dir_all(&stream).unwrap();
+        fs::write(stream.join("akane.zft"), b"m").unwrap();
 
         // An older VISE: nothing written there.
         fs::write(
