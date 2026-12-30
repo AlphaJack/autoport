@@ -2,7 +2,9 @@
 //! and the record of the ones the player drives (`owned.rs`).
 //!
 //! The script is `spawn_menu.luau` after a table of the add-ons; it uses VISE's `menu_bridge` and
-//! `VISE::_CREATE_VEHICLE`, which `PengVIn`'s port of VISE has too.
+//! `VISE::_CREATE_VEHICLE`, which `PengVIn`'s port of VISE has too. With no add-ons it is
+//! [`EMPTY`]: VISE keeps the pages a script synced in `custom_menu.json` past the game's end, so
+//! a start without add-ons still syncs, to no pages.
 
 use std::fmt::Write as _;
 
@@ -11,6 +13,10 @@ use crate::write::addon_list::Addon;
 /// The script's path in the package (`vise.mod.json`'s `entry`).
 pub const ENTRY: &str = "scripts/main.luau";
 const BODY: &str = include_str!("spawn_menu.luau");
+/// The script when no add-on loaded: it takes away the page an earlier start left in VISE Menu.
+const EMPTY: &str = "-- Autoport loaded no add-ons: this clears the page an earlier start left in VISE Menu.\n\
+                     -- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).\n\n\
+                     require(\"menu_bridge\").new():sync(true)\n";
 
 /// `s` as a Luau string: printable ASCII as is, every other byte as a `\ddd` escape.
 fn luau_string(s: &str) -> String {
@@ -26,11 +32,11 @@ fn luau_string(s: &str) -> String {
     out
 }
 
-/// The script for `addons`, or `None` when there are none.
+/// The script for `addons`; with none, [`EMPTY`].
 #[must_use]
-pub fn script(addons: &[Addon]) -> Option<String> {
+pub fn script(addons: &[Addon]) -> String {
     if addons.is_empty() {
-        return None;
+        return EMPTY.to_owned();
     }
     let mut out = String::from("local ADDONS = {\n");
     for a in addons {
@@ -45,7 +51,7 @@ pub fn script(addons: &[Addon]) -> Option<String> {
     }
     out.push_str("}\n\n");
     out.push_str(BODY);
-    Some(out)
+    out
 }
 
 #[cfg(test)]
@@ -54,13 +60,12 @@ mod tests {
 
     #[test]
     fn lists_the_add_ons_before_the_body() {
-        assert_eq!(script(&[]), None);
         let a = Addon {
             id: "leon".into(),
             shown: Some("SEAT \"Leon\" é".into()),
             pack: "leon.zip".into(),
         };
-        let s = script(&[a]).unwrap_or_default();
+        let s = script(&[a]);
         assert!(
             s.starts_with(
                 "local ADDONS = {\n    { id = \"leon\", name = \"SEAT \\034Leon\\034 \\195\\169\", pack = \"leon.zip\" },\n}\n"
@@ -68,5 +73,16 @@ mod tests {
             "{s}"
         );
         assert!(s.ends_with(BODY));
+    }
+
+    #[test]
+    fn with_no_add_ons_syncs_no_pages() {
+        let s = script(&[]);
+        assert_eq!(s, EMPTY);
+        assert!(
+            s.ends_with("require(\"menu_bridge\").new():sync(true)\n"),
+            "{s}"
+        );
+        assert!(!s.contains("add_menu"), "{s}");
     }
 }
