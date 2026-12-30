@@ -70,7 +70,7 @@ jobs:
       - name: Build
         run: cargo build --workspace --locked
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest
       # Every member, crates/conventions too: the code conventions, read from the sources.
@@ -109,7 +109,7 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # master
       - name: Install cargo-acyclic
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-acyclic@0.2.1
       - name: Modules are acyclic
@@ -150,7 +150,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest
       - name: Test
@@ -269,7 +269,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install zizmor
-        uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: zizmor
       - name: Install actionlint
