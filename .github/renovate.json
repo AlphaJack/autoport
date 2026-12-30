@@ -45,7 +45,23 @@
         "crates/vicerpf-core/**",
         "crates/pengvin-mod/**"
       ],
-      "enabled": false
+      "enabled": false,
+      "matchManagers": [
+        "cargo"
+      ]
+    },
+    {
+      "description": "the vendored pengvin-mod: a pull request means upstream's ABI moved and the crate needs vendoring again",
+      "matchPackageNames": [
+        "pengvin-mod"
+      ],
+      "matchDatasources": [
+        "custom.pengvin-mod-abi"
+      ],
+      "versioning": "loose",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false,
+      "semanticCommitType": "chore"
     }
   ],
   "customManagers": [
@@ -73,6 +89,27 @@
       "depNameTemplate": "rust",
       "packageNameTemplate": "rust-lang/rust",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "description": "the ABI of the vendored pengvin-mod, read from upstream's lib.rs",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^crates/pengvin-mod/Cargo\\.toml$/"
+      ],
+      "matchStrings": [
+        "# Renovate watches its ABI: (?<currentValue>\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "pengvin-mod",
+      "datasourceTemplate": "custom.pengvin-mod-abi"
     }
-  ]
+  ],
+  "customDatasources": {
+    "pengvin-mod-abi": {
+      "defaultRegistryUrlTemplate": "https://git.gtahub.st/pengvin-community/pengvin-community-mods/raw/branch/main/sdk/pengvin-mod/src/lib.rs",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases[$contains(version, \"pub const ABI_MINOR: u32 = \")].{\"version\": \"1.\" & $substringBefore($substringAfter(version, \"= \"), \";\")}]}"
+      ]
+    }
+  }
 }

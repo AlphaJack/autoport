@@ -1,8 +1,10 @@
 [package]
 name = "pengvin-mod"
 description = "Native mod ABI for PengVIn"
-# Upstream's version (pengvin-community-mods sdk/ 3ac2e951, ABI 1.12), not Autoport's: release-plz bumps the workspace version.
-version = "0.3.3"
+# Upstream's version, not Autoport's: release-plz bumps the workspace version. Upstream is
+# pengvin-community-mods' sdk/pengvin-mod at 3ac2e951, which takes that repo's workspace version.
+# Renovate watches its ABI: 1.12
+version = "0.2.3"
 edition.workspace = true
 # Mods outside this workspace build this crate with their own, older toolchains: keep this aligned
 # with upstream's oldest supported Rust.
