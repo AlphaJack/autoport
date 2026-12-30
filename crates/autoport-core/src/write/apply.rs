@@ -289,7 +289,7 @@ fn check(
             len: r.len,
         },
     )?;
-    let sha = |b: &[u8]| -> [u8; 32] { Sha256::digest(b).into() };
+    let sha = crate::read::formats::car_json::digest;
     let stored = load(host, &r.data)?;
     if stored.len() as u64 != r.len {
         return Err(Error::DataSize {

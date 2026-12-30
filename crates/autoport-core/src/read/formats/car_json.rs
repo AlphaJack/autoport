@@ -361,7 +361,8 @@ pub fn join(piece: Piece, bytes: &[u8], out: &mut Vec<u8>) -> Result<(), Error> 
     Ok(())
 }
 
-fn digest(b: &[u8]) -> Sha {
+/// The SHA-256 of `b`.
+pub(crate) fn digest(b: &[u8]) -> Sha {
     Sha256::digest(b).into()
 }
 
