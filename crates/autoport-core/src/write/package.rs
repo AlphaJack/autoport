@@ -1,7 +1,8 @@
 //! The VISE package Autoport writes for the packs it hands to vise-vfs.
 //!
 //! It is one folder `packages/autoport/` in VISE's data folder, with `vise.mod.json` and the
-//! packs' streaming files under `stream/<pack>/`. vise-vfs reads packages at its start and on a
+//! packs' streaming files under `stream/<pack>/`; what would pass VISE's caps there goes in
+//! `packages/autoport-2/` and on. vise-vfs reads packages at its start and on a
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
 //! game's vehicle catalogue, their rows (`catalogue.rs`) as a register fragment that vise-vfs
@@ -112,10 +113,11 @@ impl std::fmt::Display for LeftOut {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{}: left out of the VISE package ({} files, {} MiB): with it, the package would pass VISE's cap of {} files, {} GiB or {} entries in {}, and VISE would skip the whole package",
+            "{}: left out of the VISE packages ({} files, {} MiB): with it, any of the {} packages Autoport writes would pass VISE's cap of {} files, {} GiB or {} entries in {}, and VISE would skip the whole package",
             self.at,
             self.files,
             self.bytes >> crate::text::MIB_SHIFT,
+            MAX_PACKAGES,
             VISE_CAPS.files,
             VISE_CAPS.bytes >> GIB_SHIFT,
             VISE_CAPS.entries,
@@ -471,11 +473,11 @@ fn short_folder(pack_id: &str) -> String {
 }
 
 /// The manifest of a package of `count` files, which runs `script` when it has one.
-fn manifest(count: usize, script: Option<&str>) -> String {
+fn manifest(id: &str, count: usize, script: Option<&str>) -> String {
     let mut m = serde_json::json!({
         (ViseModKey::Schema.as_str()): "vise.mod.v1",
-        (ViseModKey::Id.as_str()): ID,
-        (ViseModKey::Name.as_str()): "Autoport",
+        (ViseModKey::Id.as_str()): id,
+        (ViseModKey::Name.as_str()): format!("Autoport{}", id.strip_prefix(ID).unwrap_or_default().replace('-', " ")),
         (ViseModKey::Version.as_str()): env!("CARGO_PKG_VERSION"),
         (ViseModKey::Description.as_str()): format!("{count} files from the car packs Autoport loads; rebuilt when they change"),
     });
@@ -499,8 +501,10 @@ pub struct Written {
     pub addons: Vec<String>,
     /// Add-on files or sets left out, with why.
     pub refused: Vec<String>,
-    /// What did not fit in the package (VISE's caps).
+    /// What did not fit in any package (VISE's caps).
     pub left_out: Vec<LeftOut>,
+    /// How many packages the files went in ([`id_of`]).
+    pub packages: usize,
     /// VISE Manager turned the package off (`packages/.disabled/autoport/`): nothing was written.
     pub disabled: bool,
     /// Lines for the log: game files several packs change, merged (`overlay.rs`).
@@ -514,8 +518,8 @@ const STAMP: &str = ".autoport-stamp";
 
 /// Each file's place, source, size and time, the manifest and the script: equal stamps, equal
 /// packages.
-fn stamp(host: &dyn Files, files: &[Staged], script: Option<&str>) -> String {
-    let mut out = manifest(files.len(), script);
+fn stamp(host: &dyn Files, manifest: &str, files: &[Staged], script: Option<&str>) -> String {
+    let mut out = manifest.to_owned();
     out.push('\n');
     if let Some(s) = script {
         writeln!(out, "{}\t{}", spawn_menu::ENTRY, sha256_hex(s.as_bytes())).ok();
@@ -545,8 +549,8 @@ fn sha256_hex(bytes: &[u8]) -> String {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Package {
     pub changes: Changes,
-    /// The last folder of an earlier package, left by the swap: its removal may fail.
-    pub leftover: Option<PathBuf>,
+    /// The last folders of earlier packages, left by the swaps: their removal may fail.
+    pub leftover: Vec<PathBuf>,
     pub written: Written,
 }
 
@@ -564,10 +568,10 @@ pub fn write(
 ) -> io::Result<Written> {
     let p = package(host, packages, files, catalogue, script);
     let applied = host.apply(&p.changes)?;
-    if let Some(old) = p.leftover {
+    if !p.leftover.is_empty() {
         // removed again at the next write
         host.apply(&Changes {
-            ops: vec![Op::Remove(old)],
+            ops: p.leftover.into_iter().map(Op::Remove).collect(),
             undo: Vec::new(),
         })
         .ok();
@@ -581,15 +585,45 @@ pub fn write(
     })
 }
 
-/// What writing the package changes in `packages`: it is built beside the old one and swapped in.
+/// How many packages Autoport writes at most: [`ID`], then `autoport-2` and on.
+pub const MAX_PACKAGES: usize = 8;
+
+/// The id, and folder, of package `n` (from 0): [`ID`], then `autoport-2` and on.
+#[must_use]
+pub fn id_of(n: usize) -> String {
+    if n == 0 {
+        ID.to_owned()
+    } else {
+        format!("{ID}-{}", n + 1)
+    }
+}
+
+/// The end of a package line when the files went in several packages ([`Written::packages`]).
+#[must_use]
+pub fn spread(packages: usize) -> String {
+    if packages > 1 {
+        format!(
+            ", in {packages} packages ({ID} to {}); one would pass VISE's caps",
+            id_of(packages - 1)
+        )
+    } else {
+        String::new()
+    }
+}
+
+/// What writing the packages changes in `packages`: each is built beside the old one and swapped
+/// in.
 ///
-/// Touches nothing else there, and nothing at all when VISE Manager turned it off ([`DISABLED`]).
-/// Packs past VISE's caps are left out ([`fit`]).
+/// Touches nothing else there, and nothing at all when VISE Manager turned [`ID`] off
+/// ([`DISABLED`]); another package it turned off stays as it is. What does not fit in one package
+/// within VISE's caps goes in the next ([`id_of`]), up to [`MAX_PACKAGES`]; packs past them all
+/// are left out ([`fit`]).
 ///
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
 /// those whose catalogue rows go in are declared and staged, the rows in the register fragment
 /// (`tables/`) or in the table staged as [`CATALOGUE`]; without, they are declared with no
-/// catalogue rows (no car). `script` is the package's Luau entry (`spawn_menu.rs`).
+/// catalogue rows (no car). `script` is the package's Luau entry (`spawn_menu.rs`). The patch,
+/// the script and the tables go in [`ID`]; an add-on's second links go with its files.
 #[must_use]
 pub fn package(
     host: &dyn Files,
@@ -597,6 +631,18 @@ pub fn package(
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
     script: Option<&str>,
+) -> Package {
+    packaged(host, packages, files, catalogue, script, VISE_CAPS)
+}
+
+/// [`package()`] within `caps`.
+fn packaged(
+    host: &dyn Files,
+    packages: &Path,
+    files: &[Staged],
+    catalogue: Option<&crate::write::catalogue::Stock>,
+    script: Option<&str>,
+    caps: Caps,
 ) -> Package {
     if host.exists(&packages.join(DISABLED).join(ID)) {
         return Package {
@@ -608,31 +654,77 @@ pub fn package(
         };
     }
     let reserve = catalogue.map_or(0, |c| c.decoded.len() as u64) + RESERVE_PATCH_BYTES;
-    let (files, left_out) = fit(files, VISE_CAPS, reserve, |f| {
+    let (bins, left_out) = bins(files, caps, reserve, |f| {
         host.meta(&f.src).map_or(0, |m| m.len)
     });
-    let mut p = fitted(host, packages, &files, catalogue, script);
+    let mut p = fitted(host, packages, &bins, catalogue, script);
     p.written.left_out = left_out;
     p
 }
 
-/// [`package()`] for files within VISE's caps.
+/// `files` in packages within `caps`, the first less `reserve` bytes: each takes ([`fit`]) what
+/// the ones before left out, up to [`MAX_PACKAGES`]. And what none took.
+fn bins(
+    files: &[Staged],
+    caps: Caps,
+    reserve: u64,
+    size: impl Fn(&Staged) -> u64,
+) -> (Vec<Vec<Staged>>, Vec<LeftOut>) {
+    let (first, mut out) = fit(files, caps, reserve, &size);
+    let mut bins = vec![first];
+    while !out.is_empty() && bins.len() < MAX_PACKAGES {
+        let units: std::collections::BTreeSet<&str> = out.iter().map(|l| l.at.as_str()).collect();
+        let rest: Vec<Staged> = files
+            .iter()
+            .filter(|f| units.contains(unit(&f.rel)))
+            .cloned()
+            .collect();
+        let (next, still) = fit(&rest, caps, 0, &size);
+        if next.is_empty() {
+            break;
+        }
+        bins.push(next);
+        out = still;
+    }
+    (bins, out)
+}
+
+/// What goes in one package.
+#[derive(Default)]
+struct Contents<'a> {
+    files: Vec<Staged>,
+    /// Second links of add-on files (`changeset.rs`).
+    links: Vec<Staged>,
+    /// Files written in place of those staged, or beside them.
+    writes: Writes,
+    patch: Option<String>,
+    script: Option<&'a str>,
+}
+
+/// [`package()`] for files within VISE's caps: `bins[n]` in package [`id_of`] `n`, the packages
+/// past them removed.
 fn fitted(
     host: &dyn Files,
     packages: &Path,
-    files: &[Staged],
+    bins: &[Vec<Staged>],
     catalogue: Option<&crate::write::catalogue::Stock>,
     script: Option<&str>,
 ) -> Package {
-    let dest = packages.join(ID);
-    let work = packages.join(format!(".{ID}.part"));
-    let old = packages.join(format!(".{ID}.old"));
-    let mut ops = vec![Op::Remove(work.clone()), Op::Remove(old.clone())];
-    if files.is_empty() {
-        ops.push(Op::Remove(dest));
+    let all = bins.concat();
+    let from = if all.is_empty() { 0 } else { bins.len() };
+    let removed: Vec<Op> = (from..MAX_PACKAGES)
+        .flat_map(|n| folders(packages, &id_of(n)))
+        .filter(|d| host.exists(d))
+        .map(Op::Remove)
+        .collect();
+    if all.is_empty() {
         return Package {
+            written: Written {
+                unchanged: removed.is_empty(),
+                ..Written::default()
+            },
             changes: Changes {
-                ops,
+                ops: removed,
                 undo: Vec::new(),
             },
             ..Package::default()
@@ -644,68 +736,141 @@ fn fitted(
         addons,
         log,
         files,
-    } = catalogued(host, files, catalogue);
-    let mut stamp = stamp(host, &files, script);
-    for (rel, t) in &tables {
+    } = catalogued(host, &all, catalogue);
+    let mut contents = shared_out(bins, files, tables, declared.links);
+    contents[0].patch = declared.patch;
+    contents[0].script = script;
+    let (mut ops, mut swaps, mut undo, mut leftover) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (n, c) in contents.into_iter().enumerate() {
+        let id = id_of(n);
+        if n > 0 && host.exists(&packages.join(DISABLED).join(&id)) {
+            continue;
+        }
+        if let Some((built, swap, old)) = built(host, packages, &id, c) {
+            ops.extend(built);
+            swaps.extend(swap.ops);
+            undo.extend(swap.undo);
+            leftover.push(old);
+        }
+    }
+    let unchanged = ops.is_empty() && removed.is_empty();
+    ops.extend(swaps);
+    ops.extend(removed);
+    Package {
+        changes: Changes { ops, undo },
+        leftover,
+        written: Written {
+            addons,
+            refused: declared.refused,
+            catalogues: log,
+            unchanged,
+            packages: bins.len(),
+            ..Written::default()
+        },
+    }
+}
+
+/// A package's folder, the one it is built in, and the one the old is moved to.
+fn folders(packages: &Path, id: &str) -> [PathBuf; 3] {
+    [
+        packages.join(id),
+        packages.join(format!(".{id}.part")),
+        packages.join(format!(".{id}.old")),
+    ]
+}
+
+/// What goes in each package: its bin's `files`, the `links` of their files and the `tables` in
+/// place of one of them (else in the first).
+fn shared_out<'a>(
+    bins: &[Vec<Staged>],
+    files: Vec<Staged>,
+    tables: Writes,
+    links: Vec<Staged>,
+) -> Vec<Contents<'a>> {
+    let mut by_rel = BTreeMap::new();
+    let mut by_src = BTreeMap::new();
+    for (n, bin) in bins.iter().enumerate() {
+        for f in bin {
+            by_rel.insert(f.rel.as_str(), n);
+            by_src.insert(f.src.as_path(), n);
+        }
+    }
+    let mut out: Vec<Contents<'_>> = bins.iter().map(|_| Contents::default()).collect();
+    for f in files {
+        out[by_rel.get(f.rel.as_str()).copied().unwrap_or(0)]
+            .files
+            .push(f);
+    }
+    for l in links {
+        out[by_src.get(l.src.as_path()).copied().unwrap_or(0)]
+            .links
+            .push(l);
+    }
+    for (rel, bytes) in tables {
+        out[by_rel.get(rel.as_str()).copied().unwrap_or(0)]
+            .writes
+            .push((rel, bytes));
+    }
+    out
+}
+
+/// The ops that build package `id` from `c` beside the old one, its swap, and where the old one
+/// goes; `None` when it already holds them.
+fn built(
+    host: &dyn Files,
+    packages: &Path,
+    id: &str,
+    c: Contents<'_>,
+) -> Option<(Vec<Op>, Changes, PathBuf)> {
+    let [dest, work, old] = folders(packages, id);
+    let manifest = manifest(id, c.files.len(), c.script);
+    let mut stamp = stamp(host, &manifest, &c.files, c.script);
+    for (rel, t) in &c.writes {
         writeln!(stamp, "{rel}\t{}", sha256_hex(t)).ok();
     }
-    let written = Written {
-        addons,
-        refused: declared.refused,
-        catalogues: log,
-        ..Written::default()
-    };
     if host
         .read_string(&dest.join(STAMP))
         .is_ok_and(|s| s == stamp)
-        && files.iter().all(|f| host.is_file(&dest.join(&f.rel)))
+        && c.files.iter().all(|f| host.is_file(&dest.join(&f.rel)))
     {
-        return Package {
-            written: Written {
-                unchanged: true,
-                ..written
-            },
-            ..Package::default()
-        };
+        return None;
     }
-    ops.push(Op::Dir(work.clone()));
+    let mut ops = vec![
+        Op::Remove(work.clone()),
+        Op::Remove(old.clone()),
+        Op::Dir(work.clone()),
+    ];
     // s21's table, when the catalogue built over it is written in its place, and the register
     // fragment and manifest, when the add-ons' fragment is added to them
-    let replaced = |f: &&Staged| tables.iter().any(|(rel, _)| *rel == f.rel);
-    for f in files.iter().filter(|f| !replaced(f)).chain(&declared.links) {
+    let replaced = |f: &&Staged| c.writes.iter().any(|(rel, _)| *rel == f.rel);
+    for f in c.files.iter().filter(|f| !replaced(f)).chain(&c.links) {
         ops.push(Op::Link {
             at: work.join(&f.rel),
             from: f.src.clone(),
         });
     }
-    let manifest = manifest(files.len(), script);
-    for (rel, bytes) in tables {
+    let named = [
+        (
+            crate::read::changeset::PATCH,
+            c.patch.map(String::into_bytes),
+        ),
+        (spawn_menu::ENTRY, c.script.map(|s| s.as_bytes().to_vec())),
+        ("vise.mod.json", Some(manifest.into_bytes())),
+        (STAMP, Some(stamp.into_bytes())),
+    ];
+    let writes = c.writes.into_iter().chain(
+        named
+            .into_iter()
+            .filter_map(|(rel, b)| Some((rel.to_owned(), b?))),
+    );
+    for (rel, bytes) in writes {
         ops.push(Op::Write {
             at: work.join(rel),
             bytes: bytes.into(),
         });
     }
-    for (rel, bytes) in [
-        (
-            crate::read::changeset::PATCH,
-            declared.patch.map(String::into_bytes),
-        ),
-        (spawn_menu::ENTRY, script.map(|s| s.as_bytes().to_vec())),
-        ("vise.mod.json", Some(manifest.into_bytes())),
-        (STAMP, Some(stamp.into_bytes())),
-    ] {
-        if let Some(bytes) = bytes {
-            ops.push(Op::Write {
-                at: work.join(rel),
-                bytes: bytes.into(),
-            });
-        }
-    }
-    Package {
-        changes: swap(host, ops, [work, dest, old.clone()]),
-        leftover: Some(old),
-        written,
-    }
+    Some((ops, swap(host, Vec::new(), [work, dest, old.clone()]), old))
 }
 
 /// Files the package writes in place of those staged: by their path in it.

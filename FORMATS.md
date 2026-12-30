@@ -394,6 +394,12 @@ higher priority pack's winning where two overlap (the log says where; `write/ove
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 ```
 
+A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
+whole, so the packs that do not fit in `autoport/` go in `autoport-2/` and on (up to 8), each pack's
+folder whole: their `stream/`, `textures/` and add-on second links, with a `vise.mod.json` of their
+own. The patch, the tables and the menu script stay in `autoport/`. A pack too big for any of them is
+left out and logged.
+
 Autoport needs VISE 1.2.2 or later (its `vise-bundle.json` version) and also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256

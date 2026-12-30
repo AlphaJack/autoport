@@ -235,11 +235,12 @@ fn run(args: RunArgs) -> ExitCode {
             );
         } else {
             println!(
-                "\nVISE package: {} files in {} ({} hard links, {} copies)",
+                "\nVISE package: {} files in {} ({} hard links, {} copies){}",
                 files.len(),
                 packages.join(package::ID).display(),
                 w.linked,
-                w.copied
+                w.copied,
+                package::spread(w.packages)
             );
         }
         if let Some(why) = &w.link_error {
