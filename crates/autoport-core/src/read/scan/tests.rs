@@ -1,3 +1,4 @@
+use super::recipe::CAR_RECIPE;
 use super::*;
 use crate::files::Memory;
 use crate::model::ForgeFault;
@@ -242,6 +243,8 @@ fn new_cars_with_their_catalogue_are_ready() {
             &addon.join("newcar_vehicleinfostr.zmt"),
             b"RSC8....".as_slice(),
         );
+        // a tuning part of the car: no car of its own
+        host.put(&addon.join("newcar_spoiler_hi.zft"), b"RSC8....".as_slice());
         if with {
             host.put(
                 &stream.join("lights_and_vehicleinfo.zmt"),

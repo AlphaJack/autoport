@@ -8,6 +8,7 @@ use std::{fmt, io};
 
 mod generators;
 mod names;
+mod recipe;
 
 use crate::files::{Files, Located as _};
 use crate::model::{
@@ -18,6 +19,8 @@ use crate::names::BikePackKey;
 use crate::read::formats::ranges::Hashes;
 use crate::read::formats::{car_json, opensix, patches_txt, ranges, s21, vicerpf, vrv1, xor_delta};
 use names::{ext, lower_name};
+pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
+use recipe::{read_car_recipe, recipe_files};
 
 /// Why a pack file that looks like a known layout does not read.
 #[derive(Debug)]
@@ -654,67 +657,6 @@ fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     pack.components.push(c);
 }
 
-/// Largest `installer/car.json` read; the M2's is 84 KB.
-const MAX_CAR_RECIPE: u64 = 16 << 20;
-/// What a car recipe's component waits for.
-pub(crate) const CAR_RECIPE: &str = "built from the game's files at start (the pack's car recipe)";
-
-/// Whether `f` is a car recipe: `car.json` in an `installer` folder.
-pub(crate) fn is_car_recipe(f: &Path) -> bool {
-    lower_name(f) == car_json::FILE
-        && f.parent()
-            .and_then(Path::file_name)
-            .is_some_and(|d| d.eq_ignore_ascii_case(car_json::DIR))
-}
-
-/// Reads the car recipe `f`.
-pub(crate) fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadError> {
-    if fs.meta(f).map_err(ReadError::Io)?.len > MAX_CAR_RECIPE {
-        return Err(ReadError::TooBig);
-    }
-    let text = fs.read_string(f).map_err(ReadError::Io)?;
-    car_json::read(&text).map_err(ReadError::CarRecipe)
-}
-
-/// The folder a car recipe's files are relative to: `files` beside its `installer` folder.
-pub(crate) fn recipe_root(f: &Path) -> PathBuf {
-    let pack = f.parent().and_then(Path::parent).unwrap_or(f);
-    pack.join(car_json::FILES)
-}
-
-/// `rel` (`cars/M2/patches.txt`, `/` between its folders) below `root`, a component at a time.
-pub(crate) fn rel_path(root: &Path, rel: &str) -> PathBuf {
-    rel.split(['/', '\\'])
-        .filter(|c| !c.is_empty() && *c != "." && *c != "..")
-        .fold(root.to_path_buf(), |p, c| p.join(c))
-}
-
-/// The pack's files a car recipe `f` lists, and the tables it builds, as paths.
-fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
-    let root = recipe_root(f);
-    (r.files.iter())
-        .chain(r.tables.iter().map(|t| &t.file))
-        .map(|rel| rel_path(&root, rel))
-        .collect()
-}
-
-/// A car recipe: its tables and stream parts are built from the game at start (`from_game`).
-fn read_car_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
-    let r = match car_recipe(fs, f) {
-        Ok(r) => r,
-        Err(e) => return pack.errors.push(PackError::unread(f, e)),
-    };
-    let mut c = Component::new(Format::CarRecipe, f.to_path_buf(), r.name.clone());
-    c.notes.push(format!(
-        "{} table(s) and {} stream part(s) built from the game's files over the {}",
-        r.tables.len(),
-        r.parts.len(),
-        r.donor
-    ));
-    c.support = Support::Planned(CAR_RECIPE);
-    pack.components.push(c);
-}
-
 /// What an installer script in `dir` passes to `car copy` as `--shown` (the Multivia's
 /// `install.ps1`: `'--shown', 'Principe Multivia 1200'`): the copies' shown name, which the recipe's
 /// checksums include.
@@ -1321,7 +1263,7 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let label = folder_label(pack, stream);
     let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
     c.replaces = replaces.into_iter().collect();
-    c.adds = adds.into_iter().collect();
+    c.adds = new_cars(&adds);
     // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
     // the catalogue the pack ships (`package.rs`), else not yet (M2).
     c.support = if c.adds.is_empty() || catalogue {
@@ -1357,6 +1299,20 @@ fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
         }
     }
     pack.components.push(c);
+}
+
+/// The new models `adds` that are cars: `<new car>_...` is one of that car's parts (the V Cars
+/// packs' tuning parts, `entityxf_gta5_ent_spoil`), streamed with it but no car of its own.
+fn new_cars(adds: &BTreeSet<String>) -> Vec<String> {
+    adds.iter()
+        .filter(|m| {
+            !adds.iter().any(|car| {
+                m.strip_prefix(car.as_str())
+                    .is_some_and(|rest| rest.starts_with('_'))
+            })
+        })
+        .cloned()
+        .collect()
 }
 
 /// Vehicle Forge's package file, next to a car's `addon/` folder.
