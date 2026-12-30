@@ -5,14 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use vicerpf_core::hash::joaat;
 
-use super::vehicles::{Vehicle, apply, dependency_arrays, find_vehicle};
+use super::vehicles::{apply, dependency_arrays, find_vehicle};
 use super::words::{Pooled, align16, pointer, put32, put64, reference, u32_at, u64_at, usize_of};
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, ARRAY_COUNT, ARRAY_REF, ARRAY_WORDS, AddOn,
-    BYTE_VALUES, DIR_ENTRY, DIR_POINTER, DIR_SIZE, Error, GROUP, GROUP_MODEL, KEY, MODEL,
-    MODEL_HANDLING, MODEL_NAME, POOL_HASHES, POOL_STRINGS, PRESET, PRESET_FAMILY, PRESET_HANDLING,
-    PRESET_MODEL, PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR, Readback, Rows, Table,
-    U32, U64,
+    BYTE_VALUES, DIR_ENTRY, DIR_POINTER, DIR_SIZE, Error, GROUP, GROUP_MODEL, KEY, KEY_TRIES,
+    MODEL, MODEL_HANDLING, MODEL_NAME, POOL_HASHES, POOL_STRINGS, PRESET, PRESET_FAMILY,
+    PRESET_HANDLING, PRESET_MODEL, PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR,
+    Readback, Rows, Table, U32, U64,
 };
 use crate::hash::name_hash;
 

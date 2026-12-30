@@ -23,7 +23,7 @@ pub struct Vehicle {
     pub registered: bool,
 }
 
-pub(super) fn one<T>(mut v: Vec<T>, what: &str) -> R<T> {
+fn one<T>(mut v: Vec<T>, what: &str) -> R<T> {
     match v.len() {
         1 => Ok(v.remove(0)),
         0 => Err(Error::NoneOf(what.to_owned())),

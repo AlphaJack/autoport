@@ -32,7 +32,6 @@ mod vehicles;
 mod words;
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
-use vehicles::one;
 pub use vehicles::{Vehicle, vehicle};
 use words::{align16, section_at, u16_at, u32_at, u64_at, usize_at, usize_of};
 
