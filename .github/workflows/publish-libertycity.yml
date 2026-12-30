@@ -1,13 +1,27 @@
 name: Publish to libertycity.net
 
-# Once a release is published, its Windows package becomes the archive of Autoport's file on
+# Once release.yml has published a release, its Windows package becomes the archive of Autoport's file on
 # libertycity.net, through the site's agent API (PengVIn users install from PengVIn's catalogue). The
 # file is made once by hand (it needs screenshots); its id goes in the LIBERTYCITY_FILE_ID repository
 # variable, and the account's personal key (the 32 hex characters of its agent link, from the site's
 # add-file window) in the LIBERTYCITY_AGENT_KEY secret.
+# release.yml calls it: a release made with the repository token starts no `release: published` run.
+# By hand: Actions, this workflow, Run, with the tag.
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      LIBERTYCITY_AGENT_KEY:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v0.0.1)
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -20,7 +34,7 @@ jobs:
       - name: Download the package
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'autoport-[0-9]*-windows-x64.zip'
           mv autoport-[0-9]*-windows-x64.zip "autoport-${TAG#v}.zip"
@@ -28,7 +42,7 @@ jobs:
         env:
           LIBERTYCITY_AGENT_KEY: ${{ secrets.LIBERTYCITY_AGENT_KEY }}
           LIBERTYCITY_FILE_ID: ${{ vars.LIBERTYCITY_FILE_ID }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           base="https://libertycity.net/agent/$LIBERTYCITY_AGENT_KEY"
           # the id of an uploaded archive, once the site has checked it

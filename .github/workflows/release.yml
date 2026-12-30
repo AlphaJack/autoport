@@ -151,21 +151,53 @@ jobs:
           path: autoport-*windows-x64.zip
           if-no-files-found: error
 
-  # A draft: nothing is published until someone presses the button.
+  # Published at once: release-plz pushes the tag when its release PR is merged. The notes are the version's part of
+  # CHANGELOG.md, which that PR wrote.
   release:
     needs: [version, linux, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
       - name: Download
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
       - name: Checksums
         run: sha256sum autoport-* > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - name: Draft release
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # from this version's heading to the next one
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md > notes.md 2>/dev/null || true
+          [ -s notes.md ] || echo "Autoport $VERSION" > notes.md
+          cat notes.md
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "Autoport $TAG" autoport-* SHA256SUMS.txt
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Autoport $TAG" --notes-file notes.md autoport-* SHA256SUMS.txt
+
+  # `./`, not zizmor's `$/`: actionlint 1.7.12, the latest, does not read `$/` yet.
+  pengvin:
+    needs: release
+    uses: ./.github/workflows/publish-pengvin.yml # zizmor: ignore[self-repository]
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      GTAHUB_TOKEN: ${{ secrets.GTAHUB_TOKEN }}
+
+  libertycity:
+    needs: release
+    uses: ./.github/workflows/publish-libertycity.yml # zizmor: ignore[self-repository]
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      LIBERTYCITY_AGENT_KEY: ${{ secrets.LIBERTYCITY_AGENT_KEY }}
