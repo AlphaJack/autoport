@@ -94,7 +94,7 @@ pub fn off(host: Host) -> Result<String, Error> {
     }
     let sections = signature::executable_sections(&headers)?;
     let rva = signature::find(&sections, read)?;
-    let mut now = [0u8; 3];
+    let mut now = [0u8; signature::ON.len()];
     if !host.memory().read(base + rva, &mut now) {
         return Err(Error::Unread(rva));
     }
