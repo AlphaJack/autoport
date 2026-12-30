@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use crate::files::{Files, Sink};
 
 /// The list of the built blocks, in the output.
-pub const LIST: &str = "patches.txt";
+pub const LIST: &str = super::patches_txt::LIST;
 
 #[derive(Debug)]
 pub enum Error {

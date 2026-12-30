@@ -22,6 +22,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [AUTOPAK1 (`car.dat`)](#autopak1-cardat) | Replacement | Imperative | [Audi ABT RS7-R](https://gta6-mods.fr/en/audi-abt-rs7rreplaces-obey-animus/) | 🟢 |
 | [Before/after blocks (`.antes`)](#beforeafter-blocks-antes) | Replacement | Imperative | [BMW M 1000RR](https://gta6-mods.fr/en/bmw-m-1000rr/) | 🟢 |
 | [Bikepack (`.bikepack`)](#bikepack-bikepack) | Add-on | Imperative | [Holocatt's HD Electra Glide Police](https://gta6-mods.fr/en/holocatts-hd-flhtp-electra-glide-police/) | 🟢 |
+| [Car recipe (`installer/car.json`)](#car-recipe-installercarjson) | Replacement | Imperative | [BMW M2 1.3.0](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟡 [^untested] |
 | [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
@@ -65,6 +66,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
 [^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
 [^ps5]: Made for the PS5 version of the game, whose files differ from the PC's.
+[^untested]: Built and checked in tests only; not yet tried in the game.
 
 ## Pack formats
 
@@ -766,6 +768,30 @@ and as `stream/_tables/<name>.zmt` (vise-vfs). The cars' own ranges of it are ta
 can't be merged (a car's is another size, or the merge doesn't fit its stock room) keeps only the
 highest priority car's ranges of it. Kept in `cache/_tables/` until a car sharing a table, its files
 or the game's change.
+
+### Car recipe (`installer/car.json`)
+
+Seen in the BMW M2 and M5 1.3.0 (shapowed). The pack no longer ships the files of the game it changes:
+its `installer/install.ps1` builds them from the player's game, as described by `installer/car.json`.
+Paths in it are relative to the `files` folder beside `installer`.
+
+- `tables`: `file` (`cars/<car>/car/<key>.bin`, which the pack's `patches.txt` names), `archive`
+  (`packs.rpf`), `size`, `parts` (`[offset, length, zlib]` of the archive file: a zlib piece loses
+  its 2-byte header and is inflated; the pieces are joined), `changes` (`[offset, hex prefix of the
+  SHA-256 of the old bytes, base64 new bytes]`) and `sha` (SHA-256 of the result). `extra` and
+  `shaBoth`: more changes and their result when the recipe's `other` car is loaded too; `shaAlso`:
+  results it may have when another mod changed the game file. A table that is not `needed` is left
+  out when the game's bytes differ (`without` says what goes missing).
+- `parts`: stream files (`mods/stream/<folder>/<part>.zft`) built from a stock one (`parts` pieces,
+  `old` the hex prefix of its SHA-256) and `installer/parts/<patch>`: `CPD1`, a 2-byte zlib header,
+  then deflate of `n: i32`, `k: i32`, `k` x `(to: i32, from: i32, len: i32)` copies of the stock
+  bytes, then `n` bytes added (mod 256) to the output's bytes. `sha` is the result's SHA-256.
+- `files`: the pack's own files with their SHA-256.
+
+Autoport builds the tables and the parts in its cache (`car-recipes/`) at start, every hash checked,
+then reads the pack's `patches.txt` over the built tables and rebuilds the resources as for any
+`patches.txt`. The parts are served as vise-vfs files. Another game version is refused before
+anything is served.
 
 ### Valoria recipe (`recipe.bin`)
 

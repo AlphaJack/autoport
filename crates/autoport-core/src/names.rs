@@ -282,3 +282,28 @@ names! {
         Xml = "xml",
     }
 }
+
+names! {
+    /// A key of a car recipe (`installer/car.json`): of the car, its tables, parts and files.
+    pub CarJsonKey {
+        Id = "id",
+        Name = "name",
+        Donor = "donor",
+        Other = "other",
+        Tables = "tables",
+        Parts = "parts",
+        Files = "files",
+        File = "file",
+        Archive = "archive",
+        Size = "size",
+        Needed = "needed",
+        Without = "without",
+        Changes = "changes",
+        Extra = "extra",
+        Sha = "sha",
+        ShaBoth = "shaBoth",
+        ShaAlso = "shaAlso",
+        Old = "old",
+        Patch = "patch",
+    }
+}

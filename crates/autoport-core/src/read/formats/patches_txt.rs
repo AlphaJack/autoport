@@ -13,6 +13,9 @@ use crate::model::{DataRef, Range};
 
 /// Why a `patches.txt` does not read, or its chunks do not go back into a resource. `line` counts
 /// from 1.
+/// The list's file name.
+pub const LIST: &str = "patches.txt";
+
 #[derive(Debug)]
 pub enum Error {
     /// A line has not 4 tab-separated columns.

@@ -57,6 +57,8 @@ pub enum Format {
     OasisProject,
     /// VI-VehicleMods' car patch (`.vmpatch`, `VIMODPT1`): byte ranges of the PS5 game's archive.
     VmPatch,
+    /// A car recipe (`installer/car.json`): tables and stream parts built from the game at start.
+    CarRecipe,
 }
 
 impl fmt::Display for Format {
@@ -85,6 +87,7 @@ impl fmt::Display for Format {
             Self::OasisAddon => "OASIS add-on",
             Self::OasisProject => "OASIS project",
             Self::VmPatch => "VI-VehicleMods car patch",
+            Self::CarRecipe => "car.json recipe",
         })
     }
 }

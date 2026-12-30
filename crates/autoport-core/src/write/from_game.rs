@@ -1,9 +1,10 @@
 //! Builds what a pack only describes, from the player's own game files.
 //!
-//! Valoria's `VRV1` recipes (rebuilt into decoded chunks, then into loose resources as `patches.txt` is) and Czft's `.ctex`
+//! A car recipe's tables and stream parts (`installer/car.json`), Valoria's `VRV1` recipes (rebuilt into decoded chunks, then into loose resources as `patches.txt` is) and Czft's `.ctex`
 //! textures (converted to vise-textures' `.dgtex` with the game's texture pools). Output is cached
 //! until the pack's or the game's files change.
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -12,6 +13,7 @@ use crate::cache::Cache;
 use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op};
 use crate::model::{Component, Format, Pack, Support};
+use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
 use crate::read::formats::{ctex, opensix, patches_txt, text, vrv1};
 use crate::read::game::OpenError;
 use crate::read::game::find_game_file;
@@ -23,6 +25,9 @@ use crate::{hash, read::game, read::scan, read::stock};
 #[derive(Debug)]
 pub enum Error {
     Recipe(vrv1::Error),
+    CarRecipe(car_json::Error),
+    /// The car recipe does not read.
+    CarRecipeFile(scan::ReadError),
     OpenSix(opensix::Error),
     /// The archive the recipe rebuilds is not in the game folder.
     NotFound(String),
@@ -63,6 +68,8 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Recipe(e) => write!(f, "{e}"),
+            Self::CarRecipe(e) => write!(f, "{e}"),
+            Self::CarRecipeFile(e) => write!(f, "{e}"),
             Self::OpenSix(e) => write!(f, "{e}"),
             Self::NotFound(archive) => write!(f, "{archive} not found in the game folder"),
             Self::Archive { archive, source } => write!(f, "{archive}: {source}"),
@@ -163,6 +170,7 @@ fn run(
     stage: Stage,
 ) -> Vec<String> {
     let cars_built = stage == Stage::AfterCars;
+    let recipes = recipe_ids(host, packs);
     let mut log = Vec::new();
     let mut game = None;
     let mut pools: Option<Vec<(String, ctex::Pool)>> = None;
@@ -178,6 +186,12 @@ fn run(
             let done = match c.format {
                 Format::Recipe if !cars_built => recipe(host, c, game_dir, cache, &mut game)
                     .map(|n| format!("{n} resources rebuilt from the recipe")),
+                Format::CarRecipe if !cars_built => {
+                    car_recipe(host, c, game_dir, cache, &mut game, &recipes).map(|(n, parts)| {
+                        added.extend(parts);
+                        format!("{n} file(s) built from the game's files")
+                    })
+                }
                 Format::OpenSixLite if !cars_built => {
                     { redirects(host, c, game_dir, cache, &mut game) }
                         .map(|n| format!("{n} redirected entries rebuilt as files"))
@@ -209,6 +223,226 @@ fn run(
         pack.components.extend(added);
     }
     log
+}
+
+/// The ids of the car recipes of `packs`: a recipe whose other car is among them builds the tables they share.
+fn recipe_ids(fs: &dyn Files, packs: &[Pack]) -> BTreeSet<String> {
+    (packs.iter())
+        .flat_map(|p| &p.components)
+        .filter(|c| c.format == Format::CarRecipe)
+        .filter_map(|c| scan::car_recipe(fs, &c.path).ok())
+        .map(|r| r.id)
+        .collect()
+}
+
+/// The game, opened at most once for the rebuilds of a start.
+type Game = Option<Result<game::Archives, OpenError>>;
+
+/// The folder of a car recipe's output where its stream parts go.
+const PARTS_OUT: &str = "parts";
+
+/// The bytes of `pieces` of the game archive `file`, joined as the car recipe's installer joins them.
+fn pieces_of(fs: &dyn Files, file: &Path, pieces: &[Piece]) -> Result<Vec<u8>, Error> {
+    let mut out = Vec::new();
+    for p in pieces {
+        let bytes = read_at(
+            fs,
+            file,
+            Span {
+                at: p.at,
+                len: p.len,
+            },
+        )?;
+        car_json::join(*p, &bytes, &mut out).map_err(Error::CarRecipe)?;
+    }
+    Ok(out)
+}
+
+/// Builds a car recipe's tables and stream parts from the game into the cache, then rebuilds the
+/// resources its `patches.txt` lists name, as for `patches.txt`; the parts become a ready
+/// vise-vfs component. The number of files, and that component.
+fn car_recipe(
+    host: &dyn Host,
+    c: &mut Component,
+    game_dir: &Path,
+    cache: Cache<'_>,
+    game: &mut Game,
+    recipes: &BTreeSet<String>,
+) -> Result<(usize, Option<Component>), Error> {
+    let r = scan::car_recipe(host, &c.path).map_err(Error::CarRecipeFile)?;
+    let pair = match &r.other {
+        Some(o) if recipes.contains(o) => Pair::WithOther,
+        _ => Pair::Alone,
+    };
+    let archives = Archives { host, game_dir };
+    let mut stamped = vec![c.path.clone()];
+    for a in (r.tables.iter().map(|t| &t.archive)).chain(r.parts.iter().map(|p| &p.archive)) {
+        let file = archives.find(a)?;
+        if !stamped.contains(&file) {
+            stamped.push(file);
+        }
+    }
+    let out = out_dir(cache, "car-recipes", c);
+    let files_out = out.join(car_json::FILES);
+    let lists: Vec<&String> = (r.files.iter())
+        .filter(|f| last_part(f) == patches_txt::LIST)
+        .collect();
+    let inputs = format!("{}\n{pair:?}", stamp(host, &stamped));
+    if !fresh(host, &out, &inputs) {
+        let built = Built {
+            recipe: &r,
+            path: &c.path,
+            out: &out,
+            pair,
+        };
+        build_recipe_files(&archives, &built, &lists, inputs)?;
+    }
+    c.notes.extend(
+        host.read_string(&out.join(LEFT_OUT))?
+            .lines()
+            .map(str::to_owned),
+    );
+    let mut ranges = Vec::new();
+    for rel in &lists {
+        let list = scan::rel_path(&files_out, rel);
+        let text = host.read_string(&list)?;
+        let dir = list.parent().unwrap_or(&files_out);
+        ranges.extend(patches_txt::read(host, dir, &text).map_err(Error::Patches)?);
+    }
+    c.ranges = ranges;
+    let rebuilt = out_dir(cache, "rebuilt", c);
+    let rb = crate::write::rebuild::rebuild_patches(host, c, game_dir, game, &rebuilt)?;
+    c.notes.extend(rb.skipped);
+    for m in stock_models_in(host, &rebuilt) {
+        if !c.replaces.contains(&m) {
+            c.replaces.push(m);
+        }
+    }
+    c.built = Some(rebuilt);
+    let parts_out = out.join(PARTS_OUT);
+    let part = (!r.parts.is_empty()).then(|| {
+        let mut s = Component::new(Format::ViseStream, parts_out, format!("{} parts", c.label));
+        s.replaces = (r.parts.iter())
+            .filter_map(|p| Path::new(&p.file).file_stem()?.to_str().map(str::to_owned))
+            .collect();
+        s.notes
+            .push("stream parts built from the game's own and the pack's patches".into());
+        s.support = Support::Ready;
+        s
+    });
+    Ok((rb.files + r.parts.len(), part))
+}
+
+/// The game folder a car recipe reads its archives from.
+struct Archives<'a> {
+    host: &'a dyn Host,
+    game_dir: &'a Path,
+}
+
+impl Archives<'_> {
+    fn find(&self, name: &str) -> Result<PathBuf, Error> {
+        find_game_file(self.host, self.game_dir, name)
+            .ok_or_else(|| Error::NotFound(name.to_owned()))
+    }
+}
+
+/// A car recipe being built: the recipe, its file, the output folder and whether its other car is loaded.
+struct Built<'a> {
+    recipe: &'a car_json::Recipe,
+    path: &'a Path,
+    out: &'a Path,
+    pair: Pair,
+}
+
+/// Builds a car recipe's tables and parts into `b.out`, with its `patches.txt` lists, what it left
+/// out and the stamp of its inputs.
+fn build_recipe_files(
+    archives: &Archives<'_>,
+    b: &Built<'_>,
+    lists: &[&String],
+    inputs: String,
+) -> Result<(), Error> {
+    let host = archives.host;
+    let files_out = b.out.join(car_json::FILES);
+    host.apply(&Changes {
+        ops: vec![Op::Remove(b.out.to_path_buf())],
+        undo: Vec::new(),
+    })?;
+    let mut ops = Vec::new();
+    let mut left_out = Vec::new();
+    let mut gone: Vec<&str> = Vec::new();
+    for t in &b.recipe.tables {
+        let file = archives.find(&t.archive)?;
+        let joined = pieces_of(host, &file, &t.pieces)?;
+        match car_json::build_table(t, joined, b.pair) {
+            Ok(bytes) => ops.push(Op::Write {
+                at: scan::rel_path(&files_out, &t.file),
+                bytes: bytes.into(),
+            }),
+            Err(_) if !t.needed => {
+                left_out.push(format!("{}: left out: {}", t.file, t.without));
+                gone.push(last_part(&t.file));
+            }
+            Err(e) => return Err(Error::CarRecipe(e)),
+        }
+    }
+    let patches = b.path.parent().unwrap_or(b.path).join(car_json::PATCHES);
+    for p in &b.recipe.parts {
+        let file = archives.find(&p.archive)?;
+        let stock = pieces_of(host, &file, &p.pieces)?;
+        let patch = read_capped(host, &scan::rel_path(&patches, &p.patch))?;
+        let built =
+            car_json::build_part(p, &stock, PatchBytes(&patch)).map_err(Error::CarRecipe)?;
+        ops.push(Op::Write {
+            at: b.out.join(PARTS_OUT).join(last_part(&p.file)),
+            bytes: built.into(),
+        });
+    }
+    // the lines of a table left out go too, as the installer's loader finds no file for them
+    let root = scan::recipe_root(b.path);
+    for rel in lists {
+        let list = read_capped(host, &scan::rel_path(&root, rel))?;
+        let text = String::from_utf8_lossy(&list);
+        let kept: Vec<&str> = (text.lines())
+            .filter(|l| !gone.iter().any(|g| l.contains(g)))
+            .collect();
+        ops.push(lines_write(scan::rel_path(&files_out, rel), &kept));
+    }
+    ops.push(lines_write(b.out.join(LEFT_OUT), &left_out));
+    ops.push(Op::Write {
+        at: b.out.join(STAMP),
+        bytes: inputs.into_bytes().into(),
+    });
+    host.apply(&Changes {
+        ops,
+        undo: Vec::new(),
+    })?;
+    Ok(())
+}
+
+/// The last part of `rel`, a path with `/` or `\\` between its parts.
+fn last_part(rel: &str) -> &str {
+    rel.rsplit(['/', '\\']).next().unwrap_or(rel)
+}
+
+/// What a car recipe left out, one line each, in its output.
+const LEFT_OUT: &str = ".left-out";
+
+/// A file of a pack read whole, up to [`car_json::MAX_FILE`].
+/// Writes `lines` to `at`, one per line.
+fn lines_write<S: std::borrow::Borrow<str>>(at: PathBuf, lines: &[S]) -> Op {
+    Op::Write {
+        at,
+        bytes: lines.join("\n").into_bytes().into(),
+    }
+}
+
+fn read_capped(fs: &dyn Files, f: &Path) -> Result<Vec<u8>, Error> {
+    let name = f.to_string_lossy().into_owned();
+    if fs.meta(f).map_err(Error::Read)?.len > car_json::MAX_FILE {
+        return Err(Error::TooBig(name));
+    }
+    fs.read(f).map(Vec::from).map_err(Error::Read)
 }
 
 fn read_at(fs: &dyn Files, file: &Path, span: Span<u64>) -> Result<Vec<u8>, Error> {
