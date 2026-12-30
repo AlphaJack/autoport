@@ -141,15 +141,25 @@ pub fn render(packs: &[Pack], plan: &Plan) -> String {
 /// What was set aside in `p` and why: plugins, installers, scripts.
 fn skipped_lines(s: &mut String, p: &Pack) {
     let count = |w: Skipped| p.skipped.iter().filter(|f| f.why == w).count();
-    let plugins: Vec<_> = p
-        .skipped
-        .iter()
-        .filter(|f| f.why == Skipped::WindowsPlugin)
-        .filter_map(|f| f.path.file_name())
-        .map(|n| n.to_string_lossy().into_owned())
-        .collect();
+    let names = |w: Skipped| -> Vec<String> {
+        (p.skipped.iter())
+            .filter(|f| f.why == w)
+            .filter_map(|f| f.path.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .collect()
+    };
+    let plugins = names(Skipped::WindowsPlugin);
     if !plugins.is_empty() {
         writeln!(s, "  Windows plugins, not loaded: {}", plugins.join(", ")).ok();
+    }
+    let loaders = names(Skipped::BundledLoader);
+    if !loaders.is_empty() {
+        writeln!(
+            s,
+            "  loaders bundled with the pack, not used: {}; Autoport and your VISE load the cars",
+            loaders.join(", ")
+        )
+        .ok();
     }
     let (inst, luau) = (count(Skipped::Installer), count(Skipped::Luau));
     let lua = count(Skipped::Lua);

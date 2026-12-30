@@ -348,6 +348,9 @@ Seen in the Celta 2014; `.dgtex`: [Loose models and `.dgtex`](#loose-models-and-
 `mods/stream/.../addon/...`: new files registered with the streamer.
 A name the game does not have is a new car wherever it sits (it needs catalogue entries);
 `<stock model>_...` is one of that car's parts, replaced by name.
+A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its core renamed
+`ZoomStream.dll`, `plugins/`): those are loaders the pack bundles, never used; its `mods/stream` and
+`mods/textures` load as any other.
 
 ### Sound banks (`audio.rpf`)
 

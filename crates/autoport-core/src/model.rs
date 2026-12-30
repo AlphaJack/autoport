@@ -250,7 +250,7 @@ pub enum Skipped {
     /// `.luau` (vise-menu `is_valid_luau_filename`).
     Lua,
     /// A Windows loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader,
-    /// carloader, an `xinput1_4.dll` proxy).
+    /// carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of its own).
     BundledLoader,
 }
 
