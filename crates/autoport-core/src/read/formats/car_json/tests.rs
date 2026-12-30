@@ -141,7 +141,7 @@ fn joins_plain_and_zlib_pieces() {
     )
     .unwrap();
     assert_eq!(out, b"helloworld");
-    let bad = join(
+    let broken = join(
         Piece {
             at: 9,
             len: 0,
@@ -150,7 +150,7 @@ fn joins_plain_and_zlib_pieces() {
         &[0x78, 0x9c, 0xff, 0xff],
         &mut out,
     );
-    assert!(matches!(bad, Err(Error::Inflate(_))));
+    assert!(matches!(broken, Err(Error::Inflate(_))));
 }
 
 /// A `CPD1` patch: `n`, the copies, then the bytes to add.

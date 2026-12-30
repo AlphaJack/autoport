@@ -406,15 +406,9 @@ fn build_recipe_files(
         let kept: Vec<&str> = (text.lines())
             .filter(|l| !gone.iter().any(|g| l.contains(g)))
             .collect();
-        ops.push(Op::Write {
-            at: scan::rel_path(&files_out, rel),
-            bytes: kept.join("\n").into_bytes().into(),
-        });
+        ops.push(lines_write(scan::rel_path(&files_out, rel), &kept));
     }
-    ops.push(Op::Write {
-        at: b.out.join(LEFT_OUT),
-        bytes: left_out.join("\n").into_bytes().into(),
-    });
+    ops.push(lines_write(b.out.join(LEFT_OUT), &left_out));
     ops.push(Op::Write {
         at: b.out.join(STAMP),
         bytes: inputs.into_bytes().into(),
@@ -435,6 +429,14 @@ fn last_part(rel: &str) -> &str {
 const LEFT_OUT: &str = ".left-out";
 
 /// A file of a pack read whole, up to [`car_json::MAX_FILE`].
+/// Writes `lines` to `at`, one per line.
+fn lines_write<S: std::borrow::Borrow<str>>(at: PathBuf, lines: &[S]) -> Op {
+    Op::Write {
+        at,
+        bytes: lines.join("\n").into_bytes().into(),
+    }
+}
+
 fn read_capped(fs: &dyn Files, f: &Path) -> Result<Vec<u8>, Error> {
     let name = f.to_string_lossy().into_owned();
     if fs.meta(f).map_err(Error::Read)?.len > car_json::MAX_FILE {
