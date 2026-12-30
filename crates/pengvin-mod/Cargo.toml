@@ -1,12 +1,12 @@
 [package]
 name = "pengvin-mod"
 description = "Native mod ABI for PengVIn"
-# Upstream's version (pengvin-sdk e85a62d, ABI 1.9), not Autoport's: release-plz bumps the workspace version.
-version = "0.3.2"
+# Upstream's version (pengvin-community-mods sdk/ 3ac2e951, ABI 1.12), not Autoport's: release-plz bumps the workspace version.
+version = "0.3.3"
 edition.workspace = true
 # Mods outside this workspace build this crate with their own, older toolchains: keep this aligned
-# with pengvin-sdk's oldest supported Rust (`native_hook!` needs 1.88).
-rust-version = "1.88"
+# with upstream's oldest supported Rust.
+rust-version = "1.98"
 # Licensed under MIT (see `LICENSE`); PengVIn itself remains GPL-3.0-or-later.
 license = "MIT"
 publish.workspace = true
