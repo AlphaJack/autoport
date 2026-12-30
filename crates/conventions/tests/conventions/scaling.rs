@@ -140,8 +140,6 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &[
             "apply::prepare",
             "apply::refusal",
-            "carcopy::install_merged",
-            "carcopy::read_assets",
             "copies::build",
             "copies::catalogue_inputs",
             "copies::shared",
@@ -159,6 +157,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "s21cars::build",
             "s21cars::stamps",
             "shared::merge",
+            "staging::install_merged",
+            "staging::read_assets",
             "tables::merge",
             "vise::tables",
         ],
