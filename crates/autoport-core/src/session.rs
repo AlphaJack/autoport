@@ -286,7 +286,7 @@ impl Session {
             packages,
             &files,
             self.catalogue.as_ref(),
-            script.as_deref(),
+            Some(script.as_str()),
         ) {
             // nothing of it loads: VISE Manager turned the package off
             Ok(written) if written.disabled => {
