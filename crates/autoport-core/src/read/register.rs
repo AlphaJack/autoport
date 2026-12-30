@@ -650,6 +650,9 @@ pub struct Own {
     pub added: Vec<Rec>,
     /// Records whose structure and name it has, but none that says the same.
     pub changed: Vec<Rec>,
+    /// Added records that reach a structure the game's register has no layout for (a class
+    /// sheet's item): vise-vfs refuses a fragment holding one whole, so they stay out.
+    pub foreign: Vec<Rec>,
 }
 
 impl Reg<'_> {
@@ -683,7 +686,23 @@ impl Reg<'_> {
                 out.added.push(*x);
             }
         }
+        let mut added = Vec::with_capacity(out.added.len());
+        for x in std::mem::take(&mut out.added) {
+            if self.fits(x, stock)? {
+                added.push(x);
+            } else {
+                out.foreign.push(x);
+            }
+        }
+        out.added = added;
         Ok(out)
+    }
+
+    /// Whether every structure `x` reaches has a layout in `stock`.
+    fn fits(&self, x: Rec, stock: &Reg<'_>) -> Result<bool, Error> {
+        let mut piece = Piece::new(self);
+        piece.add(x)?;
+        Ok(piece.types.iter().all(|t| stock.size_of.contains_key(t)))
     }
 
     /// `recs` (records of `self`) and what they point to, as an `S21REG01` piece.
@@ -1149,7 +1168,10 @@ mod tests {
         let pack = merge(&stock, std::slice::from_ref(&piece)).unwrap();
         let (stock, pack) = (Reg::new(stock).unwrap(), Reg::new(pack).unwrap());
         let own = pack.own(&stock).unwrap();
-        assert_eq!((own.added.len(), own.changed.len()), (1, 0));
+        assert_eq!(
+            (own.added.len(), own.changed.len(), own.foreign.len()),
+            (1, 0, 0)
+        );
         assert_eq!(pack.piece(&own.added).unwrap(), piece);
         assert_eq!(stock.own(&stock).unwrap(), Own::default());
     }
