@@ -3,7 +3,7 @@
 //!
 //! The script is `spawn_menu.luau` after a table of the add-ons; it uses VISE's `menu_bridge` and
 //! `VISE::_CREATE_VEHICLE`, which `PengVIn`'s port of VISE has too. With no add-ons it is
-//! [`EMPTY`]: VISE keeps the pages a script synced in `custom_menu.json` past the game's end, so
+//! `EMPTY`: VISE keeps the pages a script synced in `custom_menu.json` past the game's end, so
 //! a start without add-ons still syncs, to no pages.
 
 use std::fmt::Write as _;
@@ -32,7 +32,7 @@ fn luau_string(s: &str) -> String {
     out
 }
 
-/// The script for `addons`; with none, [`EMPTY`].
+/// The script for `addons`; with none, `EMPTY`.
 #[must_use]
 pub fn script(addons: &[Addon]) -> String {
     if addons.is_empty() {
