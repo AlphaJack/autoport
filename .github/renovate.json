@@ -62,18 +62,6 @@
       "datasourceTemplate": "github-release-attachments"
     },
     {
-      "description": "cargo-pgo, installed by version in the release",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/release\\.yml$/"
-      ],
-      "matchStrings": [
-        "cargo install cargo-pgo --version (?<currentValue>\\S+)"
-      ],
-      "depNameTemplate": "cargo-pgo",
-      "datasourceTemplate": "crate"
-    },
-    {
       "description": "the Rust toolchain every workflow pins",
       "customType": "regex",
       "managerFilePatterns": [
