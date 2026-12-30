@@ -3,8 +3,9 @@
 //! As s21carloader's loader does on Windows (`signature_check_off`, s21carloader by S21, MIT): the
 //! pattern found once in the game image's executable sections (`autoport_core::signature`), read
 //! as its executable holds them (`detours_more.original_bytes`) where the regions query says they
-//! are committed, then a pre-boot patch with the expected bytes (`stage_patch`, during init), or a
-//! live one (`patch_live`) when staging is refused.
+//! are committed, then a pre-boot patch with the expected bytes (`stage_patch`, during init). When
+//! another mod has the place (staging refused, or other bytes there), it is left to that mod: two
+//! writers of one place make `PengVIn` drop every mod.
 
 use autoport_core::signature::{self, Error};
 use autoport_core::span::Span;
@@ -45,10 +46,13 @@ fn committed(host: Host, span: Span) -> bool {
     true
 }
 
-/// Writes [`signature::OFF`] at `addr` over [`signature::ON`].
+/// Stages [`signature::OFF`] at `addr` over [`signature::ON`].
+///
+/// # Errors
+/// [`Error::Taken`]: `PengVIn` refused it, another mod having staged a patch there.
 #[expect(
     unsafe_code,
-    reason = "the ABI's patch calls, given the bytes found there"
+    reason = "the ABI's patch call, given the bytes found there"
 )]
 fn write(host: Host, addr: usize) -> Result<(), Error> {
     // SAFETY: `sete dl` -> `xor dl,dl; nop`, three bytes for three, checked against ON first.
@@ -56,23 +60,17 @@ fn write(host: Host, addr: usize) -> Result<(), Error> {
         host.hooks()
             .stage_patch(addr, &signature::ON, &signature::OFF)
     } {
-        return Ok(());
+        Ok(())
+    } else {
+        Err(Error::Taken)
     }
-    // SAFETY: as above; a single 3-byte write of whole instructions.
-    if unsafe {
-        host.memory_ext()
-            .patch_live(addr, Some(&signature::ON), &signature::OFF)
-    } {
-        return Ok(());
-    }
-    Err(Error::Refused("stage_patch and patch_live"))
 }
 
 /// Turns the check off in the game image: a line for the log, or why it was left on.
 ///
 /// # Errors
-/// No image, the pattern is not there exactly once, it can't be read, or `PengVIn` refuses the
-/// patch.
+/// No image, the pattern is not there exactly once, it can't be read, or another mod has the
+/// place ([`Error::Taken`]).
 pub fn off(host: Host) -> Result<String, Error> {
     let base = host.title_base();
     let size = usize::try_from(host.title_image_size()).unwrap_or(0);
@@ -96,6 +94,15 @@ pub fn off(host: Host) -> Result<String, Error> {
     }
     let sections = signature::executable_sections(&headers)?;
     let rva = signature::find(&sections, read)?;
-    write(host, base + rva)?;
-    Ok(signature::turned_off(rva))
+    let mut now = [0u8; 3];
+    if !host.memory().read(base + rva, &mut now) {
+        return Err(Error::Unread(rva));
+    }
+    match signature::live(now)? {
+        signature::Live::Off => Ok(signature::found_off(rva)),
+        signature::Live::On => {
+            write(host, base + rva)?;
+            Ok(signature::turned_off(rva))
+        }
+    }
 }
