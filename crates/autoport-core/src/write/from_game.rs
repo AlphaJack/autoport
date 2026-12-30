@@ -274,88 +274,28 @@ fn car_recipe(
         Some(o) if recipes.contains(o) => Pair::WithOther,
         _ => Pair::Alone,
     };
-    let archive = |name: &String| {
-        find_game_file(host, game_dir, name).ok_or_else(|| Error::NotFound(name.clone()))
-    };
+    let archives = Archives { host, game_dir };
     let mut stamped = vec![c.path.clone()];
-    for a in r
-        .tables
-        .iter()
-        .map(|t| &t.archive)
-        .chain(r.parts.iter().map(|p| &p.archive))
-    {
-        let file = archive(a)?;
+    for a in (r.tables.iter().map(|t| &t.archive)).chain(r.parts.iter().map(|p| &p.archive)) {
+        let file = archives.find(a)?;
         if !stamped.contains(&file) {
             stamped.push(file);
         }
     }
     let out = out_dir(cache, "car-recipes", c);
     let files_out = out.join(car_json::FILES);
-    let parts_out = out.join(PARTS_OUT);
     let lists: Vec<&String> = (r.files.iter())
         .filter(|f| last_part(f) == patches_txt::LIST)
         .collect();
     let inputs = format!("{}\n{pair:?}", stamp(host, &stamped));
     if !fresh(host, &out, &inputs) {
-        host.apply(&Changes {
-            ops: vec![Op::Remove(out.clone())],
-            undo: Vec::new(),
-        })?;
-        let mut ops = Vec::new();
-        let mut left_out = Vec::new();
-        let mut gone: Vec<&str> = Vec::new();
-        for t in &r.tables {
-            let file = archive(&t.archive)?;
-            let joined = pieces_of(host, &file, &t.pieces)?;
-            match car_json::build_table(t, joined, pair) {
-                Ok(b) => ops.push(Op::Write {
-                    at: scan::rel_path(&files_out, &t.file),
-                    bytes: b.into(),
-                }),
-                Err(_) if !t.needed => {
-                    left_out.push(format!("{}: left out: {}", t.file, t.without));
-                    gone.push(last_part(&t.file));
-                }
-                Err(e) => return Err(Error::CarRecipe(e)),
-            }
-        }
-        let patches = c.path.parent().unwrap_or(&c.path).join(car_json::PATCHES);
-        for p in &r.parts {
-            let file = archive(&p.archive)?;
-            let stock = pieces_of(host, &file, &p.pieces)?;
-            let patch = read_capped(host, &scan::rel_path(&patches, &p.patch))?;
-            let built =
-                car_json::build_part(p, &stock, PatchBytes(&patch)).map_err(Error::CarRecipe)?;
-            ops.push(Op::Write {
-                at: parts_out.join(last_part(&p.file)),
-                bytes: built.into(),
-            });
-        }
-        let root = scan::recipe_root(&c.path);
-        // the lines of a table left out go too, as the installer's loader finds no file for them
-        for rel in &lists {
-            let list = read_capped(host, &scan::rel_path(&root, rel))?;
-            let text = String::from_utf8_lossy(&list);
-            let kept: Vec<&str> = (text.lines())
-                .filter(|l| !gone.iter().any(|g| l.contains(g)))
-                .collect();
-            ops.push(Op::Write {
-                at: scan::rel_path(&files_out, rel),
-                bytes: kept.join("\n").into_bytes().into(),
-            });
-        }
-        ops.push(Op::Write {
-            at: out.join(LEFT_OUT),
-            bytes: left_out.join("\n").into_bytes().into(),
-        });
-        ops.push(Op::Write {
-            at: out.join(STAMP),
-            bytes: inputs.into_bytes().into(),
-        });
-        host.apply(&Changes {
-            ops,
-            undo: Vec::new(),
-        })?;
+        let built = Built {
+            recipe: &r,
+            path: &c.path,
+            out: &out,
+            pair,
+        };
+        build_recipe_files(&archives, &built, &lists, inputs)?;
     }
     c.notes.extend(
         host.read_string(&out.join(LEFT_OUT))?
@@ -379,12 +319,9 @@ fn car_recipe(
         }
     }
     c.built = Some(rebuilt);
+    let parts_out = out.join(PARTS_OUT);
     let part = (!r.parts.is_empty()).then(|| {
-        let mut s = Component::new(
-            Format::ViseStream,
-            parts_out.clone(),
-            format!("{} parts", c.label),
-        );
+        let mut s = Component::new(Format::ViseStream, parts_out, format!("{} parts", c.label));
         s.replaces = (r.parts.iter())
             .filter_map(|p| Path::new(&p.file).file_stem()?.to_str().map(str::to_owned))
             .collect();
@@ -394,6 +331,99 @@ fn car_recipe(
         s
     });
     Ok((rb.files + r.parts.len(), part))
+}
+
+/// The game folder a car recipe reads its archives from.
+struct Archives<'a> {
+    host: &'a dyn Host,
+    game_dir: &'a Path,
+}
+
+impl Archives<'_> {
+    fn find(&self, name: &str) -> Result<PathBuf, Error> {
+        find_game_file(self.host, self.game_dir, name)
+            .ok_or_else(|| Error::NotFound(name.to_owned()))
+    }
+}
+
+/// A car recipe being built: the recipe, its file, the output folder and whether its other car is loaded.
+struct Built<'a> {
+    recipe: &'a car_json::Recipe,
+    path: &'a Path,
+    out: &'a Path,
+    pair: Pair,
+}
+
+/// Builds a car recipe's tables and parts into `b.out`, with its `patches.txt` lists, what it left
+/// out and the stamp of its inputs.
+fn build_recipe_files(
+    archives: &Archives<'_>,
+    b: &Built<'_>,
+    lists: &[&String],
+    inputs: String,
+) -> Result<(), Error> {
+    let host = archives.host;
+    let files_out = b.out.join(car_json::FILES);
+    host.apply(&Changes {
+        ops: vec![Op::Remove(b.out.to_path_buf())],
+        undo: Vec::new(),
+    })?;
+    let mut ops = Vec::new();
+    let mut left_out = Vec::new();
+    let mut gone: Vec<&str> = Vec::new();
+    for t in &b.recipe.tables {
+        let file = archives.find(&t.archive)?;
+        let joined = pieces_of(host, &file, &t.pieces)?;
+        match car_json::build_table(t, joined, b.pair) {
+            Ok(bytes) => ops.push(Op::Write {
+                at: scan::rel_path(&files_out, &t.file),
+                bytes: bytes.into(),
+            }),
+            Err(_) if !t.needed => {
+                left_out.push(format!("{}: left out: {}", t.file, t.without));
+                gone.push(last_part(&t.file));
+            }
+            Err(e) => return Err(Error::CarRecipe(e)),
+        }
+    }
+    let patches = b.path.parent().unwrap_or(b.path).join(car_json::PATCHES);
+    for p in &b.recipe.parts {
+        let file = archives.find(&p.archive)?;
+        let stock = pieces_of(host, &file, &p.pieces)?;
+        let patch = read_capped(host, &scan::rel_path(&patches, &p.patch))?;
+        let built =
+            car_json::build_part(p, &stock, PatchBytes(&patch)).map_err(Error::CarRecipe)?;
+        ops.push(Op::Write {
+            at: b.out.join(PARTS_OUT).join(last_part(&p.file)),
+            bytes: built.into(),
+        });
+    }
+    // the lines of a table left out go too, as the installer's loader finds no file for them
+    let root = scan::recipe_root(b.path);
+    for rel in lists {
+        let list = read_capped(host, &scan::rel_path(&root, rel))?;
+        let text = String::from_utf8_lossy(&list);
+        let kept: Vec<&str> = (text.lines())
+            .filter(|l| !gone.iter().any(|g| l.contains(g)))
+            .collect();
+        ops.push(Op::Write {
+            at: scan::rel_path(&files_out, rel),
+            bytes: kept.join("\n").into_bytes().into(),
+        });
+    }
+    ops.push(Op::Write {
+        at: b.out.join(LEFT_OUT),
+        bytes: left_out.join("\n").into_bytes().into(),
+    });
+    ops.push(Op::Write {
+        at: b.out.join(STAMP),
+        bytes: inputs.into_bytes().into(),
+    });
+    host.apply(&Changes {
+        ops,
+        undo: Vec::new(),
+    })?;
+    Ok(())
 }
 
 /// The last part of `rel`, a path with `/` or `\\` between its parts.

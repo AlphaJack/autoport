@@ -21,7 +21,7 @@ use names::{ext, lower_name};
 
 /// Why a pack file that looks like a known layout does not read.
 #[derive(Debug)]
-pub(crate) enum ReadError {
+pub enum ReadError {
     Unpack(crate::read::unpack::Error),
     Io(io::Error),
     NoPackJson,

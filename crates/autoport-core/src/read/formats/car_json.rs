@@ -412,50 +412,44 @@ fn word(r: &[u8], n: usize) -> Option<usize> {
 ///
 /// # Errors
 /// The stock file is not the one the recipe was made for, or the patch is damaged.
-pub fn build_part(p: &Part, stock: &[u8], patch: PatchBytes<'_>) -> Result<Vec<u8>, Error> {
-    if !digest(stock).starts_with(&p.old) {
-        return Err(Error::NotStock(p.file.clone()));
+pub fn build_part(part: &Part, stock: &[u8], patch: PatchBytes<'_>) -> Result<Vec<u8>, Error> {
+    if !digest(stock).starts_with(&part.old) {
+        return Err(Error::NotStock(part.file.clone()));
     }
-    let damaged = || Error::Patch(p.patch.clone());
-    let body = patch
-        .0
-        .strip_prefix(PATCH_MAGIC)
-        .and_then(|b| b.get(ZLIB_HEADER..))
+    let damaged = || Error::Patch(part.patch.clone());
+    let body = (patch.0.strip_prefix(PATCH_MAGIC))
+        .and_then(|rest| rest.get(ZLIB_HEADER..))
         .ok_or_else(damaged)?;
-    let mut r = Vec::new();
+    let mut words = Vec::new();
     flate2::read::DeflateDecoder::new(body)
         .take(MAX_FILE.saturating_mul(2))
-        .read_to_end(&mut r)
-        .map_err(|_| Error::Inflate(p.patch.clone()))?;
-    let n = word(&r, 0).ok_or_else(damaged)?;
-    let k = word(&r, 1).ok_or_else(damaged)?;
-    if n as u64 > MAX_FILE {
-        return Err(Error::TooBig(p.file.clone()));
+        .read_to_end(&mut words)
+        .map_err(|_| Error::Inflate(part.patch.clone()))?;
+    let size = word(&words, 0).ok_or_else(damaged)?;
+    let copies = word(&words, 1).ok_or_else(damaged)?;
+    if size as u64 > MAX_FILE {
+        return Err(Error::TooBig(part.file.clone()));
     }
-    let mut o = vec![0u8; n];
-    for i in 0..k {
-        let w = HEAD_WORDS + i * COPY_WORDS;
-        let (Some(to), Some(from), Some(len)) = (word(&r, w), word(&r, w + 1), word(&r, w + 2))
-        else {
+    let mut out = vec![0u8; size];
+    for copy in 0..copies {
+        let first = HEAD_WORDS + copy * COPY_WORDS;
+        let at = |n: usize| word(&words, first + n);
+        let (Some(to), Some(from), Some(len)) = (at(0), at(1), at(2)) else {
             return Err(damaged());
         };
-        let src = stock
-            .get(from..from.saturating_add(len))
-            .ok_or_else(damaged)?;
-        let dst = o.get_mut(to..to.saturating_add(len)).ok_or_else(damaged)?;
+        let src = (stock.get(from..from.saturating_add(len))).ok_or_else(damaged)?;
+        let dst = (out.get_mut(to..to.saturating_add(len))).ok_or_else(damaged)?;
         dst.copy_from_slice(src);
     }
-    let adds_at = (HEAD_WORDS + k * COPY_WORDS) * WORD;
-    let adds = r
-        .get(adds_at..adds_at.saturating_add(n))
-        .ok_or_else(damaged)?;
-    for (b, a) in o.iter_mut().zip(adds) {
-        *b = b.wrapping_add(*a);
+    let adds_at = (HEAD_WORDS + copies * COPY_WORDS) * WORD;
+    let adds = (words.get(adds_at..adds_at.saturating_add(size))).ok_or_else(damaged)?;
+    for (byte, add) in out.iter_mut().zip(adds) {
+        *byte = byte.wrapping_add(*add);
     }
-    if digest(&o) != p.sha {
+    if digest(&out) != part.sha {
         return Err(damaged());
     }
-    Ok(o)
+    Ok(out)
 }
 
 #[cfg(test)]
