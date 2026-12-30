@@ -282,11 +282,25 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     for &at in &plan.kept {
         let pack = &packs[at.pack];
         let c = &pack.components[at.component];
-        let files = if stages(c) {
+        let mut files = if stages(c) {
             assets(fs, c, &short_folder(&pack.id))
         } else {
             Vec::new()
         };
+        // the models of its cars another pack replaces first ([`Plan::dropped`])
+        let dropped: Vec<&str> = plan
+            .dropped
+            .iter()
+            .filter(|d| d.at == at)
+            .map(|d| d.stock.as_str())
+            .collect();
+        if !dropped.is_empty() {
+            files.retain(|f| {
+                let name = f.name.rsplit('/').next().unwrap_or(&f.name);
+                model_len(name)
+                    .is_none_or(|n| !dropped.iter().any(|m| m.eq_ignore_ascii_case(&name[..n])))
+            });
+        }
         out.extend(plan.cars(at).iter().cloned().map(|mut car| {
             car.assets.clone_from(&files);
             car
