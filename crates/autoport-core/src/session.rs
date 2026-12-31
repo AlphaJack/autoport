@@ -35,6 +35,9 @@ pub struct Session {
     cache: PathBuf,
     /// The game folder, when known.
     game: Option<PathBuf>,
+    /// The new models (lowercase) whose engine sound the package's `game_common.dat581.rel`
+    /// holds ([`Session::write_package`]): the hosts' hook leaves them alone.
+    sounded: BTreeSet<String>,
 }
 
 /// The package's path of the game's sound objects, which the game opens by path.
@@ -91,6 +94,7 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
         shared,
         cache: cache.to_path_buf(),
         game: game.map(Path::to_path_buf),
+        sounded: BTreeSet::new(),
     }
 }
 
@@ -313,9 +317,10 @@ impl Session {
     }
 
     /// One `game_common.dat581.rel` with the packs' sound objects ([`Car::audio`]) and each new
-    /// model's donor's engine sound ([`Session::donors`]), staged in `files`. Lines for the log.
+    /// model's donor's engine sound ([`Session::donors`]), staged in `files`; the models it gives
+    /// one are kept ([`Session::sounds`] leaves them out of the hook). Lines for the log.
     fn stage_sounds(
-        &self,
+        &mut self,
         host: &dyn Host,
         cars: &[Car],
         stock: &crate::audio::Settings,
@@ -346,7 +351,9 @@ impl Session {
         let dir = self.cache.join(crate::write::overlay::MERGED);
         let written = crate::write::audio::write(host, &dir, inputs);
         let mut log = written.log;
+        self.sounded.clear();
         if let Some(src) = written.path {
+            self.sounded.extend(written.covered);
             let rel = sounds_rel();
             if files.iter().any(|f| f.rel == rel) {
                 log.push(format!(
@@ -473,13 +480,25 @@ impl Session {
     /// hosts' hook (`crate::sound`), and a line for each. Its donor, in the order of
     /// [`crate::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
     /// stock car it is made from or like, or its catalogue rows' donor ([`Session::write_package`]
-    /// fills those first).
+    /// fills those first). A model whose engine sound the package's `game_common.dat581.rel`
+    /// holds is left out of the hook: it plays by its name with VISE alone.
     #[must_use]
     pub fn sounds(&self, fs: &dyn Files) -> (crate::sound::Table, Vec<String>) {
         let cars = self.donors(fs);
-        let lines = cars.iter().map(|(id, c)| c.line(id)).collect();
-        let table =
-            crate::sound::Table::new(cars.iter().map(|(m, c)| (m.as_str(), c.donor.as_str())));
+        let file = crate::audio::FILE;
+        let in_file = |id: &str| self.sounded.contains(&id.to_ascii_lowercase());
+        let lines = (cars.iter())
+            .map(|(id, c)| {
+                let line = c.line(id);
+                if in_file(id.as_str()) {
+                    format!("{line}, from {file}")
+                } else {
+                    line
+                }
+            })
+            .collect();
+        let hooked = cars.iter().filter(|(id, _)| !in_file(id.as_str()));
+        let table = crate::sound::Table::new(hooked.map(|(m, c)| (m.as_str(), c.donor.as_str())));
         (table, lines)
     }
 

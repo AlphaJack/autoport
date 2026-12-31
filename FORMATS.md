@@ -821,8 +821,14 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   name, lowercase), in every key list that lists the donor, with the donor's places and names. A
   model that has an object of its name (a V Cars car) keeps it; a donor with no type 9 object of
   its name gets no copy; each is logged. This needs only VISE (vise-vfs serves the file).
-- **Hook**: the hosts set the donor's sound in the game's memory, as Hazey's `hazeyloader.dll`
-  does (`crates/autoport-core/src/sound.rs`, after its `loader/source/hazeyloader.c`).
+- **Hook**, only for the new models the merged file does not hold (no game folder known, the
+  game's file not read, a donor with no type 9 object of its name, the file not written): the
+  hosts set the donor's sound in the game's memory, as Hazey's `hazeyloader.dll` does
+  (`crates/autoport-core/src/sound.rs`, after its `loader/source/hazeyloader.c`). With every new
+  model in the file, no hook is put on. The log's line for a model in the file ends `, from
+  audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
+  objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
+  longer stands in for those models.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
   cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's

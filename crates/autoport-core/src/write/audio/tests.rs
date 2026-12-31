@@ -206,6 +206,8 @@ fn a_donor_s_engine_is_copied_under_the_model_s_names() {
     ];
     let m = merged(&[], &donors);
     assert_eq!(m.copies, 1);
+    // the hook leaves both alone: one has the donor's copy, the other its own
+    assert_eq!(m.covered, ["g468", "futo"]);
     assert_eq!(
         m.log,
         [
