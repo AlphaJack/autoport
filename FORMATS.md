@@ -221,6 +221,11 @@ from the archive's start) replaces the entry's; the chunk row's offset and count
 reads each redirected entry from the game with the data laid at +0x18, and stages it as a loose file.
 The data (`<file>.bin`, `<file>.o6tail` or its parts) is looked for beside the `.o6meta`, then at the
 top of its pack, in the pack folder holding the pack's archive, and loose in `cars/`.
+A table (type 11, `.zmt`) whose name is not known is staged as byte ranges instead: vise-vfs takes no
+`0x<key>.zmt` by its number (the 157-car pack has 76). Its stock entry gets the redirected bytes, each
+changed chunk recompressed in its room ([whole tables as byte ranges](#whole-tables-as-byte-ranges)),
+in `ranges/ranges.json` with the shared tables, but where those change the same bytes (logged). One
+whose decoded size or blocks change, or that does not fit, stays a loose file (logged).
 
 An `add` line (OpenSix `Rpf9Addition`, run by the larp plugin's `larp_addons.cpp`) is a new entry at the
 end of the archive's table: its chunk items (`-` with row kind 0: none) and its value of each column it has,
@@ -669,7 +674,8 @@ Runner Bundle ships it): without that helper vise-vfs skips the table merge (`pl
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
   ranges in game files too large to stage whole. Data files are cut at 64 MiB and named by their
-  SHA-256; at most 512 MiB in all. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
+  SHA-256; at most 512 MiB in all. With them, the redirected tables of
+  [OpenSix Lite](#opensix-lite-opensix-litetxt) packs named by key only. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
   packs past the budget are rebuilt as files.
 - `<model>.needs` beside each `.zft`, `.zdr` and `.zdd` of a pack: the stock texture keys its kept
   components need held (Czft's name-only textures, s21 add-ons' `needs`), one per line.

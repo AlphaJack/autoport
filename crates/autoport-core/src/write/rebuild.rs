@@ -19,8 +19,8 @@ use crate::read::formats::ctex;
 use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::read::game::{
-    Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, ZLIB,
-    chunked, find_game_file, loose, untyped_ext,
+    Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
+    ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
 use crate::span::Span;
 
@@ -150,14 +150,22 @@ impl Archives {
 pub struct Rebuilt {
     /// Loose resources written.
     pub files: usize,
+    /// Byte ranges written for vise-vfs instead of loose files ([`SERVE`]).
+    pub ranges: usize,
     /// Resources left out, and why.
     pub skipped: Vec<String>,
+    /// Entries written as loose files though byte ranges were tried, and why.
+    pub notes: Vec<String>,
     /// Taken from an earlier start: nothing it depends on changed.
     pub cached: bool,
 }
 
 const STAMP: &str = ".inputs";
 const SKIPPED: &str = ".skipped";
+const NOTES: &str = ".notes";
+/// Where a rebuild keeps the byte ranges it serves instead of loose files, one file each named
+/// `<game file>@<offset hex>`.
+pub const SERVE: &str = ".serve";
 
 /// Sizes and times of everything a rebuild reads: the same means the same output.
 /// `pack` is the component's file or folder, `raw` its ranges.
@@ -196,17 +204,40 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
         return None;
     }
     let files = built_files(fs, out);
-    let skipped = fs
-        .read_string(&out.join(SKIPPED))
-        .unwrap_or_default()
-        .lines()
-        .map(str::to_owned)
-        .collect();
+    let lines = |name: &str| -> Vec<String> {
+        (fs.read_string(&out.join(name)).unwrap_or_default().lines())
+            .filter(|l| !l.is_empty())
+            .map(str::to_owned)
+            .collect()
+    };
     Some(Rebuilt {
         files,
-        skipped,
+        ranges: crate::read::scan::files_under(fs, &out.join(SERVE)).len(),
+        skipped: lines(SKIPPED),
+        notes: lines(NOTES),
         cached: true,
     })
+}
+
+/// The byte ranges the rebuild in `out` serves instead of loose files ([`SERVE`]); a file named
+/// otherwise is left out.
+pub(crate) fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Serve> {
+    let dir = out.join(SERVE);
+    let mut found = crate::read::scan::files_under(fs, &dir);
+    found.sort();
+    found
+        .into_iter()
+        .filter_map(|f| {
+            let name = f.file_name()?.to_str()?;
+            let (file, offset) = name.rsplit_once('@')?;
+            let offset = u64::from_str_radix(offset, crate::read::formats::text::HEX).ok()?;
+            Some(crate::write::apply::Serve {
+                file: file.to_owned(),
+                offset,
+                bytes: fs.read(&f).ok()?,
+            })
+        })
+        .collect()
 }
 
 fn open_game<'a>(
@@ -436,11 +467,12 @@ fn finish(
     done: Rebuilt,
     inputs: &str,
 ) -> Result<Rebuilt, RebuildError> {
-    if done.files == 0 {
+    if done.files == 0 && done.ranges == 0 {
         return Err(RebuildError::Nothing(done.skipped));
     }
     let write = |name: &str, text: &str| crate::files::write(host, &out.join(name), text);
     write(SKIPPED, &done.skipped.join("\n"))?;
+    write(NOTES, &done.notes.join("\n"))?;
     write(STAMP, inputs)?;
     Ok(done)
 }
@@ -766,14 +798,23 @@ pub fn rebuild_redirects(
             )
             .map_err(Error::Archive)?;
             let patches = toc_patches(redirects, id);
-            for (_, e) in ar
+            for (k, e) in ar
                 .patched_entries(&game.exe, &patches)
                 .map_err(Error::Archive)?
             {
-                let name = crate::read::formats::patches_txt::resource_name(e.name, [])
-                    .unwrap_or_else(|| format!("0x{:016x}", e.name));
+                let known = crate::read::formats::patches_txt::resource_name(e.name, []);
+                let by_key = known.is_none();
+                let name = known.unwrap_or_else(|| format!("0x{:016x}", e.name));
                 let data = read_entry(&game.exe, (&ar, &e), edited.as_ref(), &name)?;
-                write_entry(host, game, out, (i, &e), &name, &data, &mut done)?;
+                let stock = game.opened[i].entries.get(k).cloned();
+                let redirected = Redirection {
+                    stock: stock.as_ref().filter(|s| by_key && s.name == e.name),
+                    entry: &e,
+                    data: &data,
+                };
+                if !table_ranges(host, game, (i, redirected), out, &mut done)? {
+                    write_entry(host, game, out, (i, &e), &name, &data, &mut done)?;
+                }
             }
             for add in adds.iter().filter(|a| a.archive == id) {
                 let from = (&ar, i, edited.as_ref());
@@ -790,6 +831,57 @@ pub fn rebuild_redirects(
         return Err(RebuildError::Partial(done.skipped));
     }
     finish(host, out, done, &inputs)
+}
+
+/// A redirected entry: the game's own of its name (None when its name is known), the entry as
+/// redirected, and its decoded bytes.
+#[derive(Clone, Copy)]
+struct Redirection<'a> {
+    stock: Option<&'a Entry>,
+    entry: &'a Entry,
+    data: &'a [u8],
+}
+
+/// Writes a redirected table the game names only by key (`0x<key>.zmt`, which vise-vfs takes by
+/// no number) as byte ranges of its game file instead: its stock entry with each changed chunk
+/// recompressed in its room ([`Archives::rewrite_entry`]), in `out`'s [`SERVE`]. Whether it did;
+/// when it can't, why is noted and the entry is left to a loose file.
+fn table_ranges(
+    host: &dyn Host,
+    game: &Archives,
+    (archive, r): (usize, Redirection<'_>),
+    out: &Path,
+    done: &mut Rebuilt,
+) -> Result<bool, RebuildError> {
+    let Some(stock) = r.stock.filter(|_| r.entry.ty == Some(TABLE)) else {
+        return Ok(false);
+    };
+    let name = format!(
+        "0x{:016x}.{}",
+        r.entry.name,
+        game.ext(TABLE).unwrap_or_default()
+    );
+    let patches = if stock.rsc == r.entry.rsc {
+        game.rewrite_entry(archive, stock, r.data)
+            .map_err(|e| e.to_string())
+    } else {
+        Err("its blocks change size".to_owned())
+    };
+    match patches {
+        Ok((file, patches)) => {
+            for (offset, bytes) in patches {
+                let at = out.join(SERVE).join(format!("{file}@{offset:x}"));
+                crate::files::write(host, &at, bytes)?;
+                done.ranges += 1;
+            }
+            Ok(true)
+        }
+        Err(why) => {
+            done.notes
+                .push(format!("{name}: a loose file, not byte ranges; {why}"));
+            Ok(false)
+        }
+    }
 }
 
 /// Writes the entry `add` puts in `ar` (the game's archive `archive`) as `addon/0x<key>.<ext>`,
@@ -829,7 +921,7 @@ mod tests {
 
     /// What [`rebuilds_redirected_entries`] reads: a game whose `levels.rpf` has a known id, a
     /// redirect of the car's model to a copy of it appended there, and an add of it under `added`.
-    struct Redirected {
+    struct Redirection {
         dir: PathBuf,
         key: u64,
         added: u64,
@@ -841,11 +933,11 @@ mod tests {
         file: AppendedFile,
     }
 
-    fn redirected(host: &Memory) -> Redirected {
+    fn redirected(host: &Memory, path: &str) -> Redirection {
         use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
         const ID: u64 = 0x0123_4567_89AB_CDEF;
         let dir = crate::fixture::game(host, "opensix");
-        let key = crate::hash::name_hash(crate::fixture::CAR);
+        let key = crate::hash::name_hash(path);
         let levels = dir.join("levels.rpf");
         let mut bytes = Vec::from(host.read(&levels).unwrap());
         // the test archives share one id; the game's are told apart by it
@@ -906,7 +998,7 @@ mod tests {
             at,
             data: vec![data],
         };
-        Redirected {
+        Redirection {
             dir,
             key,
             added,
@@ -924,7 +1016,7 @@ mod tests {
     #[test]
     fn rebuilds_redirected_entries() {
         let host = Memory::new();
-        let Redirected {
+        let Redirection {
             dir,
             key,
             added,
@@ -934,7 +1026,7 @@ mod tests {
             redirect,
             add,
             mut file,
-        } = redirected(&host);
+        } = redirected(&host, crate::fixture::CAR);
         let comp =
             crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
@@ -1005,7 +1097,7 @@ mod tests {
     #[test]
     fn edits_change_the_appended_data() {
         let host = Memory::new();
-        let Redirected {
+        let Redirection {
             dir,
             key,
             entry,
@@ -1014,7 +1106,7 @@ mod tests {
             redirect,
             file,
             ..
-        } = redirected(&host);
+        } = redirected(&host, crate::fixture::CAR);
         let first = entry.chunks[0];
         let chunked: u64 = (entry.chunks.iter())
             .map(|c| u64::from(c.stored + c.pad))
@@ -1060,6 +1152,72 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    /// A redirected table named by key is written as byte ranges of `levels.rpf` over its stock
+    /// entry, which then reads as the redirected one, and as no loose file.
+    #[test]
+    fn tables_named_by_key_are_byte_ranges() {
+        let host = Memory::new();
+        let Redirection {
+            dir,
+            key,
+            entry,
+            stock,
+            game: game_ro,
+            redirect,
+            file,
+            ..
+        } = redirected(&host, "vehicles/class");
+        assert_eq!(entry.ty, Some(TABLE));
+        let first = entry.chunks[0];
+        let chunked: u64 = (entry.chunks.iter())
+            .map(|c| u64::from(c.stored + c.pad))
+            .sum();
+        let fixed = edits(
+            entry.stored - chunked,
+            (first.stored, first.size),
+            first.codec,
+        );
+        let comp =
+            crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
+        let out = dir.join("out");
+        let mut game = Some(Ok(game_ro));
+        let rebuild = |game: &mut Option<Result<Archives, OpenError>>| {
+            rebuild_redirects(
+                &host,
+                &comp,
+                (
+                    std::slice::from_ref(&redirect),
+                    &[],
+                    std::slice::from_ref(&file),
+                    &fixed,
+                ),
+                &dir,
+                game,
+                &out,
+            )
+            .unwrap()
+        };
+        let rebuilt = rebuild(&mut game);
+        assert_eq!((rebuilt.files, rebuilt.notes.len()), (0, 0), "{rebuilt:?}");
+        assert_ne!(rebuilt.ranges, 0);
+        assert!(!host.exists(&out.join(format!("0x{key:016x}.zmt"))));
+        let serve = served(&host, &out);
+        assert_eq!(serve.len(), rebuilt.ranges);
+        assert!(serve.iter().all(|s| s.file == "levels.rpf"));
+        let mut want = stock;
+        want[..4].copy_from_slice(b"EDIT");
+        let Some(Ok(game_ro)) = &mut game else {
+            panic!("the game opened")
+        };
+        let (arc, _) = game_ro.find("levels.rpf", key).unwrap();
+        let patches = (serve.iter())
+            .map(|s| (s.offset, s.bytes.to_vec()))
+            .collect();
+        assert_eq!(game_ro.read_patched(arc, &entry, patches).unwrap(), want);
+        let again = rebuild(&mut game);
+        assert_eq!((again.cached, again.ranges), (true, rebuilt.ranges));
     }
 
     /// A game file rebuilt whole takes an entry of another size, and keeps the others.
@@ -1128,8 +1286,7 @@ mod tests {
             done,
             Rebuilt {
                 files: 1,
-                skipped: Vec::new(),
-                cached: false
+                ..Rebuilt::default()
             }
         );
         let [file] = &written(&host, &out)[..] else {

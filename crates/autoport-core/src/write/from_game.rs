@@ -19,7 +19,8 @@ use crate::read::game::OpenError;
 use crate::read::game::find_game_file;
 use crate::read::scan::Below as _;
 use crate::span::Span;
-use crate::write::rebuild::RebuildError;
+use crate::write::apply::Serve;
+use crate::write::rebuild::{RebuildError, Rebuilt};
 use crate::{hash, read::game, read::scan, read::stock};
 use fixes::Bases;
 
@@ -222,8 +223,13 @@ fn run(
                     })
                 }
                 Format::OpenSixLite | Format::OpenSixFix if !cars_built => {
-                    { redirects(host, c, game_dir, cache, (&mut game, bases)) }
-                        .map(|n| format!("{n} redirected entries rebuilt as files"))
+                    { redirects(host, c, game_dir, cache, (&mut game, bases)) }.map(|r| {
+                        let ranges = match r.ranges {
+                            0 => String::new(),
+                            n => format!(", {n} byte ranges of tables named by key"),
+                        };
+                        format!("{} redirected entries rebuilt as files{ranges}", r.files)
+                    })
                 }
                 Format::CzftReplace
                     if waits_for_car == cars_built
@@ -542,14 +548,14 @@ fn recipe(
 }
 
 /// Rebuilds the entries an `OpenSix` Lite component (one section of the list) redirects, a car
-/// fix's over the data of the pack it fixes (`bases`); the number of files.
+/// fix's over the data of the pack it fixes (`bases`).
 fn redirects(
     host: &dyn Host,
     c: &mut Component,
     game_dir: &Path,
     cache: Cache<'_>,
     (game, bases): (&mut Game, &Bases),
-) -> Result<usize, Error> {
+) -> Result<Rebuilt, Error> {
     let (lite, files, edits) = fixes::inputs(host, c, bases)?;
     let section = (lite.section(&c.label)).ok_or(Error::OpenSix(opensix::Error::NoRedirects))?;
     let key = hash::name_hash(&format!("{}#{}", c.path.to_string_lossy(), c.label));
@@ -567,8 +573,49 @@ fn redirects(
             c.replaces.push(m);
         }
     }
+    c.notes.extend(r.notes.iter().cloned());
     c.built = Some(out);
-    Ok(r.files)
+    Ok(r)
+}
+
+/// The byte ranges of the redirected tables of every kept `OpenSix` Lite component of `packs`
+/// ([`crate::write::rebuild::SERVE`]), but those over a range of `taken` (the shared tables'),
+/// with a line for the log for each component that loses some.
+pub(crate) fn redirect_ranges(
+    fs: &dyn Files,
+    packs: &[Pack],
+    plan: &crate::plan::Plan,
+    taken: &[Serve],
+) -> (Vec<Serve>, Vec<String>) {
+    let over = |s: &Serve| {
+        let end = s.offset + s.bytes.len() as u64;
+        (taken.iter()).any(|t| {
+            t.file.eq_ignore_ascii_case(&s.file)
+                && t.offset < end
+                && s.offset < t.offset + t.bytes.len() as u64
+        })
+    };
+    let (mut out, mut log) = (Vec::new(), Vec::new());
+    for at in &plan.kept {
+        let (pack, c) = (&packs[at.pack], &packs[at.pack].components[at.component]);
+        let redirects = matches!(c.format, Format::OpenSixLite | Format::OpenSixFix);
+        let (true, Support::Ready, Some(built)) = (redirects, &c.support, &c.built) else {
+            continue;
+        };
+        let (kept, lost): (Vec<Serve>, Vec<Serve>) = crate::write::rebuild::served(fs, built)
+            .into_iter()
+            .partition(|s| !over(s));
+        if !lost.is_empty() {
+            log.push(format!(
+                "{} / {}: {} byte ranges of its tables left out; the new cars' shared tables change the same bytes",
+                pack.id,
+                c.label,
+                lost.len()
+            ));
+        }
+        out.extend(kept);
+    }
+    (out, log)
 }
 
 /// Stock models whose resources (`<model>.zft`, `_hi`, `_mid`, `_lo`) are in `dir`.
