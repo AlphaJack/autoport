@@ -21,7 +21,8 @@ use autoport_core::{
     cache::Cache,
     load, load_packs,
     model::{Pack, Support},
-    plan, rebuild_decoded, report,
+    plan::{self, assets},
+    rebuild_decoded, report,
     write::apply,
     write::package,
     write::{copies, overlay, tables},
@@ -196,7 +197,7 @@ fn run(args: RunArgs) -> ExitCode {
         );
     }
     if let Some(packages) = packages {
-        let cars = package::cars(&Disk, &packs, &plan);
+        let cars = assets::cars(&Disk, &packs, &plan);
         let mut files = package::stage(&cars);
         let merged = dir.join(CACHE_DIR).join(overlay::MERGED);
         for line in overlay::merge(&Disk, &cars, &mut files, &merged) {

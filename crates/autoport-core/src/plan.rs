@@ -20,6 +20,8 @@ use crate::ir::Range;
 use crate::ir::{Car, Kind, ModelName};
 use crate::model::{Pack, Support};
 
+pub mod assets;
+
 /// The archive extensions a pack's name is compared without.
 const ARCHIVE_EXTENSIONS: [&str; 3] = ["zip", "7z", "rar"];
 
@@ -470,31 +472,6 @@ impl Claims {
     }
 }
 
-/// Letters of a pack's name in its stem, at most.
-const KEY_SLUG: usize = 48;
-
-/// One pack's stem, stable across launches: the name in plain letters, cut short, and part of its
-/// hash so two names that clean up alike still differ.
-#[must_use]
-pub fn pack_stem(pack_id: &str) -> String {
-    let mut slug = String::new();
-    for c in pack_id.chars().flat_map(char::to_lowercase) {
-        let c = if c.is_ascii_alphanumeric() { c } else { '_' };
-        if !(c == '_' && (slug.is_empty() || slug.ends_with('_'))) {
-            slug.push(c);
-        }
-        if slug.len() >= KEY_SLUG {
-            break;
-        }
-    }
-    let slug = slug.trim_end_matches('_');
-    let [b0, b1, b2, b3, ..] = crate::hash::murmur3_x64_128(pack_id.as_bytes())
-        .0
-        .to_le_bytes();
-    let h = u32::from_le_bytes([b0, b1, b2, b3]);
-    format!("pack_{slug}_{h:08x}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -804,14 +781,5 @@ mod tests {
         assert_eq!(without_extension("a.b.zip"), ("a.b", true));
         assert_eq!(without_extension(".zip"), (".zip", false));
         assert_eq!(without_extension("dl/.rar"), ("dl/.rar", false));
-    }
-
-    #[test]
-    fn pack_stems() {
-        let k = pack_stem("BMW M4 (G82) by Kagasaki.zip");
-        assert!(k.starts_with("pack_bmw_m4_g82_by_kagasaki_zip_"), "{k}");
-        assert!(k.len() <= 128);
-        assert_ne!(pack_stem("a b"), pack_stem("a_b"));
-        assert_eq!(pack_stem("x"), pack_stem("x"));
     }
 }

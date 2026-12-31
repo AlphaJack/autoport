@@ -233,7 +233,11 @@ fn loose_models_textures_and_blocks() {
     );
     assert_eq!(r[0].old_sha256, Some(sha2::Sha256::digest(b"old!").into()));
     let packs = vec![pack];
-    let staged = crate::write::package::collect(&host, &packs, &crate::plan::plan(&packs));
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(
+        &host,
+        &packs,
+        &crate::plan::plan(&packs),
+    ));
     let mut rels: Vec<&str> = staged
         .iter()
         .map(|s| s.rel.split_once('/').unwrap().0)
@@ -264,7 +268,7 @@ fn v_stream_folder_is_refused() {
     let packs = vec![pack];
     let plan = crate::plan::plan(&packs);
     assert_eq!(
-        crate::write::package::collect(&host, &packs, &plan),
+        crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan)),
         Vec::new()
     );
 }
@@ -336,7 +340,7 @@ fn same_files_in_two_stream_folders() {
     );
     let packs = vec![pack];
     let plan = crate::plan::plan(&packs);
-    let staged = crate::write::package::collect(&host, &packs, &plan);
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
     assert_eq!(staged.len(), 1);
     assert!(staged[0].src.starts_with(dir.join("A")));
 }
@@ -697,7 +701,7 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
         })
         .collect();
     let plan = crate::plan::plan(&packs);
-    let staged = crate::write::package::collect(&host, &packs, &plan);
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
     let of = |end: &str| -> Vec<&crate::vise::Staged> {
         staged.iter().filter(|s| s.rel.ends_with(end)).collect()
     };
@@ -797,7 +801,11 @@ fn a_forge_package_with_its_prepared_audio() {
     // built, the car stages the file by the path the game opens it by
     pack.components[0].support = Support::Ready;
     let packs = vec![pack];
-    let staged = crate::write::package::collect(&host, &packs, &crate::plan::plan(&packs));
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(
+        &host,
+        &packs,
+        &crate::plan::plan(&packs),
+    ));
     assert!(
         staged
             .iter()

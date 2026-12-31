@@ -5,8 +5,8 @@
 //!   `unpack::sniff` and `unpack::entries`
 //! - `packs`: pack folders read (`load::load_packs`, with `scan::scan_with`, which `scan::scan`
 //!   calls) and turned into the car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet
-//!   runtime nodes (`valet::runtimes`), the staging of the kept components (`package::collect`,
-//!   with `package::cars` and `package::stage`), their runtime script (`runtime::script`), the VISE package written
+//!   runtime nodes (`valet::runtimes`), the staging of the kept components (their cars'
+//!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
 //!   and `changeset::declare` for its add-ons), `cars-metadata.json` (`metadata::render`) and the report (`report::render`)
 //! - `ranges`: the plan of packs that change ranges of the game, some of them the same
@@ -29,7 +29,7 @@ use autoport_core::cache::Cache;
 use autoport_core::files::Memory;
 use autoport_core::ir::Car;
 use autoport_core::load;
-use autoport_core::plan;
+use autoport_core::plan::{self, assets};
 use autoport_core::read::unpack;
 use autoport_core::report;
 use autoport_core::write::{metadata, package, runtime, tables, valet};
@@ -81,8 +81,8 @@ fn packs(n: usize) -> Work {
         })?;
         let mut plan = phase(|| black_box(plan::plan(&packs)))?;
         phase(|| black_box(valet::runtimes(&host, &packs, &mut plan)))?;
-        let files = phase(|| black_box(package::collect(&host, &packs, &plan)))?;
-        let cars = phase(|| black_box(package::cars(&host, &packs, &plan)))?;
+        let cars = phase(|| black_box(assets::cars(&host, &packs, &plan)))?;
+        let files = phase(|| black_box(package::stage(&cars)))?;
         phase(|| black_box(runtime::script(&cars)))?;
         let packages = Path::new(shapes::PACKAGES);
         phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;

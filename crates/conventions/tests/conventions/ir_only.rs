@@ -64,10 +64,6 @@ const NOT_YET: &[(&str, &[&str])] = &[
     ),
     ("crates/autoport-core/src/write/multivia.rs", &["read"]),
     (
-        "crates/autoport-core/src/write/package.rs",
-        &["model", "plan", "read"],
-    ),
-    (
         "crates/autoport-core/src/write/rebuild.rs",
         &["model", "read"],
     ),
