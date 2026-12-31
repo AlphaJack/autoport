@@ -129,7 +129,7 @@ pub(super) fn mod_files(
         )?
         .files)
     };
-    match copy.source {
+    match &copy.source {
         CopySource::ModFolder => folder_files(game.files(), &c.path),
         CopySource::Models => {
             let mut files = made(game)?;
