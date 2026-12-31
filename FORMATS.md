@@ -37,6 +37,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [s21 shared lists (`.s21diff`)](#s21-shared-lists-s21diff) | Add-on | Declarative | [zVipeer's Fast and Furious Pack](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) | 🟡 [^s21] |
 | [s21 shared grafts (`shared/shared.json`)](#s21-shared-grafts-sharedsharedjson) | Replacement | Declarative | [Grotti Carbonizzare steering wheel](https://libertycity.net/files/gta-6/251815-grotti-carbonizzare-steering-wheel.html) | 🟢 |
 | [Sound banks (`audio.rpf`)](#sound-banks-audiorpf) | Replacement | Imperative | [Ducati Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) | 🟢 |
+| [Valet (`valet.ini`)](#valet-valetini) | Add-on | Declarative | none found yet | 🟡 [^valet] |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
 | [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | none found yet | 🟡 [^carcopy] |
 | [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
@@ -63,6 +64,10 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^o6veh]: The vehicle loads, built on its donor, which stays as it is; what the pack sets beyond
     its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
     ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
+[^valet]: The s21 car loads with its texts, its needles on the dials and room for more convertible
+    roofs; its own catalogue item, mod shop parts, engine sound, moving spoiler, dents, kept parts and
+    lamps need Valet's own code in the game and are left out, each named in the log
+    ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
     head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
@@ -370,6 +375,34 @@ A car is `mods/<car>/s21car.json`:
 - A car packed in a DLL: its data section holds each file's name followed by its
   bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
   length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
+
+#### Valet (`valet.ini`)
+
+[Valet](https://github.com/H4zeyaf/Valet) (a version of s21carloader 1.3, by H4zeyaf) reads
+`mods/<car>/valet.ini` beside `s21car.json`, the car's `.dll` staying an empty switch, and does what it
+asks in the game's memory as it runs (`src/loader/features.c`, `docs/valet-ini.md`). An INI file as
+Windows' `GetPrivateProfileString` reads it: sections and keys in any case, the first of each counting,
+a value cut at `;`. A player's `mods/<car>.ini` goes before the car's `[gauges] on` and `[sound] like`.
+Without `[car] code` (the car's 64-bit name code) Valet leaves the car alone, and so does Autoport.
+Valet reads it from a car folder only, not from a car packed in its DLL.
+
+`crates/autoport-core/src/read/formats/valet.rs` reads it; `write/valet.rs` puts what is data in the
+car's rows, with the s21 car's own:
+
+| Section | What Valet does | Autoport |
+|---|---|---|
+| `[car]` `code`, `donor` | the car's and its donor's 64-bit name codes | read, for `[gauges]` |
+| `[names]` `text1`..`text7` (`<label hex> <words>`) | texts set through a script hook (ViceHook's or VISE's `textLabelSet`) | labels of every language's `global` text table |
+| `[gauges] on` | the donor's row of the game's list of live displays, once more under the car's code (`f_listed`) | the same row added to that table, `data.rpf` entry `aa7997c3187b98b9`: its root list `_0x311423E5` of items `_0x69D5BF05`, each keyed by `_0x0B939623` (the model code's bytes), as a patch; not when the car ships its own `dials.s21diff` |
+| `[roof] on` | room for 64 convertibles instead of the game's 11 (`f_roofs`): the size the game asks its pool settings for by the key `f9e0c186`, replaced in code | that pool's row of `data/gameconfig` (`{u32 key, i32 size}`, 11 in 1.0.2.1) raised to 64, with the vehicle model pool |
+| `[sound] like` | the engine sound the game's code picks for the car, changed in code (`f_sound`) | left out: no table holds it |
+| `[item]` | the car's own catalogue item added to the game's item, price, award and unlock lists in memory (`f_items`) | left out: VISE merges none of these lists; the log says when the car's register names the item, which needs a check in the game |
+| `[part1]`..`[part24]` | mod shop items of the car's own, added as `[item]` | left out, as `[item]` |
+| `[spoiler]` | a spoiler joint turned with the speed (`spoiler.h`) | left out: runs each frame in the game |
+| `[dents]` | the game's dents scaled for the car (`dents.h`) | left out: code of the game changed |
+| `[keep]` | parts that never come off (`keep.h`) | left out: code of the game changed |
+| `valet_lights.txt` | strength, reach and size set on each light as the game makes it (`f_made`) | left out: which fields of the car's lights rows give them is not known |
+| `valet_glow.txt` | more points of light in the car's model line in memory than the shared models list has room for (`f_points`) | left out: no table Autoport stages holds them |
 
 #### Built at start (s21build)
 

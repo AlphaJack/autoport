@@ -33,6 +33,7 @@ use crate::write::catalogue;
 use crate::write::czft;
 use crate::write::multivia;
 use crate::write::oasis;
+use crate::write::valet;
 use crate::{
     hash, read::game, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
 };
@@ -984,14 +985,20 @@ fn tables(
         }
         i.changed
     };
-    if added > 0 {
-        let (path, a, e, raised, from) = pool(game, added)?;
-        log.push(format!(
-            "{}: {} pool {from} -> {}, for {added} added models",
-            gameconfig::NAME,
-            gameconfig::VEHICLE_POOL,
-            from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
-        ));
+    let roofs = valet::roofs(game.files(), s21);
+    if added > 0 || roofs {
+        let (path, a, e, mut raised, from) = pool(game, added)?;
+        if added > 0 {
+            log.push(format!(
+                "{}: {} pool {from} -> {}, for {added} added models",
+                gameconfig::NAME,
+                gameconfig::VEHICLE_POOL,
+                from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
+            ));
+        }
+        if roofs {
+            log.push(valet::raise_roofs(&mut raised));
+        }
         let loose = game::loose(&e, &raised)?;
         let name = path.rsplit('/').next().unwrap_or(&path);
         files.insert(format!("stream/{FOLDER}/{name}"), loose.clone());
