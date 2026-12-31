@@ -32,7 +32,7 @@ pub struct Session {
     /// (`copies.rs`).
     pub shared: crate::write::copies::Shared,
     /// Where rebuilt files live; game files several packs change are merged under it.
-    cache: std::path::PathBuf,
+    cache: PathBuf,
     /// The game folder, when known.
     game: Option<PathBuf>,
 }
@@ -523,7 +523,7 @@ impl Session {
         let mut out = Vec::new();
         for at in self.loaded_in_order() {
             for car in self.plan.cars(at) {
-                let crate::ir::Kind::Replace { stock } = &car.kind else {
+                let Kind::Replace { stock } = &car.kind else {
                     continue;
                 };
                 if stock.starts_with("0x") || !seen.insert(stock.as_str()) {

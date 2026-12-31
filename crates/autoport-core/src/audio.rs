@@ -162,7 +162,11 @@ fn name(r: &[u8]) -> Option<Name> {
 }
 
 fn words(b: &[u8]) -> Vec<u32> {
-    b.chunks_exact(WORD).filter_map(|w| word_at(w, 0)).collect()
+    b.as_chunks::<WORD>()
+        .0
+        .iter()
+        .map(|w| u32::from_le_bytes(*w))
+        .collect()
 }
 
 /// The parts of a file, read in turn.
@@ -222,13 +226,17 @@ pub fn read(b: &[u8]) -> Result<Settings, Error> {
     let unread = c.part()?;
     let short: Vec<Key<u32>> = c
         .records(SHORT_KEY)?
-        .chunks_exact(SHORT_KEY)
-        .filter_map(short_key)
+        .as_chunks::<SHORT_KEY>()
+        .0
+        .iter()
+        .filter_map(|r| short_key(r))
         .collect();
     let long: Vec<Key<u64>> = c
         .records(LONG_KEY)?
-        .chunks_exact(LONG_KEY)
-        .filter_map(long_key)
+        .as_chunks::<LONG_KEY>()
+        .0
+        .iter()
+        .filter_map(|r| long_key(r))
         .collect();
     if short.len() != long.len() {
         return Err(Error::Indexes {
@@ -241,10 +249,12 @@ pub fn read(b: &[u8]) -> Result<Settings, Error> {
     let grouped = words(c.records(WORD)?);
     let names = c
         .records(NAME)?
-        .chunks_exact(NAME)
-        .filter_map(name)
+        .as_chunks::<NAME>()
+        .0
+        .iter()
+        .filter_map(|r| name(r))
         .collect();
-    let named = words(c.records(WORD)?);
+    let indexed = words(c.records(WORD)?);
     if !c.left.is_empty() {
         return Err(Error::After(c.left.len()));
     }
@@ -257,7 +267,7 @@ pub fn read(b: &[u8]) -> Result<Settings, Error> {
         long,
         places: [first, banks, grouped],
         names,
-        named,
+        named: indexed,
     })
 }
 
@@ -401,6 +411,9 @@ pub struct KeyList {
     pub tail: Vec<u8>,
 }
 
+/// Reads a key list's records of one width.
+type Records<'a> = &'a dyn Fn(&[u8]) -> Option<Keys>;
+
 /// Which object each offset is, by both keys, to check a key list's records against.
 #[derive(Debug, Clone, Copy)]
 pub struct Index<'a> {
@@ -419,17 +432,20 @@ impl KeyList {
         let n = ix(word_at(object, WORD)?);
         let body = object.get(LIST_COUNT..)?;
         let shorts = |b: &[u8]| -> Option<Keys> {
-            let keys: Vec<Key<u32>> = b.chunks_exact(SHORT_KEY).filter_map(short_key).collect();
+            let keys: Vec<Key<u32>> = (b.as_chunks::<SHORT_KEY>().0.iter())
+                .filter_map(|r| short_key(r))
+                .collect();
             let ok = keys.iter().all(|k| index.short.get(&k.at) == Some(&k.key));
             ok.then_some(Keys::Short(keys))
         };
         let longs = |b: &[u8]| -> Option<Keys> {
-            let keys: Vec<Key<u64>> = b.chunks_exact(LONG_KEY).filter_map(long_key).collect();
+            let keys: Vec<Key<u64>> = (b.as_chunks::<LONG_KEY>().0.iter())
+                .filter_map(|r| long_key(r))
+                .collect();
             let ok = keys.iter().all(|k| index.long.get(&k.at) == Some(&k.key));
             ok.then_some(Keys::Long(keys))
         };
-        let widths: [(usize, &dyn Fn(&[u8]) -> Option<Keys>); 2] =
-            [(SHORT_KEY, &shorts), (LONG_KEY, &longs)];
+        let widths: [(usize, Records<'_>); 2] = [(SHORT_KEY, &shorts), (LONG_KEY, &longs)];
         widths.into_iter().find_map(|(width, keys)| {
             let len = n.checked_mul(width)?;
             let tail = body.get(len..)?;

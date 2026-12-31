@@ -61,9 +61,9 @@ fn game() -> Settings {
     long.sort_unstable();
     let short_list = u32::try_from(data.len()).unwrap();
     data.extend(words(&[LIST_HEAD, 2]));
-    short
-        .iter()
-        .for_each(|(k, a)| data.extend(words(&[*k, *a])));
+    for (k, a) in &short {
+        data.extend(words(&[*k, *a]));
+    }
     data.extend(words(&[0, 1]));
     let long_list = u32::try_from(data.len()).unwrap();
     data.extend(words(&[LIST_HEAD, 2]));
@@ -176,7 +176,7 @@ fn the_game_s_file_reads_and_writes_back_byte_for_byte() {
     for n in 0..bytes.len() {
         assert!(read(&bytes[..n]).is_err(), "cut at {n}");
     }
-    let mut longer = bytes.clone();
+    let mut longer = bytes;
     longer.push(0);
     assert_eq!(read(&longer), Err(audio::Error::After(1)));
     // both lists read, the 32-bit one with its two words after the records
@@ -410,13 +410,13 @@ fn a_car_s_whole_file_goes_on_it_as_changes() {
         edits: vec![change_of("jugular", 7)],
         ..sounds.clone()
     };
-    let good = PathBuf::from("pack/good.rel");
+    let whole = PathBuf::from("pack/good.rel");
     host.put(
-        &good,
+        &whole,
         merged(&[("p", &made)], &[]).settings.write().unwrap(),
     );
-    let bad = PathBuf::from("pack/bad.rel");
-    host.put(&bad, b"not audio settings".to_vec());
+    let garbled = PathBuf::from("pack/bad.rel");
+    host.put(&garbled, b"not audio settings".to_vec());
     let car = |id: &str, path: &PathBuf| {
         let from = Component::new(Format::RangeDat, PathBuf::from("pack"), id);
         let mut c = Car::new(
@@ -434,7 +434,7 @@ fn a_car_s_whole_file_goes_on_it_as_changes() {
         });
         c
     };
-    let mut cars = [car("a", &good), car("b", &good), car("c", &bad)];
+    let mut cars = [car("a", &whole), car("b", &whole), car("c", &garbled)];
     let log = fill(&host, &mut cars, &g, &format!("{OVERRIDES}/{FILE}"));
     assert_eq!(cars[0].audio.as_ref(), Some(&sounds));
     assert_eq!(cars[1].audio.as_ref(), Some(&sounds));

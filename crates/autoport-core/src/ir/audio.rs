@@ -1,5 +1,6 @@
-//! A pack's changes to the game's sound objects (`game_common.dat581.rel`, [`crate::audio`]): the
-//! objects it adds and the bytes it changes in the game's own, as [`crate::read::audio`] reads them
+//! A pack's changes to the game's sound objects (`game_common.dat581.rel`, [`crate::audio`]).
+//!
+//! The objects it adds and the bytes it changes in the game's own, as [`crate::read::audio`] reads them
 //! off the whole file the pack ships, for [`crate::write::audio`] to merge with the other packs'
 //! and with the add-ons' donors' engine sounds into one file.
 

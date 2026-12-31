@@ -1,5 +1,6 @@
-//! A pack's whole `game_common.dat581.rel` read as what it changes in the game's
-//! ([`Sounds`]): the packs that ship one (the V Cars packs 1.3, the Lamborghini Revuelto add-on)
+//! A pack's whole `game_common.dat581.rel` read as what it changes in the game's ([`Sounds`]).
+//!
+//! The packs that ship one (the V Cars packs 1.3, the Lamborghini Revuelto add-on)
 //! keep every byte of the game's data, append their objects, copy the game's key lists they add
 //! them to past the data's end (the index then points at the copy) and change a few bytes of the
 //! game's objects in place. FORMATS.md -> "Sound banks".
@@ -123,7 +124,7 @@ pub fn diff(files: Pair<'_, Settings>) -> Result<Sounds, Unread> {
     lists(
         files,
         &stock_at,
-        Found {
+        &mut Found {
             by_at: &by_at,
             objects: &mut objects,
         },
@@ -193,7 +194,7 @@ struct Found<'a> {
 fn lists(
     files: Pair<'_, Settings>,
     stock_at: &BTreeMap<u32, u32>,
-    found: Found<'_>,
+    found: &mut Found<'_>,
 ) -> Result<(), Unread> {
     let (stock_ends, pack_ends) = (files.stock.extents(), files.pack.extents());
     let (stock_short, stock_long) = (files.stock.short_at(), files.stock.long_at());
