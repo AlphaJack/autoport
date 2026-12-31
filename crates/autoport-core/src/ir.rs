@@ -18,6 +18,7 @@ use crate::model::{Component, Format, Range};
 use crate::names::{HandlingName, MetaFile};
 
 pub mod catalogue;
+pub mod glow;
 mod name;
 pub mod parts;
 pub mod runtime;
@@ -106,6 +107,8 @@ pub struct Car {
     pub sound: Option<ModelName>,
     /// What it does as the game runs, which a script of the package applies.
     pub runtime: Option<runtime::Runtime>,
+    /// Points of light it adds to its lamps, which the s21 writer puts in its model item.
+    pub glow: Option<glow::Glow>,
     pub from: Origin,
 }
 
@@ -415,6 +418,7 @@ impl Car {
             records: Vec::new(),
             sound: None,
             runtime: None,
+            glow: None,
             from,
         }
     }

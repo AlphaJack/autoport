@@ -8,6 +8,7 @@
 //! not ported: Autoport stages loose files instead (FORMATS.md -> "s21carloader car").
 
 mod bytes;
+pub mod glow;
 pub mod lists;
 pub mod psin_diff;
 pub mod register;

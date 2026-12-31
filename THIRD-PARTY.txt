@@ -295,7 +295,7 @@ Copyright (c) 2026 the ViceNet contributors, pengvin-community-mods 69d6f456); t
 bones from Squeegeeta (https://github.com/b20vsedan-collab/squeegeeta, 446235c), GPL-3.0, the
 licence of Autoport itself.
 
-== Valet (https://github.com/H4zeyaf/Valet, d5a3df0): crates/autoport-core/src/read/formats/valet.rs and crates/autoport-core/src/write/valet.rs follow src/loader/features.c (f_ini, f_setting, f_hex, f_read_car, f_listed, f_roofs, f_check_register, f_dents, f_keep) and docs/valet-ini.md; crates/autoport-core/src/write/runtime.rs and runtime.luau follow src/loader/dents.h (dn_share) and keep.h for the cars' dents and kept parts ==
+== Valet (https://github.com/H4zeyaf/Valet, d5a3df0): crates/autoport-core/src/read/formats/valet.rs and crates/autoport-core/src/write/valet.rs follow src/loader/features.c (f_ini, f_setting, f_hex, f_read_car, f_listed, f_roofs, f_check_register, f_dents, f_keep, f_glow_file) and docs/valet-ini.md; crates/autoport-core/src/write/runtime.rs and runtime.luau follow src/loader/dents.h (dn_share) and keep.h for the cars' dents and kept parts; crates/autoport-core/src/write/s21build/glow.rs follows src/loader/features.c (f_points) for the cars' points of light ==
 
 By H4zeyaf. The repository has no licence file at that commit.
 
