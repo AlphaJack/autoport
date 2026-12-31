@@ -1,0 +1,54 @@
+# start 1
+## log
+vida / fast: 1 resources rebuilt
+Autoport: 1 pack(s)
+== vida
+  [patches.txt] fast -> loads
+      1 ranges, 0.0 MiB
+package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+## package
+packages/autoport/.autoport-stamp 375 d149b5b5d802c2301d65fe8e8407f023cb561ef6e702e22e4689fcb0a3a6b1f5
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/vida_4c10bce2/0x4a547df2f049a617.zft 32 f4efef328cfbb34884f09311f43bd28412874f49f21c4267da95a2d0d45f8cfa
+packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
+    {
+      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+vida / fast: 1 resources rebuilt earlier
+Autoport: 1 pack(s)
+== vida
+  [patches.txt] fast -> loads
+      1 ranges, 0.0 MiB
+package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp 375 d149b5b5d802c2301d65fe8e8407f023cb561ef6e702e22e4689fcb0a3a6b1f5
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/vida_4c10bce2/0x4a547df2f049a617.zft 32 f4efef328cfbb34884f09311f43bd28412874f49f21c4267da95a2d0d45f8cfa
+packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
+    {
+      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

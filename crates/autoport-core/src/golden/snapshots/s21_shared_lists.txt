@@ -1,0 +1,161 @@
+# start 1
+## log
+a-car / bcps: s21 car: 3 files
+b-lists / bcps (shared lists): lists for the s21 car bcps, used with it
+shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+data.rpf/eefb18218a97912c: 1 byte ranges
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 193 + 15: a gap of 19 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: staged whole as overrides/g/data.rpf
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 2 pack(s)
+== a-car
+  [s21 add-on] bcps -> loads
+      adds: bcps
+      shared lists: dials, vehicleinfo
+      3 grafts (0 models), donor entries cloned from the stock game
+== b-lists
+  [s21 shared list] bcps (shared lists) -> loads
+      shared lists: dials
+      changes lists of the s21 car `bcps`; merged by key, not copied over
+package: 10 files in 1 packages; unchanged false, disabled false, linked 10, copied 0
+bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on bcps shown None of a-car
+## package
+packages/autoport/.autoport-stamp 1155 c3b839e2e2da7a8a50059a419079c2bdcbb0a144b3263a94c3b17fae1778dc1e
+packages/autoport/overrides/g/data.rpf 29136 d9ec761b7a3079acce75773050cc06a37d0fecf9375c6f62165ac97157ecafdf
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/scripts/main.luau 3299 4b84b49d4272347a0bf8ad345e3a35cd16053867649aab4efe90c8d7d899a9b0
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 43b205ffd06fe7dc26070d94d7d6d8816c0dcfae5a02ca3d52fae622702fabf2
+packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
+packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "diffs": [
+        {
+          "data": "diffs/0-eefb18218a97912c.s21diff",
+          "entry": "0xeefb18218a97912c",
+          "ext": "zmt",
+          "file": "data.rpf"
+        }
+      ],
+      "register": "register.s21reg",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 189 13a00790ea6f936712e7c63846f5b82766f49a23eccabdc1ea52f45965cf4483
+    {
+      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "a-car",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+a-car / bcps: s21 car built earlier (3 files)
+b-lists / bcps (shared lists): lists for the s21 car bcps, used with it
+shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+data.rpf/eefb18218a97912c: 1 byte ranges
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 193 + 15: a gap of 19 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: staged whole as overrides/g/data.rpf
+new cars' shared tables made earlier
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 2 pack(s)
+== a-car
+  [s21 add-on] bcps -> loads
+      adds: bcps
+      shared lists: dials, vehicleinfo
+      3 grafts (0 models), donor entries cloned from the stock game
+== b-lists
+  [s21 shared list] bcps (shared lists) -> loads
+      shared lists: dials
+      changes lists of the s21 car `bcps`; merged by key, not copied over
+package: 10 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on bcps shown None of a-car
+## package
+packages/autoport/.autoport-stamp 1155 c3b839e2e2da7a8a50059a419079c2bdcbb0a144b3263a94c3b17fae1778dc1e
+packages/autoport/overrides/g/data.rpf 29136 d9ec761b7a3079acce75773050cc06a37d0fecf9375c6f62165ac97157ecafdf
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/scripts/main.luau 3299 4b84b49d4272347a0bf8ad345e3a35cd16053867649aab4efe90c8d7d899a9b0
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport/stream/a_car_43b4d20a/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 43b205ffd06fe7dc26070d94d7d6d8816c0dcfae5a02ca3d52fae622702fabf2
+packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
+packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "diffs": [
+        {
+          "data": "diffs/0-eefb18218a97912c.s21diff",
+          "entry": "0xeefb18218a97912c",
+          "ext": "zmt",
+          "file": "data.rpf"
+        }
+      ],
+      "register": "register.s21reg",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 189 13a00790ea6f936712e7c63846f5b82766f49a23eccabdc1ea52f45965cf4483
+    {
+      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "a-car",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

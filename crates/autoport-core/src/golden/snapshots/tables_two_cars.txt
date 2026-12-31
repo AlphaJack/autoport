@@ -1,0 +1,97 @@
+# start 1
+## log
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+Autoport: 2 pack(s)
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+## package
+packages/autoport/.autoport-stamp 473 a3d2a5af3665773eb506776cf77ea7885cf94044fa72997ddc84042e73d2d9e4
+packages/autoport/ranges/87fc9a482599cede.bin 496 87fc9a482599cede668a3873b917d69161e06c68d573843503cef0e37effcbc1
+packages/autoport/ranges/ranges.json 260 84d7d99b58df41b11a2bc70dcaeba49019864bbdc91431db6c4f24e4531bf5b3
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "87fc9a482599cede.bin",
+          "expect_sha256": "03ad69f3889f38a2fb29b7b2c3c92deb676679884fe16ba420fde31dc0ffdcee",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+tables shared by cars merged earlier
+Autoport: 2 pack(s)
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp 473 a3d2a5af3665773eb506776cf77ea7885cf94044fa72997ddc84042e73d2d9e4
+packages/autoport/ranges/87fc9a482599cede.bin 496 87fc9a482599cede668a3873b917d69161e06c68d573843503cef0e37effcbc1
+packages/autoport/ranges/ranges.json 260 84d7d99b58df41b11a2bc70dcaeba49019864bbdc91431db6c4f24e4531bf5b3
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "87fc9a482599cede.bin",
+          "expect_sha256": "03ad69f3889f38a2fb29b7b2c3c92deb676679884fe16ba420fde31dc0ffdcee",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

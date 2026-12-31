@@ -1,0 +1,93 @@
+# start 1
+## log
+e46 / nocar: car copy of a vicerpf mod: 0 add-on files
+data.rpf/data/nothing.zmt: no entry of the game by that path: the game has no data.rpf/data/nothing.zmt
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+data.rpf: rebuilt whole with 1 changed entries, loaded only with the game's signature check off
+data.rpf rebuilt whole loaded: signature check off (test)
+Autoport: 1 pack(s)
+== e46
+  [vicerpf mod] nocar -> loads
+      replaces: akane
+      shared lists: vehiclehandling
+      vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files
+package: 4 files in 1 packages; unchanged false, disabled false, linked 4, copied 0
+replaced akane by e46
+## package
+packages/autoport/.autoport-stamp 649 25989239532d572a3e1655445494efd369d364b19935d2ef35a7fb5a299269de
+packages/autoport/overrides/g/data.rpf 25072 8d9f2860d35b2f2da324788984137bd83fbcd659a6213b4c48bb6cfe16585d00
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/scripts/main.luau 3299 cebd89875fe5adccc3757b58b793d33a70d26d099d6540cbeed88e57d0e59e44
+packages/autoport/stream/_shared/akane_hi.zft 48 b9b37318f7ceaba6f2383faa0cf119beb4071e4770b321a4c726a098cda149f4
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/vise.mod.json 188 06d46d4a6ff9f31b909c803d39883d58fd280cb8216f1e7313ba4cdd0c5b970f
+    {
+      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vicerpf mod",
+      "kind": "replacement",
+      "label": "nocar",
+      "model": "akane",
+      "pack": "e46",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+e46 / nocar: car copy made earlier
+data.rpf/data/nothing.zmt: no entry of the game by that path: the game has no data.rpf/data/nothing.zmt
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+data.rpf: rebuilt whole with 1 changed entries, loaded only with the game's signature check off
+new cars' shared tables made earlier
+data.rpf rebuilt whole loaded: signature check off (test)
+Autoport: 1 pack(s)
+== e46
+  [vicerpf mod] nocar -> loads
+      replaces: akane
+      shared lists: vehiclehandling
+      vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files
+package: 4 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+replaced akane by e46
+## package
+packages/autoport/.autoport-stamp 649 25989239532d572a3e1655445494efd369d364b19935d2ef35a7fb5a299269de
+packages/autoport/overrides/g/data.rpf 25072 8d9f2860d35b2f2da324788984137bd83fbcd659a6213b4c48bb6cfe16585d00
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/scripts/main.luau 3299 cebd89875fe5adccc3757b58b793d33a70d26d099d6540cbeed88e57d0e59e44
+packages/autoport/stream/_shared/akane_hi.zft 48 b9b37318f7ceaba6f2383faa0cf119beb4071e4770b321a4c726a098cda149f4
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/vise.mod.json 188 06d46d4a6ff9f31b909c803d39883d58fd280cb8216f1e7313ba4cdd0c5b970f
+    {
+      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vicerpf mod",
+      "kind": "replacement",
+      "label": "nocar",
+      "model": "akane",
+      "pack": "e46",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

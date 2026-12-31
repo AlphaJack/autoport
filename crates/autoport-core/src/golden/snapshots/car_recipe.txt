@@ -1,0 +1,56 @@
+# start 1
+## log
+m2 / Fast M2: 1 file(s) built from the game's files
+Autoport: 1 pack(s)
+== m2
+  [car.json recipe] Fast M2 -> loads
+      1 ranges, 0.0 MiB
+      1 table(s) and 0 stream part(s) built from the game's files over the Fast
+package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+## package
+packages/autoport/.autoport-stamp 373 d0b1c406198a8733d55d2c1fa9f61a070c3c289afb4d6541222b1b71b07fc1fb
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/m2_a691f508/0x4a547df2f049a617.zft 32 4535006bef3bc91740a84c4874b1dea613f0395f6ad67889618dafdf1e729bd3
+packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
+    {
+      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+m2 / Fast M2: 1 file(s) built from the game's files
+Autoport: 1 pack(s)
+== m2
+  [car.json recipe] Fast M2 -> loads
+      1 ranges, 0.0 MiB
+      1 table(s) and 0 stream part(s) built from the game's files over the Fast
+package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp 373 d0b1c406198a8733d55d2c1fa9f61a070c3c289afb4d6541222b1b71b07fc1fb
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/m2_a691f508/0x4a547df2f049a617.zft 32 4535006bef3bc91740a84c4874b1dea613f0395f6ad67889618dafdf1e729bd3
+packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
+    {
+      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

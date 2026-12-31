@@ -1,0 +1,78 @@
+# start 1
+## log
+Autoport: 1 pack(s)
+== charger
+  [Czft replacement] carloader -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+replaced akane by charger
+## package
+packages/autoport/.autoport-stamp 517 e5fd22e8c594961267b16a4855e6986413474654368a911c64da95fffd449117
+packages/autoport/scripts/main.luau 3303 fc622536d98f614af5399481c7184ea2d60877c2b6e95eae2b0b7c5ef00bf8f0
+packages/autoport/stream/charger_4dcda172/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/charger_4dcda172/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/charger_4dcda172/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "Czft replacement",
+      "kind": "replacement",
+      "label": "carloader",
+      "model": "akane",
+      "pack": "charger",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+Autoport: 1 pack(s)
+== charger
+  [Czft replacement] carloader -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+replaced akane by charger
+## package
+packages/autoport/.autoport-stamp 517 e5fd22e8c594961267b16a4855e6986413474654368a911c64da95fffd449117
+packages/autoport/scripts/main.luau 3303 fc622536d98f614af5399481c7184ea2d60877c2b6e95eae2b0b7c5ef00bf8f0
+packages/autoport/stream/charger_4dcda172/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/charger_4dcda172/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/charger_4dcda172/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "Czft replacement",
+      "kind": "replacement",
+      "label": "carloader",
+      "model": "akane",
+      "pack": "charger",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

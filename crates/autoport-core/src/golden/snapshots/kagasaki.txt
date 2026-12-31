@@ -1,0 +1,88 @@
+# start 1
+## log
+kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== kagasaki
+  [byte-range .dat] fastmod.dat -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      Fast for VI (replaces fast) v1.0
+package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+replaced fast by kagasaki
+## package
+packages/autoport/.autoport-stamp 390 af28a27b3ebed974869ccb2fb664d5241524179b333b7d58026adddce758c52a
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3302 a979c4399a6b0486b2fc6bf19f786c96bc14c4945d0639b716ce67bfcc65e872
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== kagasaki
+  [byte-range .dat] fastmod.dat -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      Fast for VI (replaces fast) v1.0
+package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+replaced fast by kagasaki
+## package
+packages/autoport/.autoport-stamp 390 af28a27b3ebed974869ccb2fb664d5241524179b333b7d58026adddce758c52a
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3302 a979c4399a6b0486b2fc6bf19f786c96bc14c4945d0639b716ce67bfcc65e872
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

@@ -1,0 +1,34 @@
+# start 1
+## log
+a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+Autoport: 1 pack(s)
+== a45
+  [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+      adds: kcar
+      add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
+  1 Luau script(s): copy them to VISE's user-scripts to use them
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+Autoport: 1 pack(s)
+== a45
+  [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+      adds: kcar
+      add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
+  1 Luau script(s): copy them to VISE's user-scripts to use them
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
