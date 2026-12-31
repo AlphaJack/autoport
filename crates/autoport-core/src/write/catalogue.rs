@@ -361,6 +361,25 @@ const MODEL: Spec = Spec {
 /// Where the root keeps its vector of registered rows.
 const ROOT_VECTOR: usize = 40;
 
+/// Sets the model-row values of `sets` in `row`, a model definition that starts there.
+///
+/// Those of [`Rows::Model`], in a car's own `vehicleinfo` record of the type, by the names in the
+/// schema and enums of `table`, the game's catalogue decoded.
+///
+/// # Errors
+/// The table does not read, `row` is shorter than a model definition, or a value does not go in
+/// (as [`extend`] refuses it).
+pub fn set_model(table: &[u8], sets: &[Set], row: &mut [u8]) -> R<()> {
+    let t = Table::parse(table)?;
+    let size = row.len();
+    let row = row.get_mut(..MODEL.size).ok_or(Error::RowSize {
+        what: MODEL.what,
+        size,
+        want: MODEL.size,
+    })?;
+    vehicles::apply(&t, &MODEL, Rows::Model, sets, row)
+}
+
 #[derive(Debug, Clone, Copy)]
 struct Block {
     tag: u32,

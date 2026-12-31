@@ -642,6 +642,26 @@ as Hazey's `hazeyloader.dll` does (`crates/autoport-core/src/sound.rs`, after it
 - The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
   version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
 
+### V car mods' metadata (`autoport convert`)
+
+`handling.meta`, `vehicles.meta`, `carvariations.meta` and `carcols.meta` next to the model or in its
+`dlc.rpf` (`read/v_meta.rs`). Taken where the game has a field known to be the same:
+
+- `handling.meta`: the car's record (`vehicles.meta` `handlingId`, else the one record), the 13
+  values with a named field in the game and a known unit (`crate::ir` `FIELDS`); an add-on gets them
+  in a handling row of its own; a replacement keeps the stock car's row and logs them.
+- `vehicles.meta`: `type` tells a bike from a car; `audioNameHash` is the engine sound
+  ([above](#engine-sound-of-new-cars)); `vehicleClass` is the catalogue model field `vehicleClass`,
+  an enum whose entries have V's class names: 22 of V's 23 are in 1.0.2.1's catalogue by their name
+  hash (`VC_OPEN_WHEEL` is not, and is left out). An add-on gets it in the model record of its own
+  `vehicleinfo` and register piece, by the field's and entry's names in the game's catalogue
+  (`write/catalogue.rs` `set_model`); a replacement keeps the stock car's rows and logs it.
+- Every other field of the car's `vehicles.meta` item (`gameName`, `vehicleMakeName`, `flags`,
+  `wheelType`, ...) is left out and logged by name: no field of the game is known to be it.
+- `carvariations.meta` (colours as V palette indices, kits, lights and sirens by id) and the
+  `carcols.meta` kits and lights they name: the game's paint is a colour on each appearance, and no
+  table of V's palette, kits or siren sets is known in it; left out and logged.
+
 ### The VISE package Autoport writes
 
 ```
@@ -898,9 +918,14 @@ car's rows appended (`installer/merge.cs`), `vehiclehandling.zmt` gives the car'
 row the game's table lacks under the car's name, where it differs from the one the copy cloned from
 its donor (numbers set as a `.bikepack`'s handling values, other fields whole; a record type the
 copy lacks is left out and logged; `table_diff.rs`, `czft.rs`). `<group>.zmt` (`car.txt` `group=`,
-the class file) gives the lamp points and the box of the car's items (by its name), set in the
-copy's as a `.bikepack`'s; the copy's items list the car's three models already (car copy); the
-items' other fields stay the donor's (logged by hash). `merged.zmt` (the vehicle catalogue, a loose
+the class sheet, `PSIN`: the game's with the car's items appended) gives the car's items (by its
+name), set in the copy's class file where they differ from it. When the sheet has the donor's items
+too, it is the class the copy's file comes from, and every field that differs is taken; in the
+Fusion's (`vehicles_cars_sedan`, donor `meritlx`) the car's model item has its own 446 lamp points
+(the donor 225) and its own two lamp groups (part `101`, 0x110 bytes each, which index the
+points), its box and car item the donor's. Otherwise only the lamp points and the box are taken, as a
+`.bikepack`'s, and the other fields stay the donor's (logged by hash). The copy's items list the car's
+three models already (car copy). `merged.zmt` (the vehicle catalogue, a loose
 resource) gives the car's catalogue records: those the game's catalogue lacks by structure and name
 (`read/register.rs`), copied out as an `S21REG01` piece and merged into the catalogue after the s21
 cars' records, in place of rows cloned from the donor's; records of the game's it changes are left
