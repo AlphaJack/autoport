@@ -9,6 +9,7 @@ pub mod ranges;
 pub mod s21;
 pub mod text;
 pub mod valet;
+pub mod vicemod;
 pub mod vicerpf;
 pub mod vrv1;
 pub mod xor_delta;

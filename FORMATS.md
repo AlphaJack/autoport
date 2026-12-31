@@ -42,6 +42,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Valet (`valet.ini`)](#valet-valetini) | Add-on | Declarative | none found yet | 🟡 [^valet] |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
 | [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | none found yet | 🟡 [^carcopy] |
+| [ViceHook package (`vicemod.json`)](#vicehook-package-vicemodjson) | Replacement | Imperative | none found yet | 🟡 [^vicehook] |
 | [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
 | [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟡 [^vicerpf] |
 | [XOR delta (`.delta`, `.pmdelta`)](#xor-delta-delta-pmdelta) | Replacement | Imperative | [Saveiro](https://gta6-mods.fr/en/saveiro/) | 🟢 |
@@ -80,6 +81,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw resource
     (no `RSC8` or `VRES` head) of another length than the game file's, which has a physical block, as
     then nothing says where its blocks part ([details](#vicerpf-vicerpf-modjson-listetxt)).
+[^vicehook]: Its `data/stream/` files and a `data/` vicerpf mod load as those formats do; loose
+    files at other game paths (`data/<mount>/<path>`) are left out, each named in the log
+    ([details](#vicehook-package-vicemodjson)).
 
 [^ownrows]: Built and checked in tests only; not yet tried in the game.
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
@@ -1216,6 +1220,33 @@ Vonsek's gta5-to-gta6-asset-converter (`src/vehicle.rs`, `write_vehicle`), for A
 `_mid`, `_hi` (uncompressed `RSC8`), `stream/<name>.zmt` (the car's description, when it is new),
 `data/driving.meta` and optional Lua scripts. Its `stream/` files are read as vise-vfs files: models under
 stock names load as replacements.
+
+### ViceHook package (`vicemod.json`)
+
+ViceHook's mod package (ViceHook `docs/PACKAGE.md`; read by its `installer/install.ps1`,
+`Read-Package`, which `install.bat -Mod <zip>` runs). A zip with `vicemod.json` on top (`id`, `name`,
+`version` required; `id` letters, digits, `-` and `_`) and up to three folders, nothing else:
+
+```
+vicemod.json
+asi/            plugins (.asi, .dll), copied beside ViceHook.dll
+scripts/<id>/   a Lua mod (main.lua)
+data/           a vicerpf mod folder (data/vicerpf-mod.json), or loose files: data/<mount>/<path>
+```
+
+The installer hands a `data/` with `vicerpf-mod.json` to `vicerpf mod install`, which rebuilds the
+archives; else it copies `data/` to `loose\<id>\` of ViceHook's mods folder, where vicerpf's loader
+`vicerpf_mods.dll` serves each file in place of the game's at `<mount>:/<path>` (`g` is the game
+folder, so `data/g/common.rpf` is a whole archive). Streamed files go in `data/stream/<name>`: one
+with a game file's name replaces it, a new name is added. ViceHook's own code reads no car files:
+`src/addoncars.cpp` only guards the game's car register, and `src/rpfmods.cpp` runs vicerpf.
+
+Autoport reads what the package frames as the formats they are: `data/stream/` as
+[vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
+`asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
+are left out and named in the log: only vicerpf's loader serves them. A `vicemod.json` the installer
+would refuse is an error for the pack. No car pack in this format was found on gta6-mods.fr or GitHub
+(code search for `vicemod.json`, 2026-12-31): the packages there are plugins.
 
 ### Recognised, not loaded
 

@@ -280,6 +280,9 @@ pub enum Skipped {
     /// A Windows loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader and
     /// its forks, carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of its own).
     BundledLoader,
+    /// A loose file of a ViceHook package at a game path (`data/<mount>/<path>`, not
+    /// `data/stream/`): only vicerpf's loader (`vicerpf_mods.dll`) serves those.
+    MountedFile,
 }
 
 #[derive(Debug, Clone)]

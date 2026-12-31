@@ -12,6 +12,7 @@ mod names;
 mod opensix_packs;
 pub mod recipe;
 mod stream;
+mod vicehook;
 mod vicerpf_mods;
 pub mod walk;
 
@@ -21,7 +22,9 @@ use crate::model::{
 };
 use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;
-use crate::read::formats::{car_json, dfx2, opensix, patches_txt, ranges, s21, vicerpf, vrv1};
+use crate::read::formats::{
+    car_json, dfx2, opensix, patches_txt, ranges, s21, vicemod, vicerpf, vrv1,
+};
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
@@ -41,6 +44,8 @@ pub enum ReadError {
     Json(serde_json::Error),
     TooBig,
     Vicerpf(vicerpf::Error),
+    /// A ViceHook package's `vicemod.json`.
+    ViceMod(vicemod::Error),
     /// An installer's `modifs.zip` has no `liste.txt`.
     NoListe,
     CarRecipe(car_json::Error),
@@ -55,6 +60,7 @@ impl fmt::Display for ReadError {
             Self::Json(e) => write!(f, "{e}"),
             Self::TooBig => f.write_str("too big"),
             Self::Vicerpf(e) => write!(f, "{e}"),
+            Self::ViceMod(e) => write!(f, "{e}"),
             Self::NoListe => f.write_str("no liste.txt in modifs.zip"),
             Self::CarRecipe(e) => write!(f, "{e}"),
         }
@@ -134,7 +140,7 @@ pub fn scan_with(
         .collect();
     let vicerpf_dirs: BTreeSet<PathBuf> = files
         .iter()
-        .filter(|f| matches!(lower_name(f).as_str(), "vicerpf-mod.json" | "vicemod.json"))
+        .filter(|f| lower_name(f) == "vicerpf-mod.json")
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
@@ -178,7 +184,8 @@ pub fn scan_with(
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
-            ("vicerpf-mod.json" | "vicemod.json", _) => read_vicerpf(fs, &mut pack, f),
+            ("vicerpf-mod.json", _) => read_vicerpf(fs, &mut pack, f),
+            (vicehook::MANIFEST, _) => vicehook::read_package(fs, &mut pack, f),
             ("modifs.zip", _) => read_vicerpf_installer(fs, &mut pack, f, &scripts),
             ("car.txt", _) => read_czft_car_txt(fs, &mut pack, f),
             (lncar::FILE, _) => lncar::read_lncar(fs, &mut pack, f, switches.as_ref()),
@@ -231,6 +238,7 @@ pub fn scan_with(
     }
     read_loose(fs, &mut pack, &files, &s21_dirs);
     read_before_after(fs, &mut pack, &files, &scripts);
+    vicehook::set_aside_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
     if pack.components.is_empty() && pack.errors.is_empty() {
         pack.errors.push(PackError::NoLayout);
