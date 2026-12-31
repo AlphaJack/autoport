@@ -7,7 +7,7 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::names::{Name as _, PartKind, S21Key};
+use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
 #[derive(Debug)]
@@ -66,6 +66,36 @@ pub struct Car {
     pub register: Option<String>,
     /// `S21PTCH1` texture patches (file names).
     pub patches: Vec<String>,
+    /// Whether the car goes on the game's car list (`vehiclecontent`): hazey's cars say
+    /// `"content": false`, having no sheets of their own there (hazeybuild `main.rs`).
+    pub content: bool,
+    /// What the car asks of a plugin its pack ships, which Autoport does not run.
+    pub plugin_only: Vec<PluginOnly>,
+}
+
+/// What an `s21car.json` asks of a plugin its pack ships, which Autoport does not run: left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PluginOnly {
+    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
+    /// dials (`data/dials`) at start, as a shared graft of its own.
+    LiveDials,
+    /// `"sound"`: hazey's `hazeyloader.dll` gives the car this stock car's engine sound in the
+    /// game's memory.
+    Sound(String),
+}
+
+impl fmt::Display for PluginOnly {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LiveDials => f.write_str(
+                "live dials: left out, its dials stand still; 0-zvipeer-cars.dll lists them at start",
+            ),
+            Self::Sound(car) => write!(
+                f,
+                "engine sound of {car}: left out, the game gives it a spare one; hazeyloader.dll sets it in the game's memory"
+            ),
+        }
+    }
 }
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
@@ -214,6 +244,15 @@ fn opt_text(v: &Value, key: S21Key, at: &str) -> Result<Option<String>, Error> {
     }
 }
 
+/// Whether `key` is set: there, and not `null`, `false`, `""` or `"no"`.
+fn is_set(v: &Value, key: S21Key) -> bool {
+    match v.get(key.as_str()) {
+        None | Some(Value::Null | Value::Bool(false)) => false,
+        Some(Value::String(s)) => !s.is_empty() && !s.eq_ignore_ascii_case("no"),
+        Some(_) => true,
+    }
+}
+
 fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
     match v.get(key.as_str()) {
         None | Some(Value::Null) => Ok(&[]),
@@ -226,8 +265,9 @@ fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
 pub const SHARED_JSON: &str = "shared.json";
 /// The folder, in s21carloader's own, of grafts given whatever cars are on.
 pub const SHARED_DIR: &str = "shared";
-/// The folders s21carloader and `LNcarLoader` keep their own files in, below `mods\`, lowercase.
-pub const LOADER_DIRS: [&str; 2] = ["s21carloader", "lncarloader"];
+/// The folders s21carloader, `LNcarLoader` and hazey's fork keep their own files in, below
+/// `mods\`, lowercase.
+pub const LOADER_DIRS: [&str; 3] = ["s21carloader", "lncarloader", "hazeyloader"];
 
 /// The grafts of a description: `s21car.json`, or the `shared.json` of s21carloader's (and
 /// `LNcarLoader`'s) `shared` folder, grafts given whatever cars are on (s21build `main.rs`).
@@ -296,6 +336,11 @@ pub fn read(json: &str) -> Result<Car, Error> {
             None => unknown_parts.push(kind),
         }
     }
+    let mut plugin_only = Vec::new();
+    if is_set(&v, S21Key::LiveDials) {
+        plugin_only.push(PluginOnly::LiveDials);
+    }
+    plugin_only.extend(opt_text(&v, S21Key::Sound, "the car")?.map(PluginOnly::Sound));
     Ok(Car {
         name: text(&v, S21Key::Name, "the car")?,
         grafts,
@@ -307,6 +352,8 @@ pub fn read(json: &str) -> Result<Car, Error> {
             .filter_map(Value::as_str)
             .map(str::to_owned)
             .collect(),
+        content: !matches!(v.get(S21Key::Content.as_str()), Some(Value::Bool(false))),
+        plugin_only,
     })
 }
 
@@ -316,6 +363,43 @@ pub fn table_of(file_name: &str) -> Option<String> {
     let stem = file_name.strip_suffix(".s21diff")?;
     let base = stem.split('_').next().unwrap_or(stem);
     Some(base.to_ascii_lowercase())
+}
+
+/// What starts the extension of every s21 file kind, known ([`S21File`]) or not.
+const S21_EXT: &str = "s21";
+
+/// The s21 files of the car's folder that its `s21car.json` does not name, each with why.
+///
+/// `files`: the folder's file names, lowercase; an s21 file is one of an [`S21File`] kind, or any
+/// other `.s21*`. s21build reads only what the car names, so they are left out.
+#[must_use]
+pub fn unnamed(car: &Car, files: &[String]) -> Vec<String> {
+    let in_json: Vec<String> = (car.grafts.iter().map(|g| g.path.as_str()))
+        .chain(car.parts.iter().map(|p| p.path.as_str()))
+        .chain(car.register.as_deref())
+        .chain(car.patches.iter().map(String::as_str))
+        .map(|p| {
+            p.rsplit(['/', '\\'])
+                .next()
+                .unwrap_or(p)
+                .to_ascii_lowercase()
+        })
+        .collect();
+    files
+        .iter()
+        .filter(|n| !in_json.contains(n))
+        .filter_map(|n| {
+            let ext = n.rsplit_once('.')?.1;
+            let kind = match S21File::of(ext) {
+                Some(k) => k.as_str(),
+                None if ext.starts_with(S21_EXT) => "an s21 kind s21build does not know",
+                None => return None,
+            };
+            Some(format!(
+                "{n}: left out, s21car.json does not name it ({kind})"
+            ))
+        })
+        .collect()
 }
 
 /// Most files read from a DLL's table.
@@ -487,6 +571,63 @@ mod tests {
         assert_eq!(car.grafts[1].from.as_deref(), Some("1f59393d72ae05bb"));
         assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
         assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
+        assert!(car.content);
+        assert_eq!(car.plugin_only.len(), 0);
+    }
+
+    /// zVipeer's and hazey's keys for their own plugins: `live_dials`, `sound`, and `content`
+    /// off the car list.
+    #[test]
+    fn reads_what_a_pack_s_own_plugin_does() {
+        let car = read(
+            r#"{"name":"g468","grafts":[],"content":false,"sound":"jugular",
+            "title":"Touring","model":"09b2d002d0e18de2","live_dials":"yes"}"#,
+        )
+        .unwrap();
+        assert!(!car.content);
+        assert_eq!(
+            car.plugin_only,
+            [PluginOnly::LiveDials, PluginOnly::Sound("jugular".into())]
+        );
+        let off = read(r#"{"name":"c","content":true,"live_dials":"no"}"#).unwrap();
+        assert!(off.content);
+        assert_eq!(off.plugin_only.len(), 0);
+        assert!(read(r#"{"name":"c","sound":1}"#).is_err());
+    }
+
+    /// Every s21 file kind is either named by the car (and read) or logged as left out; a part
+    /// kind's file is one of them.
+    #[test]
+    fn no_s21_file_is_left_out_unsaid() {
+        for k in PartKind::ALL {
+            assert!(
+                S21File::of(&format!("{S21_EXT}{}", k.as_str())).is_some(),
+                "{k}: no s21 file kind"
+            );
+        }
+        let names: Vec<String> = (S21File::ALL.iter())
+            .map(|k| format!("x.{k}"))
+            .chain(["x.s21new".to_owned(), "x.zft".to_owned()])
+            .collect();
+        let none = read(r#"{"name":"x"}"#).unwrap();
+        let left = unnamed(&none, &names);
+        assert_eq!(left.len(), S21File::ALL.len() + 1);
+        assert!(left.iter().any(|l| l.starts_with("x.s21new: left out")));
+        let parts: Vec<String> = (PartKind::ALL.iter())
+            .map(|k| format!(r#"{{"kind":"{k}","path":"x.s21{k}"}}"#))
+            .collect();
+        let all = read(&format!(
+            r#"{{"name":"x","register":"x.s21reg","patches":["x.s21patch"],
+            "grafts":[{{"file":"f","name":"1","path":"sub/x.s21diff"}}],"parts":[{}]}}"#,
+            parts.join(",")
+        ))
+        .unwrap();
+        assert_eq!(
+            unnamed(&all, &names),
+            [
+                "x.s21new: left out, s21car.json does not name it (an s21 kind s21build does not know)"
+            ]
+        );
     }
 
     #[test]

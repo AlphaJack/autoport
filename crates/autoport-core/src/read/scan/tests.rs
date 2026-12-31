@@ -357,3 +357,39 @@ fn a_car_recipe_waits_for_its_build() {
     assert_eq!(c.support, Support::Planned(CAR_RECIPE));
     assert_eq!(c.label, "BMW M2");
 }
+
+/// hazey's standalone cars: an s21 car beside hazey's s21carloader fork (its `.dll`, its builder
+/// `.exe`) and a sound plugin; the car is read, the rest set aside, each with its reason.
+#[test]
+fn a_hazey_car_is_an_s21_car_beside_his_loader() {
+    let host = Memory::new();
+    let mods = Path::new("p").join("mods");
+    let car = mods.join("g468");
+    host.put(
+        &car.join("s21car.json"),
+        r#"{"name": "g468", "grafts": [], "content": false, "sound": "jugular"}"#,
+    );
+    host.put(&mods.join("g468.dll"), b"");
+    host.put(&mods.join("hazeyloader.dll"), b"MZ".as_slice());
+    host.put(
+        &mods.join("hazeyloader").join("hazeybuild.exe"),
+        b"MZ".as_slice(),
+    );
+    host.put(
+        &Path::new("p").join("SOUND").join("Gear.asi"),
+        b"MZ".as_slice(),
+    );
+    let pack = scan(&host, "touring", Path::new("p"));
+    assert_eq!(pack.components.len(), 1);
+    assert_eq!(pack.components[0].format, Format::S21);
+    assert_eq!(pack.components[0].adds, ["g468"]);
+    let why = |n: &str| {
+        (pack.skipped.iter())
+            .find(|f| f.path.file_name().is_some_and(|f| f == n))
+            .map(|f| f.why.clone())
+    };
+    assert_eq!(why("hazeyloader.dll"), Some(Skipped::BundledLoader));
+    assert_eq!(why("hazeybuild.exe"), Some(Skipped::Installer));
+    assert_eq!(why("Gear.asi"), Some(Skipped::WindowsPlugin));
+    assert_eq!(why("g468.dll"), Some(Skipped::Switch));
+}

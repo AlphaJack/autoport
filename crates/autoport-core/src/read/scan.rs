@@ -76,9 +76,10 @@ pub const S21_LOADER: &str = "s21carloader.dll";
 pub const CZFT_LOADER: &str = "carloader.dll";
 /// Loaders packs bundle: never loaded. VISE's own files too, which some packs ship (the Golf R's
 /// `ZoomStream`): the player's VISE loads Autoport's package.
-const LOADERS: [&str; 9] = [
+const LOADERS: [&str; 10] = [
     VODKA_LOADER,
     "lncarloader.dll",
+    "hazeyloader.dll",
     "opensix_lite.dll",
     S21_LOADER,
     CZFT_LOADER,
@@ -311,11 +312,13 @@ fn s21_component(
 ) -> Component {
     let mut c = Component::new(format, at.to_path_buf(), car.name.clone());
     c.adds.push(car.name.to_ascii_lowercase());
+    let file_names: Vec<String> = file_names.collect();
     let mut tables: BTreeSet<String> = (car.parts.iter())
         .map(|p| p.kind.as_str().to_owned())
         .chain(car.unknown_parts.iter().cloned())
         .collect();
-    tables.extend(file_names.filter_map(|n| s21::table_of(&n)));
+    tables.extend(file_names.iter().filter_map(|n| s21::table_of(n)));
+    c.notes.extend(s21::unnamed(car, &file_names));
     c.tables = tables.into_iter().collect();
     let models = car
         .grafts
