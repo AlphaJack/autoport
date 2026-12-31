@@ -1,5 +1,15 @@
 # Plan
 
+## To do
+
+- [ ] Czft add-ons ([Czft `car.txt`](FORMATS.md#czft-cartxt), e.g. [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/)): when the class sheet lacks the donor's items, take every field of the car's items, not only the lamp points and box (today the rest stays the donor's, logged by hash)
+- [ ] Vehicle Forge packages ([details](FORMATS.md#vehicle-forge-rvr-packageini-packagejson)): their own wheels (`importedWheelAssembly`, `donorWheelCatalog`), component rows (`componentCatalog`), `omitVisuals` and single painted look, which Vehicle Forge's `own_body` path builds by cloning the donor's body and part rows
+- [ ] OASIS `.viCAR` ([details](FORMATS.md#oasis-vicar)): its own handling file into the copy's handling row, as Czft's `vehiclehandling.zmt` is
+- [ ] LNcarLoader ([details](FORMATS.md#lncarloader-lncarjson), [cmury10/LNcarLoader](https://github.com/cmury10/LNcarLoader)): textures its models name beyond the donor's list, as `.dgtex` adds with keys after the pool's last (same work as the zVipeer F&F fallback below)
+- [ ] OpenSix packages `.o6veh` ([details](FORMATS.md#opensix-package-o6mod-o6veh), e.g. [Kawasaki Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html)): lamp glow points, `wheelSizes`, `ownWheels`, `paints`, `rim`, `sirenMounts`, `size`, `shift` and `seatMove` into the copy's catalogue and class fields
+- [ ] Valet ([details](FORMATS.md#valet-valetini), [H4zeyaf/Valet](https://github.com/H4zeyaf/Valet)): `[item]` (the car's own catalogue item) and `[part1..24]` (mod shop parts) as catalogue rows
+- [ ] ViceHook packages ([details](FORMATS.md#vicehook-package-vicemodjson), [0x000NULL/vicehook](https://github.com/0x000NULL/vicehook)): loose `data/<mount>/<path>` files served as the game files they replace (byte ranges or whole), instead of left out
+
 ## Pending on dependency updates
 
 - [ ] VISE [#673](https://github.com/letilav0/VISE/pull/673) (`clone` in `tables.json`, `entries/entries.json`): once released, emit `clone` rows instead of building register fragments from game data (`write/catalogue/`, `write/copies/`), and list reused stock models and sheets in `entries.json` instead of copying their bytes into the package; raise `MIN_VISE` (`write/package.rs`) to that release; whichever of #673 and [#675](https://github.com/letilav0/VISE/pull/675) lands second joins both `run_v2` structs of `vise_table_merge_abi.h`
