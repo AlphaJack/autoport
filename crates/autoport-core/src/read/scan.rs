@@ -8,6 +8,7 @@ use std::{fmt, io};
 mod deltas;
 mod generators;
 mod names;
+mod opensix_packs;
 pub mod recipe;
 mod stream;
 mod vicerpf_mods;
@@ -18,6 +19,7 @@ use crate::model::{
     CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Skipped, SkippedFile, Support,
 };
 use crate::names::BikePackKey;
+use crate::read::formats::opensix_pack::Place;
 use crate::read::formats::{car_json, opensix, patches_txt, ranges, s21, vicerpf, vrv1};
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
@@ -192,6 +194,8 @@ pub fn scan_with(
             (_, "luau") => skip(&mut pack, f, Skipped::Luau),
             (_, "lua") => skip(&mut pack, f, Skipped::Lua),
             (_, "bikepack") => read_bikepack(fs, &mut pack, f),
+            (_, "o6mod") => opensix_packs::read_package(fs, &mut pack, f),
+            (_, "o6veh") => opensix_packs::read_vehicle(fs, &mut pack, Place::file(f)),
             (_, "delta" | "pmdelta") => read_xor_delta(fs, &mut pack, f, &scripts),
             (_, "dll") if !bundled_loader(fs, f) && read_s21_dll(fs, &mut pack, f) => {}
             (_, "dll" | "asi") => {

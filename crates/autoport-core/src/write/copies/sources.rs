@@ -12,6 +12,7 @@ use crate::error;
 use crate::files::Op;
 use crate::model::{CarCopy, Component, CopySource, Format};
 use crate::read::changeset::{CAR_FILES, CarFile};
+use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
 use crate::write::bikepack;
@@ -128,7 +129,7 @@ pub(super) fn mod_files(
         )?
         .files)
     };
-    match copy.source {
+    match &copy.source {
         CopySource::ModFolder => folder_files(game.files(), &c.path),
         CopySource::Models => {
             let mut files = made(game)?;
@@ -175,11 +176,26 @@ pub(super) fn mod_files(
             zip_files(game.files(), c, copy, files)
         }
         CopySource::Recipe => recipe_files(game, &c.path, copy),
+        CopySource::OpenSix(item) => {
+            let files = made(game)?;
+            let place = Place {
+                file: &c.path,
+                item: item.as_deref(),
+            };
+            opensix_files(game.files(), place, files)
+        }
         CopySource::Liste => {
             let copied = made(game)?;
             liste_files(game, &c.path, &copied)
         }
     }
+}
+
+/// An `OpenSix` vehicle pack's models (at `place`) over the copy's `files`.
+fn opensix_files(fs: &dyn crate::files::Files, place: Place<'_>, mut files: Files) -> R<Files> {
+    let (_, models) = opensix_pack::models(fs, place).map_err(Error::OpenSix)?;
+    files.extend(models.into_iter().map(|(m, b)| (format!("stream/{m}"), b)));
+    Ok(files)
 }
 
 /// A Czft add-on's own handling row and class items, from the installer's tables next to its

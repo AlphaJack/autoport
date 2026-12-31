@@ -137,6 +137,57 @@ fn a_bikepack_s_models_over_the_copy() {
     assert!(handling.contains(">1234.5<"), "{handling}");
 }
 
+/// An `OpenSix` package's vehicle pack: its models, made from its donor's, over `car copy` of that
+/// donor, each under the `RSC8` head of the size words its flags give.
+#[test]
+fn an_opensix_vehicle_s_models_over_the_copy() {
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "opensix_models");
+    let mut game = Game::fixture(&host, &dir);
+    let body: Vec<u8> = (0..32).collect();
+    let manifest = format!(
+        r#"{{"name": "mine", "donor": "{car}", "entries": [
+            {{"entry": "{car}", "file": "a.bin", "flags": 77309411350, "kind": 3}},
+            {{"entry": "{car}_hi", "file": "b.bin", "flags": 77309411350, "kind": 3}}]}}"#,
+        car = crate::fixture::CAR
+    );
+    let veh = unpack::tests::zip(&[
+        (b"manifest.json", manifest.as_bytes()),
+        (b"a.bin", body.as_slice()),
+        (b"b.bin", body.as_slice()),
+    ]);
+    let file = dir.join("mine.o6mod");
+    host.put(
+        &file,
+        unpack::tests::zip(&[
+            (
+                b"package.json",
+                br#"{"items": [{"type": "vehicle", "file": "content/mine.o6veh"}]}"#,
+            ),
+            (b"content/mine.o6veh", veh.as_slice()),
+        ]),
+    );
+    let mut c = Component::new(Format::OpenSixVehicle, file, "Mine");
+    let copy = CarCopy {
+        name: "mine".into(),
+        shown: "Mine".into(),
+        donor: Some(crate::fixture::CAR.into()),
+        source: CopySource::OpenSix(Some("content/mine.o6veh".into())),
+    };
+    c.copy = Some(copy.clone());
+    let files = mod_files(&mut game, &c, &copy, &mut Vec::new()).unwrap();
+    for model in ["stream/mine.zft", "stream/mine_hi.zft"] {
+        assert_eq!(&files[model][..4], b"RSC8", "{model}");
+        assert_eq!(&files[model][16..], &body[..], "{model}");
+    }
+    // the copy's own `_mid` stays
+    assert!(!files["stream/mine_mid.zft"].ends_with(&body));
+    assert_eq!(
+        built_name(&c),
+        format!("{}#content/mine.o6veh", c.path.to_string_lossy())
+    );
+}
+
 /// A vicerpf mod with no new car: its patch put in the game's table, staged as the car
 /// copies' tables are; an entry the game doesn't have is logged.
 #[test]

@@ -563,10 +563,10 @@ impl Source for Parts {
 /// # Errors
 /// The data is not the size the index gives the resource.
 pub fn loose(entry: &Entry, data: &[u8]) -> Result<Vec<u8>, Error> {
-    let Some([sys, gfx]) = entry.rsc else {
+    let Some(words) = entry.rsc else {
         return Ok(data.to_vec());
     };
-    let size = u64::from(sys & SYS_SIZE) + u64::from(gfx & GFX_SIZE);
+    let size = resource_size(words);
     if size != data.len() as u64 {
         return Err(Error::LooseSize {
             key: entry.name,
@@ -574,6 +574,22 @@ pub fn loose(entry: &Entry, data: &[u8]) -> Result<Vec<u8>, Error> {
             size,
         });
     }
+    Ok(with_loose_head(words, data))
+}
+
+/// The decoded size of a resource whose two size words (system, then graphics, as the archive's
+/// index stores them) are `words`.
+#[must_use]
+pub fn resource_size(words: [u32; 2]) -> u64 {
+    let [sys, gfx] = words;
+    u64::from(sys & SYS_SIZE) + u64::from(gfx & GFX_SIZE)
+}
+
+/// `data`, a decoded resource of size words `words`, under the head of the game's loose files
+/// ([`loose`]); its size is not checked.
+#[must_use]
+pub fn with_loose_head(words: [u32; 2], data: &[u8]) -> Vec<u8> {
+    let [sys, gfx] = words;
     let version = u8::try_from(((sys & NIBBLE) << NIBBLE_BITS) | (gfx & NIBBLE)).unwrap_or(0);
     let mut out = Vec::with_capacity(LOOSE_HEADER + data.len());
     out.extend_from_slice(LOOSE_MAGIC);
@@ -582,7 +598,7 @@ pub fn loose(entry: &Entry, data: &[u8]) -> Result<Vec<u8>, Error> {
     out.extend_from_slice(&sys.to_le_bytes());
     out.extend_from_slice(&gfx.to_le_bytes());
     out.extend_from_slice(data);
-    Ok(out)
+    out
 }
 
 /// `name` of a `<group>:<name>:<kind>` manifest line.

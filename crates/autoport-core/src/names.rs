@@ -241,6 +241,35 @@ names! {
 }
 
 names! {
+    /// A key of an `OpenSix` package's `package.json` or of one of its items, or of a vehicle
+    /// pack's `manifest.json` or of one of its entries (`OpenSix` `Gta6ModPackageManifest`,
+    /// `Gta6VehiclePackManifest`).
+    pub(crate) OpenSixKey {
+        Format = "format",
+        Items = "items",
+        Type = "type",
+        File = "file",
+        Name = "name",
+        Donor = "donor",
+        Entries = "entries",
+        Entry = "entry",
+        Flags = "flags",
+        Kind = "kind",
+        Shown = "displayName",
+        Make = "makeName",
+        LampMoves = "lampMoves",
+        WheelSizes = "wheelSizes",
+        Paints = "paints",
+        Rim = "rim",
+        SirenMounts = "sirenMounts",
+        Size = "size",
+        Shift = "shift",
+        SeatMove = "seatMove",
+        OwnWheels = "ownWheels",
+    }
+}
+
+names! {
     /// A key of a vicerpf mod's XML patch (`*.patch.json`), or of one of its patches.
     pub(crate) PatchKey {
         Patches = "patches",

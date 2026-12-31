@@ -31,6 +31,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
 | [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
+| [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://gta6-mods.fr/en/kawasaki-ninja-h2-add-on/) | 🟡 [^o6veh] |
 | [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
 | [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
 | [s21 shared lists (`.s21diff`)](#s21-shared-lists-s21diff) | Add-on | Declarative | [zVipeer's Fast and Furious Pack](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) | 🟡 [^s21] |
@@ -59,6 +60,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#oasis-vicar)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
+[^o6veh]: The vehicle loads, built on its donor, which stays as it is; what the pack sets beyond
+    its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
+    ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
     head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
@@ -209,6 +213,48 @@ as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bi
 (type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
 game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: they
 need a VISE with add-by-key (VISE #608, PR #613; logged).
+
+### OpenSix package (`.o6mod`, `.o6veh`)
+
+Seen in GrayFox's Kawasaki Ninja H2. Read as [OpenSix](https://github.com/mybugga/OpenSix) installs it
+(`src/OpenSix.Core/Formats/Gta6/Packages/`, `Port/Gta6VehiclePort.cs`; checked 2026-12-31).
+
+`.o6mod` (`Gta6ModPackage`): a zip of `package.json`, an optional `icon.png` and `licence.txt`, and
+the items' files under `content/`:
+
+```json
+{ "format": 1, "id": "<guid>", "name": "Ninja H2", "version": "1.0", "author": "...", "game": "gta6",
+  "minOpenSix": "0.9.1", "items": [ { "type": "vehicle", "file": "content/ninjah2.o6veh" } ] }
+```
+
+A newer `format` is refused, as OpenSix refuses it. Item types: `vehicle`, and `ped`, `prop`, `weapon`,
+`animation`, `particles`, `asset`, `sounds`, `replace`, `texture` and `asi`, which Autoport does not
+load (the log names them).
+
+`.o6veh` (`Gta6VehiclePackManifest`; OpenSix also installs one alone, `opensix gta6 vehicle-install`):
+a zip of `manifest.json` and one headerless resource per entry:
+
+```json
+{ "version": 1, "name": "ninjah2", "donor": "carbonrs", "class": "motorbikes",
+  "entries": [ { "entry": "carbonrs_hi", "file": "carbonrs_hi.bin", "flags": 124693423272961270, "kind": 3 } ],
+  "displayName": "Ninja H2", "makeName": "Kawasaki", "lampMoves": { "headlight_l": [0.14, 0.12, -0.04] },
+  "wheelSizes": { "wheel_lf": [0.29, 0.1] }, "paints": { "226": 3015070442 }, "size": 1, "shift": [0, 0, 0] }
+```
+
+Each entry is one of the donor's models (`<donor>`, `_hi`, `_mid`; kind 3, a `.zft`) rebuilt with the
+new vehicle in it. `flags` are its two size words, the graphics one in the high 32 bits: the `.bin` is
+`(flags & 0x7FFFFFF0) + (flags >> 32 & 0xFFFFFFF0)` bytes. OpenSix adds the entries to the class's
+archive as `<name>`, `_hi`, `_mid`, registers the name with the donor's presets (its larp plugin) and
+by default points the donor's entries at them too: the donor then looks like the new vehicle (the H2's
+readme says so of the Carbon RS).
+
+Autoport builds it as a car copy of `donor` named `name` ([below](#new-cars-vicerpfs-car-copy)), shown
+as `displayName`, with each entry under the `RSC8` head of its size words ([Loose
+entries](#loose-entries)) as `<name>[_hi|_mid].zft` over the copy's; the donor stays as it is. Left
+out, and named in the log when the pack sets them: `makeName`, `lampMoves` (OpenSix moves the class
+item's lamp glow points with them), `wheelSizes`, `ownWheels`, `paints`, `rim`, `sirenMounts`, `size`,
+`shift` and `seatMove`. A name that is not lower case letters, digits and `_`, an entry of another
+kind, or one that is not a model of the donor refuses the vehicle.
 
 ### Patch list (`patches.txt`)
 
@@ -763,6 +809,8 @@ Sources, each made into such a folder at start and cached (`copies.rs`):
 - a loose add-on set (`stream/addon/<car>_vehicleinfostr.zmt`, nothing declared): as a Vehicle Forge
   add-on, its donor the stock car whose `vehicleinfostr` the set's was made from
   ([above](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt));
+- an `OpenSix` vehicle pack (`.o6veh`, alone or in an `.o6mod`): `car copy <donor> <name>`, its
+  models over the copied ones ([above](#opensix-package-o6mod-o6veh));
 - an `MVP1` recipe: `car copy esskey multivia` and `car copy sanchez multivia`, then the recipe
   over both ([below](#multivia-recipe-multiviadat)).
 

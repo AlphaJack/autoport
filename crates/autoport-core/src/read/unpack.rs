@@ -16,7 +16,7 @@ const DONE: &str = ".autoport-unpacked";
 
 use crate::cache::Cache;
 use crate::error::FileError;
-use crate::files::{Changes, Files, Host, Op, Sink};
+use crate::files::{Changes, Files, Host, Op, ReadSeek, Sink};
 
 #[derive(Debug)]
 pub enum Error {
@@ -220,9 +220,17 @@ fn safe_relative(p: &Path) -> bool {
 pub(crate) fn zip_entries<E: From<Error>>(
     files: &dyn Files,
     archive: &Path,
-    mut f: impl FnMut(&str, bool, &mut dyn Read) -> Result<bool, E>,
+    f: impl FnMut(&str, bool, &mut dyn Read) -> Result<bool, E>,
 ) -> Result<(), E> {
     let file = files.open(archive).map_err(Error::Io)?;
+    zip_reader_entries(file, f)
+}
+
+/// [`zip_entries`] of the zip `file` reads, such as one held in memory (a zip inside a zip).
+pub(crate) fn zip_reader_entries<E: From<Error>>(
+    file: Box<dyn ReadSeek>,
+    mut f: impl FnMut(&str, bool, &mut dyn Read) -> Result<bool, E>,
+) -> Result<(), E> {
     let mut buf = vec![0u8; rawzip::RECOMMENDED_BUFFER_SIZE];
     let zip = rawzip::ZipArchive::from_seekable(file, &mut buf).map_err(Error::Zip)?;
     if zip.entries_hint() > MAX_ENTRIES as u64 {
@@ -370,7 +378,7 @@ fn unrar(files: &dyn Files, archive: &Path, sink: &mut dyn Sink) -> Result<(), E
     let mut limits = rar_reader::Limits::default();
     limits.max_total_size = MAX_TOTAL;
     limits.max_entries = u32::try_from(MAX_ENTRIES).unwrap_or(u32::MAX);
-    let next = |n: u32| -> io::Result<Option<Box<dyn crate::files::ReadSeek>>> {
+    let next = |n: u32| -> io::Result<Option<Box<dyn ReadSeek>>> {
         let Some(p) = rar_reader::volume_path(archive, n).filter(|p| files.is_file(p)) else {
             return Ok(None);
         };
