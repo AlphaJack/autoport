@@ -243,7 +243,7 @@ pub(crate) mod tests {
     fn game_table() {
         let host = crate::files::Memory::new();
         let dir = crate::fixture::game(&host, "gameconfig");
-        let mut game = crate::read::game::Archives::with_exe(&host, &dir, crate::fixture::exe());
+        let mut game = crate::game::Archives::with_exe(&host, &dir, crate::fixture::exe());
         let (archive, entry) = game.find(ARCHIVE, crate::hash::name_hash(NAME)).unwrap();
         let stock = game.read_entry(archive, &entry).unwrap();
         assert_eq!(

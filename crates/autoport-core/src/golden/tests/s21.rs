@@ -176,7 +176,7 @@ pub(super) fn audio_graft(host: &Memory, game: &Path) {
         "parts": []
     });
     host.put(&dir.join("s21car.json"), json.to_string());
-    let mut g = crate::read::game::Archives::with_exe(host, game, fixture::exe());
+    let mut g = crate::game::Archives::with_exe(host, game, fixture::exe());
     let (a, e) = g.find("audio.rpf", name_hash(fixture::REL)).unwrap();
     let stock = g.read_entry(a, &e).unwrap();
     let at = u32::try_from(stock.len() - 2).unwrap();

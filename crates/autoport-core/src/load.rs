@@ -227,7 +227,7 @@ pub fn rebuild_ranges(
 /// Marks the raw ranges of ready components that fall in a table of the game
 /// ([`crate::model::Range::table`]), so the plan lets two cars share it. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
-    use crate::read::game::{Archives, Hit, TABLE};
+    use crate::game::{Archives, Hit, TABLE};
     let mut game = match Archives::open(fs, game_dir) {
         Ok(t) => t,
         Err(e) => return vec![format!("tables shared by cars not looked for: {e}")],

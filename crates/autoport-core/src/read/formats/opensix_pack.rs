@@ -9,8 +9,8 @@ use std::{fmt, mem};
 use serde_json::Value as Json;
 
 use crate::files::Files;
+use crate::game::{resource_size, with_loose_head};
 use crate::names::OpenSixKey as Key;
-use crate::read::game::{resource_size, with_loose_head};
 use crate::read::unpack;
 
 /// A package's manifest, at its root.

@@ -31,7 +31,7 @@ use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
-use crate::{read::game, read::memo, read::scan};
+use crate::{game, read::memo, read::scan};
 
 type R<T> = Result<T, Error>;
 

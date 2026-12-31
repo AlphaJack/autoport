@@ -37,7 +37,7 @@ use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::valet;
 use crate::{
-    hash, read::game, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
+    game, hash, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
 };
 
 mod lncar;
@@ -455,7 +455,7 @@ pub struct Shared {
     pub rows: Vec<String>,
 }
 
-/// A game file rebuilt whole ([`crate::read::game::Archives::rebuild_file`]).
+/// A game file rebuilt whole ([`crate::game::Archives::rebuild_file`]).
 #[derive(Debug, Clone)]
 pub struct Unsigned {
     /// The game file (`common.rpf`).

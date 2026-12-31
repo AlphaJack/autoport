@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use vicerpf_cars::newcar;
 
 use crate::files::Files;
+use crate::game;
 use crate::hash::name_hash;
 use crate::ir::runtime::{Keep, Runtime};
 use crate::ir::{Base, Car, RowSet, TableId, TableRows};
@@ -36,7 +37,6 @@ use crate::plan::Plan;
 use crate::read::formats::s21;
 use crate::read::formats::text::hex64;
 use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Shares, Valet};
-use crate::read::game;
 use crate::read::table_diff::{self, List};
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::gameconfig::{self, Pool};

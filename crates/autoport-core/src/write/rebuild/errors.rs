@@ -4,11 +4,11 @@ use std::num::TryFromIntError;
 use std::{fmt, io};
 
 use crate::error::FileError;
+use crate::game::{Error, OpenError};
 use crate::read::formats::{ctex, dfx2, patches_txt};
-use crate::read::game::{Error, OpenError};
 use crate::write::{apply, rechunk};
 
-/// Why [`crate::read::game::Archives::rewrite_entry`] gives no patches.
+/// Why [`crate::game::Archives::rewrite_entry`] gives no patches.
 #[derive(Debug)]
 pub enum RewriteError {
     Archives(Error),

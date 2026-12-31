@@ -261,7 +261,7 @@ fn check(
     if !r.raw {
         return Err(Error::Decoded);
     }
-    let path = crate::read::game::find_game_file(host, game_dir, &r.file)
+    let path = crate::game::find_game_file(host, game_dir, &r.file)
         .ok_or_else(|| Error::NotFound(r.file.clone()))?;
     if let Some(stock) = r.file_stock {
         let meta = host

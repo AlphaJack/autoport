@@ -41,13 +41,8 @@ const NOT_YET: &[(&str, &[&str])] = &[
         "crates/autoport-core/src/write/carcopy/staging.rs",
         &["read"],
     ),
-    ("crates/autoport-core/src/write/catalogue.rs", &["read"]),
     (
         "crates/autoport-core/src/write/catalogue/cloning.rs",
-        &["read"],
-    ),
-    (
-        "crates/autoport-core/src/write/catalogue/errors.rs",
         &["read"],
     ),
     (
@@ -258,7 +253,7 @@ fn writers_take_their_input_from_the_ir() {
 
 #[test]
 fn the_read_side_is_found_in_uses_paths_and_macros() {
-    let source = "use crate::{hash, read::game};\nuse crate::model::Pack;\n\
+    let source = "use crate::{hash, read::scan};\nuse crate::model::Pack;\n\
                   fn f() { let x = crate::plan::plan(&[]); g!(crate::session::open); }\n\
                   #[cfg(test)]\nmod tests { use crate::load::load_packs; }\n\
                   fn h() -> crate::ir::Car { todo!() }";
