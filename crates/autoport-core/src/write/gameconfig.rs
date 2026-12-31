@@ -6,7 +6,8 @@
 //! refuses the table ("schema size does not match LSCH").
 //!
 //! The pool sizes are `{u32 name key, i32 size}` rows; `CVehicleModelInfo`'s is the one row whose key
-//! is joaat of that name. It is raised in place, by key, so the table keeps its size and layout.
+//! is joaat of that name. It is raised in place, by key, so the table keeps its size and layout; so
+//! is any other pool by its key, as the convertible roofs' for Valet's `[roof]` (`write/valet.rs`).
 
 use std::fmt;
 
@@ -39,51 +40,89 @@ const END_ADD_LAST: u32 = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
-    NoRow,
+    /// No row of the pool with this name key.
+    NoRow(u32),
     /// The key is at a row's alignment more than once.
-    Twice,
+    Twice(u32),
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = |key: u32| {
+            if key == joaat(VEHICLE_POOL) {
+                VEHICLE_POOL.to_owned()
+            } else {
+                format!("pool {key:08x}")
+            }
+        };
         match self {
-            Self::NoRow => write!(f, "{NAME}: no {VEHICLE_POOL} row"),
-            Self::Twice => write!(f, "{NAME}: {VEHICLE_POOL} found more than once"),
+            Self::NoRow(key) => write!(f, "{NAME}: no {} row", name(*key)),
+            Self::Twice(key) => write!(f, "{NAME}: {} found more than once", name(*key)),
         }
     }
 }
 
 impl std::error::Error for Error {}
 
-/// Where the vehicle model pool's size is, and the size.
+/// Where the size of the pool named by `key` is, and the size.
 ///
 /// # Errors
 /// The key is missing, or found more than once at a row's alignment.
-pub fn vehicle_pool(table: &[u8]) -> Result<(usize, u32), Error> {
-    let key = joaat(VEHICLE_POOL).to_le_bytes();
+pub fn pool(table: &[u8], key: u32) -> Result<(usize, u32), Error> {
+    let raw = key.to_le_bytes();
     let mut rows = (0..table.len().saturating_sub(ROW - 1))
         .step_by(FIELD)
-        .filter(|&i| table[i..i + FIELD] == key);
-    let at = rows.next().ok_or(Error::NoRow)?;
+        .filter(|&i| table[i..i + FIELD] == raw);
+    let at = rows.next().ok_or(Error::NoRow(key))?;
     if rows.next().is_some() {
-        return Err(Error::Twice);
+        return Err(Error::Twice(key));
     }
     let size = u32::from_le_bytes(table[at + FIELD..at + ROW].try_into().unwrap_or_default());
     Ok((at + FIELD, size))
 }
 
-/// Raises the vehicle model pool to `size` (never lowers it) and rewrites the checksum. Returns the
+/// A pool, by its name key, and the size it is raised to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pool {
+    pub key: u32,
+    pub size: u32,
+}
+
+/// Raises the pool `to` names to its size (never lowers it) and rewrites the checksum. Returns the
 /// size it had.
 ///
 /// # Errors
-/// As [`vehicle_pool`].
-pub fn raise_vehicle_pool(table: &mut [u8], size: u32) -> Result<u32, Error> {
-    let (at, old) = vehicle_pool(table)?;
+/// As [`pool`].
+pub fn raise_pool(table: &mut [u8], to: Pool) -> Result<u32, Error> {
+    let Pool { key, size } = to;
+    let (at, old) = pool(table, key)?;
     if size > old {
         table[at..at + FIELD].copy_from_slice(&size.to_le_bytes());
         checksum(table);
     }
     Ok(old)
+}
+
+/// Where the vehicle model pool's size is, and the size.
+///
+/// # Errors
+/// As [`pool`].
+pub fn vehicle_pool(table: &[u8]) -> Result<(usize, u32), Error> {
+    pool(table, joaat(VEHICLE_POOL))
+}
+
+/// Raises the vehicle model pool to `size`, as [`raise_pool`].
+///
+/// # Errors
+/// As [`pool`].
+pub fn raise_vehicle_pool(table: &mut [u8], size: u32) -> Result<u32, Error> {
+    raise_pool(
+        table,
+        Pool {
+            key: joaat(VEHICLE_POOL),
+            size,
+        },
+    )
 }
 
 /// Rewrites the CHKS section, `{u32 BE file length, u32 BE checksum, "zppp"}`: Jenkins
@@ -136,6 +175,18 @@ pub(crate) mod tests {
         assert_eq!(vehicle_pool(&d).unwrap().1, 400);
         assert_eq!(raise_vehicle_pool(&mut d, 380).unwrap(), 400);
         assert_eq!(vehicle_pool(&d).unwrap().1, 400);
+    }
+
+    #[test]
+    fn raises_another_pool_by_its_key() {
+        let mut d = table(&[(joaat(VEHICLE_POOL), 350), (7, 11)]);
+        assert_eq!(raise_pool(&mut d, Pool { key: 7, size: 64 }).unwrap(), 11);
+        assert_eq!(pool(&d, 7).unwrap().1, 64);
+        assert_eq!(vehicle_pool(&d).unwrap().1, 350);
+        assert_eq!(
+            raise_pool(&mut d, Pool { key: 8, size: 64 }),
+            Err(Error::NoRow(8))
+        );
     }
 
     #[test]

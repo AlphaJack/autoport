@@ -21,3 +21,4 @@ pub mod s21cars;
 pub mod shared;
 pub mod spawn_menu;
 pub mod tables;
+pub mod valet;
