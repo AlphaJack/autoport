@@ -32,7 +32,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
 | [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
 | [OpenSix Lite car fix (`edits-*.bin`)](#opensix-lite-car-fix-edits-bin) | Replacement | Imperative | [Real Vehicles Pack Car Fix 2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) | 🟡 [^dfx2] |
-| [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://gta6-mods.fr/en/kawasaki-ninja-h2-add-on/) | 🟡 [^o6veh] |
+| [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html) | 🟡 [^o6veh] |
 | [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
 | [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
 | [s21 shared lists (`.s21diff`)](#s21-shared-lists-s21diff) | Add-on | Declarative | [zVipeer's Fast and Furious Pack](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) | 🟡 [^s21] |
