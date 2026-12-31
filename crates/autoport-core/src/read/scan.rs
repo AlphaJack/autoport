@@ -527,7 +527,7 @@ fn read_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
 fn read_opensix(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Some(dir) = f.parent() else { return };
     // the data may lie beside the archive this one came from: looked for again when built
-    let lite = match opensix::read(fs, dir, None).or_else(|e| match e {
+    let lite = match opensix::read(fs, dir, &[]).or_else(|e| match e {
         opensix::Error::NoData(_) => opensix::read_list(fs, dir),
         e => Err(e),
     }) {

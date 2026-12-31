@@ -25,9 +25,13 @@ pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
         if name.starts_with('.') {
             continue;
         }
-        let Some(pack) = open(host, &name, &path, cache, &mut memo) else {
+        let Some(mut pack) = open(host, &name, &path, cache, &mut memo) else {
             continue;
         };
+        // data a pack's files name may lie at its top or loose in the cars folder
+        for c in &mut pack.components {
+            c.outer = vec![pack.root.clone(), dir.to_path_buf()];
+        }
         let inner = if pack.components.is_empty() {
             inner_archives(host, &pack.root)
         } else {
@@ -44,7 +48,7 @@ pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
                 continue;
             };
             for c in &mut inner.components {
-                c.outer = Some(pack.root.clone());
+                c.outer = vec![inner.root.clone(), pack.root.clone(), dir.to_path_buf()];
             }
             packs.push(inner);
         }
@@ -242,3 +246,6 @@ pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<S
     }
     Vec::new()
 }
+
+#[cfg(test)]
+mod tests;

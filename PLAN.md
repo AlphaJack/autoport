@@ -4,7 +4,6 @@
 
 - [ ] s21 add-ons render untextured (zVipeer F&F): their own textures reach no pool; `.s21patch` livery patches to `.dgtex`
 - [ ] OpenSix 157-car pack: 76 redirected `0x<key>.zmt` entries vise-vfs can't take by number; serve as `levels.rpf` ranges
-- [ ] OpenSix `.o6tail` parts dropped loose in `cars\` are not found (work only in their own folder)
 - [ ] Golf R `lights_and_vehicleinfo.zmt` and M2 `0xd5ad9b21ad36303a.zmt` lose vise-vfs stem collisions
 - [ ] Converter: the stock bikes' rows in `bikes.txt` (read on the PC), then the CBR1000RR over one; or-io back to ragetools/openrage once [openrage #202](https://github.com/ragetools/openrage/pull/202) (Enhanced params blocks, #201) merges
 - [ ] Czft class sheet reader; V mods' `.meta` rows into game tables
