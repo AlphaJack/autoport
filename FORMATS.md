@@ -276,6 +276,8 @@ A car is `mods/<car>/s21car.json`:
     one of the car's models and its `like` the donor model's: staged as `<model>.zbft`;
   - `dials.s21diff` (no `like`, `from` itself): the game's list of live dials (`data.rpf`), with the
     car on it; `.s21patch`: texture patches ([below](#s21-shared-lists-s21diff)).
+  - A file of an s21 kind (`.s21*`) in the car's folder that `s21car.json` does not name is left
+    out (noted), as s21build reads only what it names.
 - Keys only a pack's own plugin reads:
   - `"live_dials": "yes"` (zVipeer, from the Gol G4 1.2 and the BRZ on, instead of a `dials.s21diff`):
     `mods/0-zvipeer-cars.dll` (38 KiB, shared by his cars) writes the list of live dials for the cars

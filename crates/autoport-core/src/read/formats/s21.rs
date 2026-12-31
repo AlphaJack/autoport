@@ -7,7 +7,7 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::names::{Name as _, PartKind, S21Key};
+use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
 #[derive(Debug)]
@@ -365,6 +365,42 @@ pub fn table_of(file_name: &str) -> Option<String> {
     Some(base.to_ascii_lowercase())
 }
 
+/// What starts the extension of every s21 file kind, known ([`S21File`]) or not.
+const S21_EXT: &str = "s21";
+
+/// The files of the car's folder (`names`, lowercase) of an s21 kind ([`S21File`], or any other
+/// `.s21*`) that its `s21car.json` does not name: s21build reads only what it names, so they are
+/// left out, each with why.
+#[must_use]
+pub fn unnamed(car: &Car, names: &[String]) -> Vec<String> {
+    let named: Vec<String> = (car.grafts.iter().map(|g| g.path.as_str()))
+        .chain(car.parts.iter().map(|p| p.path.as_str()))
+        .chain(car.register.as_deref())
+        .chain(car.patches.iter().map(String::as_str))
+        .map(|p| {
+            p.rsplit(['/', '\\'])
+                .next()
+                .unwrap_or(p)
+                .to_ascii_lowercase()
+        })
+        .collect();
+    names
+        .iter()
+        .filter(|n| !named.contains(n))
+        .filter_map(|n| {
+            let ext = n.rsplit_once('.')?.1;
+            let kind = match S21File::of(ext) {
+                Some(k) => k.as_str(),
+                None if ext.starts_with(S21_EXT) => "an s21 kind s21build does not know",
+                None => return None,
+            };
+            Some(format!(
+                "{n}: left out, s21car.json does not name it ({kind})"
+            ))
+        })
+        .collect()
+}
+
 /// Most files read from a DLL's table.
 const MAX_DLL_FILES: usize = 4096;
 const U64: usize = size_of::<u64>();
@@ -515,6 +551,7 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::names::Name as _;
 
     #[test]
     fn reads_car() {
@@ -556,6 +593,41 @@ mod tests {
         assert!(off.content);
         assert_eq!(off.plugin_only.len(), 0);
         assert!(read(r#"{"name":"c","sound":1}"#).is_err());
+    }
+
+    /// Every s21 file kind is either named by the car (and read) or logged as left out; a part
+    /// kind's file is one of them.
+    #[test]
+    fn no_s21_file_is_left_out_unsaid() {
+        for k in PartKind::ALL {
+            assert!(
+                S21File::of(&format!("{S21_EXT}{}", k.as_str())).is_some(),
+                "{k}: no s21 file kind"
+            );
+        }
+        let names: Vec<String> = (S21File::ALL.iter())
+            .map(|k| format!("x.{k}"))
+            .chain(["x.s21new".to_owned(), "x.zft".to_owned()])
+            .collect();
+        let none = read(r#"{"name":"x"}"#).unwrap();
+        let left = unnamed(&none, &names);
+        assert_eq!(left.len(), S21File::ALL.len() + 1);
+        assert!(left.iter().any(|l| l.starts_with("x.s21new: left out")));
+        let parts: Vec<String> = (PartKind::ALL.iter())
+            .map(|k| format!(r#"{{"kind":"{k}","path":"x.s21{k}"}}"#))
+            .collect();
+        let all = read(&format!(
+            r#"{{"name":"x","register":"x.s21reg","patches":["x.s21patch"],
+            "grafts":[{{"file":"f","name":"1","path":"sub/x.s21diff"}}],"parts":[{}]}}"#,
+            parts.join(",")
+        ))
+        .unwrap();
+        assert_eq!(
+            unnamed(&all, &names),
+            [
+                "x.s21new: left out, s21car.json does not name it (an s21 kind s21build does not know)"
+            ]
+        );
     }
 
     #[test]

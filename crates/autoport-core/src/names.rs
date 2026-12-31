@@ -122,6 +122,22 @@ names! {
 }
 
 names! {
+    /// The extension of an s21 car's own file kinds (s21build `main.rs`, `reg.rs`, `vc.rs`): what
+    /// each becomes is `FORMATS.md` -> "s21carloader".
+    pub S21File {
+        Diff = "s21diff",
+        Patch = "s21patch",
+        Register = "s21reg",
+        Models = "s21models",
+        Walk = "s21walk",
+        Tints = "s21tints",
+        Rig = "s21rig",
+        Rims = "s21rims",
+        Handling = "s21handling",
+    }
+}
+
+names! {
     /// A key of an `s21car.json`: of the car, a graft or a part.
     pub S21Key {
         Name = "name",
