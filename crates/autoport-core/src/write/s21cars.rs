@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
@@ -23,6 +24,8 @@ use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Pack, Support};
 use crate::names::PartKind;
 use crate::read::formats::s21::{self, Graft};
+use crate::read::formats::valet::LIGHTS;
+use crate::read::formats::valet_lights;
 use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
@@ -32,6 +35,7 @@ use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
+use crate::write::valet_lamps::{self, Presets, Request};
 use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
@@ -57,6 +61,8 @@ pub enum Error {
     Handling(HandlingError),
     /// The game's handling list did not change with the car's row in it.
     NoHandlingRow,
+    /// The game's light presets are not laid out as the car's own preset needs.
+    Lamps(valet_lamps::Error),
 }
 
 impl fmt::Display for Error {
@@ -79,6 +85,7 @@ impl fmt::Display for Error {
             Self::NoHandlingRow => {
                 f.write_str("the game's handling list did not take the car's row")
             }
+            Self::Lamps(e) => write!(f, "{e}"),
         }
     }
 }
@@ -484,7 +491,7 @@ pub fn build(
     cache: Cache<'_>,
 ) -> Vec<String> {
     let mut log = Vec::new();
-    let mut game: Option<Game> = None;
+    let mut opened = Opened::default();
     let cars: Vec<String> = packs
         .iter()
         .flat_map(|p| &p.components)
@@ -523,7 +530,7 @@ pub fn build(
                         game: game_dir,
                         out: &out,
                     },
-                    &mut game,
+                    &mut opened,
                 )
                 .map(|(n, cached)| {
                     let what = if c.format == Format::S21Grafts {
@@ -635,7 +642,7 @@ fn built_car(
     host: &dyn Host,
     c: &mut Component,
     at: Folders<'_>,
-    game: &mut Option<Game>,
+    opened: &mut Opened,
 ) -> R<(usize, bool)> {
     let Folders {
         game: game_dir,
@@ -644,6 +651,7 @@ fn built_car(
     let (car, src) = car_of(host, c)?;
     let mut paths = game_paths(game_dir, &car);
     paths.extend(src.paths(c));
+    let lamps = lamps_of(host, c, game_dir, &mut paths);
     let inputs = stamp(host, &paths);
     // a car's new entries are add-ons; shared grafts replace stock entries by name
     let (over, addon) = if c.format == Format::S21Grafts {
@@ -664,11 +672,19 @@ fn built_car(
             .collect::<R<_>>()?;
         return Ok((rebuild::built_files(host, &addon), true));
     }
+    let game = &mut opened.game;
     let g = match game {
         Some(g) => g,
         None => game.insert(Game::open(host, game_dir)?),
     };
-    let made = addons(g, &car, &src, over)?;
+    let mut made = addons(g, &car, &src, over)?;
+    if let Some(found) = lamps {
+        let want = Request {
+            car: &car.name,
+            lamps: &found.lamps,
+        };
+        own_lamps(g, &mut opened.presets, want, &mut made);
+    }
     let records = record_names(g, &car, &src)?;
     let mut ops = vec![Op::Remove(out.to_path_buf()), Op::Dir(addon.clone())];
     ops.extend(made.files.iter().map(|(name, bytes)| Op::Write {
@@ -698,6 +714,110 @@ fn built_car(
     c.requests = made.requests;
     c.records = records;
     Ok((made.files.len(), false))
+}
+
+/// The game's light presets and their entry, read once for the cars with lamps.
+#[derive(Debug)]
+struct Lamped {
+    entry: Entry,
+    presets: Presets,
+}
+
+/// What a build opens once: the game, and its light presets when a car has lamps
+/// (`valet_lights.txt`).
+#[derive(Debug, Default)]
+struct Opened {
+    game: Option<Game>,
+    presets: Option<R<Lamped>>,
+}
+
+/// The car's lights sheet as its loose file is named: `<car>_lights.zmt`.
+const LIGHTS_SHEET: &str = "lights";
+const SHEET_EXT: &str = "zmt";
+
+/// The lamps of the s21 car `c` (`valet_lights.txt`, which Valet reads from a car folder only), if
+/// any; the files its build then reads too go in `paths`.
+fn lamps_of(
+    host: &dyn Host,
+    c: &Component,
+    game_dir: &Path,
+    paths: &mut Vec<PathBuf>,
+) -> Option<valet_lights::Found> {
+    if c.format != Format::S21 {
+        return None;
+    }
+    let found = valet_lights::find(host, &c.path)?;
+    paths.extend(found.files.iter().cloned());
+    paths.push(game_dir.join(valet_lamps::FILE));
+    Some(found)
+}
+
+/// The game's light presets (`am_lights_proxy.ztyp`), checked.
+fn read_presets(game: &mut Game) -> R<Lamped> {
+    let at = Keyed {
+        file: valet_lamps::FILE,
+        archive: valet_lamps::ARCHIVE,
+        key: valet_lamps::ENTRY,
+    };
+    let (a, entry) = game.keyed(at, None)?;
+    let bytes = game.archives().read_entry(a, &entry)?;
+    let presets = Presets::parse(bytes).map_err(Error::Lamps)?;
+    Ok(Lamped { entry, presets })
+}
+
+/// Gives the car of `want` its own light preset: the preset file among `made`'s files, the rows
+/// of its lights sheet there pointed at it (`write/valet_lamps.rs`). Lines in `made.notes`.
+fn own_lamps(
+    game: &mut Game,
+    presets: &mut Option<R<Lamped>>,
+    want: Request<'_>,
+    made: &mut Addons,
+) {
+    let lines = match presets.get_or_insert_with(|| read_presets(game)) {
+        Ok(lamped) => lamp_files(lamped, want, &mut made.files),
+        Err(e) => vec![format!(
+            "left out; the game's light presets ({}): {e}",
+            valet_lamps::FILE
+        )],
+    };
+    made.notes
+        .extend(lines.into_iter().map(|l| format!("{LIGHTS}: {l}")));
+}
+
+/// [`own_lamps`] with the presets read: lines for the log.
+fn lamp_files(lamped: &Lamped, want: Request<'_>, files: &mut Files) -> Vec<String> {
+    let car = want.car.to_ascii_lowercase();
+    let sheet = format!(
+        "{}.{SHEET_EXT}",
+        CarFile {
+            car: &car,
+            file: LIGHTS_SHEET,
+        }
+        .loose_name()
+    );
+    let Some(file) = files.get_mut(&sheet) else {
+        return vec![format!("left out; the car has no {sheet} of its own")];
+    };
+    let head = match read_loose(file) {
+        Ok((_, body)) => file.len() - body.len(),
+        Err(e) => return vec![format!("left out; {sheet}: {e:#}")],
+    };
+    let made = match valet_lamps::apply(&lamped.presets, want, &mut file[head..]) {
+        Ok(m) => m,
+        Err(e) => return vec![format!("left out; {sheet}: {e}")],
+    };
+    let mut lines = made.lines;
+    if let Some(ztyp) = made.file {
+        let virt = ztyp.len() as u64;
+        match loose_graft(&lamped.entry, virt, &ztyp) {
+            Ok(loose) => {
+                let name = valet_lamps::file_name(&car);
+                files.insert(format!("{name}.{}", valet_lamps::EXT), loose);
+            }
+            Err(e) => lines = vec![format!("left out; {e}")],
+        }
+    }
+    lines
 }
 
 /// The names of the records the car's register fragment adds, by the game's register schemas.

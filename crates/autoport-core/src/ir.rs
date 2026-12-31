@@ -18,6 +18,7 @@ use crate::names::{HandlingName, MetaFile};
 pub mod audio;
 pub mod catalogue;
 pub mod glow;
+pub mod lamps;
 mod name;
 pub mod parts;
 pub mod runtime;
