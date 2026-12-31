@@ -22,7 +22,7 @@ const SUFFIX: &str = "bin";
 const NUMBER_END: char = '-';
 /// The handling table, below the `mods/` mount: its rows go in the shared tables
 /// (`write/copies.rs`), not the file whole.
-pub(crate) const HANDLING: [&str; 3] = ["platform", "data", "vehiclehandling.zmt"];
+pub const HANDLING: [&str; 3] = ["platform", "data", "vehiclehandling.zmt"];
 
 /// A copy found in a pack: its `files/` folder and its number.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,20 +101,20 @@ pub(super) fn holds(fs: &dyn Files, staged: &StagedCopy, name: &str) -> bool {
         .any(|f| lower_name(f) == name)
 }
 
-/// The path of the copy's file `f` below its folder `from`, a component each, as the plugin puts
-/// it in place: the suffix taken off. `None` for a file without it.
-pub(crate) fn placed(from: &Path, f: &Path) -> Option<Vec<String>> {
-    if ext(f) != SUFFIX {
+/// The path `rel` of a file of the copy, a component each, as the plugin puts it in place: the
+/// suffix taken off. `None` for a file without it.
+#[must_use]
+pub fn placed(rel: &Path) -> Option<Vec<String>> {
+    if ext(rel) != SUFFIX {
         return None;
     }
-    let rel = f.with_extension("");
-    let rel = rel.strip_prefix(from).ok()?;
+    let rel = rel.with_extension("");
     Some(rel.components().map(part_name).collect())
 }
 
 /// The handling table of the copy `staged`, as the pack ships it.
 #[must_use]
-pub(crate) fn handling(staged: &StagedCopy) -> PathBuf {
+pub fn handling(staged: &StagedCopy) -> PathBuf {
     let [platform, data, table] = HANDLING;
     staged
         .mount()

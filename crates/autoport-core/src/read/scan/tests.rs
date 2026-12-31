@@ -711,8 +711,13 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
         "overrides/audio/config/game_common.dat581.rel"
     );
     assert!(audio[0].src.starts_with("b"));
-    assert!(of("vehiclehandling.zmt").is_empty());
-    assert!(staged.iter().all(|s| !s.rel.ends_with(".bin")));
+    assert_eq!(of("vehiclehandling.zmt").len(), 0);
+    let bin = |s: &&crate::model::Staged| {
+        Path::new(&s.rel)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("bin"))
+    };
+    assert_eq!(staged.iter().filter(bin).count(), 0);
     for car in ["acar", "bcar"] {
         assert_eq!(of(&format!("/addon/{car}.zft")).len(), 1);
     }

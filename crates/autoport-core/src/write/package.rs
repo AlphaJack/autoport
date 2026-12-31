@@ -429,10 +429,11 @@ fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -
     let (dir, mount) = (copy.dir(), copy.mount());
     let mut out = Vec::new();
     for f in crate::read::scan::files_under(fs, &mount) {
-        let Some(rel) = staged::placed(&mount, &f) else {
+        let placed = |from: &Path| f.strip_prefix(from).ok().and_then(staged::placed);
+        let Some(rel) = placed(&mount) else {
             continue;
         };
-        let name = match staged::placed(&dir, &f) {
+        let name = match placed(&dir) {
             Some(in_stream) => format!("stream/{folder}/{}", in_stream.join("/")),
             None if is_handling(&rel) => continue,
             None => format!("{OVERRIDES}/{}", rel.join("/")),

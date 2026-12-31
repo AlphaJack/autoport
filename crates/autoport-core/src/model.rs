@@ -207,9 +207,10 @@ pub struct Component {
     pub staged: Option<StagedCopy>,
 }
 
-/// A copy of a pack's shared files, staged in a folder of its own for the pack's plugin to put in
-/// place at start: `mods/gta5cars/<NNNN-name>/files/<path>.bin` (the V Cars packs 1.3), `files/`
-/// standing for the pack's root. FORMATS.md -> "vise-vfs files".
+/// A copy of a pack's shared files its plugin puts in place at start.
+///
+/// The V Cars packs 1.3: `mods/gta5cars/<NNNN-name>/files/<path>.bin`, `files/` standing for the
+/// pack's root. FORMATS.md -> "vise-vfs files".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StagedCopy {
     /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used.

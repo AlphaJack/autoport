@@ -814,7 +814,7 @@ fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
     let host = Memory::new();
     let dir = crate::fixture::game(&host, "copies_staged_handling");
     let mut game = Game::fixture(&host, &dir);
-    let own = crate::write::s21cars::handling_rows(
+    let own = s21cars::handling_rows(
         &mut game,
         Renaming {
             donor: crate::fixture::CAR,
