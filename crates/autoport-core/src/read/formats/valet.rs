@@ -45,6 +45,13 @@ const TEXTS: u32 = 7;
 const DENTS: &str = "dents";
 const KEEP: &str = "keep";
 const PRINT: &str = "print";
+/// `[dents]` `ends` and `middle`, and what Valet takes when one is not given.
+const ENDS: &str = "ends";
+const MIDDLE: &str = "middle";
+const WHOLE: f32 = 1.0;
+/// `[keep]` `joints`, of which Valet takes up to [`JOINTS`].
+const JOINTS_KEY: &str = "joints";
+const JOINTS: usize = 6;
 /// Longest text Valet hands the script hook.
 const WORDS: usize = 63;
 const COMMENT: char = ';';
@@ -90,12 +97,31 @@ pub enum Ask {
     Spoiler,
     /// `[dents] print`: dents scaled.
     Dents,
-    /// `[keep] print`: parts that stay on.
+    /// `[keep] print` with joints: parts that stay on.
     Keep,
 }
 
+/// `[dents]`: the share of a dent that shows at the front and rear (`ends`) and at the doors
+/// (`middle`), from 0 (none) to 1 (as the game has it), the player's `<car>.ini` over the car's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shares {
+    pub ends: f32,
+    pub middle: f32,
+}
+
+impl Shares {
+    /// Whether Valet takes them: each from 0 to 1, one below 1 (`f_read_car`, `f_dents`).
+    #[must_use]
+    pub fn taken(self) -> bool {
+        let share = 0.0..=WHOLE;
+        share.contains(&self.ends)
+            && share.contains(&self.middle)
+            && (self.ends < WHOLE || self.middle < WHOLE)
+    }
+}
+
 /// What a `valet.ini` asks.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Valet {
     /// The car's 64-bit name code, and its donor's.
     pub code: u64,
@@ -107,6 +133,10 @@ pub struct Valet {
     pub parts: Vec<Item>,
     /// `[names]`: texts by their label's 32-bit name.
     pub texts: Vec<(u32, String)>,
+    /// `[dents]` `ends` and `middle`, with [`Ask::Dents`].
+    pub dents: Option<Shares>,
+    /// `[keep]` `joints`: the model's joint numbers whose parts stay on, with [`Ask::Keep`].
+    pub joints: Vec<i64>,
 }
 
 impl Valet {
@@ -139,8 +169,8 @@ impl Ini {
         ini
     }
 
-    /// The value of `key` in `section`, the first of each; `None` when not there or empty.
-    fn get(&self, at: Key<'_>) -> Option<&str> {
+    /// The value of `key` in `section`, the first of each, empty or not; `None` when not there.
+    fn given(&self, at: Key<'_>) -> Option<&str> {
         let Key { section, key } = at;
         let keys = &self
             .sections
@@ -148,7 +178,12 @@ impl Ini {
             .find(|(s, _)| s.eq_ignore_ascii_case(section))?
             .1;
         let (_, v) = keys.iter().find(|(k, _)| k.eq_ignore_ascii_case(key))?;
-        Some(v.as_str()).filter(|v| !v.is_empty())
+        Some(v.as_str())
+    }
+
+    /// [`Ini::given`], `None` when empty too.
+    fn get(&self, at: Key<'_>) -> Option<&str> {
+        self.given(at).filter(|v| !v.is_empty())
     }
 
     /// A hex number as `strtoull` reads it: leading digits, an optional `0x`; 0 for none.
@@ -201,6 +236,18 @@ const KEEP_PRINT: Key<'_> = Key {
     section: KEEP,
     key: PRINT,
 };
+const DENTS_ENDS: Key<'_> = Key {
+    section: DENTS,
+    key: ENDS,
+};
+const DENTS_MIDDLE: Key<'_> = Key {
+    section: DENTS,
+    key: MIDDLE,
+};
+const KEEP_JOINTS: Key<'_> = Key {
+    section: KEEP,
+    key: JOINTS_KEY,
+};
 
 /// The leading hex number of `v` (`strtoull(v, NULL, 16)`); 0 for none.
 fn hex(v: &str) -> u64 {
@@ -222,6 +269,56 @@ fn leading_int(v: &str) -> i64 {
         .unwrap_or(digits.len());
     let n: i64 = digits[..end].parse().unwrap_or(0);
     if v.starts_with('-') { -n } else { n }
+}
+
+/// The leading number of `v` as `atof` reads it; 0 for none.
+fn leading_float(v: &str) -> f32 {
+    let v = v.trim_start();
+    let mut end = v.len();
+    loop {
+        if let Ok(n) = v[..end].parse() {
+            return n;
+        }
+        let Some((at, _)) = v[..end].char_indices().next_back() else {
+            return 0.0;
+        };
+        end = at;
+    }
+}
+
+/// A setting as Valet's `f_setting` reads it: the player's file over the car's, then `otherwise`;
+/// a value given empty counts.
+fn setting<'a>(files: [&'a Ini; 2], at: Key<'_>, otherwise: &'a str) -> &'a str {
+    let [theirs, ours] = files;
+    theirs
+        .given(at)
+        .or_else(|| ours.given(at))
+        .unwrap_or(otherwise)
+}
+
+/// `[dents]` `ends` and `middle`, by [`setting`]; 1 when not given.
+fn shares(files: [&Ini; 2]) -> Shares {
+    let whole = WHOLE.to_string();
+    Shares {
+        ends: leading_float(setting(files, DENTS_ENDS, &whole)),
+        middle: leading_float(setting(files, DENTS_MIDDLE, &whole)),
+    }
+}
+
+/// `[keep]` `joints`: up to [`JOINTS`] numbers, as `strtol` reads them one after the other.
+fn joints(ini: &Ini) -> Vec<i64> {
+    let mut out = Vec::new();
+    for word in ini.get(KEEP_JOINTS).unwrap_or_default().split_whitespace() {
+        let digits = word.strip_prefix(['-', '+']).unwrap_or(word);
+        if out.len() == JOINTS || !digits.starts_with(|c: char| c.is_ascii_digit()) {
+            break;
+        }
+        out.push(leading_int(word));
+        if digits.contains(|c: char| !c.is_ascii_digit()) {
+            break;
+        }
+    }
+    out
 }
 
 /// A text as Valet hands it on: at most [`WORDS`] bytes, cut at a character.
@@ -310,6 +407,12 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
         .get(GAUGES_ON)
         .map_or_else(|| ini.on(GAUGES_ON), |v| leading_int(v) != 0);
     let like = theirs.get(SOUND_LIKE).or_else(|| ini.get(SOUND_LIKE));
+    let dents = ini.hex(DENTS_PRINT) != 0;
+    let joints = if ini.hex(KEEP_PRINT) == 0 {
+        Vec::new()
+    } else {
+        joints(&ini)
+    };
     Ok(Valet {
         code,
         donor,
@@ -323,8 +426,8 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
                 Ask::Spoiler,
                 ini.get(SPOILER_JOINT).is_some_and(|v| leading_int(v) > 0),
             ),
-            (Ask::Dents, ini.hex(DENTS_PRINT) != 0),
-            (Ask::Keep, ini.hex(KEEP_PRINT) != 0),
+            (Ask::Dents, dents),
+            (Ask::Keep, !joints.is_empty()),
         ]
         .into_iter()
         .filter_map(|(a, on)| on.then_some(a))
@@ -332,6 +435,8 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
         item: item(&ini),
         parts: parts(&ini),
         texts: texts(&ini),
+        dents: dents.then(|| shares([&theirs, &ini])),
+        joints,
     })
 }
 
@@ -411,5 +516,31 @@ print=66f3e931
         assert_eq!(hex("12zz"), 0x12);
         assert_eq!(leading_int(" -3x"), -3);
         assert_eq!(words(&"\u{e9}".repeat(40)).len(), 62);
+    }
+
+    #[test]
+    fn dents_take_the_player_s_shares_and_keep_needs_its_joints() {
+        let ini = "[car]\ncode=1\n[dents]\nprint=66f3e931\nends=0.4 ; front\nmiddle=0.8\n\
+                   [keep]\nprint=66f3e931\njoints=5 17 44,48 3";
+        let v = read(ini, None).unwrap();
+        let shares = v.dents.unwrap();
+        assert_eq!((shares.ends, shares.middle), (0.4, 0.8));
+        assert!(shares.taken());
+        assert_eq!(v.joints, [5, 17, 44]);
+        assert!(v.wants(Ask::Keep) && v.wants(Ask::Dents));
+        let theirs = read(ini, Some("[dents]\nends=1\nmiddle=")).unwrap();
+        let shares = theirs.dents.unwrap();
+        assert_eq!((shares.ends, shares.middle), (1.0, 0.0));
+        let whole = read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap();
+        assert!(!whole.dents.unwrap().taken());
+        let over = Shares {
+            ends: 1.5,
+            middle: 0.5,
+        };
+        assert!(!over.taken());
+        let no_joints = read("[car]\ncode=1\n[keep]\nprint=1\njoints=x", None).unwrap();
+        assert!(!no_joints.wants(Ask::Keep) && no_joints.dents.is_none());
+        assert_eq!(leading_float(" 0.25cm"), 0.25);
+        assert_eq!(leading_float("x"), 0.0);
     }
 }

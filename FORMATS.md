@@ -74,10 +74,12 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
     ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
 [^valet]: The s21 car loads with its texts, its needles on the dials, room for more convertible
-    roofs and the engine sound it asks for ([Engine sound](#engine-sound-of-new-cars)); its own
-    catalogue item, mod shop parts, moving spoiler, dents, kept parts and lamps need Valet's own code
-    in the game and are left out, each named in the log
-    ([details](#valet-valetini)).
+    roofs and the engine sound it asks for ([Engine sound](#engine-sound-of-new-cars)); its dents
+    and kept parts are applied, approximately, by a script of the package: one dent scale for the
+    whole car, and all its pieces kept on, not only the joints named (VISE 1.2.5 answers the dent
+    scale with `not_supported`, so dents stay the game's until VISE offers it). Its own catalogue
+    item, mod shop parts, moving spoiler and lamps need Valet's own code in the game and are left
+    out, each named in the log ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw model,
     texture dictionary, vertex buffer or clip (no `RSC8` or `VRES` head) of another length than the
     game file's, which has a physical block, as its parts can't be checked against the memory blocks
@@ -477,10 +479,46 @@ car's rows, with the s21 car's own:
 | `[item]` | the car's own catalogue item added to the game's item, price, award and unlock lists in memory (`f_items`) | left out: VISE merges none of these lists; the log says when the car's register names the item, which needs a check in the game |
 | `[part1]`..`[part24]` | mod shop items of the car's own, added as `[item]` | left out, as `[item]` |
 | `[spoiler]` | a spoiler joint turned with the speed (`spoiler.h`) | left out: runs each frame in the game |
-| `[dents]` | the game's dents scaled for the car (`dents.h`) | left out: code of the game changed |
-| `[keep]` | parts that never come off (`keep.h`) | left out: code of the game changed |
+| `[dents]` `print`, `ends`, `middle` | the share of each dent that shows, `ends` at the front and rear and `middle` at the doors (0 to 1, the player's `<car>.ini` over the car's), the car known by its undamaged corners (`dents.h`) | one dent scale for the whole car, by the package's script ([below](#dents-and-kept-parts)): approximated |
+| `[keep]` `print`, `joints` | the parts of up to 6 joints never come off, with the strength -2 in the model's part records (`keep.h`) | every breakable piece of the car kept on, by the package's script ([below](#dents-and-kept-parts)): approximated |
 | `valet_lights.txt` | strength, reach and size set on each light as the game makes it (`f_made`) | left out: which fields of the car's lights rows give them is not known |
 | `valet_glow.txt` | more points of light in the car's model line in memory than the shared models list has room for (`f_points`) | left out: no table Autoport stages holds them |
+
+#### Dents and kept parts
+
+Valet changes the game's code for them; Autoport puts them in the car IR (a per-car runtime node,
+`crate::ir::runtime`, filled by `write/valet.rs` `runtimes`) and writes one Luau module for all
+cars that have one, `scripts/lib/autoport_runtime.luau` in the package, which its entry
+`scripts/main.luau` requires first (`require("@/autoport_runtime")`; `write/runtime.rs`, the body
+`write/runtime.luau`). It starts with a table of the cars by the 64-bit model code
+`ENTITY::GET_ENTITY_MODEL` gives (`[car] code`; the log says when that is not the name code of the
+car's model), and with VISE alone:
+
+- looks at the vehicle pool once a second (`VISE::_POOL_SNAPSHOT`, `_POOL_SNAPSHOT_AT`, at most
+  1024 vehicles), and handles each vehicle once, by its handle; one gone is forgotten;
+- `[dents]`: `vise.vehicle.durability.set_vehicle_dent_scale(vehicle, scale)`, which scales the new
+  bend of each hit (VISE `core/include/vise/vehicle_durability.hpp`), with one scale for the car.
+  Valet scales the corners of the car's soft body back towards their place, `ends` for the two
+  outer rows of corners (about 2.4 and 1.5 m from the middle) and `middle` for the inner one (about
+  0.5 m), blended between 0.6 and 1.3 m (`dents.h` `dn_share`). Autoport takes the mean of the
+  three rows: `(2 x ends + middle) / 3` (Valet's sample, 0.4 and 0.8: 0.53), at least 0.001 (VISE
+  takes 0 as no scale of the script's). The front, rear and doors then dent alike, and only new
+  dents are scaled, where Valet scales the whole offset. A car whose shares are not from 0 to 1, or
+  both 1, is left as the game has it, as Valet does. VISE 1.2.5 (and its `main` at `83b36ec`)
+  offers the function but answers every call `not_supported` (no verified way from a vehicle to its
+  deformation data in 1.0.2.1, `core/src/vehicle_durability.cpp`): the script logs that once, and
+  the dents stay the game's until a VISE does it;
+- `[keep]`: `VISE::_SET_ENTITY_CAN_BREAK(vehicle, false)` (VISE 0.9.0, 1.0.2.1 only), which keeps
+  every breakable piece of the vehicle and of the parts fitted to it on: the whole car, not only
+  the joints `[keep]` names, and not a part fitted after the vehicle was handled (VISE
+  `docs/luau-cookbook.md`, "Keeping a Vehicle's Pieces On"). The strength -2 in the model's part
+  records, which Valet's other hook reads, is the model's own and loads with it.
+
+What the VISE it runs on lacks (no `vise.vehicle.durability`, a native not offered or turned off
+after a fault, an answer other than a vehicle gone) is logged once in VISE's log as
+`autoport: dents: left out; ...`, `autoport: keep: left out; ...` or
+`autoport: dents and kept parts: left out; ...`,
+and left out; with nothing left to do, the script stops looking.
 
 #### Built at start (s21build)
 
@@ -706,12 +744,14 @@ as Hazey's `hazeyloader.dll` does (`crates/autoport-core/src/sound.rs`, after it
 <data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path that vise-vfs does not merge
 <data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (below)
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
+<data>/vise/packages/autoport/scripts/main.luau                     the VISE Menu page (entry)
+<data>/vise/packages/autoport/scripts/lib/autoport_runtime.luau     cars' dents and kept parts ([Valet](#dents-and-kept-parts))
 ```
 
 A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
 whole, so the packs that do not fit in `autoport/` go in `autoport-2/` and on (up to 8), each pack's
 folder whole: their `stream/`, `textures/` and add-on second links, with a `vise.mod.json` of their
-own. The patch, the tables and the menu script stay in `autoport/`. A pack too big for any of them is
+own. The patch, the tables and the scripts stay in `autoport/`. A pack too big for any of them is
 left out and logged.
 
 Autoport needs VISE 1.2.5 or later (its `vise-bundle.json` version), the first whose vise-vfs serves

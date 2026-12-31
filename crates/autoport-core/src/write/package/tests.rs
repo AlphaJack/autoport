@@ -97,11 +97,19 @@ fn writes_swaps_and_removes() {
             .unwrap()
             .unchanged
     );
-    // a script: the package's entry, and a change
+    // a script: the package's entry and its module, and a change
+    let luau = Luau {
+        entry: "--".into(),
+        modules: vec![(crate::write::runtime::PATH.into(), "-- module".into())],
+    };
     assert!(
-        !write(&host, &packages, &files, None, Some("--"))
+        !write(&host, &packages, &files, None, Some(&luau))
             .unwrap()
             .unchanged
+    );
+    assert_eq!(
+        host.get(&root.join(crate::write::runtime::PATH)).unwrap(),
+        b"-- module"
     );
     let json: serde_json::Value =
         serde_json::from_slice(&host.get(&root.join("vise.mod.json")).unwrap()).unwrap();

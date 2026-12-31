@@ -20,6 +20,7 @@ use crate::names::{HandlingName, MetaFile};
 pub mod catalogue;
 mod name;
 pub mod parts;
+pub mod runtime;
 pub mod s21;
 pub mod vise;
 
@@ -103,6 +104,8 @@ pub struct Car {
     pub records: Vec<u32>,
     /// The stock car whose engine sound it takes, when its files name one (`crate::sound`).
     pub sound: Option<ModelName>,
+    /// What it does as the game runs, which a script of the package applies.
+    pub runtime: Option<runtime::Runtime>,
     pub from: Origin,
 }
 
@@ -411,6 +414,7 @@ impl Car {
             needs: Vec::new(),
             records: Vec::new(),
             sound: None,
+            runtime: None,
             from,
         }
     }

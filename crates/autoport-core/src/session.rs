@@ -14,6 +14,7 @@ use crate::plan::{self, At, Plan};
 use crate::write::addon_list::Addon;
 use crate::write::entries;
 use crate::write::package::{self, Written};
+use crate::write::runtime;
 
 #[derive(Debug)]
 pub struct Session {
@@ -44,6 +45,8 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
         log.extend(crate::load::mark_tables(host, &mut packs, t));
     }
     let mut plan = plan::plan(&packs);
+    // what s21 cars' valet.ini ask as the game runs, for the package's script
+    log.extend(crate::write::valet::runtimes(host, &packs, &mut plan));
     // tables two kept cars change: merged, and served with the new cars' shared tables
     let tables = game.map_or_else(crate::write::tables::Merged::default, |t| {
         crate::write::tables::merge(host, &packs, &mut plan, t, cache)
@@ -69,6 +72,21 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
         catalogue,
         shared,
         cache: cache.to_path_buf(),
+    }
+}
+
+/// The package's Luau: the menu as its entry, which first requires the cars' runtime module when
+/// there is one.
+fn luau(menu: String, module: Option<runtime::Script>) -> package::Luau {
+    match module {
+        Some(r) => package::Luau {
+            entry: format!("{}{menu}", r.require),
+            modules: vec![(runtime::PATH.to_owned(), r.text)],
+        },
+        None => package::Luau {
+            entry: menu,
+            modules: Vec::new(),
+        },
     }
 }
 
@@ -272,16 +290,17 @@ impl Session {
             .collect();
         let before = self.loaded.len();
         self.loaded.extend(staged);
-        let script = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
+        let menu = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
+        let script = luau(menu, runtime::script(&cars));
         match package::write(
             host,
             packages,
             &files,
             self.catalogue.as_ref(),
-            Some(script.as_str()),
+            Some(&script),
         ) {
             // nothing of it loads: VISE Manager turned the package off
             Ok(written) if written.disabled => {
