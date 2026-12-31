@@ -5,6 +5,9 @@
     reason = "tests write their fixtures to the disk"
 )]
 
+use autoport_converter::write::s21::Name;
+use autoport_core::read::game::EXE;
+
 use super::*;
 
 #[test]
@@ -94,10 +97,7 @@ fn convert_refuses_what_it_can_t_make_before_reading_it() {
     let mut a = args(&dir, Kind::Addon);
     assert_eq!(refused(&a), "an add-on needs --name or --model");
     a.name = Some("Elegy".into());
-    assert_eq!(
-        refused(&a),
-        Refused::Name(autoport_converter::write::s21::Name::Start).to_string()
-    );
+    assert_eq!(refused(&a), Refused::Name(Name::Start).to_string());
     let mut a = args(&dir, Kind::Replacement);
     a.output_folder = dir.join("lib");
     assert!(
@@ -132,10 +132,7 @@ fn a_loose_model_is_the_car_its_file_names_up_to_the_game() {
     assert_eq!(unwritten(Kind::Replacement, &car), Vec::<String>::new());
     let game = format!("{}: ", dir.join("game").display());
     let e = refused(&a);
-    assert!(
-        e.starts_with(&game) && e.contains(autoport_core::read::game::EXE),
-        "{e}"
-    );
+    assert!(e.starts_with(&game) && e.contains(EXE), "{e}");
     let mut a = args(&dir, Kind::Addon);
     a.name = Some("myfu".into());
     let name = a.name.clone();
