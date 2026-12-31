@@ -24,6 +24,7 @@ use crate::model::{CarCopy, Component, Format, Pack, Staged, Support};
 use crate::plan::Plan;
 use crate::read::changeset::CarFile;
 use crate::read::formats::vicerpf;
+use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::write::apply::Serve;
 use crate::write::bikepack;
@@ -177,7 +178,7 @@ const STAMP: &str = ".inputs";
 /// The vicerpf mod files a built folder keeps for [`shared`] (a dot folder: not staged).
 const MOD: &str = ".mod";
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "carcopy 7";
+const VERSION: &str = "carcopy 8";
 /// Game files a copy is made from.
 const GAME_FILES: [&str; 3] = ["packs.rpf", "levels.rpf", "data.rpf"];
 /// Largest game file staged whole when entries in it change (`common.rpf`, with the tints list
@@ -264,7 +265,7 @@ pub fn build(
                 };
                 let own = [PIECE, RECORDS].map(|k| files.remove(k));
                 // the shared tables are patched once, for all cars, in `shared`
-                let addons = carcopy::addons(g, &files)?;
+                let addons = addons_of(g, &files, copy.as_ref())?;
                 write_built(host, &out, [&files, &addons], &own, &inputs)?;
                 Ok(addons.len())
             })();
@@ -294,6 +295,25 @@ pub fn build(
         }
     }
     log
+}
+
+/// A copy's add-on files ([`carcopy::addons`]), with a `.like` beside each of its models naming the
+/// donor's model it was copied from ([`carcopy::likes`]).
+fn addons_of(g: &mut Game, files: &Files, copy: Option<&CarCopy>) -> R<Files> {
+    let mut addons = carcopy::addons(g, files)?;
+    if let Some(c) = copy
+        && let Some(donor) = c.donor.as_deref()
+    {
+        let likes = carcopy::likes(
+            Renaming {
+                donor,
+                name: &c.name,
+            },
+            &addons,
+        );
+        addons.extend(likes);
+    }
+    Ok(addons)
 }
 
 /// A built copy into `out`, in place of what was there: its mod files, add-on files, own

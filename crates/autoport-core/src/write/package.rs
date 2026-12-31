@@ -167,7 +167,7 @@ fn unit(rel: &str) -> &str {
 }
 
 /// The kinds of file [`model_len`] groups by model: models, their textures and sidecars.
-const MODEL_KINDS: [&str; 7] = ["zft", "ztd", "zdr", "zdd", "zbft", "dgtex", NEEDS];
+const MODEL_KINDS: [&str; 8] = ["zft", "ztd", "zdr", "zdd", "zbft", "dgtex", NEEDS, LIKE];
 
 /// How long the name of the model is that the file `name` is part of: up to its first `.`, less
 /// a level of detail (`_hi`, `_mid`, `+hi`). `None` for a file of another kind (a table).
@@ -185,14 +185,17 @@ fn model_len(name: &str) -> Option<usize> {
 }
 
 /// How long the name of the add-on car is that the file `name` of an `addon/` folder is part
-/// of: a model or table of its set, a data file of a car copy, or a `.zbft` or `.needs` beside
-/// its model.
+/// of: a model or table of its set, a data file of a car copy, or a `.zbft`, `.needs` or `.like`
+/// beside its model.
 fn car_len(name: &str) -> Option<usize> {
     if !name.is_ascii() {
         return None;
     }
     let lower = name.to_ascii_lowercase();
-    let base = lower.strip_suffix(&format!(".{NEEDS}")).unwrap_or(&lower);
+    let base = [NEEDS, LIKE]
+        .iter()
+        .find_map(|x| lower.strip_suffix(&format!(".{x}")))
+        .unwrap_or(&lower);
     let base = base
         .strip_suffix(".zbft")
         .map_or_else(|| base.to_owned(), |stem| format!("{stem}.zft"));
@@ -414,12 +417,9 @@ pub fn stages(c: &Component) -> bool {
             ))
 }
 
-pub use crate::vise::NEEDS;
+pub use crate::vise::{LIKE, NEEDS};
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;
-/// The models a `.needs` sidecar goes beside.
-const NEEDS_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
-
 /// A `.needs` sidecar (vise-vfs) beside each staged model of a pack with stock textures to hold.
 ///
 /// The pack's kept components name them (`Component::requests`). By its place in the package:
@@ -459,9 +459,11 @@ pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, 
         .collect();
     let mut out = BTreeMap::new();
     for f in files {
-        let model = Path::new(&f.rel)
-            .extension()
-            .is_some_and(|e| NEEDS_MODELS.iter().any(|m| e.eq_ignore_ascii_case(m)));
+        let model = Path::new(&f.rel).extension().is_some_and(|e| {
+            crate::vise::SIDECAR_MODELS
+                .iter()
+                .any(|m| e.eq_ignore_ascii_case(m))
+        });
         let list = f
             .rel
             .strip_prefix("stream/")

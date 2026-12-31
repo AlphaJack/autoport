@@ -64,7 +64,12 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
     assert_eq!(requests, [name_hash("bcps_badge")]);
     assert_eq!(
         files.keys().collect::<Vec<_>>(),
-        ["bcps_hi.zft", "bcps_vehicleinfo.zmt"]
+        ["bcps_hi.zft", "bcps_hi.zft.like", "bcps_vehicleinfo.zmt"]
+    );
+    // the fixture's donor is no stock model: named by its key
+    assert_eq!(
+        files["bcps_hi.zft.like"],
+        format!("0x{}\n", hex_of("fast_hi")).into_bytes()
     );
     // the stock vehicleinfo with the change, its own sheet's key under its loose name
     let info = &files["bcps_vehicleinfo.zmt"];
@@ -217,6 +222,21 @@ fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     let by_key: Vec<_> = notes.iter().filter(|n| n.contains("by key")).collect();
     assert_eq!(by_key.len(), 1);
     assert!(by_key[0].starts_with("wheel.zft:"));
+}
+
+#[test]
+fn a_new_model_names_its_donor() {
+    let key = name_hash("comet7_hi");
+    assert_eq!(Like::of(key, "ZFT"), Some(Like::Named("comet7_hi".into())));
+    assert_eq!(Like::of(key, "zdd").unwrap().text(), b"comet7_hi\n");
+    assert_eq!(Like::of(0xdead, "zdr"), Some(Like::Keyed(0xdead)));
+    assert_eq!(
+        Like::of(0xdead, "zft").unwrap().text(),
+        b"0x000000000000dead\n"
+    );
+    // a donor by key that vise-vfs may not look up, and no model
+    assert_eq!(Like::of(0xdead, "zdd"), None);
+    assert_eq!(Like::of(key, "zmt"), None);
 }
 
 #[test]

@@ -115,7 +115,7 @@ impl From<FileError> for Error {
 }
 
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "s21 3";
+const VERSION: &str = "s21 4";
 const STAMP: &str = ".inputs";
 /// [`Addons::requests`] of a built car, one hex key a line; its register records' names, alike.
 const REQUESTS: &str = ".requests";
@@ -276,8 +276,9 @@ struct Addons {
     files: Files,
     /// What is left out.
     notes: Vec<String>,
-    /// The texture names their lists would name: their donor's and their own `needs`. A loose file
-    /// carries no list, so they go in the package's `.needs` sidecars (`package::needs`).
+    /// The texture names their lists would name: their own `needs`, and their donor's list when no
+    /// `.like` names the donor by name. A loose file carries no list, so they go in the package's
+    /// `.needs` sidecars (`package::needs`).
     requests: Vec<u64>,
 }
 
@@ -307,8 +308,62 @@ fn like_of(g: &Graft, over: Over, notes: &mut Vec<String>) -> R<Option<u64>> {
     })
 }
 
+/// The models whose donor a `.like` may name by key, when its name is not known. vise-vfs finds a
+/// donor by key only in a type the game looks up by 64-bit key (`stream_like.hpp`), as it
+/// registers `addon/0x<key>` files only of such a type: those s21 cars stage by key.
+const LIKE_BY_KEY: [&str; 2] = ["zft", "zdr"];
+
+/// The donor a new model names in its `.like` sidecar (vise-vfs takes the donor's texture list).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Like {
+    /// A stock model's name.
+    Named(String),
+    /// Its key, for a donor whose name is not known.
+    Keyed(u64),
+}
+
+impl Like {
+    /// The donor of a new `.<ext>` made like the entry `key`: by name when it is a stock model's,
+    /// else by key where vise-vfs takes one ([`LIKE_BY_KEY`]); `None` for a file no sidecar goes
+    /// beside.
+    fn of(key: u64, ext: &str) -> Option<Self> {
+        let model = |kinds: &[&str]| kinds.iter().any(|k| ext.eq_ignore_ascii_case(k));
+        if !model(&crate::vise::SIDECAR_MODELS) {
+            return None;
+        }
+        crate::read::formats::patches_txt::resource_name(key, [])
+            .map(Self::Named)
+            .or_else(|| model(&LIKE_BY_KEY).then_some(Self::Keyed(key)))
+    }
+
+    /// The sidecar's text.
+    fn text(&self) -> Vec<u8> {
+        match self {
+            Self::Named(n) => format!("{n}\n"),
+            Self::Keyed(k) => format!("0x{k:016x}\n"),
+        }
+        .into_bytes()
+    }
+}
+
+/// The name a new entry is staged by: its own ([`entry_name`]), a sheet's loose name (its bytes'
+/// paths renamed), or `None` when only its key is known.
+fn loose_stem(car: &str, g: &Graft, key: u64, bytes: &mut [u8]) -> Option<String> {
+    entry_name(car, g, key).map(|n| {
+        if let Some((_, f)) = n.split_once('/') {
+            rename_paths(bytes, car);
+            CarFile { car, file: f }.loose_name()
+        } else {
+            n
+        }
+    })
+}
+
 /// The car's new entries as loose files ([`Addons`]); with [`Over::Loose`], its stock entries
 /// replaced whole instead, each made like itself.
+///
+/// A new model names its donor in a `.like` sidecar ([`Like`]); named, the donor's texture list
+/// comes with it, so only the graft's own `needs` go in [`Addons::requests`].
 fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons> {
     let name = car.name.to_ascii_lowercase();
     let mut out = Addons::default();
@@ -332,45 +387,40 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
             },
             ty,
         )?;
+        let ext = ext_of(game, ty.or(donor.ty)).map(str::to_owned);
+        let sidecar = ext
+            .as_deref()
+            .filter(|_| over == Over::Tables)
+            .and_then(|e| Like::of(like, e));
         let listed = match lists.entry(a) {
             std::collections::btree_map::Entry::Occupied(l) => l.into_mut(),
             std::collections::btree_map::Entry::Vacant(v) => v.insert(game.archives().lists(a)?),
         };
-        let needs = g.needs.iter().map(|n| hex(n)).collect::<R<Vec<u64>>>()?;
-        for n in listed
+        let donor_list = listed
             .get(&(donor.name, donor.ty))
-            .into_iter()
-            .flatten()
-            .chain(&needs)
-        {
+            .filter(|_| !matches!(sidecar, Some(Like::Named(_))));
+        let needs = g.needs.iter().map(|n| hex(n)).collect::<R<Vec<u64>>>()?;
+        for n in donor_list.into_iter().flatten().chain(&needs) {
             if !out.requests.contains(n) {
                 out.requests.push(*n);
             }
         }
-        let Some(ext) = ext_of(game, ty.or(donor.ty)) else {
+        let Some(ext) = ext else {
             out.notes.push(format!(
                 "{}: left out, the game names no extension for its type",
                 g.path
             ));
             continue;
         };
-        let ext = ext.to_owned();
         let key = hex(&g.name)?;
-        let stem = if let Some(n) = entry_name(&name, g, key) {
-            if let Some((_, f)) = n.split_once('/') {
-                rename_paths(&mut bytes, &name);
-                CarFile {
-                    car: &name,
-                    file: f,
-                }
-                .loose_name()
-            } else {
-                n
-            }
-        } else {
+        let stem = loose_stem(&name, g, key, &mut bytes).unwrap_or_else(|| {
             by_key.push(g.path.as_str());
             format!("0x{key:016x}")
-        };
+        });
+        if let Some(l) = sidecar {
+            out.files
+                .insert(format!("{stem}.{ext}.{}", crate::vise::LIKE), l.text());
+        }
         out.files.insert(
             format!("{stem}.{ext}"),
             loose_graft(&donor, g.virt, &bytes)?,

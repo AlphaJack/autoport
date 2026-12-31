@@ -305,7 +305,7 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   the `RSC8` header from `virt` and the `like` entry's resource words; sheets get Vehicle Forge's loose
   names `<car>_<file>.zmt` and the 32-bit keys of `<car>/<file>` in them become those of `<car>_<file>`;
   an entry whose name is not known is staged as `0x<16 lower hex>.<ext>`, which VISE PR #613 registers
-  under that key;
+  under that key; each new model gets a `.like` naming its `like` entry ([above](#the-vise-package-autoport-writes));
 - the register fragments, the car list (`vehiclecontent`), the shared lists (models, walk, rig, rims,
   handling) and whole-table grafts into the game's tables, once for all kept cars and car copies,
   staged as for car copies (`stream/_shared/`, `overrides/platform/data/`). A pack of shared lists
@@ -408,7 +408,14 @@ Autoport needs VISE 1.2.2 or later (its `vise-bundle.json` version) and also wri
   SHA-256; at most 512 MiB in all. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
   packs past the budget are rebuilt as files.
 - `<model>.needs` beside each `.zft`, `.zdr` and `.zdd` of a pack: the stock texture keys its kept
-  components need held (Czft's name-only textures, s21 add-ons' lists), one per line.
+  components need held (Czft's name-only textures, s21 add-ons' `needs`), one per line.
+- `<model>.like` beside each new model (`.zft`, `.zdr`, `.zdd` under `addon/`) whose donor is known
+  (VISE #690, 1.2.5): one line, the stock donor's name, whose texture list vise-vfs gives the model.
+  A car copy's `<car>[_mid|_hi].zft` names `<donor>[_mid|_hi]`; an s21 graft's names its `like`
+  entry by the stock model name that hashes to it, else, for a `.zft` or `.zdr`, by `0x` and its 16
+  hex digit key (vise-vfs finds a donor by key only in a type the game looks up by 64-bit key, as it
+  registers `addon/0x<key>` files). A donor named by name carries its list, so the s21 graft's
+  `.needs` then holds only its own `needs`; one named by key keeps the donor's list in `.needs` too.
 
 `<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
 bytes). How it is written and swapped in: `crates/autoport-core/src/write/package.rs`.
