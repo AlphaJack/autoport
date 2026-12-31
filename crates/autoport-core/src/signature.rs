@@ -19,9 +19,10 @@ pub const AT: usize = 5;
 pub const ON: [u8; 3] = [0x0F, 0x94, 0xC2];
 /// `xor dl,dl; nop`.
 pub const OFF: [u8; 3] = [0x30, 0xD2, 0x90];
-/// [`PATTERN`] with the check off already: [`OFF`] where [`ON`] was. vicerpf's loader
-/// (`vicerpf_mods.dll`, which ViceHook's installer puts in its mods folder) writes the same bytes at
-/// the same place (vicerpf-modloader `vicerpf_mods.cpp`, `patchSignatureCheck`).
+/// [`PATTERN`] with the check off already: [`OFF`] where [`ON`] was.
+///
+/// vicerpf's loader (`vicerpf_mods.dll`, which ViceHook's installer puts in its mods folder) writes
+/// the same bytes at the same place (vicerpf-modloader `vicerpf_mods.cpp`, `patchSignatureCheck`).
 pub const PATTERN_OFF: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x30, 0xD2, 0x90, 0xE9];
 
 /// Bytes read at once while scanning.

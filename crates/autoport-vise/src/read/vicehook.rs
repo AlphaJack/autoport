@@ -54,7 +54,7 @@ mod tests {
 
     #[test]
     fn vicehook_s_dll_is_told_by_its_file_name() {
-        assert!(hosts(Path::new("C:\\mods\\vicehook.DLL")));
+        assert!(hosts(&Path::new("mods").join("vicehook.DLL")));
         assert!(hosts(Path::new("ViceHook.dll")));
         assert!(!hosts(Path::new("C:\\vise\\vise_core.dll")));
         assert!(!hosts(Path::new("")));
