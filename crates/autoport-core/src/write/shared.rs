@@ -13,7 +13,6 @@ use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
 use crate::ir::{Car, RowSet, TableId};
 use crate::names::PartKind;
-use crate::read::formats::valet::GLOW;
 use crate::write::carcopy::{Apply, Edit, Merged, Target, Virt};
 use crate::write::s21build::{self, glow, lists, register};
 
@@ -144,17 +143,17 @@ fn with_glow(g: &Glow, parts: &mut [(PartKind, Vec<u8>)]) -> String {
             Ok(Some(with)) => {
                 *b = with;
                 return format!(
-                    "{GLOW}: {} points of light added for {} lamps in the car's model item",
+                    "points of light: {} added for {} lamps in the car's model item",
                     g.points.len(),
                     g.bars.len()
                 );
             }
             Ok(None) => {}
-            Err(e) => return format!("{GLOW}: points of light left out, nothing touched; {e}"),
+            Err(e) => return format!("points of light: left out, nothing touched; {e}"),
         }
     }
     format!(
-        "{GLOW}: points of light left out; no models part of the car holds the item of the model {:016x}",
+        "points of light: left out; no models part of the car holds the item of the model {:016x}",
         g.model
     )
 }
@@ -344,10 +343,7 @@ mod tests {
             (PartKind::Models, stock.clone()),
         ];
         let line = with_glow(&g, &mut parts);
-        assert!(
-            line.contains("3 points of light added for 1 lamps"),
-            "{line}"
-        );
+        assert!(line.contains("3 added for 1 lamps"), "{line}");
         assert_eq!(parts[0].1, stock);
         assert_eq!(parts[1].1, glow::apply(&stock, &g).unwrap().unwrap());
         let other = Glow {
