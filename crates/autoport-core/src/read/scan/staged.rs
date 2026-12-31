@@ -46,18 +46,15 @@ fn number(folder: &Path) -> Option<u32> {
 
 /// The copy a file is in, by its path `rel` below the pack's root (the copy's folder below it too).
 pub(super) fn copy_of(rel: &Path) -> Option<Found> {
-    rel.ancestors()
-        .skip(1)
-        .filter(|a| !a.as_os_str().is_empty())
-        .find_map(|a| {
-            let folder = a.parent()?;
-            let order = number(folder)?;
-            let copies = folder.parent().is_some_and(|p| named(p, COPIES));
-            (named(a, FILES) && copies).then(|| Found {
-                files: a.to_path_buf(),
-                order,
-            })
+    rel.ancestors().skip(1).find_map(|a| {
+        let folder = a.parent()?;
+        let order = number(folder)?;
+        let copies = folder.parent().is_some_and(|p| named(p, COPIES));
+        (named(a, FILES) && copies).then(|| Found {
+            files: a.to_path_buf(),
+            order,
         })
+    })
 }
 
 /// A file of a copy: its scripts and plugins set aside, as any pack's are; the rest is read through
