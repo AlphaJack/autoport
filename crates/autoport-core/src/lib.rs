@@ -14,6 +14,7 @@ pub mod files;
     reason = "`pub(crate)`: the test game, for other modules' tests"
 )]
 pub(crate) mod fixture;
+pub mod foreign;
 pub mod hash;
 pub mod ir;
 pub mod load;

@@ -3,8 +3,7 @@
 //! is complete before `vise-vfs.asi` loads. Without the early call init does the
 //! work itself.
 
-use std::ffi::{OsString, c_char, c_void};
-use std::os::windows::ffi::OsStringExt;
+use std::ffi::{c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -14,55 +13,17 @@ use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
 
 use super::Early;
 use crate::read::{runner, vicehook};
-use crate::signature::Image;
+use crate::signature::{Image, module_at, module_file};
 use crate::write::run::{self, Done, Process};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
-    fn GetModuleHandleExW(flags: u32, address: *const u16, module: *mut *mut c_void) -> i32;
     fn GetModuleHandleW(name: *const u16) -> *mut c_void;
     fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
-    fn GetModuleFileNameW(module: *mut c_void, file: *mut u16, size: u32) -> u32;
 }
-const FROM_ADDRESS: u32 = 0x4;
-const UNCHANGED_REFCOUNT: u32 = 0x2;
-/// UTF-16 units first lent for a module's file name; more when it does not fit.
-const PATH_START: usize = 1024;
-/// UTF-16 units past which a module's file name is given up on.
-const PATH_MAX: usize = 32 * 1024;
 
 /// The signature check turned off in it, from the early call ([`crate::signature::off`]).
 static SIGNATURE: Mutex<Option<Result<String, signature::Error>>> = Mutex::new(None);
-
-/// A module's file; `module` null means the process's executable.
-fn module_file(module: *mut c_void) -> Option<PathBuf> {
-    let mut buf = vec![0u16; PATH_START];
-    loop {
-        let cap = u32::try_from(buf.len()).ok()?;
-        // SAFETY: `buf` holds `cap` u16s; a bad module handle makes the call fail, returning 0.
-        let n = unsafe { GetModuleFileNameW(module, buf.as_mut_ptr(), cap) } as usize;
-        if n == 0 {
-            return None;
-        }
-        if n < buf.len() {
-            return Some(PathBuf::from(OsString::from_wide(&buf[..n])));
-        }
-        if buf.len() >= PATH_MAX {
-            return None;
-        }
-        buf.resize(buf.len() * 2, 0);
-    }
-}
-
-/// The module `address` is in.
-fn module_at(address: *const u16) -> Option<*mut c_void> {
-    let mut module = std::ptr::null_mut();
-    // SAFETY: Windows only looks the address up (a bad one makes the call fail); no reference
-    // count is taken.
-    let ok =
-        unsafe { GetModuleHandleExW(FROM_ADDRESS | UNCHANGED_REFCOUNT, address, &raw mut module) };
-    (ok != 0).then_some(module)
-}
 
 /// This plugin's own file (VISE may load a copy under `plugins\.vise-hot\`).
 fn own_file() -> Option<PathBuf> {

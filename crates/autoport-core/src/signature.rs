@@ -11,6 +11,8 @@
 
 use std::fmt;
 
+use crate::foreign::{self, Held};
+
 /// The check's bytes.
 pub const PATTERN: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x0F, 0x94, 0xC2, 0xE9];
 /// Where in [`PATTERN`] the bytes written start.
@@ -52,6 +54,8 @@ pub enum Error {
     NoImage,
     /// Another mod patches the place, or will at boot: left to it.
     Taken,
+    /// Another mod's patch is over the place, read: left to it.
+    Held(Held),
 }
 
 impl fmt::Display for Error {
@@ -63,6 +67,7 @@ impl fmt::Display for Error {
             Self::Refused(how) => write!(f, "{how} failed"),
             Self::NoImage => f.write_str("the host gave no game image"),
             Self::Taken => f.write_str("another mod patches it; left to that mod"),
+            Self::Held(h) => write!(f, "another mod patches it: {h}; left to that mod"),
         }
     }
 }
@@ -159,6 +164,44 @@ pub fn find_live(
     }
 }
 
+/// The RVAs in `sections` of each run of `len` bytes that `matched` takes, plus the offset it
+/// gives, read a step at a time with `read` (as [`find`]).
+fn scan(
+    sections: &[Section],
+    len: usize,
+    matched: impl Fn(&[u8]) -> Option<usize>,
+    mut read: impl FnMut(usize, &mut [u8]) -> bool,
+) -> Result<Vec<usize>, Error> {
+    let mut found = Vec::new();
+    let mut buf = vec![0u8; STEP + len - 1];
+    for s in sections.iter().filter(|s| s.size >= len) {
+        let mut at = 0;
+        while at + len <= s.size {
+            let n = (s.size - at).min(buf.len());
+            let rva = s.rva + at;
+            if !read(rva, &mut buf[..n]) {
+                return Err(Error::Unread(rva));
+            }
+            found.extend(
+                buf[..n]
+                    .windows(len)
+                    .enumerate()
+                    .filter_map(|(k, w)| matched(w).map(|off| rva + k + off)),
+            );
+            at += STEP;
+        }
+    }
+    Ok(found)
+}
+
+/// The one RVA of `found`.
+fn one(found: &[usize]) -> Result<usize, Error> {
+    match found {
+        [one] => Ok(*one),
+        _ => Err(Error::Found(found.len())),
+    }
+}
+
 /// The RVA of the one place of `pattern` in `sections`, read a step at a time with `read` (as
 /// [`find`]).
 ///
@@ -167,35 +210,38 @@ pub fn find_live(
 pub fn find_once(
     sections: &[Section],
     pattern: &[u8],
-    mut read: impl FnMut(usize, &mut [u8]) -> bool,
+    read: impl FnMut(usize, &mut [u8]) -> bool,
 ) -> Result<usize, Error> {
     if pattern.is_empty() {
         return Err(Error::Found(0));
     }
-    let mut found = Vec::new();
-    let mut buf = vec![0u8; STEP + pattern.len() - 1];
-    for s in sections.iter().filter(|s| s.size >= pattern.len()) {
-        let mut at = 0;
-        while at + pattern.len() <= s.size {
-            let n = (s.size - at).min(buf.len());
-            let rva = s.rva + at;
-            if !read(rva, &mut buf[..n]) {
-                return Err(Error::Unread(rva));
-            }
-            found.extend(
-                buf[..n]
-                    .windows(pattern.len())
-                    .enumerate()
-                    .filter(|(_, w)| *w == pattern)
-                    .map(|(k, _)| rva + k),
-            );
-            at += STEP;
-        }
+    let found = scan(
+        sections,
+        pattern.len(),
+        |w| (w == pattern).then_some(0),
+        read,
+    )?;
+    one(&found)
+}
+
+/// The RVA of another mod's patch over `pattern`: its first byte changed.
+///
+/// The one place of `pattern` in `sections` with one short run of it changed
+/// ([`foreign::patched_run`]), once [`find_once`] found it 0 times. `read` as for [`find`].
+///
+/// # Errors
+/// There is no such place or more than one, or a section can't be read.
+pub fn find_patched(
+    sections: &[Section],
+    pattern: &[u8],
+    read: impl FnMut(usize, &mut [u8]) -> bool,
+) -> Result<usize, Error> {
+    if pattern.is_empty() {
+        return Err(Error::Found(0));
     }
-    match found[..] {
-        [one] => Ok(one),
-        _ => Err(Error::Found(found.len())),
-    }
+    let run = foreign::patched_run(pattern);
+    let found = scan(sections, pattern.len(), |w| run(w).map(|r| r.at), read)?;
+    one(&found)
 }
 
 /// What the check's bytes in memory say.
