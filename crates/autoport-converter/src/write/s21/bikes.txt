@@ -1,0 +1,4 @@
+# The stock bikes a V bike can be made over: Autoport's own table, not LCK Car Maker's.
+# Each row is read from the bike's model in the game's levels.rpf, in donors.txt's units:
+# name|class|front wheel x,y,z, rear wheel x,y,z, box min x,y,z, box max x,y,z, wheel radius
+# (donors.txt's columns without the doors). No row is read yet: until one is, a bike has no donor.

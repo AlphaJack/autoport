@@ -10,6 +10,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use autoport_core::ir::Body;
 use autoport_core::span::Span;
 use or_io::container::rpf::{Rpf9Form, Rpf9Role, Rpf9Sections};
 use or_io::gta6::headerless::{
@@ -20,7 +21,7 @@ use or_io::gta6::headerless::{
 
 use crate::fit::material::{family, role};
 use crate::fit::mesh::{Chunk, MAX_VERTICES, MIN_VERTICES, chunks, simplified};
-use crate::fit::occupant::seat;
+use crate::fit::occupant::{occupied, seat};
 use crate::read::layout::{BUFFER_WORDS, COUNT, RECORD_COUNTS, places, row0};
 use crate::read::skin::Rig;
 use crate::read::source::{Part, Source};
@@ -104,7 +105,7 @@ struct Target<'a> {
     family: u32,
 }
 
-/// `source` written into the donor `.zft` (`donor`).
+/// `source` written into the donor `.zft` (`donor`), a `body` (car or bike).
 ///
 /// # Errors
 /// The donor is not a fragment `or-io` reads and writes, or the source needs more geometries than
@@ -113,6 +114,7 @@ pub fn convert(
     source: &Source,
     donor: &[u8],
     textures: &[Held],
+    body: Body,
     progress: &dyn Fn(&str),
 ) -> Result<Converted, Error> {
     let mut loose = Loose::read(donor)?;
@@ -174,8 +176,8 @@ pub fn convert(
     if samples.is_empty() {
         report.push("the donor has no rigid vertex with a deformation record".to_owned());
     }
-    progress("moving the seats and the steering wheel");
-    report.extend(seat(&mut sections, source)?);
+    progress(&format!("moving the {}", occupied(body)));
+    report.extend(seat(&mut sections, source, body)?);
     report.extend(dress(
         source,
         &pairs,

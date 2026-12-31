@@ -20,6 +20,10 @@ Autoport can turn a V car into either format. You need:
 Pick a stock car of similar size to build on: `autoport convert --help` lists them. `--model` is the car's
 spawn name, given on its page.
 
+A V bike goes only over a stock bike, and a car only over a car: Autoport tells a bike by its
+`vehicles.meta` (`VEHICLE_TYPE_BIKE`), else by its skeleton (handlebars, no right-hand wheels), and
+refuses the other kind of donor. No stock bike is in the donors list yet, so a bike is refused for now.
+
 To replace a stock VI car (here the `schafter3` sedan):
 
 ```

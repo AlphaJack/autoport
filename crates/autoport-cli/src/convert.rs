@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
+use autoport_converter::fit::body::Fitting;
 use autoport_converter::fit::{lods, place as fit};
 use autoport_converter::read::archive;
 use autoport_converter::write::s21::car::{Entry, Game, check_name, make, model_entry};
@@ -13,7 +14,7 @@ use autoport_converter::write::s21::switch::switch;
 use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
 use autoport_core::files::Files as _;
-use autoport_core::ir::{self, Asset, Car, ModelName, Named, Origin};
+use autoport_core::ir::{self, Asset, Body, Car, ModelName, Named, Origin};
 use autoport_core::read::game::{Archives, Error as GameError, OpenError, loose};
 use autoport_core::read::v_meta;
 use autoport_core::write::{carcopy, s21cars};
@@ -97,6 +98,12 @@ enum Failure {
     PackageId(PathBuf),
     /// The V metadata does not read.
     Meta(v_meta::Error),
+    /// The V model (`model`), a `body` by its metadata, over a donor of the other kind.
+    Body {
+        model: String,
+        body: Body,
+        donor: Donor,
+    },
     /// `--donor` names no donor.
     NoDonor(String),
     /// An add-on without `--name` or `--model`.
@@ -145,6 +152,18 @@ impl std::fmt::Display for Failure {
             Self::Copy(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Handling(p, e) => write!(f, "{}: {e}", p.display()),
             Self::Meta(e) => write!(f, "{e}"),
+            Self::Body { model, body, donor } => {
+                let choice = if donors().iter().any(|d| d.body == *body) {
+                    format!("pick a {body} donor (--help lists the donors)")
+                } else {
+                    format!("no stock {body} is in the donors table yet")
+                };
+                write!(
+                    f,
+                    "{model}: a {body} by its vehicles.meta; --donor {} is a {}, and a {body} is made only over a {body}: {choice}",
+                    donor.name, donor.body
+                )
+            }
             Self::NoDonor(d) => write!(f, "{d} is no donor"),
             Self::NeedsName => f.write_str("an add-on needs --name or --model"),
             Self::NoCar(id) => write!(f, "{id}: names no car to write"),
@@ -333,6 +352,19 @@ fn own_handling(args: &ConvertArgs, car: &mut Car) -> Result<(), Failure> {
     Ok(())
 }
 
+/// Whether the V model `model`, a `body` by its metadata (`None`: its skeleton tells, as it is
+/// converted), can be made over the donor `d`: a car over a car, a bike over a bike.
+fn matched(model: &str, body: Option<Body>, d: &Donor) -> Result<(), Failure> {
+    match body {
+        Some(b) if b != d.body => Err(Failure::Body {
+            model: model.to_owned(),
+            body: b,
+            donor: *d,
+        }),
+        _ => Ok(()),
+    }
+}
+
 /// What of `car` the output of `kind` leaves out, for the log.
 fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
     match kind {
@@ -393,10 +425,10 @@ impl Game for Read {
     }
 }
 
-/// The donor's three models from the game, each converted from its source, by suffix; logged under
-/// `written`, the name they are written as.
+/// The donor's three models from the game, each converted from its source and fitted as `fitting`
+/// says, by suffix; logged under `written`, the name they are written as.
 fn converted(
-    args: &ConvertArgs,
+    fitting: Fitting,
     game: &mut Read,
     d: &Donor,
     written: &str,
@@ -424,7 +456,7 @@ fn converted(
             &sources[at].1,
             dictionaries,
             &stock,
-            args.fit,
+            fitting,
             lods::detail(&label),
             &progress,
         )
@@ -480,6 +512,8 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
         Kind::Addon => None,
     };
     let i = inputs(args)?;
+    let told = v_meta::body(&i.car, &i.metas).map_err(Failure::Meta)?;
+    matched(&i.car, told, &d)?;
     let (mut car, mut left) = ir_car(args, &d, name, &i)?;
     if args.kind == Kind::Addon && !car.handling.fields.is_empty() {
         own_handling(args, &mut car)?;
@@ -491,7 +525,12 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
     let game = Archives::open(&autoport_io::Disk, &args.game_folder)
         .map_err(|e| Failure::Archives(args.game_folder.clone(), e))?;
     let mut game = Read(game);
-    let mut files = written(args, &mut game, &d, std::slice::from_ref(&car))?;
+    let fitting = Fitting {
+        mode: args.fit,
+        donor: d.body,
+        source: told,
+    };
+    let mut files = written(fitting, &mut game, &d, std::slice::from_ref(&car))?;
     if let Some(id) = id {
         let manifest = format!(
             "{{\"schema\": \"vise.mod.v1\", \"id\": \"{id}\", \"name\": \"{} (replaced)\", \"version\": \"1.0.0\"}}\n",
@@ -554,10 +593,10 @@ fn is_dictionary(name: &str) -> bool {
 }
 
 /// The files that put `cars` in the game, each from its assets (models over the donor `d`'s,
-/// drawn with its texture dictionaries) and its rows: a replacement's models under the donor's
-/// names in `stream/`, an add-on as an s21 car in `mods/`.
+/// fitted as `fitting` says, drawn with its texture dictionaries) and its rows: a replacement's
+/// models under the donor's names in `stream/`, an add-on as an s21 car in `mods/`.
 fn written(
-    args: &ConvertArgs,
+    fitting: Fitting,
     game: &mut Read,
     d: &Donor,
     cars: &[Car],
@@ -573,7 +612,7 @@ fn written(
             ir::Kind::Replace { stock } => stock.to_string(),
             _ => car.id.to_string(),
         };
-        let models = converted(args, game, d, &written, &sources, &dictionaries)?;
+        let models = converted(fitting, game, d, &written, &sources, &dictionaries)?;
         match &car.kind {
             ir::Kind::Replace { stock } => {
                 for (s, b) in models {
@@ -654,6 +693,38 @@ pub(super) fn run(args: &ConvertArgs) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bike_goes_only_over_a_bike_and_a_car_over_a_car() {
+        let car = donor("futo").unwrap();
+        let bike = Donor {
+            name: "bike1",
+            class: "vehicles_bikes_sport",
+            body: Body::Bike,
+            doors: 0,
+            size: (2.0, 0.8, 1.4),
+        };
+        assert!(matched("hsp217", Some(Body::Bike), &bike).is_ok());
+        assert!(matched("fusion", Some(Body::Car), &car).is_ok());
+        // without metadata saying, the skeleton tells as the model is converted
+        assert!(matched("hsp217", None, &car).is_ok());
+        let e = matched("hsp217", Some(Body::Bike), &car)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            e.starts_with("hsp217: a bike by its vehicles.meta; --donor futo is a car, and a bike is made only over a bike: "),
+            "{e}"
+        );
+        let e = matched("fusion", Some(Body::Car), &bike)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            e.ends_with(
+                "a car is made only over a car: pick a car donor (--help lists the donors)"
+            ),
+            "{e}"
+        );
+    }
 
     #[test]
     fn the_package_id_is_the_out_folder_s_name() {
