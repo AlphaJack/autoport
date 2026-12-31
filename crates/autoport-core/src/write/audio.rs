@@ -50,6 +50,9 @@ pub struct Merged {
     pub log: Vec<String>,
     /// How many add-ons got their donor's engine sound.
     pub copies: usize,
+    /// The add-ons (lowercase) whose engine sound is in the file: their donor's copy, or an
+    /// object of their own name.
+    pub covered: Vec<String>,
 }
 
 /// The game's file `stock` with `packs`' changes (highest priority first) and an engine sound for
@@ -75,6 +78,7 @@ pub fn merge(
         settings: m.s,
         log: m.log,
         copies: m.copies,
+        covered: m.covered,
     })
 }
 
@@ -116,6 +120,7 @@ struct State {
     pending: BTreeMap<u32, Vec<Added>>,
     log: Vec<String>,
     copies: usize,
+    covered: Vec<String>,
 }
 
 impl State {
@@ -139,6 +144,7 @@ impl State {
             pending: BTreeMap::new(),
             log: Vec::new(),
             copies: 0,
+            covered: Vec::new(),
         }
     }
 
@@ -236,6 +242,7 @@ impl State {
                 "{}: plays its own engine sound, from {SHOWN}",
                 d.model
             ));
+            self.covered.push(model);
             return Ok(());
         }
         let donor = joaat(&d.donor.to_ascii_lowercase());
@@ -269,6 +276,7 @@ impl State {
         };
         self.append(&object)?;
         self.copies += 1;
+        self.covered.push(model);
         Ok(())
     }
 
@@ -446,6 +454,8 @@ pub(crate) struct Inputs<'a> {
 pub(crate) struct Written {
     pub(crate) path: Option<PathBuf>,
     pub(crate) log: Vec<String>,
+    /// The add-ons whose engine sound the written file holds ([`Merged::covered`]).
+    pub(crate) covered: Vec<String>,
 }
 
 /// Merges `inputs` and writes the file as `overrides/<FILE>` under `dir` (left as it is when
@@ -458,12 +468,17 @@ pub(crate) fn write(host: &dyn Host, dir: &Path, inputs: Inputs<'_>) -> Written 
             return Written {
                 path: None,
                 log: vec![format!("{SHOWN}: not merged; {e}")],
+                covered: Vec::new(),
             };
         }
     };
     let mut log = merged.log;
     if merged.settings == *inputs.stock {
-        return Written { path: None, log };
+        return Written {
+            path: None,
+            log,
+            covered: Vec::new(),
+        };
     }
     let path = dir.join(OVERRIDES).join(FILE);
     let written = merged
@@ -479,7 +494,11 @@ pub(crate) fn write(host: &dyn Host, dir: &Path, inputs: Inputs<'_>) -> Written 
         });
     if let Err(e) = written {
         log.push(format!("{SHOWN}: not written; {e}"));
-        return Written { path: None, log };
+        return Written {
+            path: None,
+            log,
+            covered: Vec::new(),
+        };
     }
     log.push(format!(
         "{SHOWN}: the game's with the sound objects of {} pack(s) and {} add-on engine sound(s), staged whole",
@@ -489,6 +508,7 @@ pub(crate) fn write(host: &dyn Host, dir: &Path, inputs: Inputs<'_>) -> Written 
     Written {
         path: Some(path),
         log,
+        covered: merged.covered,
     }
 }
 
