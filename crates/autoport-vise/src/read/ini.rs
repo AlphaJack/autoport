@@ -7,6 +7,8 @@
 //! - vise-textures always reads `<runner>\packages` (`plugins/vise-textures/src/runtime.cpp`).
 //! - Core and Luau read the `packages` folder beside `scripts_dir` of `vise.ini`'s `[vise]`
 //!   (`core/src/core_config.cpp`, `mod_package.hpp`, `packages_root_for_scripts`).
+//! - Core loads the plugins in `plugins_dir` of `vise.ini`'s `[vise]`, default `plugins`
+//!   (`core/src/core_dll.cpp`): vise-vfs's folder, and its table merge helper's.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +16,10 @@ use std::path::{Path, PathBuf};
 /// VISE's own name of the folder, and `scripts_dir`'s default.
 const PACKAGES: &str = "packages";
 const SCRIPTS: &str = "scripts";
+/// `plugins_dir`'s default.
+const PLUGINS: &str = "plugins";
+/// VISE core's config file in the runner folder.
+const VISE_INI: &str = "vise.ini";
 /// vise-vfs reads no config file larger than this.
 const MAX_VFS_INI: u64 = 1 << 20;
 
@@ -58,6 +64,23 @@ fn safe_relative(v: &str) -> bool {
 /// `scripts_dir` of `vise.ini`'s text, as VISE's core reads it: `None` for the default.
 #[must_use]
 pub fn scripts_dir(ini: &str) -> Option<String> {
+    core_dir(ini, "scripts_dir")
+}
+
+/// The plugins folder of VISE in `runner`: `plugins_dir` of its `vise.ini`, as VISE's core reads
+/// it, else `plugins`.
+#[must_use]
+#[expect(clippy::disallowed_methods, reason = "the host: VISE's settings files")]
+pub fn plugins(runner: &Path) -> PathBuf {
+    let dir = fs::read_to_string(runner.join(VISE_INI))
+        .ok()
+        .and_then(|t| core_dir(&t, "plugins_dir"))
+        .unwrap_or_else(|| PLUGINS.to_owned());
+    runner.join(dir)
+}
+
+/// The folder `key` of `vise.ini`'s text names, as VISE's core reads it: `None` for the default.
+fn core_dir(ini: &str, key: &str) -> Option<String> {
     let mut in_vise = true;
     let mut out = None;
     for raw in strip_bom(ini).split('\n') {
@@ -81,7 +104,7 @@ pub fn scripts_dir(ini: &str) -> Option<String> {
         let Some((k, v)) = line.split_once('=') else {
             continue;
         };
-        if in_vise && trim(k).eq_ignore_ascii_case("scripts_dir") && safe_relative(trim(v)) {
+        if in_vise && trim(k).eq_ignore_ascii_case(key) && safe_relative(trim(v)) {
             out = Some(trim(v).to_owned());
         }
     }
@@ -175,7 +198,7 @@ impl Folders {
     #[must_use]
     #[expect(clippy::disallowed_methods, reason = "the host: VISE's settings files")]
     pub fn read(runner: &Path) -> Self {
-        let scripts = fs::read_to_string(runner.join("vise.ini"))
+        let scripts = fs::read_to_string(runner.join(VISE_INI))
             .ok()
             .and_then(|t| scripts_dir(&t))
             .unwrap_or_else(|| SCRIPTS.to_owned());
@@ -227,6 +250,19 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
+
+    #[test]
+    fn finds_the_plugins_folder_as_core() {
+        let runner = std::env::temp_dir().join(format!("autoport-plugins-{}", std::process::id()));
+        fs::remove_dir_all(&runner).ok();
+        fs::create_dir_all(&runner).unwrap();
+        assert_eq!(plugins(&runner), runner.join("plugins"));
+        fs::write(runner.join(VISE_INI), "[vise]\nplugins_dir = mine/asi\n").unwrap();
+        assert_eq!(plugins(&runner), runner.join("mine/asi"));
+        fs::write(runner.join(VISE_INI), "plugins_dir = ../asi\n").unwrap();
+        assert_eq!(plugins(&runner), runner.join("plugins"));
+        fs::remove_dir_all(&runner).unwrap();
+    }
 
     #[test]
     fn reads_scripts_dir_as_core() {

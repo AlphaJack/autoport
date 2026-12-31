@@ -401,8 +401,9 @@ own. The patch, the tables and the menu script stay in `autoport/`. A pack too b
 left out and logged.
 
 Autoport needs VISE 1.2.5 or later (its `vise-bundle.json` version), the first whose vise-vfs serves
-the merged register to the game by name (VISE #686), with `plugins/vise_table_merge.dll` beside
-`vise-vfs.asi`: without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
+the merged register to the game by name (VISE #686), with `vise_table_merge.dll` beside
+`vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
+Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
 `resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
