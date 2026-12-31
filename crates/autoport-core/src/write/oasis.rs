@@ -113,9 +113,10 @@ pub fn donor(game: &mut Game, resources: &Path, id: &str) -> Result<String, Erro
     matching(game, &resources.join(format!("{id}_vehicleinfostr.zmt")), 0)
 }
 
-/// The stock car a loose add-on set was copied from: the one whose `vehicleinfostr`, owner slots
-/// cleared, differs from `path`'s (the set's `<car>_vehicleinfostr.zmt`) in the fewest bytes, at
-/// most [`LOOSE_CHANGED`] (the first of the game's list when two are as near).
+/// The stock car a loose add-on set was copied from, by its `<car>_vehicleinfostr.zmt` at `path`.
+///
+/// The one whose `vehicleinfostr`, owner slots cleared, differs from the set's in the fewest bytes,
+/// at most [`LOOSE_CHANGED`] (the first of the game's list when two are as near).
 ///
 /// # Errors
 /// As [`donor`].
@@ -123,8 +124,8 @@ pub fn nearest(game: &mut Game, path: &Path) -> Result<String, Error> {
     matching(game, path, LOOSE_CHANGED)
 }
 
-/// How many bytes `a` and `b` differ in; `None` for two lengths.
-fn changed(a: &[u8], b: &[u8]) -> Option<usize> {
+/// How many bytes the two differ in; `None` for two lengths.
+fn changed([a, b]: [&[u8]; 2]) -> Option<usize> {
     (a.len() == b.len()).then(|| a.iter().zip(b).filter(|(x, y)| x != y).count())
 }
 
@@ -155,7 +156,7 @@ fn matching(game: &mut Game, path: &Path, most: usize) -> Result<String, Error> 
     let mut near = Nearest::default();
     for car in &cars {
         let stock = game.info_strings(car)?.and_then(|s| cleared(&s));
-        near.offer(car, stock.and_then(|s| changed(&s, &want)), most);
+        near.offer(car, stock.and_then(|s| changed([&s, &want])), most);
         if near.0.as_ref().is_some_and(|(n, _)| *n == 0) {
             break;
         }
@@ -198,12 +199,12 @@ mod tests {
     #[test]
     fn the_nearest_stock_file_within_the_bound() {
         let mut near = Nearest::default();
-        near.offer("far", changed(b"abcdef", b"xyzdef"), 2);
-        near.offer("other length", changed(b"abc", b"abcdef"), 2);
+        near.offer("far", changed([b"abcdef", b"xyzdef"]), 2);
+        near.offer("other length", changed([b"abc", b"abcdef"]), 2);
         assert!(near.0.is_none());
-        near.offer("two", changed(b"abxxef", b"abcdef"), 2);
-        near.offer("one", changed(b"abcxef", b"abcdef"), 2);
-        near.offer("also one", changed(b"abcdex", b"abcdef"), 2);
+        near.offer("two", changed([b"abxxef", b"abcdef"]), 2);
+        near.offer("one", changed([b"abcxef", b"abcdef"]), 2);
+        near.offer("also one", changed([b"abcdex", b"abcdef"]), 2);
         assert_eq!(near.0, Some((1, "one".to_owned())));
         let e = Error::NoMatch { cars: 3, most: 64 };
         assert!(e.to_string().contains("within 64 bytes"));

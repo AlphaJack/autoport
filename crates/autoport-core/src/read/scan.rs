@@ -236,7 +236,11 @@ pub fn scan_with(
 fn refuse_alternatives(fs: &dyn Files, pack: &mut Pack) {
     let mut kept: Vec<(PathBuf, BTreeSet<PathBuf>)> = Vec::new();
     for c in &mut pack.components {
-        if c.format != Format::ViseStream || matches!(c.support, Support::Refused(_)) {
+        // a car copy per car of one folder takes only its own files
+        if c.format != Format::ViseStream
+            || c.copy.is_some()
+            || matches!(c.support, Support::Refused(_))
+        {
             continue;
         }
         let rels: BTreeSet<PathBuf> = files_under(fs, &c.path)

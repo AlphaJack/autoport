@@ -263,7 +263,7 @@ fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Opti
             let others = files
                 .iter()
                 .filter(|f| f.parent() == Some(dir))
-                .filter(|f| !cars.iter().any(|other| is_set_file(&lower_name(f), other)))
+                .filter(|f| !cars.iter().any(|other| SetOf(other).has(&lower_name(f))))
                 .count();
             if others > 0 {
                 c.notes.push(format!(
@@ -283,15 +283,24 @@ fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Opti
         .filter(|sets| !sets.is_empty())
 }
 
-/// Whether `name` (lowercase) is a file car copy takes of the set of `car`: a model of it
-/// ([`SET_MODELS`]), its texture dictionary or one of its `.zmt` data files.
-fn is_set_file(name: &str, car: &str) -> bool {
-    let Some(rest) = name.strip_prefix(car) else {
-        return false;
-    };
-    SET_MODELS.iter().any(|s| rest == format!("{s}.zft"))
-        || rest == ".ztd"
-        || (rest.starts_with('_') && rest.ends_with(".zmt"))
+/// The set of a car: its name, lowercase.
+#[derive(Clone, Copy)]
+struct SetOf<'a>(&'a str);
+
+impl SetOf<'_> {
+    /// Whether `name` (lowercase) is a file car copy takes of the set: a model of it
+    /// ([`SET_MODELS`]), its texture dictionary or one of its `.zmt` data files.
+    fn has(self, name: &str) -> bool {
+        let Some(rest) = name.strip_prefix(self.0) else {
+            return false;
+        };
+        let zmt = Path::new(rest)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("zmt"));
+        SET_MODELS.iter().any(|s| rest == format!("{s}.zft"))
+            || rest == ".ztd"
+            || (rest.starts_with('_') && zmt)
+    }
 }
 
 /// `name` and `template` of an `rvr-package.ini`'s `[package]`, in lower case.
