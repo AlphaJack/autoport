@@ -623,8 +623,8 @@ fn what_does_not_fit_goes_in_the_next_package() {
     assert_eq!(spread(w.packages), "");
 }
 
-/// A pack of add-on cars spreads car by car: each car's files (models, tables, `.zbft` and
-/// `.needs`) stay together, and the cars that do not fit go to the next package.
+/// A pack of add-on cars spreads car by car: each car's files (models, tables, `.zbft`, `.needs`
+/// and `.like`) stay together, and the cars that do not fit go to the next package.
 #[test]
 fn a_pack_of_add_ons_splits_car_by_car() {
     let car = |stem: &str| {
@@ -635,12 +635,14 @@ fn a_pack_of_add_ons_splits_car_by_car() {
             "_vehicleinfostr.zmt",
             ".zbft",
             ".zft.needs",
+            "_hi.zft.like",
         ]
         .map(|s| staged(&format!("stream/v_1/addon/{stem}{s}")))
     };
     let files: Vec<Staged> = car("aaa").into_iter().chain(car("bbb")).collect();
     assert_eq!(unit(&files[5].rel), "stream/v_1/addon/aaa");
-    assert_eq!(unit(&files[6].rel), "stream/v_1/addon/bbb");
+    assert_eq!(unit(&files[6].rel), "stream/v_1/addon/aaa");
+    assert_eq!(unit(&files[7].rel), "stream/v_1/addon/bbb");
     assert_eq!(unit("stream/v_1/lights_and_vehicleinfo.zmt"), "stream/v_1");
     // room for one car's files, their second links counted
     let caps = Caps {
@@ -654,13 +656,20 @@ fn a_pack_of_add_ons_splits_car_by_car() {
     assert!(bins[1].iter().all(|f| f.rel.contains("/bbb")));
 }
 
-/// An s21 car's rows come with the shared tables: it goes in with no donor, its models staged.
+/// An s21 car's rows come with the shared tables: it goes in with no donor, its models staged
+/// (with a model's `.like`, no part of the add-on set).
 #[test]
 fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
     let host = Memory::new();
     let addon = Path::new("src").join("addon");
     let mut files = Vec::new();
-    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+    for s in [
+        ".zft",
+        "_hi.zft",
+        "_mid.zft",
+        "_vehicleinfostr.zmt",
+        "_hi.zft.like",
+    ] {
         let n = format!("s21car{s}");
         host.put(&addon.join(&n), n.as_bytes());
         files.push(Staged {
@@ -701,6 +710,10 @@ fn a_pack_of_replacements_splits_model_by_model() {
         ("stream/p_1/cypher_hi.zft", "stream/p_1/cypher"),
         ("stream/p_1/cypher+hi.ztd", "stream/p_1/cypher"),
         ("stream/p_1/cypher.zft.needs", "stream/p_1/cypher"),
+        (
+            "stream/p_1/0x00000000deadbeef.zft.like",
+            "stream/p_1/0x00000000deadbeef",
+        ),
         ("stream/p_1/sub/neon_mid.zft", "stream/p_1/sub/neon"),
         ("textures/p_1/neon.dgtex", "textures/p_1/neon"),
         ("stream/p_1/carcols.zmt", "stream/p_1"),

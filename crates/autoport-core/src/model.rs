@@ -176,8 +176,8 @@ pub struct Component {
     /// A new car made with vicerpf's `car copy` (`carcopy.rs`), when it is one.
     pub copy: Option<CarCopy>,
     /// Stock textures vise-vfs holds for the pack's models, by name hash (`.needs` sidecars,
-    /// `package::needs`): the name-only entries of Czft `.ctex` files, and the lists of an s21
-    /// car's new entries.
+    /// `package::needs`): the name-only entries of Czft `.ctex` files, and the `needs` of an s21
+    /// car's new entries, with their donor's list when the `.like` sidecar names it by key only.
     pub requests: Vec<u64>,
     /// The 32-bit names of the records this adds to the game's vehicle register (an s21 car's own
     /// kits, texts and the rest), compared for clashes (`plan.rs`).

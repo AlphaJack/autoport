@@ -4,6 +4,13 @@
 pub const ID: &str = "autoport";
 /// A model's texture list's extension: `<model>.needs`.
 pub const NEEDS: &str = "needs";
+/// The extension of a new model's donor, whose texture list it takes: `<model>.like`.
+///
+/// One line, a stock model's name or `0x` and its 16 hex digit key (VISE 1.2.5, vise-vfs
+/// `stream_like.hpp`).
+pub const LIKE: &str = "like";
+/// The models a `.needs` or `.like` sidecar goes beside.
+pub const SIDECAR_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
 /// The longest id the menu takes.
 pub const MAX_ID: usize = 48;
 

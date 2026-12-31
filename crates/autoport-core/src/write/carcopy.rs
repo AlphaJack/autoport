@@ -450,7 +450,7 @@ impl Game {
         });
         let (home, class) = newcar::first_class(&name, tables)?;
         let mut models = Vec::new();
-        for part in ["", "_mid", "_hi"] {
+        for part in MODEL_PARTS {
             let e = find(
                 t,
                 &levels,
@@ -561,6 +561,25 @@ impl Game {
 struct PatchText<'a> {
     text: &'a str,
     at: &'a str,
+}
+
+/// The models `car copy` copies from its donor, by their suffix: `<car>.zft`, `_mid`, `_hi`.
+const MODEL_PARTS: [&str; 3] = ["", "_mid", "_hi"];
+
+/// A `.like` sidecar beside each of the copy's models among `addons` (`<name><part>.zft.like`).
+///
+/// Each names the donor's model it was copied from: vise-vfs gives the new model that model's
+/// texture list (VISE 1.2.5, `crate::vise::LIKE`).
+#[must_use]
+pub fn likes(car: Renaming<'_>, addons: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
+    let Renaming { donor, name } = car;
+    let donor = donor.to_ascii_lowercase();
+    MODEL_PARTS
+        .iter()
+        .map(|part| (format!("{name}{part}.zft"), format!("{donor}{part}\n")))
+        .filter(|(model, _)| addons.contains_key(model))
+        .map(|(model, line)| (format!("{model}.{}", crate::vise::LIKE), line.into_bytes()))
+        .collect()
 }
 
 /// `vicerpf car copy <donor> <new> --shown <shown>` for `car`: the mod folder's files, by their paths in it.
@@ -738,6 +757,29 @@ mod tests {
     use crate::files::Memory;
     use crate::ir::{Asset, Named};
     use crate::read::changeset::rename_paths;
+
+    /// Each model the copy has names the donor's it was copied from.
+    #[test]
+    fn a_copy_s_models_name_their_donor_s() {
+        let addons: BTreeMap<String, Vec<u8>> = ["mine.zft", "mine_hi.zft", "mine_vehicleinfo.zmt"]
+            .into_iter()
+            .map(|n| (n.to_owned(), Vec::new()))
+            .collect();
+        let got = likes(
+            Renaming {
+                donor: "Fast",
+                name: "mine",
+            },
+            &addons,
+        );
+        assert_eq!(
+            got.into_iter().collect::<Vec<_>>(),
+            [
+                ("mine.zft.like".to_owned(), b"fast\n".to_vec()),
+                ("mine_hi.zft.like".to_owned(), b"fast_hi\n".to_vec()),
+            ]
+        );
+    }
 
     /// File assets read by their range; other assets are no mod files.
     #[test]
