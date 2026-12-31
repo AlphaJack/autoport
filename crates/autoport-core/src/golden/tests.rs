@@ -11,7 +11,7 @@ use crate::cache::Cache;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
 use crate::read::game::EXE;
-use crate::session;
+use crate::session::{self, Session};
 use crate::text::filled_lines;
 use crate::write::package::Written;
 
@@ -201,7 +201,8 @@ fn start(host: &Memory, game: &Path, out: &mut String) {
         file(host, f, out);
     }
     out.push_str("## cars-metadata.json\n");
-    out.push_str(&pretty(s.metadata().as_bytes()));
+    let metadata = Session::metadata(&s);
+    out.push_str(&pretty(metadata.as_bytes()));
     out.push('\n');
 }
 

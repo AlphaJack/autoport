@@ -168,7 +168,7 @@ pub(super) fn lncar(host: &Memory, _game: &Path) {
     let dir = cars().join("lncar").join("mods").join("mycar");
     host.put(
         &dir.join("lncar.json"),
-        r#"{"name": "mycar", "displayName": "My Car", "baseCar": "fast", "audio": "fast",
+        r#"{"name": "mycar", "displayName": "My Car", "baseCar": "fast", "audio": "",
             "rtMode": "full", "models": {"hi": "mycar_hi.zft",
             "mid": {"path": "m/mid.zft", "virt": 16}, "low": {"path": "mycar.zft", "virt": 16}}}"#,
     );
