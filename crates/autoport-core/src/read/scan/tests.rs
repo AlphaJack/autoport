@@ -43,6 +43,88 @@ fn forge_package_and_bikepack_donors() {
     assert_eq!(copy.source, CopySource::ZipModels);
 }
 
+/// An `OpenSix` package: a car copy of each vehicle pack's donor, what the pack sets that is not
+/// loaded named; a package of a newer format, or with no vehicle, is refused.
+#[test]
+fn opensix_packages() {
+    let host = Memory::new();
+    let dir = Path::new("o6");
+    let veh = crate::read::unpack::tests::zip(&[(
+        b"manifest.json",
+        br#"{"name": "Mine", "donor": "Fast", "displayName": "My Car", "paints": {"1": 2},
+            "entries": [{"entry": "fast_hi", "file": "a.bin", "flags": 16, "kind": 3}]}"#,
+    )]);
+    let put = |name: &str, json: &[u8]| {
+        let f = dir.join(name);
+        host.put(
+            &f,
+            crate::read::unpack::tests::zip(&[
+                (b"package.json", json),
+                (b"content/mine.o6veh", veh.as_slice()),
+            ]),
+        );
+        f
+    };
+    let mut pack = Pack {
+        id: "o6".into(),
+        root: dir.to_path_buf(),
+        components: Vec::new(),
+        skipped: Vec::new(),
+        errors: Vec::new(),
+    };
+    let items = br#"{"format": 1, "items": [{"type": "vehicle", "file": "content/mine.o6veh"},
+        {"type": "asi", "file": "content/x.asi"}]}"#;
+    opensix_packs::read_package(&host, &mut pack, &put("mine.o6mod", items.as_slice()));
+    let c = &pack.components[0];
+    assert_eq!(
+        (c.format, c.label.as_str()),
+        (Format::OpenSixVehicle, "My Car")
+    );
+    assert_eq!(c.adds, ["mine"]);
+    let copy = c.copy.as_ref().unwrap();
+    assert_eq!(
+        (copy.name.as_str(), copy.donor.as_deref(), &copy.source),
+        (
+            "mine",
+            Some("fast"),
+            &CopySource::OpenSix(Some("content/mine.o6veh".into()))
+        )
+    );
+    assert!(
+        c.notes.iter().any(|n| n.contains("(paints)")),
+        "{:?}",
+        c.notes
+    );
+    assert!(c.notes.iter().any(|n| n.contains("(asi)")), "{:?}", c.notes);
+    opensix_packs::read_package(
+        &host,
+        &mut pack,
+        &put("new.o6mod", br#"{"format": 2}"#.as_slice()),
+    );
+    opensix_packs::read_package(
+        &host,
+        &mut pack,
+        &put(
+            "peds.o6mod",
+            br#"{"items": [{"type": "ped", "file": "content/p.o6ped"}]}"#.as_slice(),
+        ),
+    );
+    let refused: Vec<String> = pack.components[1..]
+        .iter()
+        .map(|c| match &c.support {
+            Support::Refused(r) => r.to_string(),
+            s => panic!("{s:?}"),
+        })
+        .collect();
+    assert_eq!(
+        refused,
+        [
+            "package.json: package format 2; Autoport reads format 1",
+            "package.json: no vehicle; its items (ped) are not loaded"
+        ]
+    );
+}
+
 /// Vehicle Forge's installed add-on: one car copy of its donor, its files checked against
 /// `package.json`, the fields it doesn't use named; a changed file refuses it.
 #[test]

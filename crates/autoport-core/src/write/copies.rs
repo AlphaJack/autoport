@@ -20,10 +20,10 @@ use crate::error::{self, FileError};
 use crate::files::{Host, Op};
 use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, RowSet, Rows};
-use crate::model::{CarCopy, Component, Format, Pack, Staged, Support};
+use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, Support};
 use crate::plan::Plan;
 use crate::read::changeset::CarFile;
-use crate::read::formats::vicerpf;
+use crate::read::formats::{opensix_pack, vicerpf};
 use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::write::apply::Serve;
@@ -55,6 +55,7 @@ pub enum Error {
     Forge(crate::read::forge::Error),
     Czft(czft::Error),
     Multivia(multivia::Error),
+    OpenSix(opensix_pack::Error),
     /// A file is larger than any of its kind.
     TooBig(PathBuf),
     File(FileError),
@@ -103,6 +104,7 @@ impl fmt::Display for Error {
             Self::Forge(e) => write!(f, "{e}"),
             Self::Czft(e) => write!(f, "{e}"),
             Self::Multivia(e) => write!(f, "{e}"),
+            Self::OpenSix(e) => write!(f, "{e}"),
             Self::TooBig(p) => write!(f, "{}: too big", p.display()),
             Self::File(e) => write!(f, "{e}"),
             Self::Io(e) => write!(f, "{e}"),
@@ -221,7 +223,7 @@ pub fn build(
             if (copy.is_none() && !no_car_mod(c)) || !matches!(c.support, Support::Planned(_)) {
                 continue;
             }
-            let key = hash::name_hash(&c.path.to_string_lossy());
+            let key = hash::name_hash(&built_name(c));
             let out = cache.join("carcopy").join(format!("{key:016x}"));
             let mut paths = game_paths(game_dir);
             paths.extend(if host.is_dir(&c.path) {
@@ -317,6 +319,16 @@ fn set_sheet(fs: &dyn crate::files::Files, dir: &Path, car: &str) -> Option<Path
             && f.file_name()
                 .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&want))
     })
+}
+
+/// What a component's copy is cached by: its path, and the vehicle pack in it when it is one of a
+/// package's (a package may hold several).
+fn built_name(c: &Component) -> String {
+    let path = c.path.to_string_lossy();
+    match c.copy.as_ref().map(|k| &k.source) {
+        Some(CopySource::OpenSix(Some(item))) => format!("{path}#{item}"),
+        _ => path.into_owned(),
+    }
 }
 
 /// A copy's add-on files ([`carcopy::addons`]), with a `.like` beside each of its models naming the

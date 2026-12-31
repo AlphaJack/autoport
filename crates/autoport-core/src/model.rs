@@ -59,6 +59,9 @@ pub enum Format {
     VmPatch,
     /// A car recipe (`installer/car.json`): tables and stream parts built from the game at start.
     CarRecipe,
+    /// An `OpenSix` vehicle pack (`.o6veh`), alone or in a package (`.o6mod`): a new vehicle whose
+    /// models are made from a stock donor's.
+    OpenSixVehicle,
 }
 
 impl fmt::Display for Format {
@@ -88,6 +91,7 @@ impl fmt::Display for Format {
             Self::OasisProject => "OASIS project",
             Self::VmPatch => "VI-VehicleMods car patch",
             Self::CarRecipe => "car.json recipe",
+            Self::OpenSixVehicle => "OpenSix vehicle pack",
         })
     }
 }
@@ -210,6 +214,9 @@ pub enum CopySource {
     ZipModels,
     /// An `MVP1` recipe (the component's path), built from `car copy` of each donor it names.
     Recipe,
+    /// An `OpenSix` vehicle pack's models: the component's file, or its entry of this path when the
+    /// file is a package (`.o6mod`).
+    OpenSix(Option<String>),
 }
 
 impl Component {

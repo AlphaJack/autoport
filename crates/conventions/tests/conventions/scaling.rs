@@ -173,6 +173,9 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &[
             "ctex::read_pool_file",
             "opensix::read",
+            "opensix_pack::models",
+            "opensix_pack::read_package",
+            "opensix_pack::read_vehicle",
             "patches_txt::read",
             "vrv1::build",
             "vrv1::read",

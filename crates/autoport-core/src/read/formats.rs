@@ -1,6 +1,7 @@
 pub mod car_json;
 pub mod ctex;
 pub mod opensix;
+pub mod opensix_pack;
 pub mod patches_txt;
 pub mod ranges;
 pub mod s21;
