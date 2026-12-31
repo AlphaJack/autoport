@@ -411,15 +411,7 @@ impl Session {
     /// `cars-metadata.json` for what loaded, in load order.
     #[must_use]
     pub fn metadata(&self) -> String {
-        let mut cars: Vec<&crate::ir::Car> = Vec::new();
-        for at in self.loaded_in_order() {
-            let of = self.plan.cars(at);
-            // a component's replacements, then what it adds, as its files list them
-            let replaces = |c: &&crate::ir::Car| matches!(c.kind, crate::ir::Kind::Replace { .. });
-            cars.extend(of.iter().filter(replaces));
-            cars.extend(of.iter().filter(|c| !replaces(c)));
-        }
-        crate::write::metadata::render(&cars)
+        crate::write::metadata::render(&self.plan.listed(&self.loaded_in_order()))
     }
 
     /// What loaded, in load order, each once.

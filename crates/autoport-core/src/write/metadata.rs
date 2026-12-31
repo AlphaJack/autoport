@@ -11,9 +11,9 @@ use crate::names::CarsKey;
 
 pub const FILE: &str = "cars-metadata.json";
 
-/// The document for the cars that loaded, highest priority first, each component's replacements
-/// before its add-ons. A model changed by two of them is listed once, for the first (the plan keeps
-/// only one anyway).
+/// The document for the cars that loaded, highest priority first ([`crate::plan::Plan::listed`]).
+///
+/// A model changed by two of them is listed once, for the first (the plan keeps only one anyway).
 #[must_use]
 pub fn render(loaded: &[&Car]) -> String {
     let mut cars: Vec<Value> = Vec::new();

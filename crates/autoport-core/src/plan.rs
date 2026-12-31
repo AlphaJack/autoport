@@ -122,6 +122,20 @@ impl Plan {
             .map_or(&[], Vec::as_slice)
     }
 
+    /// The cars of the components `ats`, in their order: each one's replacements, then what it
+    /// adds, as its files list them.
+    #[must_use]
+    pub fn listed(&self, ats: &[At]) -> Vec<&Car> {
+        let replaces = |c: &&Car| matches!(c.kind, Kind::Replace { .. });
+        let mut out = Vec::new();
+        for &at in ats {
+            let of = self.cars(at);
+            out.extend(of.iter().filter(replaces));
+            out.extend(of.iter().filter(|c| !replaces(c)));
+        }
+        out
+    }
+
     /// The cars of component `at`, to change.
     pub fn cars_mut(&mut self, at: At) -> &mut [Car] {
         self.cars
