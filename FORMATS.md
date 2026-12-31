@@ -396,7 +396,10 @@ A car is `mods/<car>/s21car.json`:
   - `vehicleinfo`, `handlinginfo`, `lights`, `hullinfo`, `vehicleinfostr` (`.s21diff` or a whole
     `.zmt`): grafts of type 11, the car's sheets;
   - `rt_<key>.s21diff`: a graft of type 17 into `pack/core_bvh4/core_bvh4.rpf`, its name the key of
-    one of the car's models and its `like` the donor model's: staged as `<model>.zbft`;
+    one of the car's models and its `like` the donor model's: staged as `<model>.zbft`, unless it is
+    the donor's tree as it is (an empty diff, as LCK Car Maker writes): that is left out (logged), as
+    the game builds a model's tree from the model when it has none and a tree whose geometry hash
+    does not match the model is no use (vicerpf `docs/FORMAT.md`, "Ray tracing trees");
   - `dials.s21diff` (no `like`, `from` itself): the game's list of live dials (`data.rpf`), with the
     car on it; `.s21patch`: texture patches ([below](#s21-shared-lists-s21diff)).
   - A file of an s21 kind (`.s21*`) in the car's folder that `s21car.json` does not name is left

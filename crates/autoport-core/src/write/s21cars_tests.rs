@@ -224,6 +224,47 @@ fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     assert!(by_key[0].starts_with("wheel.zft:"));
 }
 
+/// A ray-tracing tree that is its donor's as it is is left out (the game builds one for the
+/// model); a tree of the car's own is staged.
+#[test]
+fn a_donor_s_ray_tracing_tree_is_left_out() {
+    let host = Memory::new();
+    let dir = fixture::s21_game(&host, "s21_trees");
+    fixture::add_trees(&host, &dir);
+    let car_dir = dir.join("packs").join("bcps");
+    write_car(&host, &car_dir, b"AB");
+    let json = car_dir.join(JSON);
+    let mut v: serde_json::Value = serde_json::from_slice(&host.read(&json).unwrap()).unwrap();
+    for (name, path) in [("bcps_hi", "rt_hi.s21diff"), ("bcps", "rt.s21diff")] {
+        v["grafts"].as_array_mut().unwrap().push(serde_json::json!({
+            "file": fixture::TREES, "archive": hex_of("levels/vehicles/fast_bvh"),
+            "name": hex_of(name), "ty": fixture::TREE, "like": hex_of("fast_hi"),
+            "virt": 0, "path": path
+        }));
+    }
+    host.put(&json, v.to_string());
+    let same = diff(fixture::FAST_TREE, 0, &fixture::FAST_TREE[..1]);
+    host.put(&car_dir.join("rt_hi.s21diff"), same);
+    host.put(
+        &car_dir.join("rt.s21diff"),
+        diff(fixture::FAST_TREE, 0, b"X"),
+    );
+    let mut game = Game::fixture(&host, &dir);
+    let c = component(Format::S21, car_dir, "bcps");
+    let (car, src) = car_of(&host, &c).unwrap();
+    let Addons { files, notes, .. } = addons(&mut game, &car, &src, Over::Tables).unwrap();
+    assert!(!files.contains_key("bcps_hi.zbft"), "{:?}", files.keys());
+    assert!(
+        notes
+            .iter()
+            .any(|n| n.starts_with("rt_hi.s21diff: left out, its donor's ray-tracing tree")),
+        "{notes:?}"
+    );
+    let own = &files["bcps.zbft"];
+    assert_eq!(&own[..1], b"X");
+    assert_eq!(&own[1..], &fixture::FAST_TREE[1..]);
+}
+
 #[test]
 fn a_new_model_names_its_donor() {
     let key = name_hash("comet7_hi");

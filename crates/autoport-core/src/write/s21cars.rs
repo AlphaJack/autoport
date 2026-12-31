@@ -115,7 +115,7 @@ impl From<FileError> for Error {
 }
 
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "s21 4";
+const VERSION: &str = "s21 5";
 const STAMP: &str = ".inputs";
 /// [`Addons::requests`] of a built car, one hex key a line; its register records' names, alike.
 const REQUESTS: &str = ".requests";
@@ -124,6 +124,9 @@ const RECORDS: &str = ".records";
 const ADDON: &str = "addon";
 /// The car's description in its folder or DLL.
 const JSON: &str = "s21car.json";
+
+/// The entry type of a model's ray-tracing tree (`pack/core_bvh4/core_bvh4.rpf`, `.zbft`).
+const RAY_TRACING: u8 = 17;
 
 /// A resource's size words: the version nibbles kept, and (system word) its top flag.
 const SYS_KEEP: u32 = 0x8000_000F;
@@ -362,6 +365,13 @@ fn loose_stem(car: &str, g: &Graft, key: u64, bytes: &mut [u8]) -> Option<String
     })
 }
 
+/// Whether `bytes` is the ray-tracing tree `e` of the game's archive `a` as it is: left out, as the
+/// game builds a model's tree from the model when it has none, and a tree that does not match the
+/// model is no use (vicerpf docs/FORMAT.md, "Ray tracing trees").
+fn donor_tree(game: &Game, (a, e): (usize, &Entry), bytes: &[u8]) -> R<bool> {
+    Ok(e.ty == Some(RAY_TRACING) && game.archives().read_entry(a, e)? == bytes)
+}
+
 /// The car's new entries as loose files ([`Addons`]); with [`Over::Loose`], its stock entries
 /// replaced whole instead, each made like itself.
 ///
@@ -390,6 +400,13 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
             },
             ty,
         )?;
+        if donor_tree(game, (a, &donor), &bytes)? {
+            out.notes.push(format!(
+                "{}: left out, its donor's ray-tracing tree as it is",
+                g.path
+            ));
+            continue;
+        }
         let ext = ext_of(game, ty.or(donor.ty)).map(str::to_owned);
         let sidecar = ext
             .as_deref()

@@ -19,6 +19,11 @@ use crate::read::game::open_archive;
 pub(crate) const TABLE: u8 = 11;
 /// Entry type given to models (`.zft`) here.
 pub(crate) const MODEL: u8 = 6;
+/// Entry type of a model's ray-tracing tree (`.zbft`), as in the game.
+pub(crate) const TREE: u8 = 17;
+/// The archive of ray-tracing trees, and `fast_hi`'s tree in it ([`add_trees`]).
+pub(crate) const TREES: &str = "pack/core_bvh4/core_bvh4.rpf";
+pub(crate) const FAST_TREE: &[u8] = b"fast_hi's ray-tracing tree";
 /// Entry type of a nested archive.
 const NESTED: u8 = 0;
 /// Free bytes at the end of the vehicle catalogue (`crate::write::catalogue::tests::synthetic`).
@@ -33,9 +38,20 @@ const COLUMNS: &[(u64, u16)] = &[
     (COL_CHUNKS, 8),
 ];
 
-/// The executable of the test game: no keys, the two entry types' extensions.
+/// The executable of the test game: no keys, the entry types' extensions.
 pub(crate) fn exe() -> Exe {
-    Exe::empty_with_exts(&[(TABLE, "zmt"), (MODEL, "zft")])
+    Exe::empty_with_exts(&[(TABLE, "zmt"), (MODEL, "zft"), (TREE, "zbft")])
+}
+
+/// Puts [`TREES`] in the test game in `dir`, with `fast_hi`'s tree under
+/// `levels/vehicles/fast_bvh`.
+pub(crate) fn add_trees(host: &Memory, dir: &Path) {
+    let trees = archive(vec![entry("fast_hi", TREE, FAST_TREE.to_vec())]);
+    let file = TREES.split('/').fold(dir.to_path_buf(), |p, c| p.join(c));
+    host.put(
+        &file,
+        archive(vec![entry("levels/vehicles/fast_bvh", NESTED, trees)]),
+    );
 }
 
 /// An entry named `path` (its name key) of type `ty`.
