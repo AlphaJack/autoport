@@ -80,7 +80,9 @@ fn mapped(path: &Path) -> io::Result<Bytes> {
         return Ok(m.clone());
     }
     let file = fs::File::open(path)?;
-    // SAFETY: the map is read only; see above for a file changed while mapped.
+    // SAFETY: `Mmap::map` is unsound when the file is truncated or written while mapped. The map is
+    // read only, and the files mapped are the game's, which Autoport never writes or truncates; a
+    // change by another process (see above) is not guarded against.
     let map = Bytes::from_owner(unsafe { memmap2::Mmap::map(&file) }?);
     maps.insert(path.to_path_buf(), map.clone());
     drop(maps);

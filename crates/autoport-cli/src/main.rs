@@ -1,5 +1,10 @@
 // No FFI here, unlike the host crates.
 #![deny(unsafe_code)]
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command line tool: its reports and errors are its output"
+)]
 
 #[expect(
     clippy::redundant_pub_crate,

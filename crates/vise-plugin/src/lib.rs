@@ -251,7 +251,7 @@ mod tests {
         let mut other = Seen(Vec::new());
         for (size, major) in [(full - 8, 1), (full, 2)] {
             let t = table(&mut other, size, major);
-            // SAFETY: as above.
+            // SAFETY: `t` lives until the end of this iteration, past the call.
             assert!(unsafe { Host::from_ptr(&raw const t) }.is_none());
         }
         // SAFETY: null is allowed.

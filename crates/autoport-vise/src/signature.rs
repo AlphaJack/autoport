@@ -48,7 +48,8 @@ fn committed(span: Span) -> bool {
     let mut p = span.at;
     while p < end {
         let mut info = MemoryInfo::default();
-        // SAFETY: `info` is a valid out buffer of the size given.
+        // SAFETY: any address may be queried; `info` is a live `MEMORY_BASIC_INFORMATION` of the
+        // length given, the only memory the call writes.
         let n = unsafe { VirtualQuery(p as *const c_void, &raw mut info, size_of::<MemoryInfo>()) };
         let next = info.base.saturating_add(info.size);
         if n == 0 || info.state != MEM_COMMIT || next <= p {
@@ -70,7 +71,9 @@ pub(crate) fn read(image: Image, rva: usize, out: &mut [u8]) -> bool {
     if end.is_none() || !committed(span) {
         return false;
     }
-    // SAFETY: inside the image VISE matched, and committed.
+    // SAFETY: `rva + out.len() <= image.size` (checked above), so the range is inside the image
+    // VISE matched, and `committed` found each of its pages committed; the game's image stays
+    // mapped while it runs.
     let own = unsafe { std::slice::from_raw_parts((image.base + rva) as *const u8, out.len()) };
     out.copy_from_slice(own);
     true
@@ -98,11 +101,13 @@ pub fn off(image: Image) -> Result<String, Error> {
     let at = (image.base + rva) as *mut c_void;
     let len = signature::OFF.len();
     let mut old = 0u32;
-    // SAFETY: `at..at + len` is in the image's committed code (found there above).
+    // SAFETY: `at..at + len` is in the image's committed code (`find` read it there above);
+    // `old` is a live out value.
     if unsafe { VirtualProtect(at, len, PAGE_EXECUTE_READWRITE, &raw mut old) } == 0 {
         return Err(Error::Refused("VirtualProtect"));
     }
-    // SAFETY: made writable above; the same length.
+    // SAFETY: `at..at + len` was made writable just above and cannot overlap `OFF`, a constant of
+    // the same length; its old protection is put back and the cache flushed for the same range.
     unsafe {
         std::ptr::copy_nonoverlapping(signature::OFF.as_ptr(), at.cast::<u8>(), len);
         VirtualProtect(at, len, old, &raw mut old);

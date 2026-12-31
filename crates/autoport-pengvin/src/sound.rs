@@ -42,10 +42,11 @@ fn fill(audio: usize) {
     let Some(now) = (unsafe { memory.read_val::<u32>(id) }) else {
         return;
     };
-    // SAFETY: as above.
+    // SAFETY: any bits are a valid `u64` too.
     let donor = table.fill(audio, now, |at| unsafe { memory.read_val::<u64>(at) });
     if let Some(d) = donor {
-        // SAFETY: the sound id the lookup reads next, 4 bytes for 4.
+        // SAFETY: the `u32` sound id the lookup reads next, 4 bytes for its 4, set to a donor's id
+        // the game itself uses over one that names no sound.
         unsafe { memory.write(id, &d.to_le_bytes()) };
     }
 }

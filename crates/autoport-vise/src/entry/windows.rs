@@ -56,7 +56,8 @@ fn module_file(module: *mut c_void) -> Option<PathBuf> {
 fn own_file() -> Option<PathBuf> {
     static MARK: u16 = 0;
     let mut module = std::ptr::null_mut();
-    // SAFETY: the address is inside this module; no reference count is taken.
+    // SAFETY: `MARK` is a static of this module, so the address names it; `module` is a live out
+    // value, and with `UNCHANGED_REFCOUNT` no reference is taken that would need freeing.
     let ok = unsafe {
         GetModuleHandleExW(
             FROM_ADDRESS | UNCHANGED_REFCOUNT,
@@ -109,7 +110,8 @@ fn work(image: Option<PathBuf>, game: Option<Image>) -> Done {
 )]
 pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1) {
     catch_unwind(|| {
-        // SAFETY: valid for the call, per the contract; only read here.
+        // SAFETY: `image` is null (checked by `as_ref`) or valid for this call (this function's
+        // contract); it is only read here, and its size checked before any field is used.
         let info =
             unsafe { image.as_ref() }.filter(|i| i.size as usize >= size_of::<TargetImageInfoV1>());
         let base = info.map_or(0, |i| i.base_address);
@@ -153,7 +155,7 @@ pub unsafe extern "C" fn vise_plugin_init(
     host: *const HostApiV1,
     info: *mut PluginInfoV1,
 ) -> Status {
-    // SAFETY: the same contract.
+    // SAFETY: this function's contract is `plugin_init`'s, which the caller (VISE) upholds.
     unsafe { super::plugin_init(host, info) }
 }
 
