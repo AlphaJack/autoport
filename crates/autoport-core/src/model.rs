@@ -51,6 +51,9 @@ pub enum Format {
     BuildRecipe,
     /// `OpenSix` Lite: archive entries redirected to data appended to a game file.
     OpenSixLite,
+    /// An `OpenSix` Lite pack's car fix: its own list, and DFX2 edits (`edits-*.bin`) of the data
+    /// that pack appends.
+    OpenSixFix,
     /// a PROJECT OASIS add-on (`.viCAR`: `workshop.json`, Vehicle Forge's add-on set in `resources/`).
     OasisAddon,
     /// a PROJECT OASIS project (`.oasis`: `project.json` and `source.glb`), a 3D source.
@@ -87,6 +90,7 @@ impl fmt::Display for Format {
             Self::BeforeAfter => "before/after blocks",
             Self::BuildRecipe => "MVP1 build recipe",
             Self::OpenSixLite => "OpenSix Lite redirects",
+            Self::OpenSixFix => "OpenSix Lite car fix",
             Self::OasisAddon => "OASIS add-on",
             Self::OasisProject => "OASIS project",
             Self::VmPatch => "VI-VehicleMods car patch",

@@ -14,13 +14,16 @@ use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op};
 use crate::model::{Component, Format, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
-use crate::read::formats::{ctex, opensix, patches_txt, text, vrv1};
+use crate::read::formats::{ctex, dfx2, opensix, patches_txt, text, vrv1};
 use crate::read::game::OpenError;
 use crate::read::game::find_game_file;
 use crate::read::scan::Below as _;
 use crate::span::Span;
 use crate::write::rebuild::RebuildError;
 use crate::{hash, read::game, read::scan, read::stock};
+use fixes::Bases;
+
+mod fixes;
 
 #[derive(Debug)]
 pub enum Error {
@@ -29,6 +32,9 @@ pub enum Error {
     /// The car recipe does not read.
     CarRecipeFile(scan::ReadError),
     OpenSix(opensix::Error),
+    Dfx2(dfx2::Error),
+    /// A car fix with no pack it fixes: the data its edits change (`levels`, ...).
+    NotFixed(Vec<String>),
     /// The archive the recipe rebuilds is not in the game folder.
     NotFound(String),
     Archive {
@@ -71,6 +77,15 @@ impl fmt::Display for Error {
             Self::CarRecipe(e) => write!(f, "{e}"),
             Self::CarRecipeFile(e) => write!(f, "{e}"),
             Self::OpenSix(e) => write!(f, "{e}"),
+            Self::Dfx2(e) => write!(f, "{e}"),
+            Self::NotFixed(stems) => {
+                let tails: Vec<String> = stems.iter().map(|s| format!("{s}.o6tail")).collect();
+                write!(
+                    f,
+                    "no OpenSix Lite pack with the same entries has the data its edits change ({}); add the pack it fixes",
+                    tails.join(", ")
+                )
+            }
             Self::NotFound(archive) => write!(f, "{archive} not found in the game folder"),
             Self::Archive { archive, source } => write!(f, "{archive}: {source}"),
             Self::Read(e) | Self::Io(e) => write!(f, "{e}"),
@@ -136,7 +151,15 @@ pub fn build(
     game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    run(host, packs, game_dir, cache, Stage::BeforeCars)
+    let (bases, mut log) = fixes::pair(host, packs);
+    log.extend(run(
+        host,
+        packs,
+        game_dir,
+        cache,
+        (Stage::BeforeCars, &bases),
+    ));
+    log
 }
 
 /// Converts the `.ctex` of every Czft folder with no model of its own whose pack has a new car ready.
@@ -149,7 +172,13 @@ pub fn build_car_textures(
     game_dir: &Path,
     cache: Cache<'_>,
 ) -> Vec<String> {
-    run(host, packs, game_dir, cache, Stage::AfterCars)
+    run(
+        host,
+        packs,
+        game_dir,
+        cache,
+        (Stage::AfterCars, &Bases::new()),
+    )
 }
 
 /// When a pass of [`run`] goes.
@@ -167,7 +196,7 @@ fn run(
     packs: &mut [Pack],
     game_dir: &Path,
     cache: Cache<'_>,
-    stage: Stage,
+    (stage, bases): (Stage, &Bases),
 ) -> Vec<String> {
     let cars_built = stage == Stage::AfterCars;
     let recipes = recipe_ids(host, packs);
@@ -192,8 +221,8 @@ fn run(
                         format!("{n} file(s) built from the game's files")
                     })
                 }
-                Format::OpenSixLite if !cars_built => {
-                    { redirects(host, c, game_dir, cache, &mut game) }
+                Format::OpenSixLite | Format::OpenSixFix if !cars_built => {
+                    { redirects(host, c, game_dir, cache, (&mut game, bases)) }
                         .map(|n| format!("{n} redirected entries rebuilt as files"))
                 }
                 Format::CzftReplace
@@ -512,28 +541,23 @@ fn recipe(
     Ok(r.files)
 }
 
-/// Rebuilds the entries an `OpenSix` Lite component (one section of the list) redirects; the
-/// number of files.
+/// Rebuilds the entries an `OpenSix` Lite component (one section of the list) redirects, a car
+/// fix's over the data of the pack it fixes (`bases`); the number of files.
 fn redirects(
     host: &dyn Host,
     c: &mut Component,
     game_dir: &Path,
     cache: Cache<'_>,
-    game: &mut Option<Result<game::Archives, OpenError>>,
+    (game, bases): (&mut Game, &Bases),
 ) -> Result<usize, Error> {
-    let lite = opensix::read(host, &c.path, c.outer.as_deref()).map_err(Error::OpenSix)?;
-    let section = lite
-        .sections
-        .iter()
-        .find(|s| s.name.as_deref() == Some(c.label.as_str()))
-        .or_else(|| lite.sections.first())
-        .ok_or(Error::OpenSix(opensix::Error::NoRedirects))?;
+    let (lite, files, edits) = fixes::inputs(host, c, bases)?;
+    let section = (lite.section(&c.label)).ok_or(Error::OpenSix(opensix::Error::NoRedirects))?;
     let key = hash::name_hash(&format!("{}#{}", c.path.to_string_lossy(), c.label));
     let out = cache.join("rebuilt").join(format!("{key:016x}"));
     let r = crate::write::rebuild::rebuild_redirects(
         host,
         c,
-        (&section.redirects, &section.adds, &lite.files),
+        (&section.redirects, &section.adds, &files, &edits),
         game_dir,
         game,
         &out,

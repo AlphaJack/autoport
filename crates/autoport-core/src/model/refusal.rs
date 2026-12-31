@@ -85,6 +85,8 @@ pub enum Refusal {
     Failed(Failure),
     /// Its ranges' bytes are not the game's but another pack's.
     MadeOver(MadeOver<Failure>),
+    /// An `OpenSix` Lite pack whose car fix loads in its place: the fix, as `id / label`.
+    Fixed(String),
 }
 
 impl fmt::Display for Refusal {
@@ -123,6 +125,7 @@ impl fmt::Display for Refusal {
             }
             Self::Failed(e) => write!(f, "{e}"),
             Self::MadeOver(m) => write!(f, "{m}"),
+            Self::Fixed(by) => write!(f, "its car fix {by} loads in its place"),
         }
     }
 }

@@ -4,7 +4,7 @@ use std::num::TryFromIntError;
 use std::{fmt, io};
 
 use crate::error::FileError;
-use crate::read::formats::{ctex, patches_txt};
+use crate::read::formats::{ctex, dfx2, patches_txt};
 use crate::read::game::{Error, OpenError};
 use crate::write::{apply, rechunk};
 
@@ -68,6 +68,86 @@ impl From<Error> for RewriteError {
     }
 }
 
+/// Why an entry can't be read with the DFX2 edits of its chunks.
+#[derive(Debug)]
+pub enum EditError {
+    /// vicerpf-core can't read the entry's bytes.
+    Archive(anyhow::Error),
+    Dfx2(dfx2::Error),
+    /// The entry is encrypted: the edits are for data in the clear.
+    Encrypted,
+    /// The chunk's codec is not the block's.
+    Codec {
+        at: u64,
+        codec: u8,
+    },
+    /// The block there is not the chunk's size: the edits are for other data.
+    Block {
+        at: u64,
+        stored: u32,
+        size: u32,
+    },
+    /// The chunk decodes to another size than its own.
+    ChunkSize {
+        at: u64,
+        have: usize,
+        size: u32,
+    },
+    /// The chunk does not inflate.
+    Inflate {
+        at: u64,
+    },
+    /// The chunks decode to another size than the entry's.
+    EntrySize {
+        have: usize,
+        size: u64,
+    },
+    Size(TryFromIntError),
+}
+
+impl fmt::Display for EditError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Archive(e) => write!(f, "{e:#}"),
+            Self::Dfx2(e) => write!(f, "{e}"),
+            Self::Size(e) => write!(f, "{e}"),
+            Self::Encrypted => {
+                f.write_str("encrypted, and the edits change it (they are for data in the clear)")
+            }
+            Self::Codec { at, codec } => write!(
+                f,
+                "the chunk at 0x{at:x} is of codec {codec}, not the one its edits are for"
+            ),
+            Self::Block { at, stored, size } => write!(
+                f,
+                "the chunk at 0x{at:x} ({stored} bytes stored, {size} decoded) is not the size its edits give; they are for other data"
+            ),
+            Self::ChunkSize { at, have, size } => write!(
+                f,
+                "the chunk at 0x{at:x} decodes to {have} bytes, not {size}"
+            ),
+            Self::Inflate { at } => write!(f, "the chunk at 0x{at:x} does not inflate"),
+            Self::EntrySize { have, size } => {
+                write!(f, "its chunks decode to {have} bytes, not {size}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for EditError {}
+
+impl From<dfx2::Error> for EditError {
+    fn from(e: dfx2::Error) -> Self {
+        Self::Dfx2(e)
+    }
+}
+
+impl From<TryFromIntError> for EditError {
+    fn from(e: TryFromIntError) -> Self {
+        Self::Size(e)
+    }
+}
+
 /// Why a component's resources or textures can't be rebuilt as files.
 #[derive(Debug)]
 pub enum RebuildError {
@@ -91,6 +171,11 @@ pub enum RebuildError {
     Patched {
         name: String,
         error: Error,
+    },
+    /// An entry the DFX2 edits change can't be read with them.
+    Edited {
+        name: String,
+        error: EditError,
     },
     /// The pack's chunk is not the game's size (another game version).
     ChunkSize {
@@ -179,6 +264,7 @@ impl fmt::Display for RebuildError {
                 write!(f, "{name}: {error}")
             }
             Self::Pieces { name, error } => write!(f, "{name}: {error}"),
+            Self::Edited { name, error } => write!(f, "{name}: {error}"),
             Self::ChunkSize {
                 file,
                 offset,

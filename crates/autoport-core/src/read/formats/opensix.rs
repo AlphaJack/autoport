@@ -75,6 +75,17 @@ pub struct Lite {
     pub files: Vec<Appended>,
 }
 
+impl Lite {
+    /// The section named `name`, else the first (a list without sections is one, named by its
+    /// first comment).
+    #[must_use]
+    pub fn section(&self, name: &str) -> Option<&Section> {
+        (self.sections.iter())
+            .find(|s| s.name.as_deref() == Some(name))
+            .or_else(|| self.sections.first())
+    }
+}
+
 #[derive(Debug)]
 pub enum Error {
     Read {
