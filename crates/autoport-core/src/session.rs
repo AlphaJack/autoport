@@ -316,7 +316,7 @@ impl Session {
     /// known, left out), with the shown name a car copy gives.
     #[must_use]
     pub fn addons(&self) -> Vec<Addon> {
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = BTreeSet::new();
         let mut out = Vec::new();
         for at in self.loaded_in_order() {
             let c = self.component(at);
@@ -382,7 +382,7 @@ impl Session {
     /// it (cars left out of their component excepted).
     #[must_use]
     pub fn replaced(&self) -> Vec<Addon> {
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = BTreeSet::new();
         let mut out = Vec::new();
         for at in self.loaded_in_order() {
             for car in self.plan.cars(at) {

@@ -94,10 +94,11 @@ pub struct OneEach {
     pub log: Vec<String>,
 }
 
-/// `files` (the packs' in priority order) with one file per entry vise-vfs streams: those at the
-/// places `own` (Autoport's shared tables) first, then the first; each other left out, with a line.
-/// Vehicle catalogues all stay, for the package to take their rows. A file named by the number of a
-/// table whose name Autoport knows is staged by that name.
+/// `files` (the packs' in priority order) with one file per entry vise-vfs streams.
+///
+/// Those at the places `own` (Autoport's shared tables) come first, then the first; each other is
+/// left out, with a line. Vehicle catalogues all stay, for the package to take their rows. A file
+/// named by the number of a table whose name Autoport knows is staged by that name.
 #[must_use]
 pub fn one_each(files: Vec<Staged>, own: &BTreeSet<&str>) -> OneEach {
     let register = name_hash(catalogue::NAME);

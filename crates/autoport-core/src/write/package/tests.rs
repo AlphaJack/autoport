@@ -394,7 +394,7 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     // nothing to merge: nothing written, the pack's catalogue loads as it is
     let mut own = OwnRows::default();
     let none = over_changed(&host, &files[..1], changing(None), Vec::new(), &mut own).unwrap();
-    assert!(none.is_empty());
+    assert_eq!(none, Writes::new());
     // no register: it stays whole, and its own records go to vise-vfs with the fragments
     host.put(&base, b"not a resource".as_slice());
     let mut own = OwnRows::default();
@@ -402,7 +402,7 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     let writes = over_changed(&host, &files, changing(piece), Vec::new(), &mut own).unwrap();
     let rels: Vec<&str> = writes.iter().map(|(r, _)| r.as_str()).collect();
     assert_eq!(rels, ["tables/register.s21reg", "tables/tables.json"]);
-    assert!(own.taken.is_empty());
+    assert_eq!(own.taken, Vec::<String>::new());
     assert!(own.log[0].starts_with(&format!("{at}: vise-vfs's merged register replaces it;")));
 }
 
