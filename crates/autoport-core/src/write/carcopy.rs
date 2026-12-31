@@ -566,9 +566,10 @@ struct PatchText<'a> {
 /// The models `car copy` copies from its donor, by their suffix: `<car>.zft`, `_mid`, `_hi`.
 const MODEL_PARTS: [&str; 3] = ["", "_mid", "_hi"];
 
-/// A `.like` sidecar beside each of the copy's models among `addons` (`<name><part>.zft.like`),
-/// naming the donor's model it was copied from: vise-vfs gives the new model that model's texture
-/// list (VISE 1.2.5, `crate::vise::LIKE`).
+/// A `.like` sidecar beside each of the copy's models among `addons` (`<name><part>.zft.like`).
+///
+/// Each names the donor's model it was copied from: vise-vfs gives the new model that model's
+/// texture list (VISE 1.2.5, `crate::vise::LIKE`).
 #[must_use]
 pub fn likes(car: Renaming<'_>, addons: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
     let Renaming { donor, name } = car;
