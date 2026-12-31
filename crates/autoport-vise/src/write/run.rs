@@ -172,17 +172,17 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
             out.say(LogLevel::Warn, w);
         }
     }
-    let mut changed = false;
-    let mut sounds = Table::default();
-    if supported {
-        changed = write_package(&mut out, &mut s, layout);
+    let (changed, sounds) = if supported {
+        let changed = write_package(&mut out, &mut s, layout);
         list_addons(&mut out, layout.addon_list.as_deref(), data, &s.addons());
         let (table, lines) = s.sounds(&Disk);
         for line in lines {
             out.say(LogLevel::Info, line);
         }
-        sounds = table;
-    }
+        (changed, table)
+    } else {
+        (false, Table::default())
+    };
     if let Err(e) = fs::write(data.join(metadata::FILE), s.metadata()) {
         out.say(LogLevel::Warn, format!("{}: {e}", metadata::FILE));
     }
