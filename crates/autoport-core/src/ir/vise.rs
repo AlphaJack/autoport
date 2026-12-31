@@ -219,6 +219,20 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
+/// The manifest `manifest` with no register fragment; `None` when nothing is left in it for
+/// vise-vfs to merge, or it is no JSON object: vise-vfs refuses either.
+#[must_use]
+pub fn without_register(manifest: &[u8]) -> Option<Vec<u8>> {
+    let serde_json::Value::Object(mut json) = serde_json::from_slice(manifest).ok()? else {
+        return None;
+    };
+    json.remove(REGISTER_KEY);
+    [VEHICLES, "parts", "diffs"]
+        .iter()
+        .any(|k| json.contains_key(*k))
+        .then(|| serde_json::Value::Object(json).to_string().into_bytes())
+}
+
 /// Whether a table changed by the path whose file name is `name` (lowercase) may be the entry
 /// `key`, staged as `file`: a name that is no table's may be one of the lists named by number.
 fn may_be(name: &str, key: u64, file: Option<&str>) -> bool {
@@ -761,5 +775,20 @@ mod tests {
                 "car: catalogue rows cloned from a donor"
             ]
         );
+    }
+
+    /// A pack's register built whole: the manifest loses its `register`, and goes when nothing
+    /// else is in it.
+    #[test]
+    fn the_register_taken_out_of_the_manifest() {
+        let both =
+            br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["a"]}"#;
+        let json: serde_json::Value =
+            serde_json::from_slice(&without_register(both).unwrap()).unwrap();
+        assert_eq!(json.get(REGISTER_KEY), None);
+        assert_eq!(json["vehicles"], serde_json::json!(["a"]));
+        let alone = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg"}"#;
+        assert_eq!(without_register(alone), None);
+        assert_eq!(without_register(b"[]"), None);
     }
 }

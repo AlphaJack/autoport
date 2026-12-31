@@ -5,6 +5,7 @@ pub mod carcopy;
 pub mod catalogue;
 pub mod copies;
 pub mod czft;
+pub mod entries;
 pub mod forge;
 pub mod from_game;
 pub mod gameconfig;

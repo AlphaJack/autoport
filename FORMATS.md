@@ -358,7 +358,11 @@ Names: archives store only a 64-bit key of each name. Autoport tries the stock m
 (`<model>`, `_hi`, `_mid`, `_lo`), then leading `_`-separated parts of the pack's file names with the
 same suffixes (`elegy_aerial_histr_01_1139c4ed80.bin` -> `elegy_aerial_histr_01_hi`): all 216 of the
 R34. The rest are written as `0x<key>.zft`, which vise-vfs reads as the entry's key (3 of the Golf R's
-150 are named).
+150 are named). The game registers the tables of `vehicle_metadata.rpf` by name, and vise-vfs finds no
+slot for them by number (`no stock asset of this type has this number`; seen for `0xd5ad9b21ad36303a.zmt`
+and for the compact class sheet `0x92769c3150ab96c9.zmt`), so a staged `0x<key>.zmt` of a table whose
+name Autoport knows (`lights_and_vehicleinfo`, `vehiclecontent`, `common_vehicle`,
+`vehicles_cars_compact`) goes in the package by that name.
 
 ### s21carloader (`s21car.json`)
 
@@ -572,7 +576,24 @@ New cars beside a whole vehicle catalogue the pack ships (`lights_and_vehicleinf
 packs'; both ship the same one) load: given the game's folder, the records it adds to the game's
 (`Reg::own`) go in the register fragment vise-vfs merges at its start, as a Czft add-on's do, and
 the catalogue is no longer staged whole, so other packs' rows are kept. Its add-ons need no donor.
-A catalogue that changes any of the game's records, or does not read, stays whole.
+A catalogue that changes any of the game's records, or does not read, stays whole. vise-vfs's merged
+register (the game's, with the register fragment) would replace it, so when Autoport hands vise-vfs a
+fragment, it merges the fragment into the first such catalogue itself (`s21build::register::merge`)
+and stages that in its place, with no `register` in `tables/tables.json`: the Golf R Mk7.5's 48
+changed records are kept beside the s21 cars' and add-ons' rows (checked with made-up registers
+only). When the merge fails, it stays whole and loses, as before.
+
+vise-vfs takes a `stream/` file as one game entry: `0x<16 hex digits>` is its number, any other name
+the name hash of its stem; of two files of one entry and type it keeps the first by path
+(`stream_index.hpp`, "stem collision"), whatever the packs' order. Autoport stages one per entry
+(`crates/autoport-core/src/write/entries.rs`): its own shared tables (`_shared`, `_tables`) first,
+then the packs in load order; each other copy is left out and logged. Vehicle catalogues are all
+read as above; of those that change the game's records the first stays and the others are left out.
+Whole copies are not merged: the Golf R Mk7.5 ships `common_vehicle`, `lights_and_vehicleinfo` and `vehicles_cars_compact` grown
+(20,381,696, 27,197,440 and 97,776 bytes; the game's are 16,266,704, 26,083,328 and 59,552), so
+another pack's byte changes to the game's copies (the M2 1.3.0's recipe) have no place in them: with
+both, the first pack's table loads.
+
 A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its core renamed
 `ZoomStream.dll`, `plugins/`): those are loaders the pack bundles, never used; its `mods/stream` and
 `mods/textures` load as any other.
