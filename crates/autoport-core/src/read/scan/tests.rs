@@ -227,7 +227,7 @@ fn same_files_in_two_stream_folders() {
 }
 
 /// New cars beside the whole vehicle catalogue their pack ships (the V Cars packs): ready, their
-/// rows from it; without it, not yet.
+/// rows from it; without it, a complete add-on set is a car copy whose donor is found at build.
 #[test]
 fn new_cars_with_their_catalogue_are_ready() {
     for with in [true, false] {
@@ -256,7 +256,45 @@ fn new_cars_with_their_catalogue_are_ready() {
         assert_eq!(c.adds, ["newcar"]);
         assert_eq!(c.support == Support::Ready, with, "{:?}", c.support);
         assert_eq!(c.notes.iter().any(|n| n.starts_with("new cars: ")), with);
+        assert_eq!(c.copy.is_some(), !with);
     }
+}
+
+/// Loose add-on sets that nothing declares (the Mercedes A45 S, the Ford Mustang GT3): one car copy
+/// per car, its donor found at build; files beside them that are no part of a car are noted. A
+/// set without its `vehicleinfostr` waits, as before.
+#[test]
+fn loose_add_on_sets_are_car_copies() {
+    let host = Memory::new();
+    let addon = Path::new("p").join("mods").join("stream").join("addon");
+    for car in ["kiki_a", "kiki_b"] {
+        for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+            host.put(&addon.join(format!("{car}{s}")), b"RSC8....".as_slice());
+        }
+    }
+    host.put(&addon.join("mtdb_needle.zdr"), b"RSC8....".as_slice());
+    host.put(&addon.join("mtdb.ztyp"), b"RSC8....".as_slice());
+    let pack = scan(&host, "kiki", Path::new("p"));
+    let sets: Vec<_> = (pack.components.iter())
+        .filter(|c| c.format == Format::ViseStream)
+        .collect();
+    assert_eq!(sets.len(), 2);
+    for (c, car) in sets.iter().zip(["kiki_a", "kiki_b"]) {
+        assert_eq!(c.adds, [car]);
+        assert_eq!(c.path, addon);
+        assert_eq!(c.support, Support::Planned(COPY));
+        let copy = c.copy.as_ref().unwrap();
+        assert_eq!((copy.name.as_str(), copy.donor.as_ref()), (car, None));
+        assert_eq!(copy.source, CopySource::Models);
+        assert!(c.notes.iter().any(|n| n.starts_with("2 other file(s)")));
+    }
+
+    let host = Memory::new();
+    for s in [".zft", "_hi.zft", "_mid.zft"] {
+        host.put(&addon.join(format!("kiki_a{s}")), b"RSC8....".as_slice());
+    }
+    let pack = scan(&host, "kiki", Path::new("p"));
+    assert!(pack.components.iter().all(|c| c.copy.is_none()));
 }
 
 /// A pack with a VISE of its own (the Golf R's `ZoomStream`): its core, renamed, and VISE's

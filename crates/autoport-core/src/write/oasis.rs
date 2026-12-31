@@ -5,6 +5,9 @@
 //! streaming parts table's owner record points at (`desktop/GarageRegistration.cs`, `Identify`).
 //! OASIS matches the cleared file against a table of its own; Autoport clears the same slot in
 //! each stock car's file and compares.
+//!
+//! A loose add-on set with no declaration (Vehicle Forge's layout without its package file, the
+//! Mercedes A45 S) is found the same way ([`nearest`]), a few changed bytes allowed.
 
 use std::fmt;
 use std::path::Path;
@@ -27,6 +30,9 @@ const OWNER: u32 = 0xf142_44fd;
 /// In the owner's block, the slot: 8 bytes at [`SLOT_AT`].
 const SLOT_AT: usize = 8;
 const SLOT: usize = 8;
+/// Bytes a loose set's `vehicleinfostr` may differ in from its donor's, owner slot cleared (the
+/// Mercedes A45 S: 4, a field of its own; the Ford Mustang GT3: none).
+pub const LOOSE_CHANGED: usize = 64;
 
 #[derive(Debug)]
 pub enum Error {
@@ -34,9 +40,11 @@ pub enum Error {
     File(FileError),
     /// The car's `_vehicleinfostr.zmt` has no owner slot to clear.
     NoSlot,
-    /// No stock car's `vehicleinfostr` is the car's with the slot cleared.
+    /// No stock car's `vehicleinfostr` is the car's with the slot cleared, but for at most `most`
+    /// bytes.
     NoMatch {
         cars: usize,
+        most: usize,
     },
 }
 
@@ -46,9 +54,14 @@ impl fmt::Display for Error {
             Self::Car(e) => write!(f, "{e}"),
             Self::File(e) => write!(f, "{e}"),
             Self::NoSlot => f.write_str("_vehicleinfostr.zmt: no streaming parts owner slot"),
-            Self::NoMatch { cars } => write!(
+            Self::NoMatch { cars, most: 0 } => write!(
                 f,
                 "_vehicleinfostr.zmt is none of the {cars} stock cars' with its owner slot cleared"
+            ),
+            Self::NoMatch { cars, most } => write!(
+                f,
+                "_vehicleinfostr.zmt is none of the {cars} stock cars' with its owner slot cleared, \
+                 within {most} bytes; no donor known for its catalogue rows"
             ),
         }
     }
@@ -97,21 +110,61 @@ pub const RESOURCES: &str = "resources";
 /// # Errors
 /// The file does not read or has no slot, the game's cars do not read, or none matches.
 pub fn donor(game: &mut Game, resources: &Path, id: &str) -> Result<String, Error> {
-    let path = resources.join(format!("{id}_vehicleinfostr.zmt"));
+    matching(game, &resources.join(format!("{id}_vehicleinfostr.zmt")), 0)
+}
+
+/// The stock car a loose add-on set was copied from, by its `<car>_vehicleinfostr.zmt` at `path`.
+///
+/// The one whose `vehicleinfostr`, owner slots cleared, differs from the set's in the fewest bytes,
+/// at most [`LOOSE_CHANGED`] (the first of the game's list when two are as near).
+///
+/// # Errors
+/// As [`donor`].
+pub fn nearest(game: &mut Game, path: &Path) -> Result<String, Error> {
+    matching(game, path, LOOSE_CHANGED)
+}
+
+/// How many bytes the two differ in; `None` for two lengths.
+fn changed([a, b]: [&[u8]; 2]) -> Option<usize> {
+    (a.len() == b.len()).then(|| a.iter().zip(b).filter(|(x, y)| x != y).count())
+}
+
+/// The nearest stock car so far: its name and the bytes it differs in.
+#[derive(Debug, Default)]
+struct Nearest(Option<(usize, String)>);
+
+impl Nearest {
+    /// Takes `car` when it differs in at most `most` bytes, and fewer than the nearest so far.
+    fn offer(&mut self, car: &str, bytes: Option<usize>, most: usize) {
+        let Some(n) = bytes.filter(|n| *n <= most) else {
+            return;
+        };
+        if self.0.as_ref().is_none_or(|(best, _)| n < *best) {
+            self.0 = Some((n, car.to_owned()));
+        }
+    }
+}
+
+fn matching(game: &mut Game, path: &Path, most: usize) -> Result<String, Error> {
     let file = game
         .files()
-        .read(&path)
-        .map_err(error::at(&path))
+        .read(path)
+        .map_err(error::at(path))
         .map_err(Error::File)?;
     let want = cleared(&file).ok_or(Error::NoSlot)?;
     let cars = game.cars()?;
+    let mut near = Nearest::default();
     for car in &cars {
-        let stock = game.info_strings(car)?;
-        if stock.and_then(|s| cleared(&s)).is_some_and(|s| s == want) {
-            return Ok(car.clone());
+        let stock = game.info_strings(car)?.and_then(|s| cleared(&s));
+        near.offer(car, stock.and_then(|s| changed([&s, &want])), most);
+        if near.0.as_ref().is_some_and(|(n, _)| *n == 0) {
+            break;
         }
     }
-    Err(Error::NoMatch { cars: cars.len() })
+    near.0.map(|(_, car)| car).ok_or(Error::NoMatch {
+        cars: cars.len(),
+        most,
+    })
 }
 
 #[cfg(test)]
@@ -140,6 +193,21 @@ mod tests {
         let mut other = file(*b"donor123");
         other[HEAD + 0x2ff] = 1;
         assert_ne!(cleared(&other).unwrap(), a);
+    }
+
+    /// A loose set's file may differ in a few bytes: the nearest car within the bound is its donor.
+    #[test]
+    fn the_nearest_stock_file_within_the_bound() {
+        let mut near = Nearest::default();
+        near.offer("far", changed([b"abcdef", b"xyzdef"]), 2);
+        near.offer("other length", changed([b"abc", b"abcdef"]), 2);
+        assert!(near.0.is_none());
+        near.offer("two", changed([b"abxxef", b"abcdef"]), 2);
+        near.offer("one", changed([b"abcxef", b"abcdef"]), 2);
+        near.offer("also one", changed([b"abcdex", b"abcdef"]), 2);
+        assert_eq!(near.0, Some((1, "one".to_owned())));
+        let e = Error::NoMatch { cars: 3, most: 64 };
+        assert!(e.to_string().contains("within 64 bytes"));
     }
 
     #[test]

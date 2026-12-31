@@ -109,11 +109,11 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     let catalogue = files
         .iter()
         .any(|f| lower_name(f) == crate::ir::vise::REGISTER_FILE);
-    for f in files {
-        if ext(&f) != "zft" {
+    for f in &files {
+        if ext(f) != "zft" {
             continue;
         }
-        let Some(m) = model_stem(&f) else { continue };
+        let Some(m) = model_stem(f) else { continue };
         // A name the game does not have is a new car, wherever the file sits; `<stock model>_...`
         // is one of that car's parts (`granger_sign_mesh_police_body`), replaced by name.
         if f.has_part(stream, "addon") || !stock_or_part(&m) {
@@ -126,6 +126,13 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
         && let Some(forged) = read_forge(fs, stream, &adds)
     {
         pack.components.extend(forged);
+        return;
+    }
+    if replaces.is_empty()
+        && !catalogue
+        && let Some(sets) = read_sets(fs, &files, &adds)
+    {
+        pack.components.extend(sets);
         return;
     }
     let label = folder_label(pack, stream);
@@ -219,6 +226,81 @@ fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<
     }
     let covered: BTreeSet<&str> = out.iter().flat_map(Component::add_names).collect();
     (!out.is_empty() && covered.into_iter().eq(adds.iter().map(String::as_str))).then_some(out)
+}
+
+/// What ends a loose add-on set's own `vehicleinfostr`, by which its donor is found at build
+/// (`write/oasis.rs` `nearest`).
+pub const SET_SHEET: &str = "_vehicleinfostr.zmt";
+/// The models of a complete add-on set, by their suffix.
+const SET_MODELS: [&str; 3] = ["", "_hi", "_mid"];
+
+/// A `stream` folder (its `files`) whose new cars `adds` are each a complete add-on set and that
+/// nothing declares (Vehicle Forge's layout without its package file: the Mercedes A45 S, the Ford
+/// Mustang GT3): `<car>.zft`, `_hi`, `_mid` and `<car>_vehicleinfostr.zmt` in one folder. One car
+/// copy per car, its donor found at build from that file.
+fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Option<Vec<Component>> {
+    let in_dir = |dir: &Path, name: &str| {
+        files
+            .iter()
+            .any(|f| f.parent() == Some(dir) && lower_name(f) == name)
+    };
+    let cars = new_cars(adds);
+    cars.iter()
+        .map(|car| {
+            let sheet = format!("{car}{SET_SHEET}");
+            let dir = files
+                .iter()
+                .find(|f| lower_name(f) == sheet && is_resource(fs, f))?
+                .parent()?;
+            if !SET_MODELS.iter().all(|s| in_dir(dir, &format!("{car}{s}.zft"))) {
+                return None;
+            }
+            let mut c = Component::new(Format::ViseStream, dir.to_path_buf(), car.clone());
+            c.adds.push(car.clone());
+            c.notes.push(format!(
+                "add-on set with no declaration: its models and {sheet} over a car copy of the stock car that file was made from"
+            ));
+            let others = files
+                .iter()
+                .filter(|f| f.parent() == Some(dir))
+                .filter(|f| !cars.iter().any(|other| SetOf(other).has(&lower_name(f))))
+                .count();
+            if others > 0 {
+                c.notes.push(format!(
+                    "{others} other file(s) beside the set: left out, no part of a car (parts the pack's own script places)"
+                ));
+            }
+            c.copy = Some(CarCopy {
+                name: car.clone(),
+                shown: car.clone(),
+                donor: None,
+                source: CopySource::Models,
+            });
+            c.support = Support::Planned(COPY);
+            Some(c)
+        })
+        .collect::<Option<Vec<_>>>()
+        .filter(|sets| !sets.is_empty())
+}
+
+/// The set of a car: its name, lowercase.
+#[derive(Clone, Copy)]
+struct SetOf<'a>(&'a str);
+
+impl SetOf<'_> {
+    /// Whether `name` (lowercase) is a file car copy takes of the set: a model of it
+    /// ([`SET_MODELS`]), its texture dictionary or one of its `.zmt` data files.
+    fn has(self, name: &str) -> bool {
+        let Some(rest) = name.strip_prefix(self.0) else {
+            return false;
+        };
+        let zmt = Path::new(rest)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("zmt"));
+        SET_MODELS.iter().any(|s| rest == format!("{s}.zft"))
+            || rest == ".ztd"
+            || (rest.starts_with('_') && zmt)
+    }
 }
 
 /// `name` and `template` of an `rvr-package.ini`'s `[package]`, in lower case.
