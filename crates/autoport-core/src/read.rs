@@ -1,5 +1,5 @@
-//! What is read: the packs folder and the formats in it, the game's archives and its own
-//! vehicles, and what earlier starts left (unpacked archives, checked hashes).
+//! What is read: the packs folder and the formats in it, and what earlier starts left (unpacked archives,
+//! checked hashes).
 
 pub mod audio;
 pub mod forge;
