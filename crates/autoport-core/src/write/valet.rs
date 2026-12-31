@@ -579,15 +579,15 @@ mod tests {
             other.is_some() && lines[2].contains("is not the name code"),
             "{lines:?}"
         );
-        let (none, lines) = runtime(
+        let (empty, lines) = runtime(
             "sl63",
             &valet::read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap(),
         );
-        assert!(none.is_none() && lines.is_empty());
+        assert!(empty.is_none() && lines.is_empty());
         let over = "[car]\ncode=1\n[dents]\nprint=1\nends=2\nmiddle=0.5";
-        let (none, lines) = runtime("c", &valet::read(over, None).unwrap());
+        let (alone, lines) = runtime("c", &valet::read(over, None).unwrap());
         assert!(
-            none.is_none() && lines[0].contains("left alone"),
+            alone.is_none() && lines[0].contains("left alone"),
             "{lines:?}"
         );
     }

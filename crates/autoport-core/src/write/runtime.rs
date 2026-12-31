@@ -1,6 +1,7 @@
-//! The VISE package's script for what its cars do as the game runs ([`Runtime`] nodes of the car
-//! IR): a Luau module of the package, `runtime.luau` after a table of those cars by model, which
-//! the package's entry requires.
+//! The VISE package's script for what its cars do as the game runs ([`Runtime`] nodes).
+//!
+//! A Luau module of the package, `runtime.luau` after a table of those cars by model, which the
+//! package's entry requires.
 //!
 //! VISE runs one entry per package (`spawn_menu.rs`); other `.luau` files are modules, a package's
 //! own under `scripts/lib/`, required as `@/<name>` (VISE `docs/modding-guide.md`). The script
@@ -52,8 +53,7 @@ pub fn script(cars: &[Car]) -> Option<Script> {
     for (model, (id, node)) in &by_model {
         let dents = node
             .dents
-            .map(|d| format!("dents = {:.3}, ", d.max(LEAST)))
-            .unwrap_or_default();
+            .map_or_default(|d| format!("dents = {:.3}, ", d.max(LEAST)));
         let keep = node.keep == Keep::All;
         writeln!(
             text,
