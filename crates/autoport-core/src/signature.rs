@@ -130,13 +130,29 @@ pub fn executable_sections(headers: &[u8]) -> Result<Vec<Section>, Error> {
 /// The pattern is there other than once, or a section can't be read.
 pub fn find(
     sections: &[Section],
+    read: impl FnMut(usize, &mut [u8]) -> bool,
+) -> Result<usize, Error> {
+    find_once(sections, &PATTERN, read).map(|rva| rva + AT)
+}
+
+/// The RVA of the one place of `pattern` in `sections`, read a step at a time with `read` (as
+/// [`find`]).
+///
+/// # Errors
+/// The pattern is empty or there other than once, or a section can't be read.
+pub fn find_once(
+    sections: &[Section],
+    pattern: &[u8],
     mut read: impl FnMut(usize, &mut [u8]) -> bool,
 ) -> Result<usize, Error> {
+    if pattern.is_empty() {
+        return Err(Error::Found(0));
+    }
     let mut found = Vec::new();
-    let mut buf = vec![0u8; STEP + PATTERN.len() - 1];
-    for s in sections.iter().filter(|s| s.size >= PATTERN.len()) {
+    let mut buf = vec![0u8; STEP + pattern.len() - 1];
+    for s in sections.iter().filter(|s| s.size >= pattern.len()) {
         let mut at = 0;
-        while at + PATTERN.len() <= s.size {
+        while at + pattern.len() <= s.size {
             let n = (s.size - at).min(buf.len());
             let rva = s.rva + at;
             if !read(rva, &mut buf[..n]) {
@@ -144,10 +160,10 @@ pub fn find(
             }
             found.extend(
                 buf[..n]
-                    .windows(PATTERN.len())
+                    .windows(pattern.len())
                     .enumerate()
-                    .filter(|(_, w)| *w == PATTERN)
-                    .map(|(k, _)| rva + k + AT),
+                    .filter(|(_, w)| *w == pattern)
+                    .map(|(k, _)| rva + k),
             );
             at += STEP;
         }
@@ -198,12 +214,16 @@ pub fn turned_off(rva: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: the made-up image, for the sound hook's tests"
+)]
+pub(crate) mod tests {
     use super::*;
 
     /// A made-up image: headers with a data section and an executable one at 0x2000, holding
     /// `text`.
-    fn image(text: &[u8]) -> Vec<u8> {
+    pub(crate) fn image(text: &[u8]) -> Vec<u8> {
         let mut b = vec![0u8; 0x2000 + text.len()];
         b[..2].copy_from_slice(b"MZ");
         b[LFANEW..LFANEW + 4].copy_from_slice(&0x80u32.to_le_bytes());
@@ -224,15 +244,20 @@ mod tests {
         b
     }
 
-    fn found(b: &[u8]) -> Result<usize, Error> {
-        let sections = executable_sections(&b[..HEADERS])?;
-        find(&sections, |rva, out| match b.get(rva..rva + out.len()) {
+    /// Reads `b` at an RVA, as a host reads the image.
+    pub(crate) fn reader(b: &[u8]) -> impl FnMut(usize, &mut [u8]) -> bool {
+        |rva, out| match b.get(rva..rva + out.len()) {
             Some(s) => {
                 out.copy_from_slice(s);
                 true
             }
             None => false,
-        })
+        }
+    }
+
+    fn found(b: &[u8]) -> Result<usize, Error> {
+        let sections = executable_sections(&b[..HEADERS])?;
+        find(&sections, reader(b))
     }
 
     #[test]

@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use autoport_core::ir;
 use autoport_core::names::PartKind;
 use autoport_core::text::lower_alnum;
+use autoport_core::vise::valid;
 
 use super::donors::Donor;
 use super::model::Model;
@@ -526,7 +527,7 @@ pub fn make(
     }
     files.insert(
         "s21car.json".into(),
-        json(name, &grafts, &kinds).into_bytes(),
+        json(name, &grafts, &kinds, car.sound.as_deref()).into_bytes(),
     );
     Ok(Car {
         name: name.to_owned(),
@@ -536,9 +537,13 @@ pub fn make(
 }
 
 /// `s21car.json`, written as LCK Car Maker writes it, with the parts of `kinds` in their order
-/// (each in `<name>.s21<kind>`).
-fn json(name: &str, grafts: &[Graft], kinds: &[PartKind]) -> String {
-    let mut j = vec![format!("{{\n \"name\": \"{name}\",\n \"grafts\": [")];
+/// (each in `<name>.s21<kind>`), and the stock car whose engine sound it takes, `sound` (the V
+/// mod's `audioNameHash`, `autoport_core::sound`), when it is a name.
+fn json(name: &str, grafts: &[Graft], kinds: &[PartKind], sound: Option<&str>) -> String {
+    let sound = sound
+        .filter(|s| valid(s))
+        .map_or_else(String::new, |s| format!("\n \"sound\": \"{s}\","));
+    let mut j = vec![format!("{{\n \"name\": \"{name}\",{sound}\n \"grafts\": [")];
     for (i, x) in grafts.iter().enumerate() {
         let comma = if i > 0 { "," } else { "" };
         let h = x
@@ -564,6 +569,8 @@ fn json(name: &str, grafts: &[Graft], kinds: &[PartKind]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use autoport_core::read::formats::s21;
+
     use super::*;
 
     #[test]
@@ -672,9 +679,22 @@ mod tests {
             path: "a.zft".into(),
         }];
         assert_eq!(
-            json("a", &g, &[PartKind::Models, PartKind::Tints]),
+            json("a", &g, &[PartKind::Models, PartKind::Tints], None),
             "{\n \"name\": \"a\",\n \"grafts\": [\n  {\"file\": \"levels.rpf\", \"archive\": \"0000000000000001\", \"name\": \"0000000000000002\", \"ty\": 3, \"like\": \"0000000000000003\", \"h32\": 4, \"virt\": 5, \"path\": \"a.zft\"}\n ],\n \"register\": \"a.s21reg\",\n \"parts\": [\n  {\"kind\": \"models\", \"path\": \"a.s21models\"},\n  {\"kind\": \"tints\", \"path\": \"a.s21tints\"}\n ]\n}\n"
         );
+    }
+
+    /// The V mod's sound, when it is a name; the JSON still reads.
+    #[test]
+    fn json_names_the_sound() {
+        let j = json("a", &[], &[], Some("jugular"));
+        assert!(
+            j.starts_with("{\n \"name\": \"a\",\n \"sound\": \"jugular\",\n"),
+            "{j}"
+        );
+        let car = s21::read(&j).unwrap();
+        assert_eq!(car.sound.as_deref(), Some("jugular"));
+        assert!(!json("a", &[], &[], Some("a\"b")).contains("sound"));
     }
 
     #[test]

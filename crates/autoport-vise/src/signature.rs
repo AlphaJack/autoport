@@ -59,31 +59,42 @@ fn committed(span: Span) -> bool {
     true
 }
 
+/// Fills `out` with the bytes of `image` at `rva`, as they are now; `false` outside the image or
+/// where it is not committed.
+pub(crate) fn read(image: Image, rva: usize, out: &mut [u8]) -> bool {
+    let end = rva.checked_add(out.len()).filter(|e| *e <= image.size);
+    let span = Span {
+        at: image.base + rva,
+        len: out.len(),
+    };
+    if end.is_none() || !committed(span) {
+        return false;
+    }
+    // SAFETY: inside the image VISE matched, and committed.
+    let own = unsafe { std::slice::from_raw_parts((image.base + rva) as *const u8, out.len()) };
+    out.copy_from_slice(own);
+    true
+}
+
+/// The executable sections of `image`, from its headers.
+///
+/// # Errors
+/// The headers can't be read or are not a PE image's.
+pub(crate) fn sections(image: Image) -> Result<Vec<Section>, Error> {
+    let mut headers = vec![0u8; signature::HEADERS.min(image.size)];
+    if !read(image, 0, &mut headers) {
+        return Err(Error::Unread(0));
+    }
+    signature::executable_sections(&headers)
+}
+
 /// Turns the check off in `image`: a line for the log, or why it was left on.
 ///
 /// # Errors
 /// The pattern is not there exactly once, a section can't be read, or `VirtualProtect` fails.
 pub fn off(image: Image) -> Result<String, Error> {
-    let read = |rva: usize, out: &mut [u8]| {
-        let end = rva.checked_add(out.len()).filter(|e| *e <= image.size);
-        let span = Span {
-            at: image.base + rva,
-            len: out.len(),
-        };
-        if end.is_none() || !committed(span) {
-            return false;
-        }
-        // SAFETY: inside the image VISE matched, and committed.
-        let own = unsafe { std::slice::from_raw_parts((image.base + rva) as *const u8, out.len()) };
-        out.copy_from_slice(own);
-        true
-    };
-    let mut headers = vec![0u8; signature::HEADERS.min(image.size)];
-    if !read(0, &mut headers) {
-        return Err(Error::Unread(0));
-    }
-    let sections: Vec<Section> = signature::executable_sections(&headers)?;
-    let rva = signature::find(&sections, read)?;
+    let sections = sections(image)?;
+    let rva = signature::find(&sections, |rva, out| read(image, rva, out))?;
     let at = (image.base + rva) as *mut c_void;
     let len = signature::OFF.len();
     let mut old = 0u32;

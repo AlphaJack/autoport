@@ -101,6 +101,8 @@ pub struct Car {
     /// The 32-bit names of the records it puts in the game's vehicle register (its own kits,
     /// texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
+    /// The stock car whose engine sound it takes, when its files name one (`crate::sound`).
+    pub sound: Option<ModelName>,
     pub from: Origin,
 }
 
@@ -383,6 +385,7 @@ impl Car {
             raw: c.ranges.clone(),
             needs: c.requests.clone(),
             records: c.records.clone(),
+            sound: c.sound.as_deref().map(ModelName::new),
             handling: Rows::from(Base::Stock),
             catalogue: Rows::from(Base::Stock),
             ..Self::new(id, kind, Origin::of(c))
@@ -407,6 +410,7 @@ impl Car {
             raw: Vec::new(),
             needs: Vec::new(),
             records: Vec::new(),
+            sound: None,
             from,
         }
     }

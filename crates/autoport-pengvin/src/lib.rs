@@ -5,13 +5,15 @@
 //! off through `PengVIn`'s mod ABI (`signature.rs`; rebuilt archives load only with it off) and does
 //! the launch's work of the VISE plugin (`autoport_vise::write::run`, the same as on Windows: packs,
 //! the VISE package with its byte ranges and `.needs` sidecars, the add-on list): the
-//! port has no `vise_plugin_start_early`. Then it hands the plugin's `vise_plugin_init` to the port
+//! port has no `vise_plugin_start_early`. With add-ons that loaded, it then stages the call hook
+//! that gives them their donor's engine sound (`sound.rs`). Then it hands the plugin's `vise_plugin_init` to the port
 //! with `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and
 //! sends `vise:rescan` when the package changed after the port read `packages/`.
 #![cfg(target_os = "linux")]
 #![deny(unsafe_code)]
 
 pub mod signature;
+pub mod sound;
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -143,7 +145,15 @@ impl Autoport {
         };
         let none = |_: &str| None;
         let layout = layout(host, &data);
-        let done = run::run_with(&layout, &process, &none);
+        let mut done = run::run_with(&layout, &process, &none);
+        if !done.sounds.is_empty() {
+            // during init too: a call hook is staged before the game runs
+            let hooked = sound::hook(host, done.sounds.clone());
+            if let Err(e) = &hooked {
+                host.log(LogLevel::Warn, &format!("autoport: engine sound: {e}"));
+            }
+            done.sound(hooked);
+        }
         host.log(
             LogLevel::Info,
             &format!(

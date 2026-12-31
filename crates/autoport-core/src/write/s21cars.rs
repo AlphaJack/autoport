@@ -196,7 +196,7 @@ fn car_of(fs: &dyn crate::files::Files, c: &Component) -> R<(s21::Car, Source)> 
             patches: Vec::new(),
             content: false,
             live_dials: false,
-            plugin_only: Vec::new(),
+            sound: None,
         }
     } else {
         let json = src.read(JSON)?;

@@ -72,9 +72,10 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^o6veh]: The vehicle loads, built on its donor, which stays as it is; what the pack sets beyond
     its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
     ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
-[^valet]: The s21 car loads with its texts, its needles on the dials and room for more convertible
-    roofs; its own catalogue item, mod shop parts, engine sound, moving spoiler, dents, kept parts and
-    lamps need Valet's own code in the game and are left out, each named in the log
+[^valet]: The s21 car loads with its texts, its needles on the dials, room for more convertible
+    roofs and the engine sound it asks for ([Engine sound](#engine-sound-of-new-cars)); its own
+    catalogue item, mod shop parts, moving spoiler, dents, kept parts and lamps need Valet's own code
+    in the game and are left out, each named in the log
     ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
     head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
@@ -396,8 +397,9 @@ A car is `mods/<car>/s21car.json`:
     s21carloader 1.3, source in the pack): `"content": false` keeps the car off the car list
     (`vehiclecontent`), as hazeybuild does, since such a car has no `vehicleinfo` or `lights` sheets of
     its own; `"sound"` (a stock car) is the engine sound `hazeyloader.dll` sets in the game's memory:
-    left out, the game gives the car a spare one (logged); `"title"` and `"model"` are its menu name
-    and model key for that plugin. Both files are a loader the pack bundles, not used; a sound plugin
+    Autoport sets it the same way ([Engine sound](#engine-sound-of-new-cars)), as it does for
+    LNcarLoader's `"audio"`; `"title"` and `"model"` are its menu name and model key for that
+    plugin. Both files are a loader the pack bundles, not used; a sound plugin
     (`.asi`) and Luau scripts beside them are set aside too.
 
 #### s21 shared lists (`.s21diff`)
@@ -451,7 +453,7 @@ car's rows, with the s21 car's own:
 | `[names]` `text1`..`text7` (`<label hex> <words>`) | texts set through a script hook (ViceHook's or VISE's `textLabelSet`) | labels of every language's `global` text table |
 | `[gauges] on` | the donor's row of the game's list of live displays, once more under the car's code (`f_listed`) | the same row added to that table, `data.rpf` entry `aa7997c3187b98b9`: its root list `_0x311423E5` of items `_0x69D5BF05`, each keyed by `_0x0B939623` (the model code's bytes), as a patch; not when the car ships its own `dials.s21diff` |
 | `[roof] on` | room for 64 convertibles instead of the game's 11 (`f_roofs`): the size the game asks its pool settings for by the key `f9e0c186`, replaced in code | that pool's row of `data/gameconfig` (`{u32 key, i32 size}`, 11 in 1.0.2.1) raised to 64, with the vehicle model pool |
-| `[sound] like` | the engine sound the game's code picks for the car, changed in code (`f_sound`) | left out: no table holds it |
+| `[sound] like` | the engine sound the game's code picks for the car, changed in code (`f_sound`) | the same, in the game's memory ([Engine sound](#engine-sound-of-new-cars)) |
 | `[item]` | the car's own catalogue item added to the game's item, price, award and unlock lists in memory (`f_items`) | left out: VISE merges none of these lists; the log says when the car's register names the item, which needs a check in the game |
 | `[part1]`..`[part24]` | mod shop items of the car's own, added as `[item]` | left out, as `[item]` |
 | `[spoiler]` | a spoiler joint turned with the speed (`spoiler.h`) | left out: runs each frame in the game |
@@ -517,7 +519,7 @@ rename it. Made into a car copy of `baseCar` named `name` ([below](#new-cars-vic
 | `name` | the car's name (64-bit key of it lowercased) | the copy's name, lowercased; letters, digits and `_` only |
 | `displayName` | Menyoo's `names.json` | the copy's shown name (default `name`) |
 | `baseCar` | register, five `packs.rpf` sheets, walk and tints rows cloned from it | `car copy`: its records, content list and handling rows, labels, and catalogue rows cloned from it |
-| `audio` | `joaat(audio)` (default `baseCar`) as `audioNameHash` (`e59aa857` +0x0fc) | the same, by the field's name, in the catalogue row and the copy's `vehicleinfo`; `""` keeps the stock car's |
+| `audio` | `joaat(audio)` (default `baseCar`) as `audioNameHash` (`e59aa857` +0x0fc) | the same, by the field's name, in the catalogue row and the copy's `vehicleinfo`; `""` keeps the stock car's; the game looks the sound up by the model's name, so `audio` is also set in its memory ([Engine sound](#engine-sound-of-new-cars)) |
 | `models.hi`, `.mid`, `.low` | a path, or `{ "path", "virt" }` | over the copy's `<car>_hi.zft`, `_mid`, `<car>.zft`; with its `RSC8` header as it is, else under the copy's model's header with its own sizes (`virt`) |
 | (models' textures) | the model's external texture names plus the stock model's list | the stock model's list only (`.like`); logged |
 | `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` (`full`: each tier's; else `_hi` and the low one) | left out (logged): a car copy adds none |
@@ -602,6 +604,35 @@ In 1.0.2.1, `audio.rpf/224809cfb0444ed7` holds 18 entries; `game_common.dat581.r
 These packs also change audio metadata files shared by every car (`game_common.dat581.rel`). Where
 they are staged as files (Windows), one file per path holds every kept pack's ranges over the stock bytes, the
 higher priority pack's winning where two overlap (the log says where; `write/overlay.rs`).
+
+### Engine sound of new cars
+
+The game (1.0.2.1) picks a vehicle's engine and exhaust sound by its model's name, so a new model gets
+a spare one. No table Autoport stages changes that: the hosts set the donor's sound in the game's memory,
+as Hazey's `hazeyloader.dll` does (`crates/autoport-core/src/sound.rs`, after its
+`loader/source/hazeyloader.c`).
+
+- **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
+  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
+  `vehicles.meta` `audioNameHash`), Valet's `[sound] like`, the stock car it is made from or like
+  (a car copy's donor, an s21 car's model grafts' `like`), its catalogue rows' donor. Each is logged
+  (`<car>: engine sound of <donor> (...)`). The sound id is the donor's name's `joaat`.
+- **Where**: one call to the game's sound lookup, `lookup(audio, spare)`, found by its bytes (the
+  code around it, as LNcarLoader's `k_car_audio` finds it; in 1.0.2.1 the call is at
+  `+0xDEF2C3` and the lookup at `+0xDEF480`). The lookup first takes the sound id at `audio + 0x62C`
+  when not 0 (and clears it), then the model's name, then `spare`; an id with no sound falls through to
+  the model's name. Before the call, for a vehicle (`audio + 0xB0`) whose model (`+0x20`) has a name
+  hash (`+0x60`) of ours and an id of 0, the donor's id is written there. A set id is never
+  overwritten.
+- **Windows** (`autoport.asi`, `crates/autoport-vise/src/sound.rs`): after the launch's work, the
+  call's displacement is pointed, in one swap of its aligned 8 bytes, at a stub near the image that
+  jumps to Autoport's function, which then calls whatever the call went to: the game's lookup, or
+  another mod's detour of it (an engine swap mod), or another mod's redirect of the call.
+- **Linux** (`crates/autoport-pengvin/src/sound.rs`): a `PengVIn` call hook (`stage_call`) on that
+  call, staged in init; `PengVIn` chains several mods' hooks there and refuses one over another mod's
+  patch, which is left to it.
+- The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
+  version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
 
 ### The VISE package Autoport writes
 

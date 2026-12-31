@@ -6,9 +6,10 @@
 //! - `[gauges]`: the donor's row of the live displays' table (`data.rpf`, entry `aa7997c3187b98b9`),
 //!   copied under the car's 64-bit name code, as a patch of that table;
 //! - `[roof]`: the convertible roofs' pool of `data/gameconfig` raised to 64 (`copies.rs`);
-//! - the rest needs Valet's own code in the game: the engine sound, the catalogue item and mod shop
-//!   parts (the game's item, price and unlock lists in memory), the moving spoiler, dents, kept parts,
-//!   and `valet_lights.txt` and `valet_glow.txt`.
+//! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`crate::sound`);
+//! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
+//!   game's item, price and unlock lists in memory), the moving spoiler, dents, kept parts, and
+//!   `valet_lights.txt` and `valet_glow.txt`.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
@@ -270,9 +271,6 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
     let v = &found.valet;
     let code = "needs Valet's own code in the game";
     let mut out = Vec::new();
-    if let Some(like) = &v.sound {
-        out.push(format!("[sound] like={like}: left out; Valet changes the engine sound the game's code picks for the car (features.c f_sound), which no table holds"));
-    }
     if let Some(item) = &v.item {
         let why = item.fault.unwrap_or("Valet adds it to the game's item, price and unlock lists in memory (features.c f_items), which VISE does not merge");
         let check = if registered(car, item) {
@@ -478,9 +476,9 @@ mod tests {
             glow: false,
         };
         let lines = left_out(&car, &found);
-        assert_eq!(lines.len(), 7, "{lines:?}");
+        assert_eq!(lines.len(), 6, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("left out")));
-        assert!(lines[1].contains("register names it"), "{}", lines[1]);
+        assert!(lines[0].contains("register names it"), "{}", lines[0]);
     }
 
     #[test]

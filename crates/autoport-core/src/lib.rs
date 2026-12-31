@@ -24,6 +24,7 @@ pub mod read;
 pub mod report;
 pub mod session;
 pub mod signature;
+pub mod sound;
 pub mod span;
 pub mod text;
 pub mod vise;
