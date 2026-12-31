@@ -557,6 +557,14 @@ fn manifest(id: &str, count: usize, script: Option<&str>) -> String {
     m.to_string()
 }
 
+/// The package's Luau: its entry (`spawn_menu.rs`), and the modules the entry requires by their
+/// path in the package (`runtime.rs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Luau {
+    pub entry: String,
+    pub modules: Vec<(String, String)>,
+}
+
 /// What [`write()`] did: files hard-linked, and files it had to copy (and why linking failed).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Written {
@@ -635,7 +643,7 @@ pub fn write(
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> io::Result<Written> {
     let p = package(host, packages, files, catalogue, script);
     let applied = host.apply(&p.changes)?;
@@ -693,15 +701,15 @@ pub fn spread(packages: usize) -> String {
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
 /// those whose catalogue rows go in are declared and staged, the rows in the register fragment
 /// (`tables/`) or in the table staged as [`CATALOGUE`]; without, they are declared with no
-/// catalogue rows (no car). `script` is the package's Luau entry (`spawn_menu.rs`). The patch,
-/// the script and the tables go in [`ID`]; an add-on's second links go with its files.
+/// catalogue rows (no car). `script` is the package's Luau, its entry and modules ([`Luau`]). The
+/// patch, the scripts and the tables go in [`ID`]; an add-on's second links go with its files.
 #[must_use]
 pub fn package(
     host: &dyn Files,
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> Package {
     packaged(host, packages, files, catalogue, script, VISE_CAPS)
 }
@@ -712,7 +720,7 @@ fn packaged(
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
     caps: Caps,
 ) -> Package {
     if host.exists(&packages.join(DISABLED).join(ID)) {
@@ -795,7 +803,7 @@ fn fitted(
     packages: &Path,
     bins: &[Vec<Staged>],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> Package {
     let all = bins.concat();
     let from = if all.is_empty() { 0 } else { bins.len() };
@@ -826,7 +834,13 @@ fn fitted(
     } = catalogued(host, &all, catalogue);
     let mut contents = shared_out(bins, files, tables, declared.links);
     contents[0].patch = declared.patch;
-    contents[0].script = script;
+    contents[0].script = script.map(|s| s.entry.as_str());
+    contents[0].writes.extend(
+        script
+            .into_iter()
+            .flat_map(|s| &s.modules)
+            .map(|(rel, text)| (rel.clone(), text.clone().into_bytes())),
+    );
     let (mut ops, mut swaps, mut undo, mut leftover) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (n, c) in contents.into_iter().enumerate() {

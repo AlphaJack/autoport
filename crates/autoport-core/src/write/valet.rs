@@ -7,15 +7,19 @@
 //!   copied under the car's 64-bit name code, as a patch of that table;
 //! - `[roof]`: the convertible roofs' pool of `data/gameconfig` raised to 64 (`copies.rs`);
 //! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`crate::sound`);
+//! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
+//!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
+//!   its pieces kept on rather than the joints named ([`runtimes`]);
 //! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
-//!   game's item, price and unlock lists in memory), the moving spoiler, dents, kept parts, and
-//!   `valet_lights.txt` and `valet_glow.txt`.
+//!   game's item, price and unlock lists in memory), the moving spoiler, and `valet_lights.txt`
+//!   and `valet_glow.txt`.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
 //!
 //! FORMATS.md -> "Valet (`valet.ini`)". After Valet's `src/loader/features.c` (`f_listed`,
-//! `f_roofs`, `f_check_register`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
+//! `f_roofs`, `f_check_register`, `f_dents`, `f_keep`; `dents.h` `dn_share`; H4zeyaf,
+//! <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -23,12 +27,15 @@ use std::path::{Path, PathBuf};
 use vicerpf_cars::newcar;
 
 use crate::files::Files;
+use crate::hash::name_hash;
+use crate::ir::runtime::{Keep, Runtime};
 use crate::ir::{Base, Car, RowSet, TableId, TableRows};
-use crate::model::{Component, Format};
+use crate::model::{Component, Format, Pack};
 use crate::names::PatchKey;
+use crate::plan::Plan;
 use crate::read::formats::s21;
 use crate::read::formats::text::hex64;
-use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Valet};
+use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Shares, Valet};
 use crate::read::game;
 use crate::read::table_diff::{self, List};
 use crate::write::carcopy::{self, Game, Keyed};
@@ -51,6 +58,11 @@ const TEXTS: &str = "global";
 const ENGLISH: &str = "american";
 /// What ends a player's file beside the car's switch, `<car>.ini`.
 const INI: &str = ".ini";
+/// Valet's rows of soft-body corners along the car (`dents.h` `dn_share`): about 2.4, 1.5 and 0.5 m
+/// from the middle, the outer two taking the share of the ends and the inner one the middle's. One
+/// dent scale for the car is their mean.
+const ROWS: f32 = 3.0;
+const ROWS_AT_ENDS: f32 = 2.0;
 
 /// Why the gauges' row is not made.
 #[derive(Debug)]
@@ -84,7 +96,7 @@ impl fmt::Display for Error {
 impl std::error::Error for Error {}
 
 /// A `valet.ini` read, and which of Valet's own files are beside it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub valet: Valet,
     pub lights: bool,
@@ -294,16 +306,6 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
             "a spoiler turned with the speed (spoiler.h)",
         ),
         (
-            v.wants(Ask::Dents),
-            "[dents]",
-            "the game's dents scaled (dents.h)",
-        ),
-        (
-            v.wants(Ask::Keep),
-            "[keep]",
-            "parts kept on in a crash (keep.h)",
-        ),
-        (
             found.lights,
             LIGHTS,
             "each light set as the game makes it (features.c f_made)",
@@ -319,6 +321,82 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
         }
     }
     out
+}
+
+/// `[dents]` as one dent scale for the whole car: the mean of Valet's rows of corners.
+#[must_use]
+pub fn dent_scale(shares: Shares) -> f32 {
+    ROWS_AT_ENDS.mul_add(shares.ends, shares.middle) / ROWS
+}
+
+/// The [`Runtime`] node of the car `id` that `v` asks for, if any, with lines for the log.
+#[must_use]
+pub fn runtime(id: &str, v: &Valet) -> (Option<Runtime>, Vec<String>) {
+    let mut lines = Vec::new();
+    let dents = v.dents.and_then(|shares| {
+        let scale = dent_scale(shares);
+        let (ends, middle) = (shares.ends, shares.middle);
+        if shares.taken() {
+            lines.push(format!(
+                "[dents]: a dent scale of {scale:.2} for the whole car, by the package's script; \
+                 approximated from ends {ends:.2} and middle {middle:.2} as (2 x ends + middle) / 3"
+            ));
+        } else if ends < 1.0 || middle < 1.0 {
+            lines.push(format!(
+                "[dents]: left alone; ends {ends:.2} and middle {middle:.2} go from 0 to 1"
+            ));
+        }
+        shares.taken().then_some(scale)
+    });
+    let keep = if v.wants(Ask::Keep) {
+        lines.push(format!(
+            "[keep]: every breakable piece of the car stays on, by the package's script; \
+             approximated, Valet keeps the parts of joints {:?} only",
+            v.joints
+        ));
+        Keep::All
+    } else {
+        Keep::Game
+    };
+    if dents.is_none() && keep == Keep::Game {
+        return (None, lines);
+    }
+    if v.code != name_hash(id) {
+        lines.push(format!(
+            "[car] code {:016x} is not the name code of the model {id} ({:016x}): the script \
+             looks for the vehicles of {:016x}",
+            v.code,
+            name_hash(id),
+            v.code
+        ));
+    }
+    let node = Runtime {
+        model: v.code,
+        dents,
+        keep,
+    };
+    (Some(node), lines)
+}
+
+/// Gives the kept s21 cars of `packs` with a `valet.ini` that asks for dents or kept parts their
+/// [`Runtime`] node, on the first car of each such component in `plan`. Lines for the log, each
+/// `<car>: valet.ini ...`.
+pub fn runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
+    let mut log = Vec::new();
+    for at in plan.kept.clone() {
+        let c = &packs[at.pack].components[at.component];
+        let Some(Ok(found)) = find(fs, c) else {
+            continue;
+        };
+        let Some(car) = plan.cars_mut(at).first_mut() else {
+            continue;
+        };
+        let (node, lines) = runtime(&car.id, &found.valet);
+        car.runtime = node;
+        let id = &car.id;
+        log.extend(lines.into_iter().map(|l| format!("{id}: {FILE} {l}")));
+    }
+    log
 }
 
 /// Puts what the `valet.ini` of the s21 car `s` (component `c`) asks that is data in `car`'s rows,
@@ -476,9 +554,67 @@ mod tests {
             glow: false,
         };
         let lines = left_out(&car, &found);
-        assert_eq!(lines.len(), 6, "{lines:?}");
+        assert_eq!(lines.len(), 4, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("left out")));
         assert!(lines[0].contains("register names it"), "{}", lines[0]);
+    }
+
+    /// Valet's sample: 40% of a dent at the ends, 80% at the doors.
+    #[test]
+    fn dents_and_kept_parts_make_the_car_s_runtime_node() {
+        let code = name_hash("sl63");
+        let ini = format!(
+            "[car]\ncode={code:016x}\n[dents]\nprint=66f3e931\nends=0.4\nmiddle=0.8\n\
+             [keep]\nprint=66f3e931\njoints=5 17"
+        );
+        let (node, lines) = runtime("sl63", &valet::read(&ini, None).unwrap());
+        let node = node.unwrap();
+        assert_eq!(node.model, code);
+        assert!((node.dents.unwrap() - 0.533).abs() < 0.001, "{node:?}");
+        assert_eq!(node.keep, Keep::All);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].contains("0.53") && lines[1].contains("[5, 17]"));
+        let (other, lines) = runtime("other", &valet::read(&ini, None).unwrap());
+        assert!(
+            other.is_some() && lines[2].contains("is not the name code"),
+            "{lines:?}"
+        );
+        let (none, lines) = runtime(
+            "sl63",
+            &valet::read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap(),
+        );
+        assert!(none.is_none() && lines.is_empty());
+        let over = "[car]\ncode=1\n[dents]\nprint=1\nends=2\nmiddle=0.5";
+        let (none, lines) = runtime("c", &valet::read(over, None).unwrap());
+        assert!(
+            none.is_none() && lines[0].contains("left alone"),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn the_s21_car_in_the_plan_gets_its_node() {
+        let host = crate::files::Memory::new();
+        let dir = Path::new("mods").join("sl63");
+        host.put(
+            &dir.join(FILE),
+            b"[car]\ncode=1\n[keep]\nprint=1\njoints=5".to_vec(),
+        );
+        let mut c = Component::new(Format::S21, dir, "sl63");
+        c.adds = vec!["sl63".to_owned()];
+        let packs = [Pack {
+            id: "p".into(),
+            root: PathBuf::new(),
+            components: vec![c],
+            skipped: Vec::new(),
+            errors: Vec::new(),
+        }];
+        let mut plan = crate::plan::plan(&packs);
+        let log = runtimes(&host, &packs, &mut plan);
+        let node = plan.cars(plan.kept[0])[0].runtime.unwrap();
+        assert_eq!((node.model, node.dents, node.keep), (1, None, Keep::All));
+        assert_eq!(log.len(), 2, "{log:?}");
+        assert!(log[0].starts_with("sl63: valet.ini [keep]"), "{log:?}");
     }
 
     #[test]
