@@ -8,10 +8,16 @@
 //! radians in the game: its stock locks are 0.35-0.725) and `fInitialDriveMaxFlatVel` (to m/s);
 //! it read them back in the game and drove a converted car (`docs/REFERENCE.md`, "gta5 handling").
 //! `fEngineInertia`'s unit in the game is not known, so its value is left out, by name, for the
-//! log, as are values with no known field. The car's other metadata (its `vehicles.meta` and `carvariations.meta` items, its
-//! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no game table
-//! takes them yet.
+//! log, as are values with no known field.
+//!
+//! Of its `vehicles.meta` item, the sound (`audioNameHash`) and the class: `vehicleClass` is the
+//! catalogue's model field of the same name, an enum whose entries have V's class names
+//! (`VC_SPORT`; `CLASSES`), as Vehicle Forge's `vehicleClass` is set; its other fields are left
+//! out, by name, for the log. Its `carvariations.meta` item and its `carcols.meta` kits and lights (V palette
+//! indices, mod kits and siren sets the game has no known field for) are kept as XML rows
+//! ([`crate::ir::TableId::V`]): no game table takes them.
 
+use crate::ir::catalogue::{Rows, Set, Value};
 use crate::ir::{Body, Car, HandlingField, ModelName, RowSet, TableId, TableRows};
 use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
 use crate::xml::{self, Document, Node};
@@ -43,6 +49,48 @@ const UNITS: [(HandlingName, f32); 12] = [
 const BIKE_TYPE: &str = "VEHICLE_TYPE_BIKE";
 const CAR_TYPE: &str = "VEHICLE_TYPE_CAR";
 
+/// V's vehicle classes the game's catalogue has an entry of, by name, in the enum of the model
+/// field `vehicleClass` (each name's hash found in 1.0.2.1's `lights_and_vehicleinfo`; V's
+/// `VC_OPEN_WHEEL` is not): set as they are.
+const CLASSES: [&str; 22] = [
+    "VC_COMPACT",
+    "VC_SEDAN",
+    "VC_SUV",
+    "VC_COUPE",
+    "VC_MUSCLE",
+    "VC_SPORT_CLASSIC",
+    "VC_SPORT",
+    "VC_SUPER",
+    "VC_MOTORCYCLE",
+    "VC_OFF_ROAD",
+    "VC_INDUSTRIAL",
+    "VC_UTILITY",
+    "VC_VAN",
+    "VC_CYCLE",
+    "VC_BOAT",
+    "VC_HELICOPTER",
+    "VC_PLANE",
+    "VC_SERVICE",
+    "VC_EMERGENCY",
+    "VC_MILITARY",
+    "VC_COMMERCIAL",
+    "VC_RAIL",
+];
+
+/// The fields of a `vehicles.meta` item that are taken: the model and its dictionary (the files
+/// converted), its handling record, sound, class and kind.
+const TAKEN: [MetaTag; 6] = [
+    MetaTag::ModelName,
+    MetaTag::TxdName,
+    MetaTag::HandlingId,
+    MetaTag::AudioNameHash,
+    MetaTag::VehicleClass,
+    MetaTag::Type,
+];
+
+/// What the log says of a file with nothing of the car's.
+const NOTHING: &str = "nothing of the car's in it";
+
 /// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
 const LIGHT_IDS: [MetaTag; 2] = [MetaTag::LightSettings, MetaTag::SirenSettings];
 
@@ -67,7 +115,7 @@ fn texts(text: &str, items: &[Node<'_, '_>]) -> Vec<String> {
 /// log when it has none.
 fn rows(car: &mut Car, file: MetaFile, xml: Vec<String>) -> Option<String> {
     if xml.is_empty() {
-        return Some(format!("{file}: nothing of the car's in it"));
+        return Some(format!("{file}: {NOTHING}"));
     }
     car.shared.extend(xml.into_iter().map(|x| TableRows {
         table: TableId::V(file),
@@ -80,6 +128,43 @@ fn rows(car: &mut Car, file: MetaFile, xml: Vec<String>) -> Option<String> {
 fn model_item<'a, 'i>(doc: &'a Document<'i>, model: &str) -> Option<Node<'a, 'i>> {
     items(doc)
         .find(|i| child(*i, MetaTag::ModelName).is_some_and(|m| m.eq_ignore_ascii_case(model)))
+}
+
+/// What of the car's `vehicles.meta` item `item` the game has a field for: its sound and its class
+/// (`CLASSES`) into `car`. Lines for the log: a class the game has no entry of, and the fields
+/// with no known counterpart in the game, left out.
+fn vehicle_values(car: &mut Car, item: Node<'_, '_>) -> Vec<String> {
+    let mut left = Vec::new();
+    car.sound = child(item, MetaTag::AudioNameHash)
+        .filter(|s| !s.is_empty())
+        .map(|s| ModelName::new(&s.to_ascii_lowercase()));
+    if let Some(class) = child(item, MetaTag::VehicleClass) {
+        if CLASSES.contains(&class) {
+            car.catalogue.fields.push(Set {
+                rows: Rows::Model,
+                field: MetaTag::VehicleClass.as_str().to_owned(),
+                value: Value::Enum(class.to_owned()),
+            });
+        } else {
+            left.push(format!(
+                "{}: vehicleClass {class}: no such class in the game, left out",
+                MetaFile::Vehicles
+            ));
+        }
+    }
+    let other: Vec<&str> = xml::elements(item)
+        .map(|e| e.tag_name().name())
+        .filter(|t| MetaTag::of(t).is_none_or(|n| !TAKEN.contains(&n)))
+        .collect();
+    if !other.is_empty() {
+        left.push(format!(
+            "{}: {} fields with no known counterpart in the game, left out ({})",
+            MetaFile::Vehicles,
+            other.len(),
+            other.join(", ")
+        ));
+    }
+    left
 }
 
 /// The value attribute of the child element `name` of `n` (`<lightSettings value="12" />`).
@@ -103,15 +188,10 @@ fn metadata<'t>(
         handling_id = item
             .and_then(|i| child(i, MetaTag::HandlingId))
             .map(str::to_owned);
-        car.sound = item
-            .and_then(|i| child(i, MetaTag::AudioNameHash))
-            .filter(|s| !s.is_empty())
-            .map(|s| ModelName::new(&s.to_ascii_lowercase()));
-        left.extend(rows(
-            car,
-            MetaFile::Vehicles,
-            texts(t, &item.into_iter().collect::<Vec<_>>()),
-        ));
+        left.extend(
+            item.map(|i| vehicle_values(car, i))
+                .unwrap_or_else(|| vec![format!("{}: {NOTHING}", MetaFile::Vehicles)]),
+        );
     }
     let mut lights = Vec::new();
     if let Some(t) = text(MetaFile::Variations)? {
@@ -381,14 +461,54 @@ mod tests {
             assert_eq!(*p, q);
             assert!((v - w).abs() < 1e-4, "{p}: {v} is not {w}");
         }
-        let v: Vec<&TableId> = c.shared.iter().map(|t| &t.table).collect();
-        assert_eq!(v, [&TableId::V(MetaFile::Vehicles)]);
-        assert!(
-            matches!(&c.shared[0].rows, RowSet::Xml(x) if x.starts_with("<Item>") && x.contains("FUSION"))
-        );
+        assert!(c.shared.is_empty(), "{:?}", c.shared);
         assert_eq!(left.len(), 3, "{left:?}");
         assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
         assert_eq!(c.sound.as_deref(), Some("jugular"));
+    }
+
+    #[test]
+    fn the_class_as_the_catalogue_s_and_other_fields_left_out_by_name() {
+        let vehicles = |class: &str| {
+            format!(
+                r"<CVehicleModelInfo__InitDataList><InitDatas><Item>
+                <modelName>fusion</modelName><txdName>fusion</txdName>
+                <gameName>FUSION</gameName><vehicleClass>{class}</vehicleClass>
+                <type>VEHICLE_TYPE_CAR</type><wheelType>VWT_SPORT</wheelType>
+                </Item></InitDatas></CVehicleModelInfo__InitDataList>"
+            )
+        };
+        let mut c = car();
+        let left = read(
+            &mut c,
+            "fusion",
+            &[file("vehicles.meta", &vehicles("VC_SEDAN"))],
+        )
+        .unwrap();
+        assert_eq!(
+            c.catalogue.fields,
+            [Set {
+                rows: Rows::Model,
+                field: "vehicleClass".into(),
+                value: Value::Enum("VC_SEDAN".into()),
+            }]
+        );
+        assert_eq!(
+            left,
+            [
+                "vehicles.meta: 2 fields with no known counterpart in the game, left out (gameName, wheelType)"
+            ]
+        );
+        let mut c = car();
+        let files = [file("vehicles.meta", &vehicles("VC_OPEN_WHEEL"))];
+        let left = read(&mut c, "fusion", &files).unwrap();
+        assert!(c.catalogue.fields.is_empty());
+        assert_eq!(
+            left[0],
+            "vehicles.meta: vehicleClass VC_OPEN_WHEEL: no such class in the game, left out"
+        );
+        let left = read(&mut car(), "other", &files).unwrap();
+        assert_eq!(left, ["vehicles.meta: nothing of the car's in it"]);
     }
 
     #[test]

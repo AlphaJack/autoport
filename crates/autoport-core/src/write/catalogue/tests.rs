@@ -691,3 +691,29 @@ fn sets_a_key_in_every_model_definition() {
     assert!(set_model_hash(&mut t, "audioNameHash", 1).is_err());
     assert!(set_model_hash(&mut [0u8; 64], "gameName", 1).is_err());
 }
+
+/// A car's own model record takes its values by the table's names; a record cut short is refused.
+#[test]
+fn sets_values_in_a_model_record_of_another_file() {
+    let t = synthetic(8192);
+    let sets = [
+        Set {
+            rows: Rows::Model,
+            field: "vehicleClass".into(),
+            value: Value::Enum("VC_SPORT".into()),
+        },
+        Set {
+            rows: Rows::Appearances,
+            field: "colour".into(),
+            value: Value::Rgb([1, 2, 3]),
+        },
+    ];
+    let mut file = vec![0xAB; MODEL.size + 16];
+    set_model(&t, &sets, &mut file[16..]).unwrap();
+    assert_eq!(u32_at(&file, 16 + CLASS_AT).unwrap(), 6);
+    assert_eq!(file[..16], [0xAB; 16]);
+    assert_eq!(file[16 + COLOUR_AT], 0xAB);
+    let mut short = vec![0; MODEL.size - 1];
+    let e = set_model(&t, &sets, &mut short).unwrap_err();
+    assert!(matches!(e, Error::RowSize { .. }), "{e}");
+}

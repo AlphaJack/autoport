@@ -33,6 +33,8 @@ pub enum Refused {
     NotAddOn(String),
     /// The car has catalogue records of its own (its name).
     OwnRecords(String),
+    /// The car's own catalogue values do not go in its model record.
+    Catalogue(Failure),
     /// The new car's name can't be used.
     Name(Name),
     /// A converted model is missing: `<donor><suffix>`.
@@ -88,6 +90,7 @@ impl fmt::Display for Refused {
                     "{name}: catalogue records of its own are not written yet"
                 )
             }
+            Self::Catalogue(e) => write!(f, "the car's catalogue values: {e}"),
             Self::Name(why) => write!(f, "{why}"),
             Self::NoModel(model) => write!(f, "the model file {model}.zft is missing"),
             Self::Unnamed(sheet) => {
@@ -125,7 +128,7 @@ impl std::error::Error for Refused {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Register(e) => Some(e),
-            Self::Unread { error: e, .. } | Self::Loose(e) => Some(e.error()),
+            Self::Unread { error: e, .. } | Self::Loose(e) | Self::Catalogue(e) => Some(e.error()),
             _ => None,
         }
     }

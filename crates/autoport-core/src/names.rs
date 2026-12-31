@@ -79,6 +79,8 @@ names! {
         ModelName = "modelName",
         HandlingId = "handlingId",
         AudioNameHash = "audioNameHash",
+        VehicleClass = "vehicleClass",
+        TxdName = "txdName",
         HandlingName = "handlingName",
         LightSettings = "lightSettings",
         SirenSettings = "sirenSettings",

@@ -167,7 +167,7 @@ pub(super) fn mod_files(
                 crate::write::forge::texts(&mut files, &m).map_err(Error::Forge)?;
             }
             if c.format == Format::CzftAddon {
-                log.extend(czft_rows(game, &mut files, &c.path, &copy.name)?);
+                log.extend(czft_rows(game, &mut files, &c.path, copy)?);
             }
             Ok(files)
         }
@@ -204,8 +204,9 @@ fn opensix_files(fs: &dyn crate::files::Files, place: Place<'_>, mut files: File
 }
 
 /// A Czft add-on's own handling row and class items, from the installer's tables next to its
-/// folder `dir`, over the copy's.
-fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec<String>> {
+/// folder `dir`, over those of its copy `copy`.
+fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> R<Vec<String>> {
+    let car = copy.name.as_str();
     let mut log = Vec::new();
     let tables = czft::tables(game.files(), dir);
     let read = |game: &Game, t: &Path| game.files().read(t).map_err(error::at(t));
@@ -235,7 +236,11 @@ fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec
     }
     if let Some(t) = &tables.class {
         let pack = read(&*game, t)?;
-        log.extend(czft::class(files, &pack, car).map_err(Error::Czft)?);
+        let names = Renaming {
+            donor: copy.donor.as_deref().unwrap_or_default(),
+            name: car,
+        };
+        log.extend(czft::class(files, &pack, names).map_err(Error::Czft)?);
     }
     Ok(log)
 }
