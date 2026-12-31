@@ -84,3 +84,56 @@ pub(crate) fn game_with_exe(host: &Memory, name: &str) -> PathBuf {
     host.put(&dir.join(crate::read::game::EXE), exe_file());
     dir
 }
+
+/// The test game's handling table (`data/vehiclehandling` in `data.rpf`): its archive and entry,
+/// as `dir`'s archives have them.
+pub(crate) fn handling(
+    host: &Memory,
+    dir: &std::path::Path,
+) -> (crate::read::game::Archives, usize, vicerpf_core::rpf::Entry) {
+    let mut game = crate::read::game::Archives::with_exe(host, dir, super::exe());
+    let key = crate::hash::name_hash("data/vehiclehandling");
+    let (a, e) = game.find("data.rpf", key).unwrap();
+    (game, a, e)
+}
+
+/// A car's raw byte ranges of `data.rpf` (in the test game in `dir`) that change its handling
+/// table: each byte `at` of the decoded table XOR `flip`, its data in `packs/<name>/`.
+pub(crate) fn table_ranges(
+    host: &Memory,
+    dir: &std::path::Path,
+    name: &str,
+    changes: &[(usize, u8)],
+) -> Vec<crate::model::Range> {
+    use crate::model::{DataRef, Range};
+    let (game, a, e) = handling(host, dir);
+    let mut table = game.read_entry(a, &e).unwrap();
+    for (at, flip) in changes {
+        table[*at] ^= flip;
+    }
+    let (file, patches) = game.rewrite_entry(a, &e, &table).unwrap();
+    let folder = dir.join("packs").join(name);
+    let range = |(k, (offset, bytes)): (usize, (u64, Vec<u8>))| {
+        let path = folder.join(format!("{k}.bin"));
+        let len = u64::try_from(bytes.len()).unwrap();
+        host.put(&path, bytes);
+        Range {
+            file: file.clone(),
+            offset,
+            len,
+            raw: true,
+            old_sha256: None,
+            new_sha256: None,
+            file_stock: None,
+            table: true,
+            data: DataRef {
+                path,
+                offset: 0,
+                len,
+                zlib: false,
+                xor: false,
+            },
+        }
+    };
+    patches.into_iter().enumerate().map(range).collect()
+}

@@ -577,4 +577,105 @@ mod tests {
         );
         assert!(cached(&host, &dir, "other inputs").is_none());
     }
+    /// A pack of two cars each changing the handling table of the test game in `dir` as byte
+    /// ranges of `data.rpf`: `high` byte 2, `low` bytes 2 and 5, each to other values.
+    fn two_cars(host: &crate::files::Memory, dir: &Path) -> Vec<Pack> {
+        use crate::fixture::tests::table_ranges;
+        use crate::model::{Component, Format, Support};
+        let car = |name: &str, changes: &[(usize, u8)]| {
+            let mut c = Component::new(Format::RangeDat, dir.join("packs").join(name), name);
+            c.support = Support::Ready;
+            c.ranges = table_ranges(host, dir, name, changes);
+            c
+        };
+        let components = vec![car("high", &[(2, 1)]), car("low", &[(2, 2), (5, 4)])];
+        vec![Pack {
+            id: "p".into(),
+            root: dir.join("packs"),
+            components,
+            skipped: Vec::new(),
+            errors: Vec::new(),
+        }]
+    }
+
+    /// Two cars changing one table: merged into one table staged once with its byte ranges, the
+    /// shared byte said, each car's ranges of it taken out of its cars; at the next start the
+    /// same merge comes from the cache.
+    #[test]
+    fn two_cars_changing_one_table_are_merged_then_cached() {
+        let host = crate::files::Memory::new();
+        let dir = crate::fixture::tests::game_with_exe(&host, "tables_merge");
+        let cache = dir.join("cache");
+        let packs = two_cars(&host, &dir);
+        let mut plan = crate::plan::plan(&packs);
+        assert_eq!(plan.kept.len(), 2);
+        let out = merge(&host, &packs, &mut plan, &dir, Cache(&cache));
+        assert!(
+            out.log.iter().any(|l| l.starts_with("data.rpf/")
+                && l.contains("a table changed by p / ")
+                && l.ends_with(": merged")),
+            "{:?}",
+            out.log
+        );
+        assert!(
+            out.log
+                .iter()
+                .any(|l| l.contains(" both change byte 0x2: ")),
+            "{:?}",
+            out.log
+        );
+        let [staged] = &out.staged[..] else {
+            panic!("{:?}", out.staged);
+        };
+        assert!(
+            staged.rel.starts_with(&format!("stream/{FOLDER}/")),
+            "{}",
+            staged.rel
+        );
+        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let stock = game.read_entry(a, &e).unwrap();
+        let table = host.get(&staged.src).unwrap();
+        // both cars' bytes, one of them at the byte both change
+        assert_eq!(table[5], stock[5] ^ 4);
+        assert!([stock[2] ^ 1, stock[2] ^ 2].contains(&table[2]));
+        assert_ne!(out.serve.len(), 0);
+        for &at in &plan.kept {
+            assert_eq!(plan.raw(at).count(), 0);
+        }
+        let mut again = crate::plan::plan(&packs);
+        let cached = merge(&host, &packs, &mut again, &dir, Cache(&cache));
+        assert_eq!(
+            cached.log.last().map(String::as_str),
+            Some("tables shared by cars merged earlier")
+        );
+        assert_eq!(cached.staged, out.staged);
+        assert_eq!(cached.serve, out.serve);
+        for &at in &again.kept {
+            assert_eq!(again.raw(at).count(), 0);
+        }
+    }
+
+    /// With no game to read the tables from, nothing is merged and the cars keep their ranges;
+    /// with one car changing a table, nothing is merged at all.
+    #[test]
+    fn no_game_or_one_car_merges_nothing() {
+        let host = crate::files::Memory::new();
+        let dir = crate::fixture::game(&host, "tables_noexe");
+        let cache = dir.join("cache");
+        let packs = two_cars(&host, &dir);
+        let mut plan = crate::plan::plan(&packs);
+        let out = merge(&host, &packs, &mut plan, &dir, Cache(&cache));
+        assert_eq!(out.log.len(), 1, "{:?}", out.log);
+        assert!(
+            out.log[0].starts_with("tables shared by cars: "),
+            "{:?}",
+            out.log
+        );
+        assert_eq!(out.staged, Vec::new());
+        assert_ne!(plan.raw(plan.kept[0]).count(), 0);
+        let mut alone = crate::plan::plan(&packs);
+        alone.kept.truncate(1);
+        let out = merge(&host, &packs, &mut alone, &dir, Cache(&cache));
+        assert_eq!(out.log, Vec::<String>::new());
+    }
 }
