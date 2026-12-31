@@ -8,7 +8,7 @@ use std::path::Path;
 use crate::files::Files;
 use std::{fmt, io};
 
-use crate::model::{DataRef, Range};
+use crate::ir::{DataRef, Range};
 use crate::text;
 
 /// Why a `patches.txt` does not read, or its chunks do not go back into a resource. `line` counts

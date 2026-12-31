@@ -215,8 +215,9 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ir::Format;
     use crate::ir::{Kind, parts::s21_kind};
-    use crate::model::{Component, Format};
+    use crate::model::Component;
     use crate::names::PartKind;
 
     fn add_on() -> Car {

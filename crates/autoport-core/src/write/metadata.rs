@@ -49,7 +49,8 @@ pub fn render(loaded: &[&Car]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Component, Format};
+    use crate::ir::Format;
+    use crate::model::Component;
 
     #[test]
     fn lists_stock_models_once() {

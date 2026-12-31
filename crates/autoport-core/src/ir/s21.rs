@@ -83,14 +83,18 @@ pub fn parts(car: &Car) -> Parts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{HandlingField, TableId, TableRows};
-    use crate::model::{Component, Format};
+    use crate::ir::{Format, HandlingField, Kind, Origin, TableId, TableRows};
 
     #[test]
     fn s21_encodable_rows_go_in_others_are_left_out() {
-        let mut c = Component::new(Format::RangeDat, "p".into(), "P");
-        c.replaces.push("donor1".into());
-        let mut car = Car::of(&c).remove(0);
+        let from = Origin {
+            format: Some(Format::RangeDat),
+            path: "p".into(),
+            label: "P".into(),
+            pack: String::new(),
+        };
+        let stock = "donor1".into();
+        let mut car = Car::new("donor1", Kind::Replace { stock }, from);
         car.catalogue.base = Base::Given(RowSet::Register(vec![1]));
         car.handling.fields.push(HandlingField {
             record: 1,

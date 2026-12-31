@@ -19,9 +19,10 @@ mod vicerpf_mods;
 pub mod walk;
 
 use crate::files::{Files, files_under};
+use crate::ir::Format;
 use crate::model::{
-    CarCopy, Component, CopySource, Format, LooseFile, Pack, PackError, Refusal, Skipped,
-    SkippedFile, Support,
+    CarCopy, Component, CopySource, LooseFile, Pack, PackError, Refusal, Skipped, SkippedFile,
+    Support,
 };
 use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;

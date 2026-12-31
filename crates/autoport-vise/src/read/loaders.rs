@@ -9,7 +9,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use autoport_core::model::{Component, Format};
+use autoport_core::ir::Format;
+use autoport_core::model::Component;
 use autoport_core::read::scan::{CZFT_LOADER, S21_LOADER, VODKA_LOADER};
 use autoport_core::session::Session;
 

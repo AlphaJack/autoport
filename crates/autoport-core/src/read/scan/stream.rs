@@ -8,7 +8,8 @@ use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stoc
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
 use crate::files::{Files, files_under};
-use crate::model::{CarCopy, Component, CopySource, Format, Pack, Refusal, StagedCopy, Support};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
 
 pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Ok(text) = fs.read_string(f) else {

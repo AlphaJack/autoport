@@ -5,7 +5,8 @@ use std::path::Path;
 
 use super::names::lower_name;
 use crate::files::Files;
-use crate::model::{CarCopy, Component, CopySource, Format, Pack, PackError, Support};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Support};
 use crate::read::formats::opensix_pack::{self, Place};
 
 /// A package: a component for each vehicle pack in it, the types of its other items in the

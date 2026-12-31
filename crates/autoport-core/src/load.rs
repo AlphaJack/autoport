@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Cache;
 use crate::files::{Files, Host};
-use crate::model::{Format, Pack, PackError, Range, Support};
+use crate::ir::{Format, Range};
+use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
 use crate::{hash, read::memo, read::scan, read::unpack};
 
@@ -225,7 +226,7 @@ pub fn rebuild_ranges(
 }
 
 /// Marks the raw ranges of ready components that fall in a table of the game
-/// ([`crate::model::Range::table`]), so the plan lets two cars share it. Lines for the log.
+/// ([`crate::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
     use crate::game::{Archives, Hit, TABLE};
     let mut game = match Archives::open(fs, game_dir) {

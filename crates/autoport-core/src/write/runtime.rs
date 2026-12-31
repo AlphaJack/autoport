@@ -73,7 +73,8 @@ pub fn script(cars: &[Car]) -> Option<Script> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Component, Format};
+    use crate::ir::Format;
+    use crate::model::Component;
 
     fn car(id: &str, node: Option<Runtime>) -> Car {
         let c = Component::new(Format::S21, id.into(), id);

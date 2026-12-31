@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Cache;
 use crate::files::{Files, Host};
-use crate::ir::{Car, Kind};
-use crate::model::{Component, Pack, Range, Support};
+use crate::ir::{Car, Kind, Range};
+use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;

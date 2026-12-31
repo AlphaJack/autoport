@@ -559,13 +559,21 @@ pub fn unplaced(car: &Car) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{CarCopy, Component, CopySource, Format};
+    use crate::ir::{Format, Kind, Origin};
+
+    /// Where the tests' cars are read from: an s21 component.
+    fn from() -> Origin {
+        Origin {
+            format: Some(Format::S21),
+            path: "p".into(),
+            label: "P".into(),
+            pack: String::new(),
+        }
+    }
 
     /// A new car `name` of an s21 component, with no rows yet.
     fn car(name: &str) -> Car {
-        let mut c = Component::new(Format::S21, "p".into(), "P");
-        c.adds = vec![name.into()];
-        Car::of(&c).remove(0)
+        Car::new(name, Kind::AddOn { donor: None }, from())
     }
 
     fn rows(table: TableId, rows: RowSet) -> TableRows {
@@ -788,14 +796,8 @@ mod tests {
 
     #[test]
     fn rows_with_no_place_in_the_merge() {
-        let mut c = Component::new(Format::CzftAddon, "p".into(), "P");
-        c.copy = Some(CarCopy {
-            name: "car".into(),
-            shown: "Car".into(),
-            donor: Some("donor1".into()),
-            source: CopySource::Models,
-        });
-        let mut car = Car::of(&c).remove(0);
+        let donor = Some("donor1".into());
+        let mut car = Car::new("car", Kind::AddOn { donor }, from());
         car.shared
             .push(rows(TableId::Handling, RowSet::XmlPatch("{}".into())));
         car.shared.push(PartKind::Rig.rows(vec![1]));

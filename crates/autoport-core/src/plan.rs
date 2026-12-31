@@ -16,8 +16,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::ir::Range;
 use crate::ir::{Car, Kind, ModelName};
-use crate::model::{Pack, Range, Support};
+use crate::model::{Pack, Support};
 
 /// The archive extensions a pack's name is compared without.
 const ARCHIVE_EXTENSIONS: [&str; 3] = ["zip", "7z", "rar"];
@@ -497,7 +498,8 @@ pub fn pack_stem(pack_id: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Component, DataRef, Format};
+    use crate::ir::{DataRef, Format};
+    use crate::model::Component;
     use std::path::PathBuf;
     use vicerpf_core::hash::joaat;
 

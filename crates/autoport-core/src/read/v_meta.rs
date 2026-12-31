@@ -403,7 +403,8 @@ pub fn read<P: AsRef<str>, B: AsRef<[u8]>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Component, Format};
+    use crate::ir::Format;
+    use crate::model::Component;
 
     fn car() -> Car {
         Car::added("fusion", &Component::new(Format::S21, "p".into(), "Fusion"))

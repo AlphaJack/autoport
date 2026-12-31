@@ -18,7 +18,7 @@ use crate::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
-use crate::model::Range;
+use crate::ir::Range;
 use crate::read::formats::ctex;
 use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
@@ -1055,8 +1055,7 @@ mod tests {
             add,
             mut file,
         } = redirected(&host, crate::fixture::CAR);
-        let comp =
-            crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
+        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let rebuilt = rebuild_redirects(
@@ -1140,8 +1139,7 @@ mod tests {
             .map(|c| u64::from(c.stored + c.pad))
             .sum();
         let at = entry.stored - chunked;
-        let comp =
-            crate::model::Component::new(crate::model::Format::OpenSixFix, dir.clone(), "car");
+        let comp = crate::model::Component::new(crate::ir::Format::OpenSixFix, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let lists = (
@@ -1207,8 +1205,7 @@ mod tests {
             (first.stored, first.size),
             first.codec,
         );
-        let comp =
-            crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
+        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let run = |game: &mut Option<Result<Archives, OpenError>>| {
@@ -1360,7 +1357,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
-            data: crate::model::DataRef {
+            data: crate::ir::DataRef {
                 path: data,
                 offset: 0,
                 len: 4,

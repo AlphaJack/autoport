@@ -18,8 +18,9 @@ use crate::error::HandlingError;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op, Shared as FilesOf};
 use crate::hash::name_hash;
+use crate::ir::Format;
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
-use crate::model::{Component, Format, Pack, Support};
+use crate::model::{Component, Pack, Support};
 use crate::names::PartKind;
 use crate::read::formats::s21::{self, Graft};
 use crate::read::register::Renaming;
@@ -595,19 +596,19 @@ fn patches(host: &dyn Host, c: &Component, at: Folders<'_>) -> R<Option<Componen
             if s21build::fnv(&old) != part.old_fnv {
                 return Err(Error::PatchStock(p.file));
             }
-            ranges.push(crate::model::Range {
+            ranges.push(crate::ir::Range {
                 file: p.file.clone(),
                 offset: part.offset,
                 len: part.len as u64,
                 raw: true,
                 old_sha256: Some(Sha256::digest(&old).into()),
                 new_sha256: None,
-                file_stock: Some(crate::model::FileStock {
+                file_stock: Some(crate::ir::FileStock {
                     size: p.size,
                     sha256: None,
                 }),
                 table: false,
-                data: crate::model::DataRef {
+                data: crate::ir::DataRef {
                     path: copy.clone(),
                     offset: part.at as u64,
                     len: part.len as u64,

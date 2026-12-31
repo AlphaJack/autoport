@@ -2,7 +2,7 @@
 //!
 //! Two cars can change the same table (hazey's S65 and M5 E39 both change one in `levels.rpf`, the
 //! one his loader calls the light dots). Their raw ranges overlap, but each only changes some of
-//! the table's decoded bytes, so the plan keeps both ([`crate::model::Range::table`]). Here each
+//! the table's decoded bytes, so the plan keeps both ([`crate::ir::Range::table`]). Here each
 //! car's table is decoded, and the stock table gets every car's changed bytes, lowest priority
 //! first, so the higher priority car's win where two change the same byte. The merged table is
 //! served once, through the shared tables: as byte ranges recompressed in its stock room, and as a
@@ -505,7 +505,8 @@ mod tests {
     fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
         use std::path::PathBuf;
 
-        use crate::model::{Component, DataRef, Format, Range, Support};
+        use crate::ir::{DataRef, Format, Range};
+        use crate::model::{Component, Support};
         use crate::plan::plan;
         let range = |offset| Range {
             file: "levels.rpf".into(),
@@ -582,7 +583,8 @@ mod tests {
     /// ranges of `data.rpf`: `high` byte 2, `low` bytes 2 and 5, each to other values.
     fn two_cars(host: &crate::files::Memory, dir: &Path) -> Vec<Pack> {
         use crate::fixture::tests::table_ranges;
-        use crate::model::{Component, Format, Support};
+        use crate::ir::Format;
+        use crate::model::{Component, Support};
         let car = |name: &str, changes: &[(usize, u8)]| {
             let mut c = Component::new(Format::RangeDat, dir.join("packs").join(name), name);
             c.support = Support::Ready;

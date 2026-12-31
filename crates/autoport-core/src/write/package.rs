@@ -22,8 +22,9 @@ use vicerpf_cars::write::{loose_resource, read_loose};
 
 use crate::files::{Changes, Files, Host, Op};
 
+use crate::ir::Format;
 use crate::ir::{Asset, Car, Named, vise};
-use crate::model::{Component, Format, Pack, StagedCopy, Support};
+use crate::model::{Component, Pack, StagedCopy, Support};
 use crate::names::ViseModKey;
 use crate::plan::{self, Plan};
 use crate::read::scan::staged;

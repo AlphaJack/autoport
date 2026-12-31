@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use super::Error;
 use crate::files::Files;
-use crate::model::{Component, Format, Pack, Refusal, Support};
+use crate::ir::Format;
+use crate::model::{Component, Pack, Refusal, Support};
 use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Appended, Lite, Section};
 use crate::write::rebuild::FileEdits;

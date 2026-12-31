@@ -8,7 +8,8 @@ use sha2::Digest as _;
 
 use super::names::{ext, folder_label, lower_name};
 use crate::files::Files;
-use crate::model::{Component, Format, Pack, PackError, Range, Support};
+use crate::ir::{Format, Range};
+use crate::model::{Component, Pack, PackError, Support};
 use crate::read::formats::ranges::Hashes;
 use crate::read::formats::{patches_txt, ranges, xor_delta};
 
@@ -221,7 +222,7 @@ pub(super) fn read_before_after(fs: &dyn Files, pack: &mut Pack, files: &[PathBu
             new_sha256: None,
             file_stock: None,
             table: false,
-            data: crate::model::DataRef {
+            data: crate::ir::DataRef {
                 path: after.clone(),
                 offset: 0,
                 len,

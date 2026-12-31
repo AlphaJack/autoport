@@ -17,7 +17,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
-use autoport_core::model::{Component, Format, Pack, Support};
+use autoport_core::ir::Format;
+use autoport_core::model::{Component, Pack, Support};
 use autoport_core::plan::plan;
 use autoport_core::{load_packs, rebuild_decoded, write::apply, write::metadata, write::package};
 use autoport_io::Disk;

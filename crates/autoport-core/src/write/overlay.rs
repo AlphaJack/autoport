@@ -369,7 +369,8 @@ mod tests {
     /// Two packs' rebuilds of one audio metadata file: the package gets one file with both.
     #[test]
     fn merges_two_packs_rebuilds() {
-        use crate::model::{Component, Format, Pack, Support};
+        use crate::ir::Format;
+        use crate::model::{Component, Pack, Support};
         use crate::plan::plan;
         let host = Memory::new();
         let dir = PathBuf::from("merge");
