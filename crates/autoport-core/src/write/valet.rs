@@ -340,6 +340,8 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
 
 #[cfg(test)]
 mod tests {
+    use vicerpf_core::hash::joaat;
+
     use super::*;
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
@@ -385,7 +387,7 @@ mod tests {
     fn what_needs_valet_s_code_is_left_out_with_why() {
         let c = Component::new(Format::S21, "car".into(), "Car");
         let mut car = Car::added("car", &c);
-        let code = vicerpf_core::hash::joaat("my_item");
+        let code = joaat("my_item");
         car.catalogue.base = Base::Given(RowSet::Register(code.to_le_bytes().to_vec()));
         let ini = "[car]\ncode=1\n[sound]\nlike=schafters\n[item]\nid=my_item\nkit=1\ncopy=2\n\
                    [part1]\nid=hood\npart=1\ncopy=2\n[spoiler]\nparent=3\n[dents]\nprint=1\n[keep]\nprint=1";
