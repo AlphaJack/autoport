@@ -241,6 +241,32 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: cargo bench -p autoport-core --bench scaling --locked
 
+  # What the VISE plugin reads of VISE's C ABI (crates/vise-plugin/abi/vise_abi.c: struct layouts, constants, the
+  # exports' and host calls' signatures, its numbers checked against the Rust declarations by a test there), compiled
+  # against vise.h of MIN_VISE and of VISE's latest release. A release that moves or changes one of them fails here.
+  vise-abi:
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile against VISE's headers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-core/src/write/package.rs)
+          latest=$(gh release view --repo letilav0/VISE --json tagName --jq .tagName)
+          echo "MIN_VISE $min, latest $latest"
+          [ -n "$min" ] && [ -n "$latest" ]
+          for tag in $(printf '%s\n' "$min" "$latest" | sort -u); do
+            mkdir -p "$RUNNER_TEMP/vise/$tag"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/vise/$tag/vise.h" "https://raw.githubusercontent.com/letilav0/VISE/$tag/sdk/include/vise.h"
+            gcc -std=c11 -fsyntax-only -I "$RUNNER_TEMP/vise/$tag" crates/vise-plugin/abi/vise_abi.c
+            echo "VISE $tag: ok"
+          done
+
   # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
   workflows:
     if: github.event_name == 'push' || github.event.pull_request.draft != true

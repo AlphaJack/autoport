@@ -33,6 +33,7 @@ pub use crate::vise::ID;
 ///
 /// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`) and
 /// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686).
+/// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
 pub const MIN_VISE: [u32; 3] = [1, 2, 5];
 
 /// The three numbers VISE `version` starts with (`1.2.5`, or `1.2.5-pengvin.1` for `PengVIn`'s port).
