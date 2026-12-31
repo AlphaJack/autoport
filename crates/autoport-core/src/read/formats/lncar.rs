@@ -220,9 +220,8 @@ fn models(v: &Value) -> Result<Vec<Model>, Error> {
 
 /// Model `tier` of `list`: a path, or `{ "path", "virt" }`.
 fn model(list: &Map<String, Value>, tier: Tier) -> Result<Model, Error> {
-    let entry = list
-        .get(tier.key().as_str())
-        .ok_or(Error::Key(tier.key()))?;
+    let key = tier.key();
+    let entry = list.get(key.as_str()).ok_or(Error::Key(key))?;
     let (path, virt) = match entry {
         Value::String(p) => (p.as_str(), None),
         Value::Object(o) => (
@@ -231,7 +230,7 @@ fn model(list: &Map<String, Value>, tier: Tier) -> Result<Model, Error> {
                 .ok_or(Error::Key(Key::Path))?,
             o.get(Key::Virt.as_str()).and_then(Value::as_u64),
         ),
-        _ => return Err(Error::Key(tier.key())),
+        _ => return Err(Error::Key(key)),
     };
     Ok(Model {
         tier,
