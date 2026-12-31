@@ -8,7 +8,6 @@
 - [ ] Golf R `lights_and_vehicleinfo.zmt` and M2 `0xd5ad9b21ad36303a.zmt` lose vise-vfs stem collisions
 - [ ] Converter: the stock bikes' rows in `bikes.txt` (read on the PC), then the CBR1000RR over one; or-io back to ragetools/openrage once [openrage #202](https://github.com/ragetools/openrage/pull/202) (Enhanced params blocks, #201) merges
 - [ ] Czft class sheet reader; V mods' `.meta` rows into game tables
-- [ ] vicerpf `.like` entries with no `RSC8` head (sizes unknown, left out)
 - [ ] Needs VISE upstream: [#673](https://github.com/letilav0/VISE/pull/673) (new `0x<key>.zmt`, `own_body`), [#675](https://github.com/letilav0/VISE/pull/675) (tints without `common.rpf`), [#686](https://github.com/letilav0/VISE/pull/686) (merged register served)
 
 ## To check in the game
