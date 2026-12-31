@@ -1,18 +1,23 @@
 //! The test game's executable as a file ([`exe_file`]): code that opens the game itself
-//! ([`crate::read::game::Archives::open`]) reads its keys and entry types from it.
+//! ([`Archives::open`]) reads its keys and entry types from it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+use vicerpf_core::exe::MAGIC_DEC;
+use vicerpf_core::rpf::Entry;
 
 use super::{MODEL, NESTED, TABLE};
 use crate::files::Memory;
+use crate::hash::name_hash;
+use crate::model::{DataRef, Range};
+use crate::read::game::{Archives, EXE};
 
 /// The test game's executable as a file, for code that opens the game itself
-/// ([`crate::read::game::Archives::open`]): a PE with only an `.rdata` section holding what vicerpf
+/// ([`Archives::open`]): a PE with only an `.rdata` section holding what vicerpf
 /// finds there by its shape. An archive key record and its blob, the extension table ([`super::exe`]'s
 /// types, the others with made-up names) and two sets of cipher tables. The test game's archives
 /// are in the clear, so neither its key nor its tables are used.
 pub(crate) fn exe_file() -> Vec<u8> {
-    use vicerpf_core::exe::MAGIC_DEC;
     const HEAD: usize = 0x1000;
     const PE: usize = 0x80;
     const OPTIONAL: usize = 0xF0;
@@ -81,18 +86,15 @@ pub(crate) fn exe_file() -> Vec<u8> {
 /// ([`exe_file`]), which code that opens the game itself reads.
 pub(crate) fn game_with_exe(host: &Memory, name: &str) -> PathBuf {
     let dir = super::game(host, name);
-    host.put(&dir.join(crate::read::game::EXE), exe_file());
+    host.put(&dir.join(EXE), exe_file());
     dir
 }
 
 /// The test game's handling table (`data/vehiclehandling` in `data.rpf`): its archive and entry,
 /// as `dir`'s archives have them.
-pub(crate) fn handling(
-    host: &Memory,
-    dir: &std::path::Path,
-) -> (crate::read::game::Archives, usize, vicerpf_core::rpf::Entry) {
-    let mut game = crate::read::game::Archives::with_exe(host, dir, super::exe());
-    let key = crate::hash::name_hash("data/vehiclehandling");
+pub(crate) fn handling(host: &Memory, dir: &Path) -> (Archives, usize, Entry) {
+    let mut game = Archives::with_exe(host, dir, super::exe());
+    let key = name_hash("data/vehiclehandling");
     let (a, e) = game.find("data.rpf", key).unwrap();
     (game, a, e)
 }
@@ -101,11 +103,10 @@ pub(crate) fn handling(
 /// table: each byte `at` of the decoded table XOR `flip`, its data in `packs/<name>/`.
 pub(crate) fn table_ranges(
     host: &Memory,
-    dir: &std::path::Path,
+    dir: &Path,
     name: &str,
     changes: &[(usize, u8)],
-) -> Vec<crate::model::Range> {
-    use crate::model::{DataRef, Range};
+) -> Vec<Range> {
     let (game, a, e) = handling(host, dir);
     let mut table = game.read_entry(a, &e).unwrap();
     for (at, flip) in changes {
