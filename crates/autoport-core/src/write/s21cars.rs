@@ -874,4 +874,8 @@ pub fn edits(game: &mut Game, kept: &[&Component], log: &mut Vec<String>) -> R<V
 
 #[cfg(test)]
 #[path = "s21cars_tests.rs"]
-mod tests;
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: the s21 car, for the golden output's packs"
+)]
+pub(crate) mod tests;

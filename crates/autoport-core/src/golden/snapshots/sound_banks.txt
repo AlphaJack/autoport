@@ -1,0 +1,94 @@
+# start 1
+## log
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== streetfighter
+  [byte-range .dat] engine.dat -> loads
+      1 ranges, 0.0 MiB
+      1 ranges of audio.rpf (file named by the installer script)
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/655fc115b7904040.bin	13	0
+    ranges/ranges.json	259	0
+packages/autoport/ranges/655fc115b7904040.bin 13 655fc115b79040405d73cc98a8f6468d1e105e2f7720675a958178d89ec712ca
+packages/autoport/ranges/ranges.json 259 3348a5f3cb1e5e289a4b0797fa1ee21ab6a35fd476da7d7d91bea76e0a0e8aee
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "655fc115b7904040.bin",
+          "expect_sha256": "f0dc9f06dc282d889f053b4ec6218ce9056d5a288752c48dfcd47bc2c3957964",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== streetfighter
+  [byte-range .dat] engine.dat -> loads
+      1 ranges, 0.0 MiB
+      1 ranges of audio.rpf (file named by the installer script)
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/655fc115b7904040.bin	13	0
+    ranges/ranges.json	259	0
+packages/autoport/ranges/655fc115b7904040.bin 13 655fc115b79040405d73cc98a8f6468d1e105e2f7720675a958178d89ec712ca
+packages/autoport/ranges/ranges.json 259 3348a5f3cb1e5e289a4b0797fa1ee21ab6a35fd476da7d7d91bea76e0a0e8aee
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "655fc115b7904040.bin",
+          "expect_sha256": "f0dc9f06dc282d889f053b4ec6218ce9056d5a288752c48dfcd47bc2c3957964",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

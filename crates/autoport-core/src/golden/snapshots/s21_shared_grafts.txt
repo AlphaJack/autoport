@@ -1,0 +1,69 @@
+# start 1
+## log
+wheel / wheel: s21 shared grafts: 1 files
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 1 pack(s)
+== wheel
+  [s21 shared grafts] wheel -> loads
+      2 grafts over stock entries, built from the game's own at start
+      new_hi.zft: left out, a new entry with no car to add it
+package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/wheel_ade15b7d/fast_hi.zft	32	0
+    stream/wheel_ade15b7d/fast_hi.zft.needs	17	0
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
+    0f738e5a3d88185b
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+wheel / wheel: s21 shared grafts built earlier (1 files)
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 1 pack(s)
+== wheel
+  [s21 shared grafts] wheel -> loads
+      2 grafts over stock entries, built from the game's own at start
+package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/wheel_ade15b7d/fast_hi.zft	32	0
+    stream/wheel_ade15b7d/fast_hi.zft.needs	17	0
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
+    0f738e5a3d88185b
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

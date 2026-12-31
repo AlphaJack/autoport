@@ -1,0 +1,48 @@
+# start 1
+## log
+Autoport: 5 pack(s)
+== forge-project
+  [Vehicle Forge project] car -> not yet: needs Vehicle Forge's compiler
+== forge-share
+  [Vehicle Forge project] vcar -> not yet: needs Vehicle Forge's compiler
+      adds: vcar
+== oasis-project
+  [OASIS project] ocar -> not yet: a 3D source: PROJECT OASIS has to build it
+      adds: ocar
+== ps5
+  [VI-VehicleMods car patch] ps5car -> skipped: made for the PS5 game (PPSA 1.0): byte ranges of its archives, not the PC game's
+      replaces: akane
+== v-car
+  [vise-vfs files] v-car -> skipped: V resources (RSC7: .yft, .ytd); convert them for VI first
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+Autoport: 5 pack(s)
+== forge-project
+  [Vehicle Forge project] car -> not yet: needs Vehicle Forge's compiler
+== forge-share
+  [Vehicle Forge project] vcar -> not yet: needs Vehicle Forge's compiler
+      adds: vcar
+== oasis-project
+  [OASIS project] ocar -> not yet: a 3D source: PROJECT OASIS has to build it
+      adds: ocar
+== ps5
+  [VI-VehicleMods car patch] ps5car -> skipped: made for the PS5 game (PPSA 1.0): byte ranges of its archives, not the PC game's
+      replaces: akane
+== v-car
+  [vise-vfs files] v-car -> skipped: V resources (RSC7: .yft, .ytd); convert them for VI first
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

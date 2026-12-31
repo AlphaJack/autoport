@@ -1,0 +1,418 @@
+# start 1
+## log
+e46 / nocar: car copy of a vicerpf mod: 0 add-on files
+lncar / My Car: lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+lncar / My Car: models: the textures they name are looked up in fast's list only (`.like`)
+lncar / My Car: car copy of fast: 8 add-on files
+nr750 / My Bike: car copy of fast: 8 add-on files
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 8 pack(s)
+== celta
+  [vise-vfs files] celta -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+== e46
+  [vicerpf mod] nocar -> skipped: both replace `akane`, kept celta / celta
+      replaces: akane
+      shared lists: vehiclehandling
+      vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files
+== kagasaki
+  [byte-range .dat] fastmod.dat -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      Fast for VI (replaces fast) v1.0
+== laferrari
+  [loose models] modelos -> loads
+      replaces: akane_wing
+      handed to VISE as files by name (needs VISE)
+  [vise-textures] textures -> loads
+      1 .dgtex texture file(s), handed to vise-textures (needs VISE)
+== lncar
+  [LNcarLoader add-on] My Car -> loads
+      adds: mycar
+      lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+      cloned from fast
+== nr750
+  [bikepack add-on] My Bike -> loads
+      adds: mybike
+      cloned from fast: its own models, records, `handling`, `lamps` and `box` over the copy
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 33 files in 1 packages; unchanged false, disabled false, linked 33, copied 0
+mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on mycar shown Some("My Car") of lncar
+add-on mybike shown Some("My Bike") of nr750
+replaced akane by celta
+replaced fast by kagasaki
+replaced akane_wing by laferrari
+mycar: engine sound of fast (its donor's)
+mybike: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+    ranges/e98821b012a947f7.bin	462	0
+    ranges/e9f4fb40e4de184a.bin	22	0
+    ranges/f7d360a61ba207a5.bin	44	0
+    ranges/ranges.json	564	0
+    stream/celta_72359553/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	64	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/nr750_aa3c1665/addon/mybike.zft	9	0
+    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1748	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	1076	0
+    stream/_shared/vehiclehandling.zmt	1748	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/ranges/ranges.json 564 1df59ac5ee9afb5c879a20d78905c4740e50a34a7d765409328d923dd49e84d1
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "f7d360a61ba207a5.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        },
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3536 4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+packages/autoport/stream/_shared/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/stream/_shared/vehiclecontent.zmt 1076 c8a9ba2d36bf5350ad0cfcaf1ba410a3d2a1cde4cc994b9c3489a06756086b40
+packages/autoport/stream/_shared/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport/vise.mod.json 189 c297acf576facf5b9843aabc1434e80e12bffa4a914108d13a7db8415648d91d
+    {
+      "description": "33 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "celta",
+      "model": "akane",
+      "pack": "celta",
+      "stock_name": "Declasse Akane"
+    },
+    {
+      "format": "LNcarLoader add-on",
+      "kind": "addon",
+      "label": "My Car",
+      "model": "mycar",
+      "pack": "lncar",
+      "stock_name": null
+    },
+    {
+      "format": "bikepack add-on",
+      "kind": "addon",
+      "label": "My Bike",
+      "model": "mybike",
+      "pack": "nr750",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+e46 / nocar: car copy made earlier
+lncar / My Car: car copy made earlier
+nr750 / My Bike: car copy made earlier
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+new cars' shared tables made earlier
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+tables shared by cars merged earlier
+kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 8 pack(s)
+== celta
+  [vise-vfs files] celta -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+== e46
+  [vicerpf mod] nocar -> skipped: both replace `akane`, kept celta / celta
+      replaces: akane
+      shared lists: vehiclehandling
+      vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files
+== kagasaki
+  [byte-range .dat] fastmod.dat -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      Fast for VI (replaces fast) v1.0
+== laferrari
+  [loose models] modelos -> loads
+      replaces: akane_wing
+      handed to VISE as files by name (needs VISE)
+  [vise-textures] textures -> loads
+      1 .dgtex texture file(s), handed to vise-textures (needs VISE)
+== lncar
+  [LNcarLoader add-on] My Car -> loads
+      adds: mycar
+      lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+      cloned from fast
+== nr750
+  [bikepack add-on] My Bike -> loads
+      adds: mybike
+      cloned from fast: its own models, records, `handling`, `lamps` and `box` over the copy
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 33 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on mycar shown Some("My Car") of lncar
+add-on mybike shown Some("My Bike") of nr750
+replaced akane by celta
+replaced fast by kagasaki
+replaced akane_wing by laferrari
+mycar: engine sound of fast (its donor's)
+mybike: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+    ranges/e98821b012a947f7.bin	462	0
+    ranges/e9f4fb40e4de184a.bin	22	0
+    ranges/f7d360a61ba207a5.bin	44	0
+    ranges/ranges.json	564	0
+    stream/celta_72359553/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	64	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/nr750_aa3c1665/addon/mybike.zft	9	0
+    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1748	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	1076	0
+    stream/_shared/vehiclehandling.zmt	1748	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/ranges/ranges.json 564 1df59ac5ee9afb5c879a20d78905c4740e50a34a7d765409328d923dd49e84d1
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "f7d360a61ba207a5.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        },
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3536 4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+packages/autoport/stream/_shared/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/stream/_shared/vehiclecontent.zmt 1076 c8a9ba2d36bf5350ad0cfcaf1ba410a3d2a1cde4cc994b9c3489a06756086b40
+packages/autoport/stream/_shared/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport/vise.mod.json 189 c297acf576facf5b9843aabc1434e80e12bffa4a914108d13a7db8415648d91d
+    {
+      "description": "33 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "celta",
+      "model": "akane",
+      "pack": "celta",
+      "stock_name": "Declasse Akane"
+    },
+    {
+      "format": "LNcarLoader add-on",
+      "kind": "addon",
+      "label": "My Car",
+      "model": "mycar",
+      "pack": "lncar",
+      "stock_name": null
+    },
+    {
+      "format": "bikepack add-on",
+      "kind": "addon",
+      "label": "My Bike",
+      "model": "mybike",
+      "pack": "nr750",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

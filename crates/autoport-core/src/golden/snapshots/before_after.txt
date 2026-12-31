@@ -1,0 +1,92 @@
+# start 1
+## log
+m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== m1000rr
+  [before/after blocks] luzes -> loads
+      1 ranges, 0.0 MiB
+      1 blocks of levels.rpf, each checked against the stock bytes it ships
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/8883a8eb47c71955.bin	22	0
+    ranges/ranges.json	260	0
+packages/autoport/ranges/8883a8eb47c71955.bin 22 8883a8eb47c71955981fcef5f275c647cc657fa33cb8a90ef67f8c1ad7733883
+packages/autoport/ranges/ranges.json 260 59a0d0ac10fc4ea8156a022968352e0cf32a723982f1a4276e3f455b01982d09
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8883a8eb47c71955.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== m1000rr
+  [before/after blocks] luzes -> loads
+      1 ranges, 0.0 MiB
+      1 blocks of levels.rpf, each checked against the stock bytes it ships
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/8883a8eb47c71955.bin	22	0
+    ranges/ranges.json	260	0
+packages/autoport/ranges/8883a8eb47c71955.bin 22 8883a8eb47c71955981fcef5f275c647cc657fa33cb8a90ef67f8c1ad7733883
+packages/autoport/ranges/ranges.json 260 59a0d0ac10fc4ea8156a022968352e0cf32a723982f1a4276e3f455b01982d09
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8883a8eb47c71955.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 188 b106a1e46d83a1c2548a3d173ae11792ba3906d684b0f5285cdc6984c190d548
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
