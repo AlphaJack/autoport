@@ -17,7 +17,7 @@ const EMPTY: &str = "-- Autoport loaded no cars: its page says so, and where to 
                      -- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).\n\n\
                      local bridge = require(\"menu_bridge\").new()\n\
                      local page = bridge:add_menu(\"autoport_addons\", \"Autoport\", \"No cars loaded\")\n\
-                     page:add_action(\"none\", \"No cars loaded\", \"Put car zips in autoport/cars next to the game; autoport/autoport.log says why a pack did not load\", function() end)\n\
+                     page:add_action(\"none\", \"No cars loaded\", \"Put car zips in the autoport/cars folder; autoport.log beside it says why a pack did not load\", function() end)\n\
                      bridge:sync(true)\n\
                      vise.on_tick(function()\n    bridge:poll()\nend)\n";
 
