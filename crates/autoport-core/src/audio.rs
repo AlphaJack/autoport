@@ -137,7 +137,7 @@ fn long_at(b: &[u8], at: usize) -> Option<u64> {
 /// `n` as an offset of the data.
 #[must_use]
 pub fn ix(n: u32) -> usize {
-    usize::try_from(n).unwrap_or(usize::MAX)
+    n.try_into().unwrap_or(usize::MAX)
 }
 
 fn short_key(r: &[u8]) -> Option<Key<u32>> {
