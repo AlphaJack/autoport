@@ -58,9 +58,10 @@ const SKELETON: &str = "its skeleton (handlebars and no right-hand wheels make a
 const METADATA: &str = "its V metadata";
 
 /// The V model `source` (a `.yft` or `.ydr`) and its texture dictionaries (`.ytd`)
-/// converted over the donor `.zft` (`donor`), fitted as `fitting` says: a car only over a car, a bike
-/// only over a bike, the seats and steering wheel or handlebars moved to the source's.
+/// converted over the donor `.zft` (`donor`), fitted as `fitting` says.
 ///
+/// A car goes only over a car, a bike only over a bike; the seats and steering wheel or handlebars
+/// move to the source's.
 /// The textures its shaders draw with are embedded in the model.
 /// The source is read at its `detail`th level of detail, or a lower one where the donor has too few geometries for it.
 /// `progress` is told each step as it starts.

@@ -1,6 +1,7 @@
-//! The donor's seats and steering wheel moved to where the V car has them, as Vehicle Forge moves
-//! them (`compiler/occupant_fit.py`, `steering_geometry.py`); a bike's handlebars and seats (the
-//! rider's and the passenger's) to where the V bike has them.
+//! The donor's seats and steering wheel, or a bike's handlebars and seats, moved to the V model's.
+//!
+//! A car's move as Vehicle Forge moves them (`compiler/occupant_fit.py`, `steering_geometry.py`); a
+//! bike's handlebars, rider's seat and passenger's seat the same way.
 //!
 //! Each is looked for in the donor by its names there; one the V model has and the donor lacks is
 //! left out and said, as is a V bike's part on a bone that steers or swings (handlebars, forks,
