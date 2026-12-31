@@ -22,8 +22,10 @@
 //! - `lang.rs`: only `tables`, on entries the caller reads.
 //! - newcar.rs: `safe` and `device` are from vicerpf's main.rs.
 //! - `write.rs`: the few functions of vicerpf-core 0.16.0's write.rs these use; `convert.rs`: one
-//!   function of vicerpf's file of that name; `modpack.rs`: `sized` (from a later vicerpf) and
-//!   `resource_file`.
+//!   function of vicerpf's file of that name; `modpack.rs`: `sized` (from a later vicerpf),
+//!   `resource_file`, and `virt_of` and `cut` from vicerpf d7a5132 (`cut` checks PSO regions only:
+//!   the readers of clips, textures and models are not here). `pso/resource.rs`: `cut_region` is
+//!   built outside tests too.
 //!
 //! Test scratch files go to the workspace's `target/`.
 

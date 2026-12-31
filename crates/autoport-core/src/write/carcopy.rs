@@ -77,6 +77,13 @@ pub enum Error {
     NoEntry(String),
     /// A patch file is not UTF-8.
     NotUtf8(String),
+    /// A raw resource's pointer, at `at` in its virtual block, points past the end of its block.
+    StrayPointer {
+        at: usize,
+        target: u64,
+    },
+    /// A raw resource's part lies across two of the game's memory blocks (vicerpf's `cut`).
+    Cut(String),
     /// An s21 car's change of a shared table does not apply.
     S21 {
         path: String,
@@ -117,6 +124,11 @@ impl fmt::Display for Error {
             Self::NoExtension(path) => write!(f, "{path}: no extension"),
             Self::NoEntry(path) => write!(f, "the game has no {path}"),
             Self::NotUtf8(path) => write!(f, "{path}: not UTF-8"),
+            Self::StrayPointer { at, target } => write!(
+                f,
+                "the pointer at 0x{at:x} (0x{target:x}) is past the end of its block"
+            ),
+            Self::Cut(why) => f.write_str(why),
             Self::S21 { path, error } => write!(f, "{path}: {error}"),
         }
     }
@@ -907,11 +919,9 @@ mod tests {
         );
     }
 
-    /// A new resource with no RSC8 head takes its sizes from the stock entry it is made like: its
-    /// own, when sized (VRES); the stock entry's when raw, of its length or with no physical block.
-    #[test]
-    fn headless_resources_take_sizes() {
-        let stock = |virt: u32, phys: u32| Stock {
+    /// A stock entry of `virt` bytes of virtual block and `phys` of physical, as a resource.
+    fn stock_resource(virt: u32, phys: u32) -> Stock {
+        Stock {
             archive: 0,
             entry: Entry {
                 name: 0,
@@ -919,7 +929,7 @@ mod tests {
                 ty: None,
                 offset: 0,
                 stored: 0,
-                size: 0,
+                size: u64::from(virt + phys),
                 cipher: None,
                 chunks: Vec::new(),
                 chunk_fmt: 0,
@@ -931,14 +941,23 @@ mod tests {
             virt: u64::from(virt),
             rsc: Some([virt | 0x8000_0005, phys | 3]),
             rel: None,
-        };
-        let sizes = |f: &[u8]| {
-            let (virt, body) = read_loose(f).unwrap();
-            (virt, body.len())
-        };
+        }
+    }
+
+    /// A loose resource's block sizes: (virtual, both).
+    fn loose_sizes(f: &[u8]) -> (u64, usize) {
+        let (virt, body) = read_loose(f).unwrap();
+        (virt, body.len())
+    }
+
+    /// A new resource with no RSC8 head takes its sizes from the stock entry it is made like: its
+    /// own, when sized (VRES); the stock entry's when raw, of its length or with no physical block.
+    #[test]
+    fn headless_resources_take_sizes() {
+        let stock = stock_resource;
         // raw, of the stock entry's length: its sizes and flags
-        let raw = headless(stock(0x20, 0x30), &[7; 0x50]).unwrap();
-        assert_eq!(sizes(&raw), (0x20, 0x50));
+        let raw = headless(stock(0x20, 0x30), &[7; 0x50], "a.zmt").unwrap();
+        assert_eq!(loose_sizes(&raw), (0x20, 0x50));
         let words = |f: &[u8]| {
             let w = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
             (w(8), w(12))
@@ -946,7 +965,7 @@ mod tests {
         assert_eq!(words(&raw), (0x8000_0025, 0x33));
         // raw, no physical block: any length is its virtual block
         assert_eq!(
-            sizes(&headless(stock(0x20, 0), &[7; 0x40]).unwrap()),
+            loose_sizes(&headless(stock(0x20, 0), &[7; 0x40], "a.zmt").unwrap()),
             (0x40, 0x40)
         );
         // sized: its own blocks, the stock entry's flags
@@ -958,11 +977,49 @@ mod tests {
             &[7; 0x50],
         ]
         .concat();
-        let made = headless(stock(0x20, 0x30), &vres).unwrap();
-        assert_eq!(sizes(&made), (0x40, 0x50));
+        let made = headless(stock(0x20, 0x30), &vres, "a.zmt").unwrap();
+        assert_eq!(loose_sizes(&made), (0x40, 0x50));
         assert_eq!(words(&made), (0x8000_0045, 0x13));
-        // raw of another length with a physical block: no sizes
-        assert!(headless(stock(0x20, 0x30), &[7; 0x60]).is_err());
+    }
+
+    /// A raw resource of another length over a stock entry with a physical block keeps that block's
+    /// length and gives the rest to the virtual block (vicerpf's `virt_of`), when its pointers stay
+    /// inside their blocks and its parts can be checked.
+    #[test]
+    fn raw_resources_of_another_length_keep_the_physical_block() {
+        let stock = stock_resource;
+        let with = |pointers: &[(usize, u64)]| {
+            let mut body = vec![7; 0x60];
+            for (at, p) in pointers {
+                body[*at..at + 8].copy_from_slice(&p.to_le_bytes());
+            }
+            body
+        };
+        // longer and shorter: the physical block is the stock entry's 0x30 bytes
+        let longer = headless(stock(0x20, 0x30), &with(&[]), "a.zmt").unwrap();
+        assert_eq!(loose_sizes(&longer), (0x30, 0x60));
+        let shorter = headless(stock(0x40, 0x30), &[7; 0x40], "a.zmt").unwrap();
+        assert_eq!(loose_sizes(&shorter), (0x10, 0x40));
+        // pointers to the last bytes of each block are fine
+        let inside = with(&[(0, 0x5000_002F), (8, 0x6000_002F)]);
+        assert!(headless(stock(0x20, 0x30), &inside, "a.zmt").is_ok());
+        // a pointer past the end of its block is not
+        for (at, p) in [(0x10, 0x5000_0030), (0x28, 0x6000_0030)] {
+            let made = headless(stock(0x20, 0x30), &with(&[(at, p)]), "a.zmt");
+            assert!(
+                matches!(made, Err(Error::StrayPointer { at: a, target }) if a == at && target == p),
+                "{made:?}"
+            );
+        }
+        // in the physical block, words that look like pointers are data
+        assert!(headless(stock(0x20, 0x30), &with(&[(0x30, 0x5000_0FFF)]), "a.zmt").is_ok());
+        // too short for the physical block
+        assert!(headless(stock(0x20, 0x30), &[7; 0x30], "a.zmt").is_err());
+        // a model's parts are not read here: refused
+        let model = headless(stock(0x20, 0x30), &with(&[]), "a.zft");
+        assert!(matches!(model, Err(Error::Cut(_))), "{model:?}");
+        // of the stock entry's length, unchecked as before
+        assert!(headless(stock(0x20, 0x30), &[7; 0x50], "a.zft").is_ok());
     }
 
     /// A copy of the test game's car put in its tables (`crate::fixture`): its files under loose

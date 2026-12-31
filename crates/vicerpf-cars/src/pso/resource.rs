@@ -73,7 +73,6 @@ pub(super) fn parse(d: &[u8], virt: usize) -> Result<Doc<'_>> {
 
 /// Why the game would not read the PSO resource `d` as it is written: a region across two of its memory blocks,
 /// as vicerpf up to 0.9.9 could leave an array it grew. None when there is none, or `d` is not one that reads.
-#[cfg(test)] // Autoport: used upstream by pso/build.rs, not copied
 pub(crate) fn cut_region(d: &[u8], virt: usize) -> Option<String> {
     if !crate::texttable::is_table(d) {
         return None;

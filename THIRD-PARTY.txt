@@ -154,7 +154,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== vicerpf 0.16.0 (https://github.com/0x000NULL/vicerpf, ffb9495), MIT: src/ files copied to crates/vicerpf-cars (pso, psin, texttable, patch, newcar, parts of lang, convert, modpack, main and core/src/write.rs) ==
+== vicerpf 0.16.0 (https://github.com/0x000NULL/vicerpf, ffb9495; modpack.rs virt_of and cut from d7a5132), MIT: src/ files copied to crates/vicerpf-cars (pso, psin, texttable, patch, newcar, parts of lang, convert, modpack, main and core/src/write.rs) ==
 
 MIT License
 
