@@ -53,6 +53,11 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     log.extend(tables.log);
     shared.serve.extend(tables.serve);
     shared.staged.extend(tables.staged);
+    // OpenSix Lite tables named by key, which vise-vfs takes as byte ranges only
+    let (redirected, lines) =
+        crate::write::from_game::redirect_ranges(host, &packs, &plan, &shared.serve);
+    log.extend(lines);
+    shared.serve.extend(redirected);
     let catalogue = game.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
     Session {
         packs,
