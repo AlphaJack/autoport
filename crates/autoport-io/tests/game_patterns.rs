@@ -122,10 +122,7 @@ impl Exe {
 /// The executable `AUTOPORT_GAME_EXE` names, of 1.0.2.1; `None` (the test skipped) when it is
 /// not set.
 fn exe() -> Option<Exe> {
-    let Some(path) = std::env::var_os(EXE).map(PathBuf::from) else {
-        eprintln!("skipped: {EXE} does not name the game's executable");
-        return None;
-    };
+    let path = std::env::var_os(EXE).map(PathBuf::from)?;
     let file = std::fs::read(&path);
     let exe = file.ok().and_then(Exe::new);
     assert!(
