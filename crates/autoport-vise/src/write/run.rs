@@ -402,7 +402,7 @@ fn vise_supported(out: &mut Out<'_>, vise: &Vise) -> bool {
                 out.say(LogLevel::Error, runner::Old(v).to_string());
                 return false;
             }
-            out.vise = version.clone();
+            out.vise.clone_from(version);
             out.say(LogLevel::Info, format!("VISE {v}"));
             return true;
         }
