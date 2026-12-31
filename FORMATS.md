@@ -1087,6 +1087,9 @@ Delivery, all in the package:
   every kept car's shown name (its own for that language, else its American English one; a later
   car's wins for the same label). The languages are the nested archives of `data.rpf` holding a
   `global` text table, named from a list of known languages; one with another name is logged.
+  Whole, as VISE has no merge of text labels (`VISE::_SET_TEXT_LABEL` changes only labels a table
+  has; `tables.json` diffs keep an entry's size, and every language's table has one key): of two
+  packages' copies of one, one is read (logged). VISE #625 proposes a `labels/` folder for this.
 
 Why not vicerpf's way: `vicerpf mod install` rebuilds `packs.rpf` and `data.rpf`; vicerpf's docs say
 archives a content changeset mounts are not loaded when served loose, so `vehicle_metadata.rpf`

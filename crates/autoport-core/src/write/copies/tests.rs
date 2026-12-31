@@ -785,3 +785,22 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
         )]
     );
 }
+
+/// The language tables stay whole by their path, with one line saying why.
+#[test]
+fn language_tables_stay_whole_and_logged() {
+    let rel = "platform/data/lang/french_final.rpf/global.zmt";
+    let mut log = Vec::new();
+    let staged = by_path(
+        &vise::Tables::default(),
+        Files::from([(rel.to_owned(), b"t".to_vec())]),
+        &mut log,
+    );
+    assert_eq!(staged[&format!("overrides/{rel}")], b"t");
+    assert_eq!(
+        log,
+        [
+            "text tables of 1 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names"
+        ]
+    );
+}
