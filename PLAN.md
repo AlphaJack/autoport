@@ -2,22 +2,28 @@
 
 ## Pending on dependency updates
 
-- [ ] VISE [#673](https://github.com/letilav0/VISE/pull/673): new `0x<key>.zmt`, `own_body`
-- [ ] VISE [#675](https://github.com/letilav0/VISE/pull/675): tints without `common.rpf`
-- [ ] OpenRAGE [#202](https://github.com/ragetools/openrage/pull/202): Enhanced params blocks (#201); then or-io back to ragetools/openrage
-- [ ] PengVIn [#541](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/541): VISE 1.2.5 on Linux; then release v0.0.3
+- [ ] VISE [#673](https://github.com/letilav0/VISE/pull/673) (`clone` in `tables.json`, `entries/entries.json`): once released, emit `clone` rows instead of building register fragments from game data (`write/catalogue/`, `write/copies/`), and list reused stock models and sheets in `entries.json` instead of copying their bytes into the package; raise `MIN_VISE` (`write/package.rs`) to that release; whichever of #673 and [#675](https://github.com/letilav0/VISE/pull/675) lands second joins both `run_v2` structs of `vise_table_merge_abi.h`
+- [ ] VISE [#675](https://github.com/letilav0/VISE/pull/675) (tints in a `common.rpf` VISE rebuilds, opt-in `allow_unsigned_archives = 1`): once released, write `tints` parts in `tables.json` and drop Autoport's own `common.rpf` rebuild (`overrides/g/common.rpf`, [FORMATS.md](FORMATS.md) s21 tints) so packs keep each other's tints; tell players to set the opt-in, raise `MIN_VISE`
+- [ ] OpenRAGE [#202](https://github.com/ragetools/openrage/pull/202) (Enhanced params blocks, [#201](https://github.com/ragetools/openrage/issues/201)): once merged, point `or-io` in [`crates/autoport-converter/Cargo.toml`](crates/autoport-converter/Cargo.toml) back to `ragetools/openrage` at the merge commit (now the [AlphaJack/openrage](https://github.com/AlphaJack/openrage) fork, rev `da4eaa8`), drop its comment, update `Cargo.lock` and the rev in [THIRD-PARTY.txt](THIRD-PARTY.txt)
+- [ ] PengVIn [#541](https://git.gtahub.st/pengvin-community/pengvin-community-mods/pulls/541) (VISE 1.2.5 and ViceHook 0.38.1 on Linux): once merged and released, mark the release PR [#95](https://github.com/AlphaJack/autoport/pull/95) (v0.0.3, a draft until then) ready, so the [release](.github/workflows/release.yml), [libertycity.net](.github/workflows/publish-libertycity.yml) and [PengVIn](.github/workflows/publish-pengvin.yml) workflows publish it
+- [ ] Tequila ([recompdev/tequila](https://github.com/recompdev/tequila)): its launcher's built-in VISE runner is pinned to 1.2.2 (our [#436](https://github.com/recompdev/tequila/pull/436), landed as `7e61b256`), so Tequila players cannot get the 1.2.5 Autoport needs; no PR for 1.2.5 yet
 
 ## To check in the game
 
-- Golf R Mk7.5 with an s21 car or add-on: its register built over (log line), its akane changes and the add-on both load; the M2 1.3.0 alone: `common_vehicle.zmt` and `lights_and_vehicleinfo.zmt` by name load (no `no stock asset` line); Autoport's `_shared` compact sheet loads by name
-- With VISE 1.2.5, after #79 and #81: R8, Bugatti, Golf GTI, Mustang, Constellation, 205evo2, VCPD Cruiser, V Cars
-- Valoria and the 157-car pack together after #75 (only the shared cars left out); with the other packs
-- Add-ons on VISE 1.2.5 draw their donor's textures through `.like` (#93); zVipeer F&F cars draw their embedded textures (if not, stage them as `.dgtex` adds)
-- Engine sound (#109): an add-on plays its donor's sound on Windows and Linux, with an engine-swap mod, next to Hazey's loader or LNcarLoader
-- `lncar.json` (#100): the car spawns, its models load with and without an `RSC8` head, its sound follows `audio`
-- Ninja H2 `.o6mod` (#99), the real vehicles pack's DFX2 car fix (#103), the A45 and Mustang loose sets (#98), CarBox's M4
-- Hazey M3 CS, M5 G99 and S65; `valet.ini` gauges, roof and names (#102); s21 live dials (#104)
-- 157-car pack: tables named by key served as byte ranges (log line, no `.zmt` warnings in `vise.log`), `.o6tail` parts loose in `cars\` (#114, #115)
-- `.s21patch` liveries of the Golf GTI, Delta S4 and 205 show (#116)
-- Fusion's lights on its own body (#117); a converted add-on's class shows in menus, also when it differs from its donor's
-- Bikes: the stock bikes' rows in `bikes.txt`, read on the PC, then the CBR1000RR converted over one
+On Windows with the game 1.0.2.1, VISE 1.2.5 or later and the latest
+[Windows artifact](https://github.com/AlphaJack/autoport/actions/workflows/artifact.yml) of main
+(`autoport.asi` in VISE's plugins folder, packs in `autoport\cars\`); results in
+`autoport\autoport.log` and VISE's `vise.log`.
+
+- [Golf R Mk7.5](https://gta6-mods.fr/en/golf-r-mk7-5-replaces-akane-modified-visuals-performance/) with an s21 car or add-on: its register built over (log line), its akane changes and the add-on both load; the [M2 1.3.0](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) alone: `common_vehicle.zmt` and `lights_and_vehicleinfo.zmt` by name load (no `no stock asset` line); Autoport's `_shared` compact sheet loads by name ([#118](https://github.com/AlphaJack/autoport/pull/118))
+- After [#79](https://github.com/AlphaJack/autoport/pull/79) and [#81](https://github.com/AlphaJack/autoport/pull/81): [R8](https://gta6-mods.fr/en/audi-r8/), [Bugatti](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/), [Golf GTI](https://gta6-mods.fr/en/addon-volkswagen-golf-mk1-gti-1983/), [Mustang](https://gta6-mods.fr/en/ford-mustang-gt3/), Constellation, [205evo2](https://gta6-mods.fr/en/addons-peugeot-205-t16-evolution-2/), VCPD Cruiser, [V Cars](https://gta6-mods.fr/en/v-cars-pack-1/)
+- [Valoria](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) (now 2.3.2; checked 2.1.0) and the [157-car pack](https://gta6-mods.fr/en/gta-vi-real-vehicles-pack-157-vehicles/) together after [#75](https://github.com/AlphaJack/autoport/pull/75) (only the shared cars left out); with the other packs
+- Add-ons draw their donor's textures through `.like` ([#93](https://github.com/AlphaJack/autoport/pull/93)); [zVipeer F&F](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) cars draw their embedded textures (`lancer_hi.zft` has 32, keys in no vehicle pool; if not, stage them as `.dgtex` adds with keys after the pool's last and point the models at them)
+- Engine sound ([#109](https://github.com/AlphaJack/autoport/pull/109)): an add-on plays its donor's sound on Windows and Linux, with an engine-swap mod, next to [Hazey's loader](https://github.com/RandomNoob402/Hazey-Standalone-Cars) or [LNcarLoader](https://github.com/cmury10/LNcarLoader)
+- `lncar.json` ([#100](https://github.com/AlphaJack/autoport/pull/100)): the car spawns, its models load with and without an `RSC8` head, its sound follows `audio` (no sample pack exists yet)
+- [Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html) `.o6mod` ([#99](https://github.com/AlphaJack/autoport/pull/99)), the [real vehicles pack car fix](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) DFX2 edits ([#103](https://github.com/AlphaJack/autoport/pull/103)), the [A45](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) and [Mustang](https://gta6-mods.fr/en/ford-mustang-gt3/) loose sets ([#98](https://github.com/AlphaJack/autoport/pull/98)), [CarBox's M4](https://github.com/illandiii/CarBox/releases/tag/v3.3.1) (a loose set; CarBox's phone app and scripts do not run)
+- Hazey [M3 CS](https://gta6-mods.fr/en/bmw-m3-cs-touring-standalone/), [M5 G99](https://gta6-mods.fr/en/2025-bmw-m5-touring-g99-standalone/) and [S65](https://gta6-mods.fr/en/mercedes-s65-amgreplaces-schafterv12/); [Valet](https://github.com/H4zeyaf/Valet) `valet.ini` gauges, roof and names ([#102](https://github.com/AlphaJack/autoport/pull/102)); s21 live dials ([#104](https://github.com/AlphaJack/autoport/pull/104))
+- [157-car pack](https://gta6-mods.fr/en/gta-vi-real-vehicles-pack-157-vehicles/): tables named by key served as byte ranges (log line, no `.zmt` warnings in `vise.log`), `.o6tail` parts loose in `cars\` ([#114](https://github.com/AlphaJack/autoport/pull/114), [#115](https://github.com/AlphaJack/autoport/pull/115))
+- `.s21patch` liveries of the [Golf GTI](https://gta6-mods.fr/en/addon-volkswagen-golf-mk1-gti-1983/), [Delta S4](https://gta6-mods.fr/en/addon-lancia-delta-s4/) and [205](https://gta6-mods.fr/en/addons-peugeot-205-t16-evolution-2/) show ([#116](https://github.com/AlphaJack/autoport/pull/116))
+- [Fusion](https://gta6-mods.fr/en/ford-fusion-2016/)'s lights on its own body ([#117](https://github.com/AlphaJack/autoport/pull/117)); a car from `autoport convert` shows its class in menus, also when it differs from its donor's
+- Bikes: read the stock bikes' rows into `bikes.txt` on the PC (no upstream source has them), then convert the [CBR1000RR](https://gta6-mods.fr/en/2024-honda-cbr1000rr-r-fireblade-cbr1000rr-rr-and-rr-r-liveries/) over one
