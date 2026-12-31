@@ -65,6 +65,8 @@ pub enum Format {
     /// An `OpenSix` vehicle pack (`.o6veh`), alone or in a package (`.o6mod`): a new vehicle whose
     /// models are made from a stock donor's.
     OpenSixVehicle,
+    /// An `LNcarLoader` add-on (`lncar.json` with `baseCar`): a stock car copied, with its models.
+    Lncar,
 }
 
 impl fmt::Display for Format {
@@ -96,6 +98,7 @@ impl fmt::Display for Format {
             Self::VmPatch => "VI-VehicleMods car patch",
             Self::CarRecipe => "car.json recipe",
             Self::OpenSixVehicle => "OpenSix vehicle pack",
+            Self::Lncar => "LNcarLoader add-on",
         })
     }
 }
@@ -221,6 +224,8 @@ pub enum CopySource {
     /// An `OpenSix` vehicle pack's models: the component's file, or its entry of this path when the
     /// file is a package (`.o6mod`).
     OpenSix(Option<String>),
+    /// An `lncar.json` (the component's folder holds it): the models it names over the copy's.
+    Lncar,
 }
 
 impl Component {

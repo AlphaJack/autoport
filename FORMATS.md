@@ -27,6 +27,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
 | [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟡 [^carcopy] |
+| [LNcarLoader (`lncar.json`)](#lncarloader-lncarjson) | Add-on | Declarative | none found yet | 🟡 [^lncar] |
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
@@ -60,6 +61,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#new-cars-vicerpfs-car-copy)).
 [^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
     ([details](#oasis-vicar)).
+[^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes and textures its
+    models name beyond the stock car's are left out ([details](#lncarloader-lncarjson)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
 [^dfx2]: The fixed cars load, built over the data of the pack the fix is for, which has to be in
@@ -491,6 +494,44 @@ On Linux this goes through PengVIn's port of VISE. New entries known only by key
 and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>` and need a VISE with add-by-key
 (VISE #608, PR #613; logged). A car whose `.dll` switch is renamed `.disabled` is off.
 
+### LNcarLoader (`lncar.json`)
+
+LNcarLoader ([cmury10/LNcarLoader](https://github.com/cmury10/LNcarLoader) 1.0.1, `LNcarLoader.dll`,
+`LNbuild.exe`) is s21carloader's successor. A car is `mods/<car>/lncar.json` (any case) beside its
+three models:
+
+```json
+{ "name": "mycar01", "displayName": "Grotti My Custom V8", "baseCar": "carbonizzare",
+  "audio": "carbonizzare", "raytracing": "full",
+  "models": { "hi": "mycar01_hi.zft", "mid": "mycar01_mid.zft",
+              "low": { "path": "mycar01.zft", "virt": 65536 } } }
+```
+
+The builder (`src/builder/src/main.rs`, `process_declarative_car`) reads `models` and `raytracing`;
+its README spells them `zfts` and `rtMode`. Autoport reads both spellings. A manifest without
+`baseCar` is laid out as an `s21car.json` (`grafts`, `register`, `parts`): refused, with a note to
+rename it. Made into a car copy of `baseCar` named `name` ([below](#new-cars-vicerpfs-car-copy)):
+
+| Key | LNbuild | Autoport |
+|---|---|---|
+| `name` | the car's name (64-bit key of it lowercased) | the copy's name, lowercased; letters, digits and `_` only |
+| `displayName` | Menyoo's `names.json` | the copy's shown name (default `name`) |
+| `baseCar` | register, five `packs.rpf` sheets, walk and tints rows cloned from it | `car copy`: its records, content list and handling rows, labels, and catalogue rows cloned from it |
+| `audio` | `joaat(audio)` (default `baseCar`) as `audioNameHash` (`e59aa857` +0x0fc) | the same, by the field's name, in the catalogue row and the copy's `vehicleinfo`; `""` keeps the stock car's |
+| `models.hi`, `.mid`, `.low` | a path, or `{ "path", "virt" }` | over the copy's `<car>_hi.zft`, `_mid`, `<car>.zft`; with its `RSC8` header as it is, else under the copy's model's header with its own sizes (`virt`) |
+| (models' textures) | the model's external texture names plus the stock model's list | the stock model's list only (`.like`); logged |
+| `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` (`full`: each tier's; else `_hi` and the low one) | left out (logged): a car copy adds none |
+| `modelsPart`, `modelsDonor` | an `S21PSIN1` models list part, renamed | left out (logged): the copy's models list names its models |
+| `patches` | `.s21patch` files for the plugin | left out (logged) |
+| `enabled` | `false`: off | `false`: off |
+
+`mods/LNcarLoader/cars.json` (`enabled`, `disabled`, `auto_enable_new`) turns cars on and off: a car
+it lists as `disabled`, or that it does not list as `enabled` with `auto_enable_new` false, is off.
+Read when the pack ships it. LNcarLoader's `shared/shared.json` is s21's
+([above](#s21-shared-grafts-sharedsharedjson)).
+
+Unlike LNbuild, the copy gets no walk or tints rows of its own, as other car copies.
+
 ### Bikepack (`.bikepack`)
 
 Seen in the NR750.
@@ -899,6 +940,8 @@ Sources, each made into such a folder at start and cached (`copies.rs`):
   models over the copied ones ([above](#opensix-package-o6mod-o6veh));
 - an `MVP1` recipe: `car copy esskey multivia` and `car copy sanchez multivia`, then the recipe
   over both ([below](#multivia-recipe-multiviadat)).
+- an LNcarLoader add-on (`lncar.json` `baseCar`): `car copy <baseCar> <name>`, the models it names
+  over the copied ones and its sound in the copy's `vehicleinfo` ([above](#lncarloader-lncarjson)).
 
 Car copy names the copy's textures `<car>`; a `<car>.ztd` of the pack is the only one staged under
 that name (the donor's own dictionary is not copied).

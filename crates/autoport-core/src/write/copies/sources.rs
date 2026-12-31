@@ -184,6 +184,11 @@ pub(super) fn mod_files(
             };
             opensix_files(game.files(), place, files)
         }
+        CopySource::Lncar => {
+            let mut files = made(game)?;
+            super::lncar::over_copy(game.files(), &c.path, copy, &mut files, log)?;
+            Ok(files)
+        }
         CopySource::Liste => {
             let copied = made(game)?;
             liste_files(game, &c.path, &copied)

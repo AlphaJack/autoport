@@ -7,6 +7,7 @@ use std::{fmt, io};
 
 mod deltas;
 mod generators;
+mod lncar;
 mod names;
 mod opensix_packs;
 pub mod recipe;
@@ -154,6 +155,7 @@ pub fn scan_with(
         .filter_map(|f| fs.read_string(f).ok())
         .collect();
     let script_model = ranges::model_from_script(&scripts);
+    let switches = lncar::switches(fs, &files);
 
     for dir in &s21_dirs {
         read_s21(fs, &mut pack, dir);
@@ -179,6 +181,7 @@ pub fn scan_with(
             ("vicerpf-mod.json" | "vicemod.json", _) => read_vicerpf(fs, &mut pack, f),
             ("modifs.zip", _) => read_vicerpf_installer(fs, &mut pack, f, &scripts),
             ("car.txt", _) => read_czft_car_txt(fs, &mut pack, f),
+            (lncar::FILE, _) => lncar::read_lncar(fs, &mut pack, f, switches.as_ref()),
             ("workshop.json", _) => generators::read_oasis(fs, &mut pack, f),
             (generators::FORGE_INSTALLED, _) => generators::read_forge_installed(fs, &mut pack, f),
             (_, "vmpatch") => generators::read_vmpatch(fs, &mut pack, f),

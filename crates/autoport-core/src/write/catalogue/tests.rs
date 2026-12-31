@@ -676,3 +676,18 @@ fn a_donor_with_two_groups_takes_its_whole_family() {
     let (v, _) = vehicles::find_vehicle(&t, "donor1").unwrap();
     assert_eq!(u32_at(&v.group, KEY).unwrap(), 0xF1);
 }
+
+/// A key field of every model definition of a resource set by its name; a field of another type,
+/// or a file that is no PSO resource, refused.
+#[test]
+fn sets_a_key_in_every_model_definition() {
+    let mut t = synthetic(0);
+    assert_eq!(set_model_hash(&mut t, "gameName", 0x00C0_FFEE).unwrap(), 2);
+    for car in ["donor1", "other"] {
+        let model = vehicle(&t, car).unwrap().model;
+        assert_eq!(u32_at(&model, NAME_AT).unwrap(), 0x00C0_FFEE);
+    }
+    assert!(set_model_hash(&mut t, "year", 1).is_err());
+    assert!(set_model_hash(&mut t, "audioNameHash", 1).is_err());
+    assert!(set_model_hash(&mut [0u8; 64], "gameName", 1).is_err());
+}

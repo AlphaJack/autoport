@@ -508,3 +508,53 @@ fn a_hazey_car_is_an_s21_car_beside_his_loader() {
     assert_eq!(why("Gear.asi"), Some(Skipped::WindowsPlugin));
     assert_eq!(why("g468.dll"), Some(Skipped::Switch));
 }
+
+/// An `lncar.json` with `baseCar` is a car copy of it, off when the manifest or `LNcarLoader`'s
+/// `cars.json` says so; one without is refused.
+#[test]
+fn lncar_add_ons() {
+    let host = Memory::new();
+    let dir = Path::new("ln");
+    let car = dir.join("mods").join("mycar");
+    host.put(
+        &car.join("LNcar.JSON"),
+        r#"{"name": "MyCar", "displayName": "My Car", "baseCar": "Emerus",
+            "models": {"hi": "mycar_hi.zft", "mid": "mycar_mid.zft", "low": "mycar.zft"}}"#,
+    );
+    host.put(&car.join("mycar_hi.zft"), b"model");
+    let pack = scan(&host, "ln", dir);
+    let [c] = pack.components.as_slice() else {
+        panic!("{:?}", pack.components)
+    };
+    assert_eq!(c.format, Format::Lncar);
+    assert_eq!(c.support, Support::Planned(COPY));
+    assert_eq!(c.adds, ["mycar"]);
+    assert_eq!(
+        c.copy,
+        Some(CarCopy {
+            name: "mycar".into(),
+            shown: "My Car".into(),
+            donor: Some("emerus".into()),
+            source: CopySource::Lncar,
+        })
+    );
+    let switches = dir.join("mods").join("LNcarLoader").join("cars.json");
+    host.put(&switches, r#"{"disabled": ["mycar"]}"#);
+    let off = scan(&host, "ln", dir);
+    assert_eq!(
+        off.components[0].support,
+        Support::Refused(Refusal::LncarOff)
+    );
+    host.put(&switches, b"{}");
+    host.put(
+        &car.join("LNcar.JSON"),
+        r#"{"name": "mycar", "grafts": []}"#,
+    );
+    let legacy = scan(&host, "ln", dir);
+    assert_eq!(
+        legacy.components[0].support,
+        Support::Refused(Refusal::NoLncarDonor)
+    );
+    host.put(&car.join("LNcar.JSON"), b"{");
+    assert_eq!(scan(&host, "ln", dir).errors.len(), 1);
+}

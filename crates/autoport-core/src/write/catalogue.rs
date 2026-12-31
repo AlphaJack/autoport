@@ -28,10 +28,12 @@ use vicerpf_core::rpf::Entry;
 
 mod cloning;
 mod errors;
+mod record;
 mod vehicles;
 mod words;
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
+pub use record::set_model_hash;
 pub use vehicles::{Vehicle, vehicle};
 use words::{align16, section_at, u16_at, u32_at, u64_at, usize_at, usize_of};
 

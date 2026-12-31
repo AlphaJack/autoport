@@ -1,6 +1,7 @@
 pub mod car_json;
 pub mod ctex;
 pub mod dfx2;
+pub mod lncar;
 pub mod opensix;
 pub mod opensix_pack;
 pub mod patches_txt;
