@@ -15,7 +15,14 @@ package: 5 files in 1 packages; unchanged false, disabled false, linked 5, copie
 replaced akane by celta
 replaced akane_wing by laferrari
 ## package
-packages/autoport/.autoport-stamp 675 a347a7b6eab0abb6112bcc00214873cd051620facab0e12761a0404a9e694224
+packages/autoport/.autoport-stamp
+    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	7f2d5760c8ce338b937678e073c10f376d13cc16ffa54c6d598efea0239a7d1a
+    stream/celta_72359553/akane.zft	cars/celta/mods/stream/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	cars/celta/mods/stream/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	cars/celta/mods/stream/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	cars/laferrari/modelos/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	cars/laferrari/textures/laferrari.dgtex	64	0
 packages/autoport/scripts/main.luau 3369 7f2d5760c8ce338b937678e073c10f376d13cc16ffa54c6d598efea0239a7d1a
 packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
@@ -63,7 +70,14 @@ package: 5 files in 1 packages; unchanged true, disabled false, linked 0, copied
 replaced akane by celta
 replaced akane_wing by laferrari
 ## package
-packages/autoport/.autoport-stamp 675 a347a7b6eab0abb6112bcc00214873cd051620facab0e12761a0404a9e694224
+packages/autoport/.autoport-stamp
+    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	7f2d5760c8ce338b937678e073c10f376d13cc16ffa54c6d598efea0239a7d1a
+    stream/celta_72359553/akane.zft	cars/celta/mods/stream/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	cars/celta/mods/stream/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	cars/celta/mods/stream/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	cars/laferrari/modelos/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	cars/laferrari/textures/laferrari.dgtex	64	0
 packages/autoport/scripts/main.luau 3369 7f2d5760c8ce338b937678e073c10f376d13cc16ffa54c6d598efea0239a7d1a
 packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e

@@ -11,7 +11,11 @@ Autoport: 1 pack(s)
 package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
 replaced fast by kagasaki
 ## package
-packages/autoport/.autoport-stamp 390 af28a27b3ebed974869ccb2fb664d5241524179b333b7d58026adddce758c52a
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	a979c4399a6b0486b2fc6bf19f786c96bc14c4945d0639b716ce67bfcc65e872
+    ranges/e9f4fb40e4de184a.bin	cache/ranges/8869a03d3a4b19d6	22	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	260	0
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
 packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
     {
@@ -55,7 +59,11 @@ Autoport: 1 pack(s)
 package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 replaced fast by kagasaki
 ## package
-packages/autoport/.autoport-stamp 390 af28a27b3ebed974869ccb2fb664d5241524179b333b7d58026adddce758c52a
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	a979c4399a6b0486b2fc6bf19f786c96bc14c4945d0639b716ce67bfcc65e872
+    ranges/e9f4fb40e4de184a.bin	cache/ranges/8869a03d3a4b19d6	22	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	260	0
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
 packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
     {

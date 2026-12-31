@@ -5,13 +5,13 @@ lncar / My Car: lncar.json: `rtMode` left out: a car copy has no ray-tracing sha
 lncar / My Car: models: the textures they name are looked up in fast's list only (`.like`)
 lncar / My Car: car copy of fast: 8 add-on files
 nr750 / My Bike: car copy of fast: 8 add-on files
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 data.rpf: not rebuilt whole: a nested archive of it changes too
 levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
 kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
@@ -67,15 +67,50 @@ replaced akane_wing by laferrari
 mycar: engine sound of fast (its donor's)
 mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp 3472 24858bfc3c1357be2c9534fc057bc7057d599b5787a28b56dbcf217a9f3fa8b5
-packages/autoport/overrides/g/data.rpf 25040 def4a7b8965a973bbfb215129c65535c99588ee1990155fe94078a9d953b5135
+packages/autoport/.autoport-stamp
+    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+    ranges/e98821b012a947f7.bin	cache/ranges/73c993f3127c1322	462	0
+    ranges/e9f4fb40e4de184a.bin	cache/ranges/8869a03d3a4b19d6	22	0
+    ranges/f7d360a61ba207a5.bin	cache/ranges/bceb936b7796bab2	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	564	0
+    stream/celta_72359553/akane.zft	cars/celta/mods/stream/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	cars/celta/mods/stream/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	cars/celta/mods/stream/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	cars/laferrari/modelos/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	cars/laferrari/textures/laferrari.dgtex	64	0
+    stream/lncar_c223999c/addon/mycar.zft	cache/carcopy/da6811bdf8aca122/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/nr750_aa3c1665/addon/mybike.zft	cache/carcopy/dd865b9af062ea03/addon/mybike.zft	9	0
+    stream/nr750_aa3c1665/addon/mybike.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike.zft.like	5	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft	cache/carcopy/dd865b9af062ea03/addon/mybike_hi.zft	12	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike_hi.zft.like	8	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft	cache/carcopy/dd865b9af062ea03/addon/mybike_mid.zft	32	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike_mid.zft.like	9	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	cache/carcopy/dd865b9af062ea03/addon/mybike_vehicleclass.zmt	1348	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	cache/carcopy/dd865b9af062ea03/addon/mybike_vehicleinfo.zmt	10	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1748	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	1076	0
+    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1748	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	cache/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
-packages/autoport/ranges/87fc9a482599cede.bin 496 87fc9a482599cede668a3873b917d69161e06c68d573843503cef0e37effcbc1
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
-packages/autoport/ranges/ranges.json 413 2340c32ccdc831239ce2b615825abbafcd1a8203fd4e743129bfab85ecc4ea0e
+packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/ranges/ranges.json 564 1df59ac5ee9afb5c879a20d78905c4740e50a34a7d765409328d923dd49e84d1
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -86,8 +121,14 @@ packages/autoport/ranges/ranges.json 413 2340c32ccdc831239ce2b615825abbafcd1a820
           "offset": "0x2000"
         },
         {
-          "data": "87fc9a482599cede.bin",
-          "expect_sha256": "03ad69f3889f38a2fb29b7b2c3c92deb676679884fe16ba420fde31dc0ffdcee",
+          "data": "f7d360a61ba207a5.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        },
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
           "file": "levels.rpf",
           "offset": "0x5000"
         }
@@ -171,13 +212,13 @@ packages/autoport/vise.mod.json 189 c297acf576facf5b9843aabc1434e80e12bffa4a9141
 e46 / nocar: car copy made earlier
 lncar / My Car: car copy made earlier
 nr750 / My Bike: car copy made earlier
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 data.rpf: not rebuilt whole: a nested archive of it changes too
 new cars' shared tables made earlier
 levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
@@ -235,15 +276,50 @@ replaced akane_wing by laferrari
 mycar: engine sound of fast (its donor's)
 mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp 3472 24858bfc3c1357be2c9534fc057bc7057d599b5787a28b56dbcf217a9f3fa8b5
-packages/autoport/overrides/g/data.rpf 25040 def4a7b8965a973bbfb215129c65535c99588ee1990155fe94078a9d953b5135
+packages/autoport/.autoport-stamp
+    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
+    ranges/e98821b012a947f7.bin	cache/ranges/73c993f3127c1322	462	0
+    ranges/e9f4fb40e4de184a.bin	cache/ranges/8869a03d3a4b19d6	22	0
+    ranges/f7d360a61ba207a5.bin	cache/ranges/bceb936b7796bab2	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	564	0
+    stream/celta_72359553/akane.zft	cars/celta/mods/stream/akane.zft	48	0
+    stream/celta_72359553/akane_hi.zft	cars/celta/mods/stream/akane_hi.zft	48	0
+    stream/celta_72359553/akane_mid.zft	cars/celta/mods/stream/akane_mid.zft	48	0
+    stream/laferrari_c34b180b/akane_wing_hi.zft	cars/laferrari/modelos/akane_wing_hi.zft	48	0
+    textures/laferrari_c34b180b/laferrari.dgtex	cars/laferrari/textures/laferrari.dgtex	64	0
+    stream/lncar_c223999c/addon/mycar.zft	cache/carcopy/da6811bdf8aca122/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/nr750_aa3c1665/addon/mybike.zft	cache/carcopy/dd865b9af062ea03/addon/mybike.zft	9	0
+    stream/nr750_aa3c1665/addon/mybike.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike.zft.like	5	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft	cache/carcopy/dd865b9af062ea03/addon/mybike_hi.zft	12	0
+    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike_hi.zft.like	8	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft	cache/carcopy/dd865b9af062ea03/addon/mybike_mid.zft	32	0
+    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	cache/carcopy/dd865b9af062ea03/addon/mybike_mid.zft.like	9	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	cache/carcopy/dd865b9af062ea03/addon/mybike_vehicleclass.zmt	1348	0
+    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	cache/carcopy/dd865b9af062ea03/addon/mybike_vehicleinfo.zmt	10	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1748	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	1076	0
+    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1748	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	cache/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
-packages/autoport/ranges/87fc9a482599cede.bin 496 87fc9a482599cede668a3873b917d69161e06c68d573843503cef0e37effcbc1
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
-packages/autoport/ranges/ranges.json 413 2340c32ccdc831239ce2b615825abbafcd1a8203fd4e743129bfab85ecc4ea0e
+packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
+packages/autoport/ranges/ranges.json 564 1df59ac5ee9afb5c879a20d78905c4740e50a34a7d765409328d923dd49e84d1
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -254,8 +330,14 @@ packages/autoport/ranges/ranges.json 413 2340c32ccdc831239ce2b615825abbafcd1a820
           "offset": "0x2000"
         },
         {
-          "data": "87fc9a482599cede.bin",
-          "expect_sha256": "03ad69f3889f38a2fb29b7b2c3c92deb676679884fe16ba420fde31dc0ffdcee",
+          "data": "f7d360a61ba207a5.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        },
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
           "file": "levels.rpf",
           "offset": "0x5000"
         }

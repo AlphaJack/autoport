@@ -8,7 +8,10 @@ Autoport: 1 pack(s)
       1 chunks of levels.rpf, built at start from the game's own (0 MB of stock data read)
 package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp 378 d8dec649af0e2bd8772f440ac929c6309c137ac262870e2e968b5385723c2a54
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/valoria_599a7e96/0x4a547df2f049a617.zft	cache/rebuilt/fda05c1f647d584f/0x4a547df2f049a617.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
@@ -36,7 +39,10 @@ Autoport: 1 pack(s)
       1 chunks of levels.rpf, built at start from the game's own (0 MB of stock data read)
 package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
-packages/autoport/.autoport-stamp 378 d8dec649af0e2bd8772f440ac929c6309c137ac262870e2e968b5385723c2a54
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/valoria_599a7e96/0x4a547df2f049a617.zft	cache/rebuilt/fda05c1f647d584f/0x4a547df2f049a617.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd

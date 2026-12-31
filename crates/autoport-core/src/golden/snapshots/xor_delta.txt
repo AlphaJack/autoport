@@ -15,7 +15,12 @@ Autoport: 2 pack(s)
   1 installer file(s), never run
 package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
 ## package
-packages/autoport/.autoport-stamp 453 d56b7c18c22a7ddd758cf30b23d2ca85f09afa0f1029163933dbc2299a55bde7
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/21317d84eb4e7ba8.bin	cache/ranges/a5d4b4a8db2d8fa4	22	0
+    ranges/9c260b772e44c781.bin	cache/ranges/f4596df29aacc5c6	22	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	413	0
 packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
 packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
 packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f
@@ -70,7 +75,12 @@ Autoport: 2 pack(s)
   1 installer file(s), never run
 package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
-packages/autoport/.autoport-stamp 453 d56b7c18c22a7ddd758cf30b23d2ca85f09afa0f1029163933dbc2299a55bde7
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/21317d84eb4e7ba8.bin	cache/ranges/a5d4b4a8db2d8fa4	22	0
+    ranges/9c260b772e44c781.bin	cache/ranges/f4596df29aacc5c6	22	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	413	0
 packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
 packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
 packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f

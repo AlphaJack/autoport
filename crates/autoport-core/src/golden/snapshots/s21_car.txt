@@ -4,10 +4,9 @@ s21 / bcps: s21 car: 3 files
 shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 193 + 15: a gap of 19 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 Autoport: 1 pack(s)
 == s21
@@ -15,13 +14,47 @@ Autoport: 1 pack(s)
       adds: bcps
       shared lists: dials, vehicleinfo
       3 grafts (0 models), donor entries cloned from the stock game
-package: 10 files in 1 packages; unchanged false, disabled false, linked 10, copied 0
+package: 12 files in 1 packages; unchanged false, disabled false, linked 12, copied 0
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of s21
 ## package
-packages/autoport/.autoport-stamp 1147 1641b75d969991a58f8584d833c60bd3d172e924a6fa41b01e11a00086ebc054
-packages/autoport/overrides/g/data.rpf 29136 a59811b3bd1a1db0af7cddf646e253399f14040aa536ea0fb08549f5d2973fd9
+packages/autoport/.autoport-stamp
+    {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	62f33540c28ebdf04da32bdf0b2e42399b1b2de0cc6656336b9b212d2b5da217
+    tables/diffs/0-eefb18218a97912c.s21diff	cache/carcopy/shared/tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	cache/carcopy/shared/tables/register.s21reg	56	0
+    tables/tables.json	cache/carcopy/shared/tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	cache/ranges/e8e09f6160fce43a	17	0
+    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	409	0
+    stream/s21_e4d21793/addon/bcps_hi.zft	cache/s21/3d29da633e2ad9c1/addon/bcps_hi.zft	32	0
+    stream/s21_e4d21793/addon/bcps_hi.zft.like	cache/s21/3d29da633e2ad9c1/addon/bcps_hi.zft.like	19	0
+    stream/s21_e4d21793/addon/bcps_vehicleinfo.zmt	cache/s21/3d29da633e2ad9c1/addon/bcps_vehicleinfo.zmt	28	0
+    stream/s21_e4d21793/addon/bcps_hi.zft.needs	cache/needs/1b01eb0ba8a78c6d	17	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c0a1d1db77a69a3578f75ece97
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "32ac70c033de8e92.bin",
+          "expect_sha256": "569bcc2fb4b02ac5e00e68ed0717d8fcf8d4862cd6b791db9b5247facd0c80c8",
+          "file": "data.rpf",
+          "offset": "0x6000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
 packages/autoport/scripts/main.luau 3297 62f33540c28ebdf04da32bdf0b2e42399b1b2de0cc6656336b9b212d2b5da217
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/s21_e4d21793/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
@@ -49,9 +82,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 189 13a00790ea6f936712e7c63846f5b82766f49a23eccabdc1ea52f45965cf4483
+packages/autoport/vise.mod.json 189 0c88249b9f73fa4870091506c7d69a229e619681f767c202f8b0697900b5277a
     {
-      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "12 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -79,10 +112,9 @@ s21 / bcps: s21 car built earlier (3 files)
 shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 193 + 15: a gap of 19 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 new cars' shared tables made earlier
 vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 Autoport: 1 pack(s)
@@ -91,13 +123,47 @@ Autoport: 1 pack(s)
       adds: bcps
       shared lists: dials, vehicleinfo
       3 grafts (0 models), donor entries cloned from the stock game
-package: 10 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+package: 12 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of s21
 ## package
-packages/autoport/.autoport-stamp 1147 1641b75d969991a58f8584d833c60bd3d172e924a6fa41b01e11a00086ebc054
-packages/autoport/overrides/g/data.rpf 29136 a59811b3bd1a1db0af7cddf646e253399f14040aa536ea0fb08549f5d2973fd9
+packages/autoport/.autoport-stamp
+    {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	62f33540c28ebdf04da32bdf0b2e42399b1b2de0cc6656336b9b212d2b5da217
+    tables/diffs/0-eefb18218a97912c.s21diff	cache/carcopy/shared/tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	cache/carcopy/shared/tables/register.s21reg	56	0
+    tables/tables.json	cache/carcopy/shared/tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	cache/ranges/e8e09f6160fce43a	17	0
+    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	409	0
+    stream/s21_e4d21793/addon/bcps_hi.zft	cache/s21/3d29da633e2ad9c1/addon/bcps_hi.zft	32	0
+    stream/s21_e4d21793/addon/bcps_hi.zft.like	cache/s21/3d29da633e2ad9c1/addon/bcps_hi.zft.like	19	0
+    stream/s21_e4d21793/addon/bcps_vehicleinfo.zmt	cache/s21/3d29da633e2ad9c1/addon/bcps_vehicleinfo.zmt	28	0
+    stream/s21_e4d21793/addon/bcps_hi.zft.needs	cache/needs/1b01eb0ba8a78c6d	17	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c0a1d1db77a69a3578f75ece97
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "32ac70c033de8e92.bin",
+          "expect_sha256": "569bcc2fb4b02ac5e00e68ed0717d8fcf8d4862cd6b791db9b5247facd0c80c8",
+          "file": "data.rpf",
+          "offset": "0x6000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
 packages/autoport/scripts/main.luau 3297 62f33540c28ebdf04da32bdf0b2e42399b1b2de0cc6656336b9b212d2b5da217
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/s21_e4d21793/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
@@ -125,9 +191,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 189 13a00790ea6f936712e7c63846f5b82766f49a23eccabdc1ea52f45965cf4483
+packages/autoport/vise.mod.json 189 0c88249b9f73fa4870091506c7d69a229e619681f767c202f8b0697900b5277a
     {
-      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "12 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",

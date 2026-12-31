@@ -12,7 +12,10 @@ Autoport: 2 pack(s)
       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
 package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp 378 5eda21eec8a91f45774b4a2ce51ab2b8fb3eedcd4f09ca8f04c226e44e514dfd
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft	cache/rebuilt/efb505519247e66e/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
@@ -44,7 +47,10 @@ Autoport: 2 pack(s)
       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
 package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
-packages/autoport/.autoport-stamp 378 5eda21eec8a91f45774b4a2ce51ab2b8fb3eedcd4f09ca8f04c226e44e514dfd
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft	cache/rebuilt/efb505519247e66e/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd

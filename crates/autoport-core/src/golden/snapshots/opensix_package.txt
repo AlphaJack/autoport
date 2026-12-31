@@ -1,13 +1,13 @@
 # start 1
 ## log
 ninja / Mine: car copy of fast: 8 add-on files
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 data.rpf: not rebuilt whole: a nested archive of it changes too
 Autoport: 1 pack(s)
 == ninja
@@ -16,17 +16,49 @@ Autoport: 1 pack(s)
       cloned from fast: the pack's 2 models over the copy's
       left out: what the pack sets in manifest.json (makeName, paints)
       not loaded: the package's other items (asi)
-package: 16 files in 1 packages; unchanged false, disabled false, linked 16, copied 0
+package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
 mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on mine shown Some("Mine") of ninja
 mine: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp 1946 e9714fe75adc91c394c3f2dfe2a8a8cf5bc0e8ad4d9260920370e9d6d20578b3
-packages/autoport/overrides/g/data.rpf 25040 7da2e913e623561cd6bac69a70a2382514f49835d966fef2cd014ca9d4967d2d
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	d5d736d149be9a7bd5eec980996a9b5be3d1d7b41d6a2cf89812440d5a11b54f
+    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
+    stream/ninja_a4597d1a/addon/mine.zft	cache/carcopy/077763b30ffd929f/addon/mine.zft	48	0
+    stream/ninja_a4597d1a/addon/mine.zft.like	cache/carcopy/077763b30ffd929f/addon/mine.zft.like	5	0
+    stream/ninja_a4597d1a/addon/mine_hi.zft	cache/carcopy/077763b30ffd929f/addon/mine_hi.zft	48	0
+    stream/ninja_a4597d1a/addon/mine_hi.zft.like	cache/carcopy/077763b30ffd929f/addon/mine_hi.zft.like	8	0
+    stream/ninja_a4597d1a/addon/mine_mid.zft	cache/carcopy/077763b30ffd929f/addon/mine_mid.zft	32	0
+    stream/ninja_a4597d1a/addon/mine_mid.zft.like	cache/carcopy/077763b30ffd929f/addon/mine_mid.zft.like	9	0
+    stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt	cache/carcopy/077763b30ffd929f/addon/mine_vehicleclass.zmt	1348	0
+    stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt	cache/carcopy/077763b30ffd929f/addon/mine_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 121b03bddee45d657920ba3248860124633356151a9a07fd2784b1d9648f92e2
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
 packages/autoport/scripts/main.luau 3299 d5d736d149be9a7bd5eec980996a9b5be3d1d7b41d6a2cf89812440d5a11b54f
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 10e46a4b2a7c2638eb38b7adf24f108960dc16f34199a8600de66fef5ada1252
@@ -42,9 +74,9 @@ packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461
     fast_mid
 packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
 packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
-packages/autoport/vise.mod.json 189 fb3f678b5e04e81684e5fc03f24e441ae6632982adc7604fcc0cd7038927d4c7
+packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
     {
-      "description": "16 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -69,13 +101,13 @@ packages/autoport/vise.mod.json 189 fb3f678b5e04e81684e5fc03f24e441ae6632982adc7
 # start 2
 ## log
 ninja / Mine: car copy made earlier
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
 data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: staged whole as overrides/g/data.rpf
 data.rpf: not rebuilt whole: a nested archive of it changes too
 new cars' shared tables made earlier
 Autoport: 1 pack(s)
@@ -85,17 +117,49 @@ Autoport: 1 pack(s)
       cloned from fast: the pack's 2 models over the copy's
       left out: what the pack sets in manifest.json (makeName, paints)
       not loaded: the package's other items (asi)
-package: 16 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on mine shown Some("Mine") of ninja
 mine: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp 1946 e9714fe75adc91c394c3f2dfe2a8a8cf5bc0e8ad4d9260920370e9d6d20578b3
-packages/autoport/overrides/g/data.rpf 25040 7da2e913e623561cd6bac69a70a2382514f49835d966fef2cd014ca9d4967d2d
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	d5d736d149be9a7bd5eec980996a9b5be3d1d7b41d6a2cf89812440d5a11b54f
+    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
+    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
+    stream/ninja_a4597d1a/addon/mine.zft	cache/carcopy/077763b30ffd929f/addon/mine.zft	48	0
+    stream/ninja_a4597d1a/addon/mine.zft.like	cache/carcopy/077763b30ffd929f/addon/mine.zft.like	5	0
+    stream/ninja_a4597d1a/addon/mine_hi.zft	cache/carcopy/077763b30ffd929f/addon/mine_hi.zft	48	0
+    stream/ninja_a4597d1a/addon/mine_hi.zft.like	cache/carcopy/077763b30ffd929f/addon/mine_hi.zft.like	8	0
+    stream/ninja_a4597d1a/addon/mine_mid.zft	cache/carcopy/077763b30ffd929f/addon/mine_mid.zft	32	0
+    stream/ninja_a4597d1a/addon/mine_mid.zft.like	cache/carcopy/077763b30ffd929f/addon/mine_mid.zft.like	9	0
+    stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt	cache/carcopy/077763b30ffd929f/addon/mine_vehicleclass.zmt	1348	0
+    stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt	cache/carcopy/077763b30ffd929f/addon/mine_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 121b03bddee45d657920ba3248860124633356151a9a07fd2784b1d9648f92e2
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
 packages/autoport/scripts/main.luau 3299 d5d736d149be9a7bd5eec980996a9b5be3d1d7b41d6a2cf89812440d5a11b54f
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 10e46a4b2a7c2638eb38b7adf24f108960dc16f34199a8600de66fef5ada1252
@@ -111,9 +175,9 @@ packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461
     fast_mid
 packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
 packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
-packages/autoport/vise.mod.json 189 fb3f678b5e04e81684e5fc03f24e441ae6632982adc7604fcc0cd7038927d4c7
+packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
     {
-      "description": "16 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",

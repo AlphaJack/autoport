@@ -7,7 +7,10 @@ Autoport: 1 pack(s)
       1 archive entries redirected
 package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp 374 3a8f7ea142881bc0a0b1a705eadebb40e2e41f1fccf30852751ab43100f5df3a
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/crx_829513ae/0x8fba3a05fb2e622e.zft	cache/rebuilt/6b1bd8793f3fd356/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/crx_829513ae/0x8fba3a05fb2e622e.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
@@ -34,7 +37,10 @@ Autoport: 1 pack(s)
       1 archive entries redirected
 package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
-packages/autoport/.autoport-stamp 374 3a8f7ea142881bc0a0b1a705eadebb40e2e41f1fccf30852751ab43100f5df3a
+packages/autoport/.autoport-stamp
+    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    stream/crx_829513ae/0x8fba3a05fb2e622e.zft	cache/rebuilt/6b1bd8793f3fd356/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
 packages/autoport/stream/crx_829513ae/0x8fba3a05fb2e622e.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
