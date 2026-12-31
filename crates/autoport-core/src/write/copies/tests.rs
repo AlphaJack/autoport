@@ -803,7 +803,8 @@ fn language_tables_stay_whole_and_logged() {
             "text tables of 1 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names"
         ]
     );
-||||||| parent of 4ead332 (feat(core): read the V Cars packs' staged gta5cars files)
+}
+
 /// The handling table of a pack's staged copy (the V Cars packs'), the game's with rows appended:
 /// its rows go in the shared tables, held by a car of no name of the component; a table that is
 /// not the game's with rows appended is left out, logged.
