@@ -186,16 +186,16 @@ const STAMP: &str = ".inputs";
 /// The vicerpf mod files a built folder keeps for [`shared`] (a dot folder: not staged).
 const MOD: &str = ".mod";
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "carcopy 8";
+const VERSION: &str = "carcopy 9";
 /// Game files a copy is made from.
 const GAME_FILES: [&str; 3] = ["packs.rpf", "levels.rpf", "data.rpf"];
-/// Largest game file staged whole when entries in it change (`common.rpf`, with the tints list
-/// that has no name to stage it by, is 6.6 MB), or rebuilt whole when they outgrow their room.
+/// Largest game file rebuilt whole when entries in it outgrow their room (`common.rpf`, with the
+/// tints list that has no name to stage it by, is 6.6 MB).
 const WHOLE_MAX: u64 = 64 << 20;
 /// The game folder's mount under vise-vfs `overrides/` (`g:/common.rpf`).
 const GAME_MOUNT: &str = "g";
 
-/// The game file a package path stages whole (`overrides/g/common.rpf`: `common.rpf`).
+/// The game file a package path stages whole, rebuilt (`overrides/g/common.rpf`: `common.rpf`).
 #[must_use]
 pub fn whole_file(rel: &str) -> Option<&str> {
     rel.strip_prefix(crate::write::package::OVERRIDES)?
@@ -438,8 +438,8 @@ pub struct Shared {
     /// Files for the VISE package.
     pub staged: Vec<Staged>,
     /// The same tables as byte ranges of the game's files (only tables whose decoded size stays
-    /// the same; `rechunk.rs`), for the package's `ranges/` where their game file is too large to
-    /// stage whole (`Session::ranges_in_package`).
+    /// the same; `rechunk.rs`), for the package's `ranges/` (`Session::ranges_in_package`): no
+    /// game file is staged whole with them.
     pub serve: Vec<Serve>,
     pub log: Vec<String>,
     /// The vehicle catalogue decoded, when s21 cars changed it: the package builds car copies'
@@ -526,9 +526,9 @@ pub fn shared(
     }
     let done = (|| -> R<()> {
         let mut game = Game::open(host, game_dir)?;
-        let (mut files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
+        let (files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
         out.catalogue = register(&changed);
-        let rebuilt = ranges(&game, game_dir, changed, &mut out, &mut files);
+        let rebuilt = ranges(&game, game_dir, changed, &mut out);
         let ranges: Files = out
             .serve
             .iter()
@@ -682,18 +682,11 @@ fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     Ok(out)
 }
 
-/// `changed` as byte ranges into `out`, or a log line why not; and each game file they fall in, up
-/// to [`WHOLE_MAX`], whole with them laid over into `files` (vise-vfs `overrides/g/`). Returns the
-/// game files, up to [`WHOLE_MAX`], with an entry that does not fit its room rebuilt whole with
-/// all of theirs, by their path in the package ([`Shared::unsigned`]).
-fn ranges(
-    game: &Game,
-    game_dir: &Path,
-    changed: Vec<Changed>,
-    out: &mut Shared,
-    files: &mut Files,
-) -> Files {
-    let mut by_file: BTreeMap<String, game::Patches> = BTreeMap::new();
+/// `changed` as byte ranges into `out` (vise-vfs `ranges/`, over the stock bytes: no game file is
+/// staged whole with them), or a log line why not. Returns the game files, up to [`WHOLE_MAX`],
+/// with an entry that does not fit its room rebuilt whole with all of theirs, by their path in the
+/// package ([`Shared::unsigned`]).
+fn ranges(game: &Game, game_dir: &Path, changed: Vec<Changed>, out: &mut Shared) -> Files {
     // each top-level archive's changes, and whether one of them does not fit its room
     let mut by_archive = ByArchive::new();
     // files with a change in a nested archive, which a rebuild of the top one would lose
@@ -715,10 +708,6 @@ fn ranges(
                     e.name,
                     patches.len()
                 ));
-                by_file
-                    .entry(file.clone())
-                    .or_default()
-                    .extend(patches.iter().cloned());
                 out.serve
                     .extend(patches.into_iter().map(|(offset, bytes)| Serve {
                         file: file.clone(),
@@ -727,17 +716,6 @@ fn ranges(
                     }));
             }
             Err(err) => out.log.push(format!("not served as byte ranges: {err}")),
-        }
-    }
-    for (file, patches) in by_file {
-        match whole(game.files(), &game_dir.join(&file), &patches) {
-            Ok(Some(b)) => {
-                let rel = format!("{}/{GAME_MOUNT}/{file}", crate::write::package::OVERRIDES);
-                out.log.push(format!("{file}: staged whole as {rel}"));
-                files.insert(rel, b);
-            }
-            Ok(None) => {}
-            Err(err) => out.log.push(format!("{file}: not staged whole: {err}")),
         }
     }
     by_archive.retain(|a, (_, outgrown)| {
@@ -785,32 +763,6 @@ fn rebuilt(game: &Game, game_dir: &Path, by_archive: ByArchive, log: &mut Vec<St
         }
     }
     out
-}
-
-/// The game file at `path` with `patches` laid over it, when it is at most [`WHOLE_MAX`].
-fn whole(
-    fs: &dyn crate::files::Files,
-    path: &Path,
-    patches: &game::Patches,
-) -> io::Result<Option<Vec<u8>>> {
-    let size = fs.meta(path)?.len;
-    if size > WHOLE_MAX {
-        return Ok(None);
-    }
-    let mut b = Vec::from(fs.read(path)?);
-    for (at, p) in patches {
-        let range = usize::try_from(*at)
-            .ok()
-            .and_then(|at| Some(at..at.checked_add(p.len())?));
-        let Some(to) = range.and_then(|r| b.get_mut(r)) else {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "a byte range past the file's end",
-            ));
-        };
-        to.copy_from_slice(p);
-    }
-    Ok(Some(b))
 }
 
 /// A game entry changed: (archive, entry, new decoded bytes).
@@ -988,9 +940,7 @@ fn tables(
             }
         }
         files.append(&mut handed.files);
-        for (rel, b) in i.overrides {
-            files.insert(format!("{}/{rel}", crate::write::package::OVERRIDES), b);
-        }
+        files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
     let roofs = valet::roofs(game.files(), s21);
@@ -1017,6 +967,24 @@ fn tables(
         changed.push((a, e, raised));
     }
     Ok((files, changed))
+}
+
+/// The tables staged by their path under the package's `overrides/`, but for those vise-vfs merges:
+/// it serves its merged table at the same path (`handling`: `platform/data/vehiclehandling.zmt`,
+/// from `mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE 1.2.5, #686), so a
+/// whole copy there is not shipped.
+fn by_path(handed: &vise::Tables, overrides: Files, log: &mut Vec<String>) -> Files {
+    let mut out = Files::new();
+    for (rel, b) in overrides {
+        if !rel.contains(".rpf/") && handed.serves(&rel) {
+            log.push(format!(
+                "{rel}: not staged whole by its path; vise-vfs serves its merge there"
+            ));
+        } else {
+            out.insert(format!("{}/{rel}", crate::write::package::OVERRIDES), b);
+        }
+    }
+    out
 }
 
 /// The type (extension) of the game's entry `at`, when its file has one entry by that key and it is
