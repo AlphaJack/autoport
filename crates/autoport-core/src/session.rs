@@ -411,7 +411,7 @@ impl Session {
     /// `cars-metadata.json` for what loaded, in load order.
     #[must_use]
     pub fn metadata(&self) -> String {
-        crate::write::metadata::render(&self.packs, &self.loaded_in_order())
+        crate::write::metadata::render(&self.plan.listed(&self.loaded_in_order()))
     }
 
     /// What loaded, in load order, each once.

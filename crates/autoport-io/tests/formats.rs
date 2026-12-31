@@ -776,7 +776,7 @@ fn every_layout_end_to_end() {
 
     // cars-metadata.json: the stock cars replaced, once each.
     let doc: serde_json::Value =
-        serde_json::from_str(&metadata::render(&packs, &plan.kept)).unwrap();
+        serde_json::from_str(&metadata::render(&plan.listed(&plan.kept))).unwrap();
     let models: Vec<&str> = doc["cars"]
         .as_array()
         .unwrap()
