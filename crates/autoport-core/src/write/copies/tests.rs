@@ -1,6 +1,6 @@
 use super::sources::own_model;
 use super::*;
-use crate::files::Memory;
+use crate::files::{Files as _, Memory};
 use crate::model::CopySource;
 use crate::read::register::Renaming;
 
@@ -403,7 +403,7 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     );
     assert_eq!(log.len(), 1, "{log:?}");
     assert!(log[0].starts_with("p / mine: no car copy: "), "{log:?}");
-    assert!(log[0].contains(crate::read::game::EXE), "{log:?}");
+    assert!(log[0].contains(game::EXE), "{log:?}");
     // the model it adds still wants room in the pool: not made without the game
     let plan = Plan {
         kept: vec![crate::plan::At {
