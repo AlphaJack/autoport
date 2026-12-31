@@ -288,7 +288,7 @@ pub fn collect(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Staged> {
 #[must_use]
 pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     let mut out = Vec::new();
-    let kept = (plan.kept.iter()).map(|at| &packs[at.pack].components[at.component]);
+    let kept = (plan.kept.iter()).filter_map(|at| packs.get(at.pack)?.components.get(at.component));
     let chosen = StagedCopy::chosen(kept.filter(|c| stages(c)));
     for &at in &plan.kept {
         let pack = &packs[at.pack];

@@ -44,11 +44,11 @@ fn number(folder: &Path) -> Option<u32> {
     n.parse().ok()
 }
 
-/// The copy the file `f` (below `root`) is in.
-pub(super) fn copy_of(root: &Path, f: &Path) -> Option<Found> {
-    f.ancestors()
+/// The copy a file is in, by its path `rel` below the pack's root (the copy's folder below it too).
+pub(super) fn copy_of(rel: &Path) -> Option<Found> {
+    rel.ancestors()
         .skip(1)
-        .take_while(|a| a.starts_with(root) && *a != root)
+        .filter(|a| !a.as_os_str().is_empty())
         .find_map(|a| {
             let folder = a.parent()?;
             let order = number(folder)?;
@@ -78,12 +78,18 @@ pub(super) fn set_aside(pack: &mut Pack, f: &Path) {
 /// highest number.
 pub(super) fn chosen(root: &Path, files: &[PathBuf]) -> Option<Found> {
     let mut best: Option<Found> = None;
-    for c in files.iter().filter_map(|f| copy_of(root, f)) {
+    for f in files {
+        let Some(c) = f.strip_prefix(root).ok().and_then(copy_of) else {
+            continue;
+        };
         if best.as_ref().is_none_or(|b| c.order > b.order) {
             best = Some(c);
         }
     }
-    best
+    best.map(|c| Found {
+        files: root.join(c.files),
+        ..c
+    })
 }
 
 /// The copy `copy` for the component folder `dir` (below `root`), when the copy has that folder.

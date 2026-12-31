@@ -173,7 +173,11 @@ pub fn scan_with(
     let mut stream_roots = BTreeSet::new();
     let mut carloaders = BTreeSet::new();
     for f in &files {
-        if staged::copy_of(root, f).is_some() {
+        if f.strip_prefix(root)
+            .ok()
+            .and_then(staged::copy_of)
+            .is_some()
+        {
             staged::set_aside(&mut pack, f);
             continue;
         }
