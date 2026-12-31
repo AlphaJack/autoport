@@ -72,6 +72,7 @@ golden! {
     lncar: Cars, packs::lncar;
     vise_stream: Cars, packs::stream;
     vise_stream_catalogue: Cars, packs::stream_catalogue;
+    v_cars_staged: Cars, packs::v_cars_staged;
     loose_addon_set: Cars, packs::addon_set;
     americasm: Cars, packs::americasm;
     americasm_new_car: Cars, packs::americasm_new_car;

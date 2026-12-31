@@ -81,6 +81,31 @@ pub(super) fn stream_catalogue(host: &Memory, _game: &Path) {
     );
 }
 
+/// A V Cars 1.3 pack: its cars in `mods/stream/gta5-pack1/`, the files the packs share staged as
+/// `mods/gta5cars/<NNNN-pack>/files/<path>.bin` (the catalogue, the handling table with its row).
+pub(super) fn v_cars_staged(host: &Memory, _game: &Path) {
+    let mods = cars().join("vcars-pack1").join("mods");
+    put_models(host, &mods.join("stream").join("gta5-pack1"), "vnew");
+    let files = mods.join("gta5cars").join("0010-pack1").join("files");
+    host.put(
+        &files
+            .join("mods")
+            .join("stream")
+            .join("gta5-pack1")
+            .join("lights_and_vehicleinfo.zmt.bin"),
+        crate::write::catalogue::tests::synthetic(fixture::CATALOGUE_ROOM),
+    );
+    let own: &[_] = &[(MASS, 1000.0)];
+    let table = handled(&[("fast", 11, "", own), ("vnew", 15, "", own)]);
+    host.put(
+        &files
+            .join("platform")
+            .join("data")
+            .join("vehiclehandling.zmt.bin"),
+        table,
+    );
+}
+
 /// A loose add-on set: models and the car's own `vehicleinfostr`, nothing declared.
 pub(super) fn addon_set(host: &Memory, _game: &Path) {
     let addon = cars().join("a45").join("mods").join("stream").join("addon");

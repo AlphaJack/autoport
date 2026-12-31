@@ -133,7 +133,7 @@ pub(super) fn grafts(host: &Memory, _game: &Path) {
 pub(super) fn valet(host: &Memory, _game: &Path) {
     let dir = bcps(host, "valet");
     let ini = format!(
-        "[car]\ncode={:x}\n[gauges]\non=1\n[roof]\non=1\n[sound]\nlike=fast\n[item]\nid=my_item\n[spoiler]\nparent=3\n",
+        "[car]\ncode={:x}\n[gauges]\non=1\n[roof]\non=1\n[sound]\nlike=fast\n[item]\nid=my_item\n[spoiler]\nparent=3\n[dents]\nprint=0.5\n[keep]\nprint=1\n",
         name_hash("bcps")
     );
     host.put(&dir.join("valet.ini"), ini);
