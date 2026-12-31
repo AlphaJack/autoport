@@ -423,3 +423,6 @@ fn rounded(mut b: Vec<u8>, grain: u32) -> Vec<u8> {
     }
     b
 }
+
+#[cfg(test)]
+mod tests;

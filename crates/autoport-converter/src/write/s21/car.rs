@@ -683,4 +683,107 @@ mod tests {
         assert_eq!(h64("akane_hi"), 0x5250_8ebc_70cd_3f15);
         assert_eq!(h64("AKANE"), 0x81c1_7fd1_616d_25f4);
     }
+    /// Each name refused says why: its start, its letters, longer than the donor's or than the
+    /// game takes, the donor's own.
+    #[test]
+    fn names_are_refused_with_why() {
+        let long = "abcdefghijklmnopq";
+        let cases = [
+            ("akane", "Akan", Some(Name::Start)),
+            ("akane", "a-b", Some(Name::Letters)),
+            ("akane", "akane2", Some(Name::LongerThan("akane".into()))),
+            (long, &long[1..], Some(Name::TooLong)),
+            ("akane", "akane", Some(Name::Donor)),
+            ("akane", "a_2", None),
+        ];
+        for (donor, name, why) in cases {
+            assert_eq!(check_name(Renaming { donor, name }), why, "{name}");
+        }
+    }
+
+    /// The game's class sheets, by class, in a made-up game; any other entry does not read.
+    struct Sheets(BTreeMap<String, Vec<u8>>);
+
+    impl Game for Sheets {
+        fn get(&mut self, at: Entry<'_>, what: &str) -> Result<Vec<u8>, Refused> {
+            let found = self.0.iter().find(|(class, _)| {
+                at == Entry {
+                    file: LEVELS,
+                    archive: h64(&format!("{VEHICLES}{class}")),
+                    entry: h64(class),
+                }
+            });
+            found
+                .map(|(_, d)| d.clone())
+                .ok_or_else(|| Refused::Unread {
+                    what: what.to_owned(),
+                    error: std::io::Error::other("not in the made-up game").into(),
+                })
+        }
+    }
+
+    /// A class sheet with a model row for `car` alone.
+    fn sheet_of(car: &str) -> Vec<u8> {
+        // the model part, its 0xb0-byte rows, and the filler that ends the type rows
+        let (model, row, end) = (0x3511_3883u32, 0xb0u32, 0x7070_7070_7070_7070u64);
+        let mut d = b"PSIN\0\0\0\0".to_vec();
+        d.extend(model.to_le_bytes());
+        d.extend(row.to_le_bytes());
+        d.extend(end.to_le_bytes());
+        d.resize(32, 0);
+        d.resize(32 + 8, 0);
+        d.extend(h64(car).to_le_bytes());
+        d.resize(32 + 0xb0, 0);
+        d
+    }
+
+    /// The donor's class is the first class whose sheet has it; with no sheet read the first
+    /// reason is given, with sheets read but none of the donor's its name, and a sheet that is
+    /// not one is refused.
+    #[test]
+    fn the_donor_s_class_is_the_first_sheet_that_has_it() {
+        let mut none = Sheets(BTreeMap::new());
+        let Err(Refused::NoSheet(Some(why))) = find_class(&mut none, "fast") else {
+            panic!("a class read in an empty game");
+        };
+        assert!(
+            matches!(&*why, Refused::Unread { what, .. } if what == "the class sheet vehicles_cars_super"),
+            "{why}"
+        );
+        let mut game = Sheets(BTreeMap::from([
+            ("vehicles_cars_coupe".to_owned(), sheet_of("other")),
+            ("vehicles_cars_compact".to_owned(), sheet_of("fast")),
+        ]));
+        let (class, d) = find_class(&mut game, "fast").unwrap();
+        assert_eq!(class, "vehicles_cars_compact");
+        assert_eq!(d, sheet_of("fast"));
+        assert_eq!(
+            find_class(&mut game, "nobody").unwrap_err(),
+            Refused::NoClass("nobody".into())
+        );
+        game.0
+            .insert("vehicles_cars_super".to_owned(), b"junk".to_vec());
+        assert_eq!(
+            find_class(&mut game, "fast").unwrap_err(),
+            Refused::NotSheet
+        );
+    }
+
+    /// The donor's walk row under the new name, the rest of it as the donor's; none for a donor
+    /// the list lacks.
+    #[test]
+    fn the_walk_row_is_the_donor_s_renamed() {
+        let row = |car: &str, rest: u64| [h64(car).to_le_bytes(), rest.to_le_bytes()].concat();
+        let list = [row("other", 1), row("fast", 2)].concat();
+        let fast = Renaming {
+            donor: "fast",
+            name: "mine",
+        };
+        assert_eq!(walk(&list, fast), Some(row("mine", 2)));
+        let nobody = Renaming {
+            donor: "nobody",
+            name: "mine",
+        };
+        assert_eq!(walk(&list, nobody), None);
+    }
 }
