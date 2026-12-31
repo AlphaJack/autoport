@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use crate::error::FileError;
 use crate::files::{Files, Host};
 use crate::ir::{Asset, Car};
-use crate::read::formats::text::HEX;
+use crate::text::HEX;
 use crate::vise::Staged;
 use crate::write::package::OVERRIDES;
 

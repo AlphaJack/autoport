@@ -6,8 +6,8 @@
 use std::fmt;
 use std::io::Read;
 
-use super::text::{self, SHA_LEN};
 use crate::names::VicerpfKey;
+use crate::text::{self, SHA_LEN};
 
 /// Why a vicerpf mod's files, an installer's `liste.txt` and diffs, or an `MVP1` recipe do not read.
 #[derive(Debug)]

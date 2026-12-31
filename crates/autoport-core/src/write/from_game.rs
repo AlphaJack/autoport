@@ -16,12 +16,12 @@ use crate::game::OpenError;
 use crate::game::find_game_file;
 use crate::model::{Component, Format, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
-use crate::read::formats::{ctex, dfx2, opensix, patches_txt, text, vrv1};
+use crate::read::formats::{ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::Below as _;
 use crate::span::Span;
 use crate::write::apply::Serve;
 use crate::write::rebuild::{RebuildError, Rebuilt};
-use crate::{game, game::stock, hash, read::scan};
+use crate::{game, game::stock, hash, read::scan, text};
 use fixes::Bases;
 
 mod fixes;
