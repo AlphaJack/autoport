@@ -105,7 +105,8 @@ impl Made {
             d.extend_from_slice(b);
         }
         d.resize(d.len().next_multiple_of(ALIGN), 0);
-        put64(&mut d, BLOCK_TABLE, base(d.len()));
+        let table = base(d.len());
+        put64(&mut d, BLOCK_TABLE, table);
         let n = u16::try_from(rows.len()).unwrap();
         d[BLOCK_COUNT..BLOCK_COUNT + 2].copy_from_slice(&n.to_le_bytes());
         for (ty, size, at) in rows {
@@ -116,7 +117,8 @@ impl Made {
             put64(&mut d, row + BLOCK_AT, base(at));
         }
         let table = d.len();
-        put64(&mut d, STRUCT_TABLE, base(table));
+        let structs = base(table);
+        put64(&mut d, STRUCT_TABLE, structs);
         let n = u16::try_from(self.structs.len()).unwrap();
         d[STRUCT_COUNT..STRUCT_COUNT + 2].copy_from_slice(&n.to_le_bytes());
         let fields_at = table + STRUCT_ROW * self.structs.len();
