@@ -1183,7 +1183,7 @@ mod tests {
             crate::model::Component::new(crate::model::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
-        let rebuild = |game: &mut Option<Result<Archives, OpenError>>| {
+        let run = |game: &mut Option<Result<Archives, OpenError>>| {
             rebuild_redirects(
                 &host,
                 &comp,
@@ -1199,12 +1199,12 @@ mod tests {
             )
             .unwrap()
         };
-        let rebuilt = rebuild(&mut game);
-        assert_eq!((rebuilt.files, rebuilt.notes.len()), (0, 0), "{rebuilt:?}");
-        assert_ne!(rebuilt.ranges, 0);
+        let built = run(&mut game);
+        assert_eq!((built.files, built.notes.len()), (0, 0), "{built:?}");
+        assert_ne!(built.ranges, 0);
         assert!(!host.exists(&out.join(format!("0x{key:016x}.zmt"))));
         let serve = served(&host, &out);
-        assert_eq!(serve.len(), rebuilt.ranges);
+        assert_eq!(serve.len(), built.ranges);
         assert!(serve.iter().all(|s| s.file == "levels.rpf"));
         let mut want = stock;
         want[..4].copy_from_slice(b"EDIT");
@@ -1216,8 +1216,8 @@ mod tests {
             .map(|s| (s.offset, s.bytes.to_vec()))
             .collect();
         assert_eq!(game_ro.read_patched(arc, &entry, patches).unwrap(), want);
-        let again = rebuild(&mut game);
-        assert_eq!((again.cached, again.ranges), (true, rebuilt.ranges));
+        let again = run(&mut game);
+        assert_eq!((again.cached, again.ranges), (true, built.ranges));
     }
 
     /// A game file rebuilt whole takes an entry of another size, and keeps the others.
