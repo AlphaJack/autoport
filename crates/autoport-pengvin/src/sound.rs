@@ -18,7 +18,7 @@ use autoport_core::sound::{self, CALL_LEN, Call, Error, PROLOGUE, SOUND_ID, Tabl
 use pengvin_mod::Host;
 use pengvin_mod::hooks::Regs;
 
-use crate::signature::{image, read, sections};
+use crate::signature::{held, image, read, sections};
 
 static HOST: OnceLock<Host> = OnceLock::new();
 static TABLE: OnceLock<Table> = OnceLock::new();
@@ -71,7 +71,7 @@ unsafe extern "C" fn before(_user: usize, regs: *mut Regs) {
 ///
 /// # Errors
 /// No image, the call is not found once or its target is unknown code, or `PengVIn` refused the
-/// hook ([`Error::Taken`]: another mod patches the call).
+/// hook ([`Error::Held`]: another mod patches the call).
 #[expect(
     unsafe_code,
     reason = "the ABI's call hook, at a call found and checked"
@@ -111,6 +111,6 @@ pub fn hook(host: Host, table: Table) -> Result<String, Error> {
     if staged {
         Ok(sound::hooked(rva, start, cars))
     } else {
-        Err(Error::Taken)
+        Err(Error::Held(held(host, rva)))
     }
 }

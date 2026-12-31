@@ -16,7 +16,7 @@ use autoport_core::sound::{
     self, CALL_LEN, Call, Error, PROLOGUE, Rel, SOUND_ID, STUB_LEN, Start, Table,
 };
 
-use crate::signature::{Image, read, sections};
+use crate::signature::{Image, held, read, sections};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
@@ -174,11 +174,17 @@ fn target_start(image: Image, target: usize) -> Result<Start, Error> {
 /// Gives the add-ons of `table` their donor's sound in `image`: a line for the log, or why not.
 ///
 /// # Errors
-/// The call is not found once, its target is unknown code, no stub fits near the image, or the
-/// call changed meanwhile.
+/// The call is not found once ([`Error::Held`] when another mod's patch is over it), its target
+/// is unknown code, no stub fits near the image, or the call changed meanwhile.
 pub fn hook(image: Image, table: Table) -> Result<String, Error> {
     let sections = sections(image)?;
-    let rva = sound::find(&sections, |rva, out| read(image, rva, out))?;
+    let rva = match sound::find(&sections, |rva, out| read(image, rva, out)) {
+        Err(Error::Scan(ScanError::Found(0))) => {
+            let patch = held(image, &sections, &sound::PATTERN);
+            return Err(patch.map_or(Error::Scan(ScanError::Found(0)), Error::Held));
+        }
+        found => found?,
+    };
     let mut bytes = [0u8; CALL_LEN];
     if !read(image, rva, &mut bytes) {
         return Err(Error::Scan(ScanError::Unread(rva)));
