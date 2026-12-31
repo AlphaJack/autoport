@@ -3,6 +3,7 @@ use crate::files::{Files, Memory};
 use crate::fixture;
 use crate::write::s21build::lists;
 use crate::write::s21build::tests::diff;
+use crate::write::valet_lamps::tests::{LIGHT_SIZE, a, lamps, lights, presets};
 use vicerpf_core::hash::joaat;
 
 fn hex_of(name: &str) -> String {
@@ -320,4 +321,82 @@ fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
     .unwrap();
     assert_eq!(rows.table, TableId::Handling);
     assert!(matches!(rows.rows, RowSet::PsinAppend(ref f) if !f.is_empty()));
+}
+
+/// The preset file of a car with lamps, and its lights rows pointed at it: synthetic presets
+/// (`valet_lamps::tests`), no game bytes.
+#[test]
+fn a_car_with_lamps_gets_a_preset_file_of_its_own() {
+    let entry = Entry {
+        name: valet_lamps::ENTRY,
+        hash32: None,
+        ty: None,
+        offset: 0,
+        stored: 0,
+        size: 0,
+        cipher: None,
+        chunks: Vec::new(),
+        chunk_fmt: 0,
+        digest: None,
+        virt: 0,
+        rsc: Some([0x8000_0002, 0x0000_0002]),
+    };
+    let lamped = Lamped {
+        entry,
+        presets: Presets::parse(presets(LIGHT_SIZE)).unwrap(),
+    };
+    let sheet = lights(0x40);
+    let words = [u32::try_from(sheet.len()).unwrap() | 2, 0];
+    let mut files = BTreeMap::new();
+    files.insert(
+        "golf_lights.zmt".to_owned(),
+        game::with_loose_head(words, &sheet),
+    );
+    let set = lamps();
+    let want = Request {
+        car: "Golf",
+        lamps: &set,
+    };
+    let lines = lamp_files(&lamped, want, &mut files);
+    assert!(
+        lines.last().unwrap().starts_with("2 lamp rows"),
+        "{lines:?}"
+    );
+    let preset = &files["golf_valet_lamps.ztyp"];
+    assert_eq!(&preset[..4], b"RSC8");
+    assert_eq!((preset.len() - 16) % 0x1_0000, 0);
+    let (_, body) = read_loose(&files["golf_lights.zmt"]).unwrap();
+    assert_ne!(body, &sheet[..]);
+    let own = name_hash("golf_valet_lamps").to_le_bytes();
+    assert!(body.windows(8).any(|w| w == own));
+    assert!(body.windows(8).any(|w| w == a().to_le_bytes()));
+    files.remove("golf_lights.zmt");
+    let lines = lamp_files(&lamped, want, &mut files);
+    assert_eq!(
+        lines,
+        ["left out; the car has no golf_lights.zmt of its own"]
+    );
+}
+
+/// A game without the presets file: the car's lamps are left out, with why, once read.
+#[test]
+fn lamps_are_left_out_without_the_game_s_presets() {
+    let host = Memory::new();
+    let dir = fixture::s21_game(&host, "s21_no_presets");
+    let mut game = Game::fixture(&host, &dir);
+    let mut presets = None;
+    let set = lamps();
+    let want = Request {
+        car: "golf",
+        lamps: &set,
+    };
+    let mut made = Addons::default();
+    own_lamps(&mut game, &mut presets, want, &mut made);
+    assert!(
+        made.notes[0]
+            .starts_with("valet_lights.txt: left out; the game's light presets (levels.rpf): "),
+        "{:?}",
+        made.notes
+    );
+    assert!(matches!(presets, Some(Err(_))));
 }

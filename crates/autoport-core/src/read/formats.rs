@@ -8,6 +8,7 @@ pub mod patches_txt;
 pub mod ranges;
 pub mod s21;
 pub mod valet;
+pub mod valet_lights;
 pub mod vicemod;
 pub mod vicerpf;
 pub mod vrv1;

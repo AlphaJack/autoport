@@ -13,8 +13,10 @@
 //! - `valet_glow.txt`: the car's [`Glow`](crate::ir::glow::Glow) node, its points of light,
 //!   which the s21 writer puts in the car's model item of its models fragment
 //!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
+//! - `valet_lights.txt`: a light preset of the car's own, made with the car's files at start
+//!   (`write/valet_lamps.rs`, from `s21cars.rs`);
 //! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
-//!   game's item, price and unlock lists in memory), the moving spoiler, and `valet_lights.txt`.
+//!   game's item, price and unlock lists in memory), and the moving spoiler.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
@@ -38,7 +40,7 @@ use crate::model::{Component, Pack};
 use crate::names::PatchKey;
 use crate::plan::Plan;
 use crate::read::formats::s21;
-use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Shares, Valet};
+use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, Shares, Valet};
 use crate::read::table_diff::{self, List};
 use crate::text::hex64;
 use crate::write::carcopy::{self, Game, Keyed};
@@ -98,11 +100,10 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// A `valet.ini` read, and which of Valet's own files are beside it.
+/// A `valet.ini` read, and whether Valet's `valet_glow.txt` is beside it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub valet: Valet,
-    pub lights: bool,
     /// The text of `valet_glow.txt`, when it is there.
     pub glow: Option<String>,
 }
@@ -129,7 +130,6 @@ pub(crate) fn find(fs: &dyn Files, c: &Component) -> Option<Result<Found, valet:
     });
     Some(valet::read(&text, players.as_deref()).map(|valet| Found {
         valet,
-        lights: named(fs, dir, LIGHTS).is_some(),
         glow: named(fs, dir, GLOW).and_then(|p| fs.read_string(&p).ok()),
     }))
 }
@@ -303,21 +303,10 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
         let why = p.fault.unwrap_or("a mod shop item Valet adds as [item]'s");
         out.push(format!("[{}] {}: left out; {why}", p.section, p.id));
     }
-    for (asked, what, how) in [
-        (
-            v.wants(Ask::Spoiler),
-            "[spoiler]",
-            "a spoiler turned with the speed (spoiler.h)",
-        ),
-        (
-            found.lights,
-            LIGHTS,
-            "each light set as the game makes it (features.c f_made)",
-        ),
-    ] {
-        if asked {
-            out.push(format!("{what}: left out; {how} {code}"));
-        }
+    if v.wants(Ask::Spoiler) {
+        out.push(format!(
+            "[spoiler]: left out; a spoiler turned with the speed (spoiler.h) {code}"
+        ));
     }
     out
 }
@@ -587,11 +576,10 @@ mod tests {
                    [part1]\nid=hood\npart=1\ncopy=2\n[spoiler]\nparent=3\n[dents]\nprint=1\n[keep]\nprint=1";
         let found = Found {
             valet: valet::read(ini, None).unwrap(),
-            lights: true,
             glow: None,
         };
         let lines = left_out(&car, &found);
-        assert_eq!(lines.len(), 4, "{lines:?}");
+        assert_eq!(lines.len(), 3, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("left out")));
         assert!(lines[0].contains("register names it"), "{}", lines[0]);
     }
@@ -662,14 +650,13 @@ mod tests {
             &dir.join("Valet.INI"),
             b"[car]\ncode=5\n[gauges]\non=1\n[car]\ndonor=6".to_vec(),
         );
-        host.put(&dir.join(LIGHTS), Vec::new());
         host.put(
             &Path::new("mods").join("MyCar.ini"),
             b"[gauges]\non=0".to_vec(),
         );
         let c = Component::new(Format::S21, dir, "mycar");
         let f = find(&host, &c).unwrap().unwrap();
-        assert_eq!((f.valet.code, f.lights, f.glow), (5, true, None));
+        assert_eq!((f.valet.code, f.glow), (5, None));
         assert!(!f.valet.wants(Ask::Gauges));
         let dll = Component::new(Format::S21Dll, "x.dll".into(), "x");
         assert!(find(&host, &dll).is_none());

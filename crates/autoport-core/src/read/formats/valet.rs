@@ -167,12 +167,12 @@ impl Valet {
 
 /// An INI file's sections, each with its keys, in their order.
 #[derive(Debug, Default)]
-struct Ini {
+pub(super) struct Ini {
     sections: Vec<(String, Vec<(String, String)>)>,
 }
 
 impl Ini {
-    fn parse(text: &str) -> Self {
+    pub(super) fn parse(text: &str) -> Self {
         let mut ini = Self::default();
         for line in text.lines().map(str::trim) {
             if let Some(name) = line.strip_prefix('[').and_then(|l| l.split_once(']')) {
@@ -188,7 +188,7 @@ impl Ini {
     }
 
     /// The value of `key` in `section`, the first of each, empty or not; `None` when not there.
-    fn given(&self, at: Key<'_>) -> Option<&str> {
+    pub(super) fn given(&self, at: Key<'_>) -> Option<&str> {
         let Key { section, key } = at;
         let keys = &self
             .sections
@@ -217,9 +217,9 @@ impl Ini {
 
 /// A key of a section.
 #[derive(Clone, Copy)]
-struct Key<'a> {
-    section: &'a str,
-    key: &'a str,
+pub(super) struct Key<'a> {
+    pub(super) section: &'a str,
+    pub(super) key: &'a str,
 }
 
 const CAR_CODE: Key<'_> = Key {

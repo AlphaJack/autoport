@@ -79,9 +79,10 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([Engine sound](#engine-sound-of-new-cars)); its dents
     and kept parts are applied, approximately, by a script of the package: one dent scale for the
     whole car, and all its pieces kept on, not only the joints named (VISE 1.2.5 answers the dent
-    scale with `not_supported`, so dents stay the game's until VISE offers it). Its own catalogue
-    item, mod shop parts, moving spoiler and lamps' strength and reach need Valet's own code in the game and are left
-    out, each named in the log ([details](#valet-valetini)).
+    scale with `not_supported`, so dents stay the game's until VISE offers it). Its lamps get a
+    light preset of the car's own, an add-on archetype file VISE loads ([details](#lamps-valet_lightstxt);
+    not yet tried in the game). Its own catalogue item, mod shop parts and moving spoiler need
+    Valet's own code in the game and are left out, each named in the log ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw model,
     texture dictionary, vertex buffer or clip (no `RSC8` or `VRES` head) of another length than the
     game file's, which has a physical block, as its parts can't be checked against the memory blocks
@@ -486,8 +487,68 @@ car's rows, with the s21 car's own:
 | `[spoiler]` | a spoiler joint turned with the speed (`spoiler.h`) | left out: runs each frame in the game |
 | `[dents]` `print`, `ends`, `middle` | the share of each dent that shows, `ends` at the front and rear and `middle` at the doors (0 to 1, the player's `<car>.ini` over the car's), the car known by its undamaged corners (`dents.h`) | one dent scale for the whole car, by the package's script ([below](#dents-and-kept-parts)): approximated |
 | `[keep]` `print`, `joints` | the parts of up to 6 joints never come off, with the strength -2 in the model's part records (`keep.h`) | every breakable piece of the car kept on, by the package's script ([below](#dents-and-kept-parts)): approximated |
-| `valet_lights.txt` | strength, reach and size set on each light as the game makes it (`f_made`) | left out: which fields of the car's lights rows give them is not known |
+| `valet_lights.txt` | strength, reach and size set on each light of the car's lamps as the game makes it (`f_lights_file`, `f_made`) | a light preset of the car's own, which its lamp rows name ([below](#lamps-valet_lightstxt)) |
 | `valet_glow.txt` | more points of light for the car's lamps, added to the car's line of the shared models list in memory (`f_glow_file`, `f_points`) | the same in the car's model item of its `.s21models` fragment, merged into the list with VISE ([below](#points-of-light-valet_glowtxt)) |
+
+#### Lamps (`valet_lights.txt`)
+
+`valet_lights.txt` beside the car's `valet.ini` has `group <name>` lines, then `lamp <code hex> <group
+number> <lumens> <reach> <along> <across> [<smoke 0 or 1> [<x> <y> <z>]]` lines; the player's
+`mods/<car>.ini` scales a group's lumens by `[lights] <name>` and the haze by `[lights] haze` (0 to
+100, else 1), and `[lights] on=0` turns them off. `read/formats/valet_lights.rs` reads it as Valet's
+`f_lights_file` does (each line from its start, a lamp line with 6, 7 or 10 numbers and a group named
+before it, the first 8 groups and 96 lamps) into the car IR's lamps (`crate::ir::lamps`).
+
+Valet sets each light of a lamp as the game makes it (hook at 0x14014ae85, 1.0.2.1). Where the
+light comes from [V, binary and `am_lights_proxy.ztyp`]:
+
+- A lamp row of the car's `lights.zmt` (type `ba860a07`, 64 bytes): +0 the lamp code (Valet's
+  `lamp`), +8 u64 the preset's key, +0x10 its group, +0x30 the offset on the joint (Valet's `x y z`).
+- 0x14014a8e0 looks the key up among the archetypes the game has loaded, takes the archetype's light
+  extension (`7af058f7`), the group of +0x10 (`76402c3c`, 24 bytes: key, array of rows), and copies
+  each of its lights, made at load from the group's rows (`f54b227b`, 672 bytes; 0x14079b160).
+- The keys are archetype names (`veh_proxy_marker` = `b852aeb4c73a422c`, group `20f1cded`: the Golf
+  GTI, 205, Constellation, Delta S4, Puma and Fusion all use it) of `am_lights_proxy.ztyp`
+  (`levels.rpf`, nested archive `611ed07d4850d4cc`, entry `7a6dfc4212c5aa60`; 55 archetypes). So a
+  preset is shared, and Valet's change reaches every car with the same lamp code.
+
+| Valet | light (0x130) | row (`f54b227b`) |
+|---|---|---|
+| lumens x group strength | +0x2c f32 | +0x138 f32 |
+| reach | +0x0c f32 | +0x148 f32 |
+| along / across (`f_half`) | +0xc0 / +0xc2 f16 | +0x274 / +0x276 f16 |
+| smoke 0 sets 0x800000; 0x40000 cleared | +0x98 u32 | +0x140 u32 |
+| haze, when not 1, scales | +0xe0 / +0xe2 f16 | +0x270 / +0x272 f16 |
+
+What Autoport does instead (`write/valet_lamps.rs`, from `s21cars.rs` as the car is built):
+
+- Reads the game's `am_lights_proxy.ztyp` once and checks its record types by the file's own schema:
+  `CMapTypes` (`d98bb561`, 80 bytes, archetypes at +0x18), `CBaseArchetypeDef` (`82d6fc83`, 184
+  bytes: +8 64-bit name, +0x78 name, +0x90 extensions, +0xa0 guid, +0xa8 id), the light extension
+  (64 bytes, groups at +0x20), the group (24 bytes) and the light row (672 bytes, the fields above).
+  Otherwise the car's lamps are left out, with why, in its notes.
+- Matches each lamp row of the car's `lights.zmt` with the first lamp line whose code is its and,
+  with `x y z`, whose offset is within 0.0002 (`f_there`).
+- Writes `stream/<pack>/addon/<car>_valet_lamps.ztyp`: the game's file whole, its archetype list
+  holding only a copy of the preset the first matched row names (as VISE's `stream-prop` `make`),
+  named `<car>_valet_lamps` (64-bit name, name, guid and id), its drawable and other extension kept;
+  its light extension has one group per lamp line and preset group it matches, keyed
+  `<car>_valet_lamp_<n>` (n from 1; `_<m>` after it for a second preset group of the same line), each
+  with that preset group's rows and Valet's values set as in the table. The new rows and groups go
+  at the end of their pools, which move to the end of the file (`_grow_block`); the size the game
+  keeps (+0x4E) becomes 0 and the file is padded to 64 KiB, so nothing lies across its memory blocks
+  (about 2.2 MB a car).
+- Points the matched rows (+8, +0x10) at that preset. No other car's lamps change: Valet changes
+  every car's with the same code unless `x y z` is given.
+- Leaves a row as it is, logged: a preset the game tells by its key as it makes the lights
+  (0x14014ab81..0x14014abd4: `3c034112c0ae7d80` siren, `2c9f9d6292f4c1ac` headlight,
+  `e9e7bce0e111fc4e`, `f2b6d0cbe6b1e19b` searchlight), or a preset group the file has not; a lamp
+  with no row is logged too.
+- Not yet tried in the game. Open: 0x1424e8620 gives each preset key a lamp kind from
+  `platform:/data/lighting/vehiclelightdata` (6 for a key it does not list), so a new key may lose
+  its kind (brake or turn lamp); the car's own list at +0xbc/+0xc0 of its light component (whose
+  writer was not found) would go before the preset; VISE registers an add-on `.ztyp` and asks for it
+  at start, which must be before the car's lights are made.
 
 #### Dents and kept parts
 
