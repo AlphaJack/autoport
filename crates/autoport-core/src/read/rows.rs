@@ -266,7 +266,7 @@ mod tests {
         let s = s21::read(r#"{"name": "G468", "content": false, "sound": "jugular"}"#).unwrap();
         let mut car = add_on();
         let left = s21(&mut car, &s, |p| Ok::<_, ()>(p.as_bytes().to_vec())).unwrap();
-        assert!(car.shared.is_empty());
+        assert_eq!(car.shared.len(), 0);
         assert_eq!(left.len(), 1);
         assert!(left[0].starts_with("g468: engine sound of jugular: left out"));
     }

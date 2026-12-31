@@ -535,7 +535,7 @@ mod tests {
         assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
         assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
         assert!(car.content);
-        assert!(car.plugin_only.is_empty());
+        assert_eq!(car.plugin_only.len(), 0);
     }
 
     /// zVipeer's and hazey's keys for their own plugins: `live_dials`, `sound`, and `content`
@@ -554,7 +554,7 @@ mod tests {
         );
         let off = read(r#"{"name":"c","content":true,"live_dials":"no"}"#).unwrap();
         assert!(off.content);
-        assert!(off.plugin_only.is_empty());
+        assert_eq!(off.plugin_only.len(), 0);
         assert!(read(r#"{"name":"c","sound":1}"#).is_err());
     }
 
