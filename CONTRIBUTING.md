@@ -17,6 +17,7 @@
 - Only `feat`, `fix` and `perf` will appear in the changelog.
 - A breaking change gets `!` after the type or scope, and the PR body must contain "BREAKING CHANGE:" followed by what the user should do to migrate.
 - A change comes with at least a test that fails or cannot run on current main. Tests may use small made-up fixtures: never the game's files, keys or offsets.
+  The one exception is `crates/autoport-io/tests/game_patterns.rs`: it checks the code patterns Autoport finds at runtime against the game's executable at their 1.0.2.1 RVAs, and runs only when `AUTOPORT_GAME_EXE` names that executable.
 
 ### Checks
 
