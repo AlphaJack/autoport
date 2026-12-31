@@ -69,6 +69,10 @@ pub struct Car {
     /// Whether the car goes on the game's car list (`vehiclecontent`): hazey's cars say
     /// `"content": false`, having no sheets of their own there (hazeybuild `main.rs`).
     pub content: bool,
+    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
+    /// dials (`data/dials`) at start, its donor's row under the car's model key, as a shared graft
+    /// of its own; Autoport adds the same row (`write/valet.rs`).
+    pub live_dials: bool,
     /// What the car asks of a plugin its pack ships, which Autoport does not run.
     pub plugin_only: Vec<PluginOnly>,
 }
@@ -76,9 +80,6 @@ pub struct Car {
 /// What an `s21car.json` asks of a plugin its pack ships, which Autoport does not run: left out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PluginOnly {
-    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
-    /// dials (`data/dials`) at start, as a shared graft of its own.
-    LiveDials,
     /// `"sound"`: hazey's `hazeyloader.dll` gives the car this stock car's engine sound in the
     /// game's memory.
     Sound(String),
@@ -87,9 +88,6 @@ pub enum PluginOnly {
 impl fmt::Display for PluginOnly {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::LiveDials => f.write_str(
-                "live dials: left out, its dials stand still; 0-zvipeer-cars.dll lists them at start",
-            ),
             Self::Sound(car) => write!(
                 f,
                 "engine sound of {car}: left out, the game gives it a spare one; hazeyloader.dll sets it in the game's memory"
@@ -336,11 +334,10 @@ pub fn read(json: &str) -> Result<Car, Error> {
             None => unknown_parts.push(kind),
         }
     }
-    let mut plugin_only = Vec::new();
-    if is_set(&v, S21Key::LiveDials) {
-        plugin_only.push(PluginOnly::LiveDials);
-    }
-    plugin_only.extend(opt_text(&v, S21Key::Sound, "the car")?.map(PluginOnly::Sound));
+    let plugin_only: Vec<PluginOnly> = opt_text(&v, S21Key::Sound, "the car")?
+        .map(PluginOnly::Sound)
+        .into_iter()
+        .collect();
     Ok(Car {
         name: text(&v, S21Key::Name, "the car")?,
         grafts,
@@ -353,6 +350,7 @@ pub fn read(json: &str) -> Result<Car, Error> {
             .map(str::to_owned)
             .collect(),
         content: !matches!(v.get(S21Key::Content.as_str()), Some(Value::Bool(false))),
+        live_dials: is_set(&v, S21Key::LiveDials),
         plugin_only,
     })
 }
@@ -584,13 +582,10 @@ mod tests {
             "title":"Touring","model":"09b2d002d0e18de2","live_dials":"yes"}"#,
         )
         .unwrap();
-        assert!(!car.content);
-        assert_eq!(
-            car.plugin_only,
-            [PluginOnly::LiveDials, PluginOnly::Sound("jugular".into())]
-        );
+        assert!(!car.content && car.live_dials);
+        assert_eq!(car.plugin_only, [PluginOnly::Sound("jugular".into())]);
         let off = read(r#"{"name":"c","content":true,"live_dials":"no"}"#).unwrap();
-        assert!(off.content);
+        assert!(off.content && !off.live_dials);
         assert_eq!(off.plugin_only.len(), 0);
         assert!(read(r#"{"name":"c","sound":1}"#).is_err());
     }

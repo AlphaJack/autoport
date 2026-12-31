@@ -334,8 +334,14 @@ A car is `mods/<car>/s21car.json`:
 - Keys only a pack's own plugin reads:
   - `"live_dials": "yes"` (zVipeer, from the Gol G4 1.2 and the BRZ on, instead of a `dials.s21diff`):
     `mods/0-zvipeer-cars.dll` (38 KiB, shared by his cars) writes the list of live dials for the cars
-    that are on at start, as an s21 shared graft of its own. That DLL is a plugin, not run; the car
-    loads, its dials stand still (logged);
+    that are on at start, as an s21 shared graft of its own (an `S21DIFF1` of `data.rpf` entry
+    `aa7997c3187b98b9`, through `s21build --get`). That list is data: a `PSIN` table whose root
+    `{reference, count, capacity}` points at its rows (390 in 1.0.2.1, `0x38` bytes each, keyed by a
+    model's 64-bit key), the same rows the game hands its live displays at start (Valet's `f_listed`
+    adds to them there). The DLL is not run; Autoport copies the donor's row under the car's key as
+    for Valet's `[gauges]` ([below](#valet-valetini)): the car's key is its model graft `<car>.zft`'s
+    `name`, the donor's that graft's `like` (Gol G4: `94f2b19acf97833e` like `81c17fd1616d25f4`).
+    Not when the car ships a `dials.s21diff` or its `valet.ini` asks `[gauges]`; logged either way;
   - hazey's standalone cars (`hazeyloader.dll` and `hazeyloader/hazeybuild.exe`, his fork of
     s21carloader 1.3, source in the pack): `"content": false` keeps the car off the car list
     (`vehiclecontent`), as hazeybuild does, since such a car has no `vehicleinfo` or `lights` sheets of
