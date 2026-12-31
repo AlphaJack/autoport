@@ -11,9 +11,9 @@ replaced akane by americasm
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	58651945d9638282c4b3adb8b5915cedd0a958e323fc241d30aa5972a189e1f7
-    stream/americasm_0e3e6b44/akane.zft	cars/americasm/stream/akane.zft	48	0
-    stream/americasm_0e3e6b44/akane_hi.zft	cars/americasm/stream/akane_hi.zft	48	0
-    stream/americasm_0e3e6b44/akane_mid.zft	cars/americasm/stream/akane_mid.zft	48	0
+    stream/americasm_0e3e6b44/akane.zft	48	0
+    stream/americasm_0e3e6b44/akane_hi.zft	48	0
+    stream/americasm_0e3e6b44/akane_mid.zft	48	0
 packages/autoport/scripts/main.luau 3305 58651945d9638282c4b3adb8b5915cedd0a958e323fc241d30aa5972a189e1f7
 packages/autoport/stream/americasm_0e3e6b44/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/americasm_0e3e6b44/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
@@ -55,9 +55,9 @@ replaced akane by americasm
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	58651945d9638282c4b3adb8b5915cedd0a958e323fc241d30aa5972a189e1f7
-    stream/americasm_0e3e6b44/akane.zft	cars/americasm/stream/akane.zft	48	0
-    stream/americasm_0e3e6b44/akane_hi.zft	cars/americasm/stream/akane_hi.zft	48	0
-    stream/americasm_0e3e6b44/akane_mid.zft	cars/americasm/stream/akane_mid.zft	48	0
+    stream/americasm_0e3e6b44/akane.zft	48	0
+    stream/americasm_0e3e6b44/akane_hi.zft	48	0
+    stream/americasm_0e3e6b44/akane_mid.zft	48	0
 packages/autoport/scripts/main.luau 3305 58651945d9638282c4b3adb8b5915cedd0a958e323fc241d30aa5972a189e1f7
 packages/autoport/stream/americasm_0e3e6b44/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/americasm_0e3e6b44/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e

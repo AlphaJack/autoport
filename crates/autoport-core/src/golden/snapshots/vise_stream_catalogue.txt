@@ -16,14 +16,14 @@ add-on vnew shown None of vcars
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	d035973e0cedd6d1e7bf3de56a341e7194702b172ee7948834d3a4e522ada61f
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/vcars_586674c9/addon/vnew.zft	cars/vcars/mods/stream/addon/vnew.zft	48	0
-    stream/vcars_586674c9/addon/vnew_hi.zft	cars/vcars/mods/stream/addon/vnew_hi.zft	48	0
-    stream/vcars_586674c9/addon/vnew_mid.zft	cars/vcars/mods/stream/addon/vnew_mid.zft	48	0
-    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	cars/vcars/mods/stream/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/vcars_586674c9/addon/vnew.zft	48	0
+    stream/vcars_586674c9/addon/vnew_hi.zft	48	0
+    stream/vcars_586674c9/addon/vnew_mid.zft	48	0
+    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	13456	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -88,14 +88,14 @@ add-on vnew shown None of vcars
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	d035973e0cedd6d1e7bf3de56a341e7194702b172ee7948834d3a4e522ada61f
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/vcars_586674c9/addon/vnew.zft	cars/vcars/mods/stream/addon/vnew.zft	48	0
-    stream/vcars_586674c9/addon/vnew_hi.zft	cars/vcars/mods/stream/addon/vnew_hi.zft	48	0
-    stream/vcars_586674c9/addon/vnew_mid.zft	cars/vcars/mods/stream/addon/vnew_mid.zft	48	0
-    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	cars/vcars/mods/stream/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/vcars_586674c9/addon/vnew.zft	48	0
+    stream/vcars_586674c9/addon/vnew_hi.zft	48	0
+    stream/vcars_586674c9/addon/vnew_mid.zft	48	0
+    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	13456	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a

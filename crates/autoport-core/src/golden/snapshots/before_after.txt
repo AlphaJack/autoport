@@ -12,8 +12,8 @@ package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copie
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
-    ranges/8883a8eb47c71955.bin	cache/ranges/36bc2f0b8a528b89	22	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	260	0
+    ranges/8883a8eb47c71955.bin	22	0
+    ranges/ranges.json	260	0
 packages/autoport/ranges/8883a8eb47c71955.bin 22 8883a8eb47c71955981fcef5f275c647cc657fa33cb8a90ef67f8c1ad7733883
 packages/autoport/ranges/ranges.json 260 59a0d0ac10fc4ea8156a022968352e0cf32a723982f1a4276e3f455b01982d09
     {
@@ -58,8 +58,8 @@ package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
-    ranges/8883a8eb47c71955.bin	cache/ranges/36bc2f0b8a528b89	22	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	260	0
+    ranges/8883a8eb47c71955.bin	22	0
+    ranges/ranges.json	260	0
 packages/autoport/ranges/8883a8eb47c71955.bin 22 8883a8eb47c71955981fcef5f275c647cc657fa33cb8a90ef67f8c1ad7733883
 packages/autoport/ranges/ranges.json 260 59a0d0ac10fc4ea8156a022968352e0cf32a723982f1a4276e3f455b01982d09
     {

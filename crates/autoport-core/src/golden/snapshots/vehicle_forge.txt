@@ -22,23 +22,23 @@ fcar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	067ebac56925ebaec4da9bfa9cdbca72728a0a4d8d8258e3e41009d8ccd92a40
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/forge_e393db0e/addon/fcar.zft	cache/carcopy/5728213b0ad01426/addon/fcar.zft	48	0
-    stream/forge_e393db0e/addon/fcar.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar.zft.like	5	0
-    stream/forge_e393db0e/addon/fcar_hi.zft	cache/carcopy/5728213b0ad01426/addon/fcar_hi.zft	48	0
-    stream/forge_e393db0e/addon/fcar_hi.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar_hi.zft.like	8	0
-    stream/forge_e393db0e/addon/fcar_mid.zft	cache/carcopy/5728213b0ad01426/addon/fcar_mid.zft	48	0
-    stream/forge_e393db0e/addon/fcar_mid.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar_mid.zft.like	9	0
-    stream/forge_e393db0e/addon/fcar_vehicleclass.zmt	cache/carcopy/5728213b0ad01426/addon/fcar_vehicleclass.zmt	1348	0
-    stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt	cache/carcopy/5728213b0ad01426/addon/fcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/forge_e393db0e/addon/fcar.zft	48	0
+    stream/forge_e393db0e/addon/fcar.zft.like	5	0
+    stream/forge_e393db0e/addon/fcar_hi.zft	48	0
+    stream/forge_e393db0e/addon/fcar_hi.zft.like	8	0
+    stream/forge_e393db0e/addon/fcar_mid.zft	48	0
+    stream/forge_e393db0e/addon/fcar_mid.zft.like	9	0
+    stream/forge_e393db0e/addon/fcar_vehicleclass.zmt	1348	0
+    stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 8f62fcbaeb61f76cfc57c2b017c50bedebeb230352b925a9e921b3466771272a
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 8f62fcbaeb61f76cfc57c2b017c50bedebeb230352b925a9e921b3466771272a
@@ -121,23 +121,23 @@ fcar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	067ebac56925ebaec4da9bfa9cdbca72728a0a4d8d8258e3e41009d8ccd92a40
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/forge_e393db0e/addon/fcar.zft	cache/carcopy/5728213b0ad01426/addon/fcar.zft	48	0
-    stream/forge_e393db0e/addon/fcar.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar.zft.like	5	0
-    stream/forge_e393db0e/addon/fcar_hi.zft	cache/carcopy/5728213b0ad01426/addon/fcar_hi.zft	48	0
-    stream/forge_e393db0e/addon/fcar_hi.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar_hi.zft.like	8	0
-    stream/forge_e393db0e/addon/fcar_mid.zft	cache/carcopy/5728213b0ad01426/addon/fcar_mid.zft	48	0
-    stream/forge_e393db0e/addon/fcar_mid.zft.like	cache/carcopy/5728213b0ad01426/addon/fcar_mid.zft.like	9	0
-    stream/forge_e393db0e/addon/fcar_vehicleclass.zmt	cache/carcopy/5728213b0ad01426/addon/fcar_vehicleclass.zmt	1348	0
-    stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt	cache/carcopy/5728213b0ad01426/addon/fcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/forge_e393db0e/addon/fcar.zft	48	0
+    stream/forge_e393db0e/addon/fcar.zft.like	5	0
+    stream/forge_e393db0e/addon/fcar_hi.zft	48	0
+    stream/forge_e393db0e/addon/fcar_hi.zft.like	8	0
+    stream/forge_e393db0e/addon/fcar_mid.zft	48	0
+    stream/forge_e393db0e/addon/fcar_mid.zft.like	9	0
+    stream/forge_e393db0e/addon/fcar_vehicleclass.zmt	1348	0
+    stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 8f62fcbaeb61f76cfc57c2b017c50bedebeb230352b925a9e921b3466771272a
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 8f62fcbaeb61f76cfc57c2b017c50bedebeb230352b925a9e921b3466771272a

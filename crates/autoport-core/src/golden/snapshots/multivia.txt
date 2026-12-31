@@ -17,12 +17,12 @@ multivia: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	3cda9a2e8de9b547290abb5092f633fc198035cba7f8c1b8d27c1f21f44ee734
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/multivia_00ee53d6/addon/multivia.zft	cache/carcopy/50dca9e43d612cc7/addon/multivia.zft	48	0
-    stream/multivia_00ee53d6/addon/multivia.zft.like	cache/carcopy/50dca9e43d612cc7/addon/multivia.zft.like	5	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/multivia_00ee53d6/addon/multivia.zft	48	0
+    stream/multivia_00ee53d6/addon/multivia.zft.like	5	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -87,12 +87,12 @@ multivia: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	3cda9a2e8de9b547290abb5092f633fc198035cba7f8c1b8d27c1f21f44ee734
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/multivia_00ee53d6/addon/multivia.zft	cache/carcopy/50dca9e43d612cc7/addon/multivia.zft	48	0
-    stream/multivia_00ee53d6/addon/multivia.zft.like	cache/carcopy/50dca9e43d612cc7/addon/multivia.zft.like	5	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/multivia_00ee53d6/addon/multivia.zft	48	0
+    stream/multivia_00ee53d6/addon/multivia.zft.like	5	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a

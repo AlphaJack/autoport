@@ -23,23 +23,23 @@ czcar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/fusion_600af2d5/addon/czcar.zft	cache/carcopy/fd36e298630d963a/addon/czcar.zft	48	0
-    stream/fusion_600af2d5/addon/czcar.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar.zft.like	5	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft	cache/carcopy/fd36e298630d963a/addon/czcar_hi.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar_hi.zft.like	8	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft	cache/carcopy/fd36e298630d963a/addon/czcar_mid.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar_mid.zft.like	9	0
-    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	cache/carcopy/fd36e298630d963a/addon/czcar_vehicleclass.zmt	1348	0
-    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	cache/carcopy/fd36e298630d963a/addon/czcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/fusion_600af2d5/addon/czcar.zft	48	0
+    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
+    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
+    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
@@ -122,23 +122,23 @@ czcar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/fusion_600af2d5/addon/czcar.zft	cache/carcopy/fd36e298630d963a/addon/czcar.zft	48	0
-    stream/fusion_600af2d5/addon/czcar.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar.zft.like	5	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft	cache/carcopy/fd36e298630d963a/addon/czcar_hi.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar_hi.zft.like	8	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft	cache/carcopy/fd36e298630d963a/addon/czcar_mid.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft.like	cache/carcopy/fd36e298630d963a/addon/czcar_mid.zft.like	9	0
-    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	cache/carcopy/fd36e298630d963a/addon/czcar_vehicleclass.zmt	1348	0
-    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	cache/carcopy/fd36e298630d963a/addon/czcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/fusion_600af2d5/addon/czcar.zft	48	0
+    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
+    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
+    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2

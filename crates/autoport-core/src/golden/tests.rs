@@ -31,6 +31,8 @@ const SIGNATURE: &str = "signature check off (test)";
 const SHOWN: [&str; 5] = ["json", "needs", "like", "tsv", "xml"];
 /// The package's record of what it was built from (`write/package.rs`).
 const STAMP: &str = ".autoport-stamp";
+/// The column of a staged file's source in [`STAMP`]'s lines.
+const STAMP_SOURCE: usize = 1;
 /// Largest file shown whole.
 const SHOWN_MAX: usize = 16 << 10;
 /// The lines around one snapshot in the output of a blessing run.
@@ -248,11 +250,16 @@ fn walk(host: &Memory, dir: &Path, out: &mut Vec<PathBuf>) {
 fn file(host: &Memory, f: &Path, out: &mut String) {
     let bytes = host.get(f).unwrap_or_default();
     let rel = slashes(&f.display().to_string());
-    // what the package was built from, by the sources' paths: shown with `/`, as on every OS
+    // what the package was built from: each file's place, size and date, without its source,
+    // whose cache folder is named by a hash of the host's path (another on Windows)
     if f.file_name().is_some_and(|n| n == STAMP) {
         writeln!(out, "{rel}").unwrap();
         for line in String::from_utf8_lossy(&bytes).lines() {
-            writeln!(out, "    {}", slashes(&line.replace("\\\\", "/"))).unwrap();
+            let mut fields: Vec<&str> = line.split('\t').collect();
+            if fields.len() > STAMP_SOURCE + 1 {
+                fields.remove(STAMP_SOURCE);
+            }
+            writeln!(out, "    {}", fields.join("\t")).unwrap();
         }
         return;
     }

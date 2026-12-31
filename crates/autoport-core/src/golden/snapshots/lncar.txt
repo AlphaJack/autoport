@@ -25,23 +25,23 @@ mycar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/lncar_c223999c/addon/mycar.zft	cache/carcopy/da6811bdf8aca122/addon/mycar.zft	48	0
-    stream/lncar_c223999c/addon/mycar.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft	48	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft.like	8	0
-    stream/lncar_c223999c/addon/mycar_mid.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft	64	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft.like	9	0
-    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleclass.zmt	1348	0
-    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
@@ -125,23 +125,23 @@ mycar: engine sound of fast (its donor's)
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	258	0
-    stream/lncar_c223999c/addon/mycar.zft	cache/carcopy/da6811bdf8aca122/addon/mycar.zft	48	0
-    stream/lncar_c223999c/addon/mycar.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft	48	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_hi.zft.like	8	0
-    stream/lncar_c223999c/addon/mycar_mid.zft	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft	64	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.like	cache/carcopy/da6811bdf8aca122/addon/mycar_mid.zft.like	9	0
-    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleclass.zmt	1348	0
-    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	cache/carcopy/da6811bdf8aca122/addon/mycar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	cache/carcopy/shared/overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	cache/carcopy/shared/overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	cache/carcopy/shared/stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	cache/carcopy/shared/stream/_shared/vehiclehandling.zmt	1620	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949

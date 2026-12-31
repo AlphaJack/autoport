@@ -14,7 +14,7 @@ replaced akane by vicehook-car
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	14b5442ae77c596728cb97b78a16cfcbb01d54bcc3e0c6a5f2bac4b850b03e9b
-    stream/vicehook_car_d179594c/akane_hi.zft	cars/vicehook-car/data/stream/akane_hi.zft	48	0
+    stream/vicehook_car_d179594c/akane_hi.zft	48	0
 packages/autoport/scripts/main.luau 3308 14b5442ae77c596728cb97b78a16cfcbb01d54bcc3e0c6a5f2bac4b850b03e9b
 packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd
@@ -57,7 +57,7 @@ replaced akane by vicehook-car
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	14b5442ae77c596728cb97b78a16cfcbb01d54bcc3e0c6a5f2bac4b850b03e9b
-    stream/vicehook_car_d179594c/akane_hi.zft	cars/vicehook-car/data/stream/akane_hi.zft	48	0
+    stream/vicehook_car_d179594c/akane_hi.zft	48	0
 packages/autoport/scripts/main.luau 3308 14b5442ae77c596728cb97b78a16cfcbb01d54bcc3e0c6a5f2bac4b850b03e9b
 packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
 packages/autoport/vise.mod.json 188 b13684675194b70e08f40cc10944af692bfed616e078f222287241239d02d5cd

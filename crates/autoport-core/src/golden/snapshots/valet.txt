@@ -26,18 +26,18 @@ bcps: engine sound of fast (valet.ini [sound] like)
 packages/autoport/.autoport-stamp
     {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
-    tables/diffs/0-eefb18218a97912c.s21diff	cache/carcopy/shared/tables/diffs/0-eefb18218a97912c.s21diff	42	0
-    tables/register.s21reg	cache/carcopy/shared/tables/register.s21reg	56	0
-    tables/tables.json	cache/carcopy/shared/tables/tables.json	268	0
-    ranges/32ac70c033de8e92.bin	cache/ranges/e8e09f6160fce43a	17	0
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	409	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft	cache/s21/f8fcd74ac9736967/addon/bcps_hi.zft	32	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft.like	cache/s21/f8fcd74ac9736967/addon/bcps_hi.zft.like	19	0
-    stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	cache/s21/f8fcd74ac9736967/addon/bcps_vehicleinfo.zmt	28	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft.needs	cache/needs/c8f18ac7090c6dd5	17	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	56	0
+    tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	17	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	409	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft	32	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft.like	19	0
+    stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	28	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
@@ -140,18 +140,18 @@ bcps: engine sound of fast (valet.ini [sound] like)
 packages/autoport/.autoport-stamp
     {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
-    tables/diffs/0-eefb18218a97912c.s21diff	cache/carcopy/shared/tables/diffs/0-eefb18218a97912c.s21diff	42	0
-    tables/register.s21reg	cache/carcopy/shared/tables/register.s21reg	56	0
-    tables/tables.json	cache/carcopy/shared/tables/tables.json	268	0
-    ranges/32ac70c033de8e92.bin	cache/ranges/e8e09f6160fce43a	17	0
-    ranges/34572856d29eaa30.bin	cache/ranges/8382c799ee42fb9c	44	0
-    ranges/ranges.json	cache/ranges/48aa45238e78d036	409	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft	cache/s21/f8fcd74ac9736967/addon/bcps_hi.zft	32	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft.like	cache/s21/f8fcd74ac9736967/addon/bcps_hi.zft.like	19	0
-    stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	cache/s21/f8fcd74ac9736967/addon/bcps_vehicleinfo.zmt	28	0
-    stream/valet_e37a0e94/addon/bcps_hi.zft.needs	cache/needs/c8f18ac7090c6dd5	17	0
-    overrides/platform/data/gameconfig.zmt	cache/carcopy/shared/overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	cache/carcopy/shared/stream/_shared/gameconfig.zmt	44	0
+    tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	56	0
+    tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	17	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	409	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft	32	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft.like	19	0
+    stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	28	0
+    stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
