@@ -61,10 +61,9 @@ pub(super) enum Place {
     Prepared,
 }
 
-/// A file's path below `dir`, a component each.
-fn parts(f: &Path, dir: &Path) -> Option<Vec<String>> {
-    let rel = f.strip_prefix(dir).ok()?;
-    Some(rel.components().map(part_name).collect())
+/// The path `rel` (a file's below the registry), a component each.
+fn parts(rel: &Path) -> Vec<String> {
+    rel.components().map(part_name).collect()
 }
 
 impl Registry {
@@ -76,7 +75,7 @@ impl Registry {
             .collect();
         let (dir, variants) = dirs.into_iter().find_map(|dir| {
             let variants: BTreeSet<String> = (files.iter())
-                .filter_map(|f| parts(f, &dir))
+                .filter_map(|f| Some(parts(f.strip_prefix(&dir).ok()?)))
                 .filter(|p| p.len() > 2 && p[1].eq_ignore_ascii_case(MOUNT))
                 .map(|p| p[0].clone())
                 .collect();
@@ -91,7 +90,7 @@ impl Registry {
 
     /// Where the file `f` goes, when it is in the registry.
     pub(super) fn place(&self, f: &Path) -> Option<Place> {
-        let p = parts(f, &self.dir)?;
+        let p = parts(f.strip_prefix(&self.dir).ok()?);
         let at = match p.as_slice() {
             [variant, mount, at @ ..]
                 if *variant == self.variant && mount.eq_ignore_ascii_case(MOUNT) =>

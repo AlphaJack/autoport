@@ -6,6 +6,7 @@ bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
 bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
 shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
 data.rpf/eefb18218a97912c: 1 byte ranges
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
@@ -119,6 +120,7 @@ bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
 bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
 shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
 data.rpf/eefb18218a97912c: 1 byte ranges
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
