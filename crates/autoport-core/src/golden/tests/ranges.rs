@@ -386,7 +386,24 @@ pub(super) fn opensix_fix(host: &Memory, game: &Path) {
 
 /// Sound bank ranges: a header-less `.dat` of `audio.rpf`, which the installer script names.
 pub(super) fn sound_banks(host: &Memory, game: &Path) {
-    let runs = patches(host, game, ("audio.rpf", fixture::REL), &[(8, 0x21)]);
+    sound_bank(host, game, (8, 0x21));
+}
+
+/// The last byte of `fast`'s engine object in [`fixture::REL`] (after the file's type and data
+/// size, the data's first word and the engine's 15 bytes before it), set to `ff`: the entry
+/// recompresses to its size, as a range needs.
+const ENGINE_BYTE: (usize, u8) = (27, 0xFF);
+
+/// A sound bank range in `fast`'s engine object, as the Ducati pack changes lectro's, and an add-on
+/// that takes `fast`'s engine sound: the merged `game_common.dat581.rel` holds the change.
+pub(super) fn sound_bank_and_addon(host: &Memory, game: &Path) {
+    sound_bank(host, game, ENGINE_BYTE);
+    super::s21::valet(host, game);
+}
+
+/// A sound bank pack whose ranges flip the byte `flip.0` of [`fixture::REL`] by `flip.1`.
+fn sound_bank(host: &Memory, game: &Path, flip: (usize, u8)) {
+    let runs = patches(host, game, ("audio.rpf", fixture::REL), &[flip]);
     let dat = kagasaki_dat(&runs, "");
     let pack = cars().join("streetfighter");
     host.put(&pack.join("engine.dat"), dat[12..].to_vec());
