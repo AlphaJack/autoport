@@ -21,8 +21,9 @@
 //!   patch.rs's `same` in pso.rs; the test helpers that call up are `cfg(test)` only.
 //! - `lang.rs`: only `tables`, on entries the caller reads.
 //! - newcar.rs: `safe` and `device` are from vicerpf's main.rs.
-//! - `write.rs`: the few functions of vicerpf-core 0.16.0's write.rs these use; `convert.rs`,
-//!   `modpack.rs`: one function each of vicerpf's files of those names.
+//! - `write.rs`: the few functions of vicerpf-core 0.16.0's write.rs these use; `convert.rs`: one
+//!   function of vicerpf's file of that name; `modpack.rs`: `sized` (from a later vicerpf) and
+//!   `resource_file`.
 //!
 //! Test scratch files go to the workspace's `target/`.
 

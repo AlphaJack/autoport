@@ -751,8 +751,9 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use vicerpf_cars::modpack::resource_file;
+    use vicerpf_cars::write::read_loose;
 
-    use super::staging::{Place, StripExt as _, refused, stock_model};
+    use super::staging::{Place, StripExt as _, headless, refused, stock_model};
     use super::*;
     use crate::files::Memory;
     use crate::ir::{Asset, Named};
@@ -904,6 +905,64 @@ mod tests {
         assert!(
             stock_model("akane_hi.zft") && stock_model("akane.zft") && !stock_model("mycar.zft")
         );
+    }
+
+    /// A new resource with no RSC8 head takes its sizes from the stock entry it is made like: its
+    /// own, when sized (VRES); the stock entry's when raw, of its length or with no physical block.
+    #[test]
+    fn headless_resources_take_sizes() {
+        let stock = |virt: u32, phys: u32| Stock {
+            archive: 0,
+            entry: Entry {
+                name: 0,
+                hash32: None,
+                ty: None,
+                offset: 0,
+                stored: 0,
+                size: 0,
+                cipher: None,
+                chunks: Vec::new(),
+                chunk_fmt: 0,
+                digest: None,
+                virt: u64::from(virt),
+                rsc: Some([virt | 0x8000_0005, phys | 3]),
+            },
+            bytes: Vec::new(),
+            virt: u64::from(virt),
+            rsc: Some([virt | 0x8000_0005, phys | 3]),
+            rel: None,
+        };
+        let sizes = |f: &[u8]| {
+            let (virt, body) = read_loose(f).unwrap();
+            (virt, body.len())
+        };
+        // raw, of the stock entry's length: its sizes and flags
+        let raw = headless(stock(0x20, 0x30), &[7; 0x50]).unwrap();
+        assert_eq!(sizes(&raw), (0x20, 0x50));
+        let words = |f: &[u8]| {
+            let w = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
+            (w(8), w(12))
+        };
+        assert_eq!(words(&raw), (0x8000_0025, 0x33));
+        // raw, no physical block: any length is its virtual block
+        assert_eq!(
+            sizes(&headless(stock(0x20, 0), &[7; 0x40]).unwrap()),
+            (0x40, 0x40)
+        );
+        // sized: its own blocks, the stock entry's flags
+        let vres = [
+            &b"VRES"[..],
+            &1u32.to_le_bytes(),
+            &0x40u32.to_le_bytes(),
+            &0x10u32.to_le_bytes(),
+            &[7; 0x50],
+        ]
+        .concat();
+        let made = headless(stock(0x20, 0x30), &vres).unwrap();
+        assert_eq!(sizes(&made), (0x40, 0x50));
+        assert_eq!(words(&made), (0x8000_0045, 0x13));
+        // raw of another length with a physical block: no sizes
+        assert!(headless(stock(0x20, 0x30), &[7; 0x60]).is_err());
     }
 
     /// A copy of the test game's car put in its tables (`crate::fixture`): its files under loose

@@ -77,8 +77,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     catalogue item, mod shop parts, moving spoiler, dents, kept parts and lamps need Valet's own code
     in the game and are left out, each named in the log
     ([details](#valet-valetini)).
-[^vicerpf]: The mod loads; a new file made like a game file is left out when it is a resource without its
-    head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
+[^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw resource
+    (no `RSC8` or `VRES` head) of another length than the game file's, which has a physical block, as
+    then nothing says where its blocks part ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
 [^ownrows]: Built and checked in tests only; not yet tried in the game.
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
@@ -936,8 +937,12 @@ A mod with no new car: its entries go in the game's tables at start with the car
 staged as theirs are; of two mods replacing one entry whole, the higher priority one's is kept. A new entry
 made like a stock one (`<entry>.like`, the stock entry's name or path) goes in the package as an add-on file
 by its name (`addon/<name>`): a loose resource with its `RSC8` head, from which vise-vfs reads its sizes, or
-any file when the stock entry is no resource. Left out (logged): such an entry of another type than its
-stock one or a resource without its head, a path the game has no entry at and no `.like` for, and an
+any file when the stock entry is no resource. A resource without that head is given one with the stock
+entry's flags (vicerpf's rules): a sized file (VicePeds' `VRES`: `VRES`, u32 1, u32 virtual and u32
+physical block bytes, the blocks) keeps its own sizes; a raw one takes the stock entry's, so it is of the
+stock entry's length, or any length when the stock entry has no physical block. Left out (logged): such
+an entry of another type than its stock one or a raw resource of another length than its stock one's
+(with a physical block), a path the game has no entry at and no `.like` for, and an
 entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs serves it, as byte ranges).
 
 ### New cars (vicerpf's `car copy`)

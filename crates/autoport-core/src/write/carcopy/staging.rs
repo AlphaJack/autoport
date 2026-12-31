@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use vicerpf_cars::modpack::resource_file;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, patch};
 use vicerpf_core::rpf::Entry;
@@ -293,8 +294,8 @@ fn replace_whole(
 
 /// A vicerpf mod's new entry `new` among `files`, made like the stock entry its `<new>.like`
 /// (`like`) names: an add-on file by its name. vise-vfs reads a resource's sizes from its `RSC8`
-/// head, so a resource without one is left out, as is one the game has no `like` entry for, or of
-/// another type.
+/// head; a resource without one gets the stock entry's ([`headless`]). Left out: one whose sizes
+/// neither gives, one the game has no `like` entry for, and one of another type.
 fn like_entry(
     game: &mut Game,
     new: &str,
@@ -328,14 +329,29 @@ fn like_entry(
         ));
         return None;
     }
-    if stock.rsc.is_some() && read_loose(bytes).is_err() {
-        left_out.push(format!(
-            "{new}: left out; a resource with no RSC8 head, from which vise-vfs reads its sizes"
-        ));
-        return None;
-    }
     let name = new.rsplit('/').next().unwrap_or(new).to_owned();
-    Some((name, bytes.clone()))
+    if stock.rsc.is_none() || read_loose(bytes).is_ok() {
+        return Some((name, bytes.clone()));
+    }
+    match headless(stock, bytes) {
+        Ok(b) => Some((name, b)),
+        Err(e) => {
+            left_out.push(format!(
+                "{new}: left out; a resource with no RSC8 head, whose sizes neither it nor {at} gives: {e}"
+            ));
+            None
+        }
+    }
+}
+
+/// A new resource `bytes` with no `RSC8` head as a loose file, under the head of the stock entry it
+/// is made like (`stock`): a sized file (`VRES`) gives its own sizes; a raw one takes the stock
+/// entry's, so it is of the stock entry's length, or the stock entry has no physical block.
+pub(super) fn headless(mut stock: Stock, bytes: &[u8]) -> R<Vec<u8>> {
+    let (virt, body) = resource_file(bytes.to_vec());
+    stock.virt = virt.unwrap_or(0);
+    stock.bytes = body;
+    stock.loose()
 }
 
 /// What a mod's `stream/` file is in place of.
