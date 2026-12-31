@@ -12,12 +12,15 @@ use crate::files::{Files, Host};
 use crate::ir::{Car, Kind, Range};
 use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
-use crate::read::audio::fold::{self, Folded};
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
 use crate::write::entries;
 use crate::write::package::{self, Written};
 use crate::write::runtime;
+
+mod fold;
+
+use fold::Folded;
 
 #[derive(Debug)]
 pub struct Session {
@@ -55,7 +58,7 @@ struct Staging {
     log: Vec<String>,
     /// The game's sound objects ([`crate::write::audio`]), when read.
     sounds: Option<crate::audio::Settings>,
-    /// The cars' byte ranges of `audio.rpf` read as changes to them ([`crate::read::audio::fold`]).
+    /// The cars' byte ranges of `audio.rpf` read as changes to them ([`fold`]).
     folded: Folded,
 }
 

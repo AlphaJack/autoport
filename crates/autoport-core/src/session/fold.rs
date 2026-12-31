@@ -21,29 +21,28 @@ use crate::game::{self, Archives, Hit, OpenError, Patches};
 use crate::hash::name_hash;
 use crate::ir::audio::Sounds;
 use crate::ir::{Car, Range};
+use crate::read::audio::{Pair, Unread, diff};
 use crate::write::apply;
-
-use super::{Pair, Unread, diff};
 
 /// The game folder and the cache, for the ranges' checks against the game's bytes.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Game<'a> {
-    pub(crate) dir: &'a Path,
-    pub(crate) cache: Cache<'a>,
+pub(super) struct Game<'a> {
+    pub(super) dir: &'a Path,
+    pub(super) cache: Cache<'a>,
 }
 
 /// Lines for the log of what [`fold`] did, to say when the merged file is served.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct Folded {
+pub(super) struct Folded {
     /// The cars whose ranges went into the file, and what they change.
-    pub(crate) laid: Vec<String>,
+    pub(super) laid: Vec<String>,
     /// The cars whose ranges of `audio.rpf` the whole file may hide, and why.
-    pub(crate) hidden: Vec<String>,
+    pub(super) hidden: Vec<String>,
 }
 
 /// Why a car's ranges in the file are not read as changes to it.
 #[derive(Debug)]
-pub(crate) enum Unfolded {
+enum Unfolded {
     Open(OpenError),
     /// The ranges do not check against the game's bytes.
     Ranges(apply::Error),
@@ -75,7 +74,7 @@ const SHOWN: &str = "game_common.dat581.rel";
 
 /// Reads each of `cars`' ranges of `audio.rpf` that fall in the game's [`ENTRY`] (`stock`, read
 /// from `game`) as changes in place, and adds them to the car's [`Car::audio`]. Lines for the log.
-pub(crate) fn fold(host: &dyn Host, cars: &mut [Car], stock: &Settings, game: Game<'_>) -> Folded {
+pub(super) fn fold(host: &dyn Host, cars: &mut [Car], stock: &Settings, game: Game<'_>) -> Folded {
     let mut out = Folded::default();
     let mut archives: Option<Result<Archives, OpenError>> = None;
     for car in cars.iter_mut() {

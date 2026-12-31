@@ -19,9 +19,12 @@ use crate::write::audio::{Donor, Source, merge};
 /// The file's header (type, data size) before the data, and the engine's offset in the data.
 const HEAD: usize = 8;
 const ENGINE_AT: usize = 4;
-/// The engine's byte the pack changes (past its type), and how.
-const BYTE_AT: u32 = 2;
-const FLIP: u8 = 0x5A;
+/// The engine's byte the pack changes (its last: a change there keeps the compressed entry's
+/// size, which a range has to), and how.
+const BYTE_AT: u32 = 15;
+const FLIP: u8 = 0xFF;
+/// Another pack's value of that byte.
+const OTHER: u8 = 0x0F;
 /// The other entry of `audio.rpf` (`fixture::audio`).
 const MANIFEST: &str = "manifest";
 const ADDON: &str = "newcar";
@@ -138,7 +141,7 @@ fn of_a_pack_s_change_and_a_range_the_first_in_load_order_is_kept() {
         edits: vec![Edit {
             object: joaat(fixture::CAR),
             at: BYTE_AT,
-            bytes: vec![!FLIP],
+            bytes: vec![OTHER],
         }],
     };
     let stock = crate::read::audio::stock(&host, &dir).unwrap();
@@ -154,7 +157,7 @@ fn of_a_pack_s_change_and_a_range_the_first_in_load_order_is_kept() {
     ];
     let m = merge(&stock, &packs, &[]).unwrap();
     let start = m.settings.by_short()[&joaat(fixture::CAR)];
-    assert_eq!(m.settings.data[ix(start + BYTE_AT)], !FLIP);
+    assert_eq!(m.settings.data[ix(start + BYTE_AT)], OTHER);
     assert!(
         m.log.iter().any(|l| l.contains("first and lectro")),
         "{:?}",

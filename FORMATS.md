@@ -809,7 +809,7 @@ this way, the merged file holds every object of each with the same bytes and eve
 the same records (a list copied as the data's last object loses its two words in the packs' own
 files, and keeps them in the merged one). A pack's byte ranges of `audio.rpf` (a sound pack, such as
 the Ducati pack's `ducati-sound.dat`) that fall in this file's stored bytes are laid into it too
-(`read/audio/fold.rs`): they are laid over the archive's stored bytes, the entry is read as the
+(`session/fold.rs`): they are laid over the archive's stored bytes, the entry is read as the
 game reads it (decompressed and decrypted), and what that changes in the game's file joins the
 packs' changes in place, in load order (of two changes of one byte, the first's, with a line). An
 add-on whose donor's object they change gets the changed bytes in its copy. The log names each

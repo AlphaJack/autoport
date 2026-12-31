@@ -20,8 +20,6 @@ use crate::hash::name_hash;
 use crate::ir::audio::{Edit, NameUse, Object, Sounds};
 use crate::ir::{Asset, Car};
 
-pub(crate) mod fold;
-
 /// The bytes of a place, as an offset.
 const PLACE_LEN: u32 = 4;
 
