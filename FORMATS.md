@@ -74,11 +74,13 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
     ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
 [^valet]: The s21 car loads with its texts, its needles on the dials, room for more convertible
-    roofs and the engine sound it asks for ([Engine sound](#engine-sound-of-new-cars)); its dents
+    roofs, the points of light of its `valet_glow.txt` ([details](#points-of-light-valet_glowtxt);
+    not yet tried in the game) and the engine sound it asks for
+    ([Engine sound](#engine-sound-of-new-cars)); its dents
     and kept parts are applied, approximately, by a script of the package: one dent scale for the
     whole car, and all its pieces kept on, not only the joints named (VISE 1.2.5 answers the dent
     scale with `not_supported`, so dents stay the game's until VISE offers it). Its own catalogue
-    item, mod shop parts, moving spoiler and lamps need Valet's own code in the game and are left
+    item, mod shop parts, moving spoiler and lamps' strength and reach need Valet's own code in the game and are left
     out, each named in the log ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw model,
     texture dictionary, vertex buffer or clip (no `RSC8` or `VRES` head) of another length than the
@@ -485,7 +487,7 @@ car's rows, with the s21 car's own:
 | `[dents]` `print`, `ends`, `middle` | the share of each dent that shows, `ends` at the front and rear and `middle` at the doors (0 to 1, the player's `<car>.ini` over the car's), the car known by its undamaged corners (`dents.h`) | one dent scale for the whole car, by the package's script ([below](#dents-and-kept-parts)): approximated |
 | `[keep]` `print`, `joints` | the parts of up to 6 joints never come off, with the strength -2 in the model's part records (`keep.h`) | every breakable piece of the car kept on, by the package's script ([below](#dents-and-kept-parts)): approximated |
 | `valet_lights.txt` | strength, reach and size set on each light as the game makes it (`f_made`) | left out: which fields of the car's lights rows give them is not known |
-| `valet_glow.txt` | more points of light in the car's model line in memory than the shared models list has room for (`f_points`) | left out: no table Autoport stages holds them |
+| `valet_glow.txt` | more points of light for the car's lamps, added to the car's line of the shared models list in memory (`f_glow_file`, `f_points`) | the same in the car's model item of its `.s21models` fragment, merged into the list with VISE ([below](#points-of-light-valet_glowtxt)) |
 
 #### Dents and kept parts
 
@@ -522,6 +524,37 @@ after a fault, an answer other than a vehicle gone) is logged once in VISE's log
 `autoport: dents: left out; ...`, `autoport: keep: left out; ...` or
 `autoport: dents and kept parts: left out; ...`,
 and left out; with nothing left to do, the script stops looking.
+
+#### Points of light (`valet_glow.txt`)
+
+Lines from their start: `bar <lamp code, hex> <first point> <how many>` and
+`point <x> <y> <z> <how far along the bar>`, up to 64 bars and 4000 points, other lines passed by
+(`f_glow_file`). Valet then finds the car's line of the shared models list in the game's memory
+and, in it, adds the points after the line's own and points each bar's lamp at its share of them
+(`f_points`). That line is the car's model item, which an s21 car ships in its `.s21models`
+fragment (`S21PSIN1`): reflected type `35113883`, 0xb0 bytes, the model's 64-bit name code at +8,
+its points `_0xD54FAEAC` at +0x70 (an array `{u32 count, u32 capacity, u64 reference}` of 16-byte
+points x, y, z, w) and its lamp groups `_0x25491BF3` at +0xa0 (a hash map `{u32 groups, u32 count,
+u64 reference}` of 0x110-byte groups: 16 control bytes, below 0x80 where a slot is taken, then 16
+slots `{u32 lamp code, u32, u16 first point, u16 how many, u32}`), both names in the class sheets'
+own schema (`LSCH`).
+
+`read/formats/valet.rs` `glow` reads the file into the car's `Glow` node (`crate::ir::glow`), by
+`[car] code`; when the cars' shared tables are made, `write/s21build/glow.rs` puts it in the item
+of that code in the car's models fragment: the item's points copied with the file's after them
+(in place when they end their part of the fragment), the count and capacity raised, and each bar's
+lamp's slot set to `{item's count + first, how many}`; no slot is added, so the map keeps its hash
+order. The list with the fragment goes to the game as the cars' other models do
+([below](#built-at-start-s21build)). Valet's "more points than the shared list has room for" does
+not bind here: the points are an array the item points to, and Valet's builder (`vc.rs`
+`psin_append`) and Autoport append the fragment's parts to the list freely.
+
+Left out, as Valet leaves them, with a line in the log: a file with no bar, or a bar past its
+points; an item whose points are not one array (count and capacity apart) or none, more than 8000
+with the added, no lamp group or more than 16, a bar's lamp with no slot in the item, or a slot
+whose own range goes past the item's points (then nothing of the file is used). Also when the
+car's models fragment holds no item of its `[car] code`. Built and checked in tests only; not yet
+tried in the game.
 
 #### Built at start (s21build)
 

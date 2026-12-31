@@ -4,15 +4,17 @@
 //! register every `S21REG01` fragment, the car list every name, the lists built from s21 parts
 //! their fragments or items, and entries replaced whole the first car's. vicerpf patches, entries
 //! replaced whole by their path and labels go with them, applied after them by `carcopy::install`,
-//! and rows cloned from a donor by `catalogue::extend` over them.
+//! and rows cloned from a donor by `catalogue::extend` over them. A car's points of light
+//! ([`Car::glow`]) go in its model item, in its models fragment, before that is merged.
 
 use std::collections::BTreeMap;
 
+use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
 use crate::ir::{Car, RowSet, TableId};
 use crate::names::PartKind;
 use crate::write::carcopy::{Apply, Edit, Merged, Target, Virt};
-use crate::write::s21build::{self, lists, register};
+use crate::write::s21build::{self, glow, lists, register};
 
 /// The vehicle metadata archive of `packs.rpf` (the cars' sheets), its register and car list
 /// (s21build `main.rs` `SHEETS`, `MERGED`, `CONTENT`).
@@ -97,7 +99,10 @@ struct Given {
 impl Given {
     fn add(&mut self, car: &Car, log: &mut Vec<String>) {
         // the rows s21 has an encoding for: its register and parts
-        let own = crate::ir::s21::parts(car);
+        let mut own = crate::ir::s21::parts(car);
+        if let Some(g) = &car.glow {
+            log.push(format!("{}: {}", car.id, with_glow(g, &mut own.parts)));
+        }
         self.frags.extend(own.register);
         for (kind, b) in own.parts {
             let l = self.parts.entry(kind).or_default();
@@ -128,6 +133,29 @@ impl Given {
             }
         }
     }
+}
+
+/// The car's models fragments (in `parts`) with the points of light `g` in its model item; the
+/// line for the log.
+fn with_glow(g: &Glow, parts: &mut [(PartKind, Vec<u8>)]) -> String {
+    for (_, b) in parts.iter_mut().filter(|(k, _)| *k == PartKind::Models) {
+        match glow::apply(b, g) {
+            Ok(Some(with)) => {
+                *b = with;
+                return format!(
+                    "points of light: {} added for {} lamps in the car's model item",
+                    g.points.len(),
+                    g.bars.len()
+                );
+            }
+            Ok(None) => {}
+            Err(e) => return format!("points of light: left out, nothing touched; {e}"),
+        }
+    }
+    format!(
+        "points of light: left out; no models part of the car holds the item of the model {:016x}",
+        g.model
+    )
 }
 
 /// The edits of the game's shared tables with `cars`' rows (priority order).
@@ -301,6 +329,32 @@ mod tests {
         assert_eq!(e.virt, Virt::Given(2));
         assert_eq!((e.apply)(&stock).unwrap(), b"x");
         assert!(whole_edit(at(), RowSet::Names(Vec::new())).is_none());
+    }
+
+    /// A car's points of light go in the models part that holds its model item, and the log says
+    /// how many, or why not.
+    #[test]
+    fn points_of_light_go_in_the_car_s_models_part() {
+        use crate::write::s21build::glow::tests::{ADDED, HEAD, OWN, bar, fragment, glow};
+        let stock = fragment(&OWN, &[(HEAD, 0, 1)], 0);
+        let g = glow(ADDED.to_vec(), vec![bar(HEAD, 1, 2)]);
+        let mut parts = vec![
+            (PartKind::Handling, stock.clone()),
+            (PartKind::Models, stock.clone()),
+        ];
+        let line = with_glow(&g, &mut parts);
+        assert!(line.contains("3 added for 1 lamps"), "{line}");
+        assert_eq!(parts[0].1, stock);
+        assert_eq!(parts[1].1, glow::apply(&stock, &g).unwrap().unwrap());
+        let other = Glow {
+            model: 1,
+            ..g.clone()
+        };
+        let line = with_glow(&other, &mut parts);
+        assert!(line.contains("no models part"), "{line}");
+        let mut unread = vec![(PartKind::Models, b"S21PSIN1".to_vec())];
+        let line = with_glow(&g, &mut unread);
+        assert!(line.contains("nothing touched"), "{line}");
     }
 
     #[test]

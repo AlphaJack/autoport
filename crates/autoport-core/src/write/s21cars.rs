@@ -115,7 +115,7 @@ impl From<FileError> for Error {
 }
 
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "s21 5";
+const VERSION: &str = "s21 6";
 const STAMP: &str = ".inputs";
 /// [`Addons::requests`] of a built car, one hex key a line; its register records' names, alike.
 const REQUESTS: &str = ".requests";

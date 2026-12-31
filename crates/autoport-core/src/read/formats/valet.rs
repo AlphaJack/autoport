@@ -6,13 +6,15 @@
 //! it: FORMATS.md -> "Valet (`valet.ini`)"; written into the game's tables by `write/valet.rs`.
 //!
 //! After Valet's `src/loader/features.c` (`f_ini`, `f_setting`, `f_hex`, `f_name_code`,
-//! `f_read_car`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and its
+//! `f_read_car`, `f_glow_file`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and its
 //! `docs/valet-ini.md`.
 
 use std::collections::BTreeSet;
 use std::fmt;
 
 use vicerpf_core::hash::joaat;
+
+use crate::ir::glow::{Bar, Glow, Point};
 
 /// The file, in the car's folder; Valet's own lamp and glow files beside it.
 pub const FILE: &str = "valet.ini";
@@ -56,18 +58,34 @@ const JOINTS: usize = 6;
 const WORDS: usize = 63;
 const COMMENT: char = ';';
 const HEX: u32 = 16;
+/// `valet_glow.txt`'s lines: `bar <lamp code, hex> <first point> <how many>` and
+/// `point <x> <y> <z> <how far along the bar>`, each from the line's start.
+const BAR: &str = "bar";
+const POINT: &str = "point";
+/// Most bars and points Valet reads of it (features.c `F_BARS`, `F_SPOTS`).
+const BARS: usize = 64;
+const POINTS: usize = 4000;
 
-/// Why a `valet.ini` asks nothing of Valet.
+/// Why a `valet.ini`, or its `valet_glow.txt`, asks nothing of Valet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     /// No `[car] code`: Valet leaves the car alone.
     NoCode,
+    /// `valet_glow.txt` names no lamp (no `bar` line): Valet adds no points.
+    NoBars,
+    /// A bar of `valet_glow.txt` names points past its last: Valet adds none.
+    PastPoints { lamp: u32 },
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoCode => write!(f, "{FILE}: no [{CAR}] {CODE}, left alone"),
+            Self::NoBars => write!(f, "{GLOW}: no points of light added; it has no {BAR} line"),
+            Self::PastPoints { lamp } => write!(
+                f,
+                "{GLOW}: no points of light added; {BAR} {lamp:08x} names points it does not have"
+            ),
         }
     }
 }
@@ -249,15 +267,26 @@ const KEEP_JOINTS: Key<'_> = Key {
     key: JOINTS_KEY,
 };
 
-/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); 0 for none.
-fn hex(v: &str) -> u64 {
+/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); `None` for none.
+fn hex_of(v: &str) -> Option<u64> {
     let v = v.trim_start();
     let v = v
         .strip_prefix("0x")
         .or_else(|| v.strip_prefix("0X"))
         .unwrap_or(v);
     let end = v.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(v.len());
-    u64::from_str_radix(&v[..end], HEX).unwrap_or(0)
+    u64::from_str_radix(&v[..end], HEX).ok()
+}
+
+/// [`hex_of`], 0 for none.
+fn hex(v: &str) -> u64 {
+    hex_of(v).unwrap_or(0)
+}
+
+/// The leading decimal number of `v` (`%u`); `None` for none.
+fn decimal(v: &str) -> Option<u32> {
+    let end = v.find(|c: char| !c.is_ascii_digit()).unwrap_or(v.len());
+    v[..end].parse().ok()
 }
 
 /// The leading decimal number of `v` (`atoi`); 0 for none.
@@ -271,19 +300,21 @@ fn leading_int(v: &str) -> i64 {
     if v.starts_with('-') { -n } else { n }
 }
 
-/// The leading number of `v` as `atof` reads it; 0 for none.
-fn leading_float(v: &str) -> f32 {
+/// The leading number of `v` as `strtof` reads it; `None` for none.
+fn float(v: &str) -> Option<f32> {
     let v = v.trim_start();
     let mut end = v.len();
     loop {
         if let Ok(n) = v[..end].parse() {
-            return n;
+            return Some(n);
         }
-        let Some((at, _)) = v[..end].char_indices().next_back() else {
-            return 0.0;
-        };
-        end = at;
+        end = v[..end].char_indices().next_back()?.0;
     }
+}
+
+/// The leading number of `v` as `atof` reads it; 0 for none.
+fn leading_float(v: &str) -> f32 {
+    float(v).unwrap_or(0.0)
 }
 
 /// A setting as Valet's `f_setting` reads it: the player's file over the car's, then `otherwise`;
@@ -388,6 +419,74 @@ fn texts(ini: &Ini) -> Vec<(u32, String)> {
             (!rest.is_empty()).then(|| (label, words(rest)))
         })
         .collect()
+}
+
+/// `v` cut to 16 bits, as Valet keeps a bar's numbers (`uint16_t`).
+fn low16(v: u32) -> u16 {
+    let [a, b, ..] = v.to_le_bytes();
+    u16::from_le_bytes([a, b])
+}
+
+/// A `bar` line, as `sscanf(line, "bar %x %u %u")` reads it.
+fn bar(line: &str) -> Option<Bar> {
+    let words: Vec<&str> = line.strip_prefix(BAR)?.split_whitespace().collect();
+    let [lamp, first, count, ..] = words[..] else {
+        return None;
+    };
+    let lamp = hex_of(lamp)?;
+    let first = decimal(first)?;
+    let count = decimal(count)?;
+    Some(Bar {
+        lamp: u32::try_from(lamp).ok()?,
+        first: low16(first),
+        count: low16(count),
+    })
+}
+
+/// A `point` line, as `sscanf(line, "point %f %f %f %f")` reads it.
+fn point(line: &str) -> Option<Point> {
+    let words: Vec<&str> = line.strip_prefix(POINT)?.split_whitespace().collect();
+    let [x, y, z, w, ..] = words[..] else {
+        return None;
+    };
+    let [Some(x), Some(y), Some(z), Some(w)] = [x, y, z, w].map(float) else {
+        return None;
+    };
+    Some([x, y, z, w])
+}
+
+/// Reads `text`, a `valet_glow.txt` beside the car whose model is `model` (its `[car] code`).
+///
+/// As Valet's `f_glow_file` does: its first 64 bars and 4000 points, other lines passed by. A
+/// bar's `first` counts from the first point of the file, which goes after the model item's own.
+///
+/// # Errors
+/// It has no bar, or a bar names points past its last: Valet adds none of them.
+pub fn glow(text: &str, model: u64) -> Result<Glow, Error> {
+    let mut out = Glow {
+        model,
+        points: Vec::new(),
+        bars: Vec::new(),
+    };
+    for line in text.lines() {
+        if out.bars.len() < BARS
+            && let Some(b) = bar(line)
+        {
+            out.bars.push(b);
+        } else if out.points.len() < POINTS
+            && let Some(p) = point(line)
+        {
+            out.points.push(p);
+        }
+    }
+    if out.bars.is_empty() {
+        return Err(Error::NoBars);
+    }
+    let past = |b: &&Bar| usize::from(b.first) + usize::from(b.count) > out.points.len();
+    if let Some(b) = out.bars.iter().find(past) {
+        return Err(Error::PastPoints { lamp: b.lamp });
+    }
+    Ok(out)
 }
 
 /// Reads `text`, a `valet.ini`, with the player's `<car>.ini` (`players`) over it where Valet takes
@@ -542,5 +641,44 @@ print=66f3e931
         assert!(!no_joints.wants(Ask::Keep) && no_joints.dents.is_none());
         assert_eq!(leading_float(" 0.25cm"), 0.25);
         assert_eq!(leading_float("x"), 0.0);
+    }
+
+    /// Valet's sample lines, with lines it passes by: a bar's numbers cut to 16 bits, a point
+    /// with three numbers, a line that does not start with its word.
+    #[test]
+    fn glow_takes_bars_and_points_as_valet_reads_them() {
+        let text = "bar 0xb0fefe56 0 2\r\nbar 7b5e036f 65537 1 ; one\npoint 1 -2.5 0.25 0.5\n\
+                    point 0 0 1\n point 9 9 9 9\npoint 3 4 5 1e0\nbar x 1 1\n";
+        let g = glow(text, 7).unwrap();
+        assert_eq!(g.model, 7);
+        assert_eq!(
+            g.bars,
+            [
+                Bar {
+                    lamp: 0xb0fe_fe56,
+                    first: 0,
+                    count: 2
+                },
+                Bar {
+                    lamp: 0x7b5e_036f,
+                    first: 1,
+                    count: 1
+                }
+            ]
+        );
+        assert_eq!(g.points, [[1.0, -2.5, 0.25, 0.5], [3.0, 4.0, 5.0, 1.0]]);
+        assert_eq!(glow("point 1 2 3 4", 7), Err(Error::NoBars));
+        assert_eq!(
+            glow("bar 1f 1 1\npoint 1 2 3 4", 7),
+            Err(Error::PastPoints { lamp: 0x1f })
+        );
+        let many = "point 0 0 0 0\n".repeat(POINTS + 1);
+        let g = glow(&format!("bar 1 0 1\n{many}"), 7).unwrap();
+        assert_eq!(g.points.len(), POINTS);
+        assert!(
+            Error::PastPoints { lamp: 0x1f }
+                .to_string()
+                .contains("0000001f")
+        );
     }
 }

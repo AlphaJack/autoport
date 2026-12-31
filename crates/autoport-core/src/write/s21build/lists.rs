@@ -260,19 +260,19 @@ struct Items {
 }
 
 /// A fragment's reader: its bytes and where it is.
-struct Reader<'a> {
-    f: &'a [u8],
-    at: usize,
+pub(super) struct Reader<'a> {
+    pub(super) f: &'a [u8],
+    pub(super) at: usize,
 }
 
 impl Reader<'_> {
-    fn u32(&mut self) -> R<usize> {
+    pub(super) fn u32(&mut self) -> R<usize> {
         let v = rdn(self.f, self.at)?;
         self.at += U32;
         Ok(v)
     }
 
-    fn words<const N: usize>(&mut self) -> R<[usize; N]> {
+    pub(super) fn words<const N: usize>(&mut self) -> R<[usize; N]> {
         let mut out = [0; N];
         for w in &mut out {
             *w = self.u32()?;
@@ -280,7 +280,7 @@ impl Reader<'_> {
         Ok(out)
     }
 
-    fn take(&mut self, n: usize) -> R<Vec<u8>> {
+    pub(super) fn take(&mut self, n: usize) -> R<Vec<u8>> {
         let end = self.at.checked_add(n).ok_or(Error::Size)?;
         let b = span(self.f, self.at..end)
             .map_err(|_| Error::List("a fragment cut short"))?

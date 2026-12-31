@@ -10,15 +10,17 @@
 //! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
 //!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
 //!   its pieces kept on rather than the joints named ([`runtimes`]);
+//! - `valet_glow.txt`: the car's [`Glow`](crate::ir::glow::Glow) node, its points of light,
+//!   which the s21 writer puts in the car's model item of its models fragment
+//!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
 //! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
-//!   game's item, price and unlock lists in memory), the moving spoiler, and `valet_lights.txt`
-//!   and `valet_glow.txt`.
+//!   game's item, price and unlock lists in memory), the moving spoiler, and `valet_lights.txt`.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
 //!
 //! FORMATS.md -> "Valet (`valet.ini`)". After Valet's `src/loader/features.c` (`f_listed`,
-//! `f_roofs`, `f_check_register`, `f_dents`, `f_keep`; `dents.h` `dn_share`; H4zeyaf,
+//! `f_roofs`, `f_check_register`, `f_dents`, `f_keep`, `f_glow_file`; `dents.h` `dn_share`; H4zeyaf,
 //! <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
 use std::fmt;
@@ -100,7 +102,8 @@ impl std::error::Error for Error {}
 pub struct Found {
     pub valet: Valet,
     pub lights: bool,
-    pub glow: bool,
+    /// The text of `valet_glow.txt`, when it is there.
+    pub glow: Option<String>,
 }
 
 /// The file of `dir` named `name` in any case.
@@ -126,7 +129,7 @@ pub(crate) fn find(fs: &dyn Files, c: &Component) -> Option<Result<Found, valet:
     Some(valet::read(&text, players.as_deref()).map(|valet| Found {
         valet,
         lights: named(fs, dir, LIGHTS).is_some(),
-        glow: named(fs, dir, GLOW).is_some(),
+        glow: named(fs, dir, GLOW).and_then(|p| fs.read_string(&p).ok()),
     }))
 }
 
@@ -310,17 +313,30 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
             LIGHTS,
             "each light set as the game makes it (features.c f_made)",
         ),
-        (
-            found.glow,
-            GLOW,
-            "points of light added to the car's model line in memory (features.c f_points)",
-        ),
     ] {
         if asked {
             out.push(format!("{what}: left out; {how} {code}"));
         }
     }
     out
+}
+
+/// `valet_glow.txt` (`text`, beside the car whose model is `model`) as the car's
+/// [`Glow`](crate::ir::glow::Glow) node;
+/// the log line.
+fn glow(car: &mut Car, text: &str, model: u64) -> String {
+    match valet::glow(text, model) {
+        Ok(g) => {
+            let line = format!(
+                "{GLOW}: {} points of light for {} lamps, into the car's model item",
+                g.points.len(),
+                g.bars.len()
+            );
+            car.glow = Some(g);
+            line
+        }
+        Err(e) => e.to_string(),
+    }
 }
 
 /// `[dents]` as one dent scale for the whole car: the mean of Valet's rows of corners.
@@ -454,6 +470,9 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
             gameconfig::NAME
         ));
     }
+    if let Some(text) = &found.glow {
+        lines.push(glow(car, text, v.code));
+    }
     lines.extend(left_out(car, found));
     let id = car.id.clone();
     lines
@@ -531,6 +550,24 @@ mod tests {
     }
 
     #[test]
+    fn valet_glow_gives_the_car_its_node_or_says_why_not() {
+        let c = Component::new(Format::S21, "car".into(), "Car");
+        let mut car = Car::added("car", &c);
+        let line = glow(&mut car, "bar 1f 0 1\npoint 1 2 3 4\n", 9);
+        assert!(line.contains("1 points of light for 1 lamps"), "{line}");
+        let node = car.glow.take().unwrap();
+        assert_eq!(
+            (node.model, node.points.len(), node.bars[0].lamp),
+            (9, 1, 0x1f)
+        );
+        let line = glow(&mut car, "bar 1f 0 2\npoint 1 2 3 4\n", 9);
+        assert!(
+            car.glow.is_none() && line.contains("1f names points"),
+            "{line}"
+        );
+    }
+
+    #[test]
     fn roofs_raise_their_pool_and_say_so() {
         let mut d = gameconfig::tests::table(&[(ROOF_POOL, 11)]);
         let line = raise_roofs(&mut d);
@@ -551,7 +588,7 @@ mod tests {
         let found = Found {
             valet: valet::read(ini, None).unwrap(),
             lights: true,
-            glow: false,
+            glow: None,
         };
         let lines = left_out(&car, &found);
         assert_eq!(lines.len(), 4, "{lines:?}");
@@ -632,7 +669,7 @@ mod tests {
         );
         let c = Component::new(Format::S21, dir, "mycar");
         let f = find(&host, &c).unwrap().unwrap();
-        assert_eq!((f.valet.code, f.lights, f.glow), (5, true, false));
+        assert_eq!((f.valet.code, f.lights, f.glow), (5, true, None));
         assert!(!f.valet.wants(Ask::Gauges));
         let dll = Component::new(Format::S21Dll, "x.dll".into(), "x");
         assert!(find(&host, &dll).is_none());
