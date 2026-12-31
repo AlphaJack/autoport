@@ -11,8 +11,9 @@
 //! left ([`write`](mod@write)). Before that the source is moved (and optionally scaled) so its wheels sit on
 //! the donor's, each wheel part on its donor bone; the donor's collision is kept and how far the
 //! body ends past it is reported ([`fit`](crate::fit::place)). V shaders map to Vehicle Forge's glass, light and
-//! opaque families ([`material`](crate::fit::material)). After the write, the model and drawable boxes are refitted
-//! ([`bounds`](crate::write::bounds)), the seats and steering wheel move to the V car's with their collision children
+//! opaque families ([`material`](crate::fit::material)). A car goes only over a car and a bike only over a bike, the
+//! source's kind told by its metadata or its skeleton ([`body`](crate::fit::body)). After the write, the model and drawable boxes are refitted
+//! ([`bounds`](crate::write::bounds)), the seats and steering wheel (a bike's handlebars and seats) move to the V model's with their collision children
 //! ([`occupant`](crate::fit::occupant)), each written geometry's shader is keyed to its V colour map ([`bind`](crate::write::bind)), and the
 //! textures those shaders draw with are embedded in the model ([`textures`](crate::write::textures)): stock cars have no
 //! texture dictionary of their own (none of six searched in `levels.rpf`). A far level of detail is
@@ -44,6 +45,7 @@ pub mod write;
 
 use std::sync::Arc;
 
+use autoport_core::ir::Body;
 use bytes::Bytes;
 
 use or_io::container::rpf::Rpf9GrowError;
@@ -51,9 +53,15 @@ use or_io::gta6::headerless::{
     EmbedError, GeometryReplaceError, HeaderlessError, MaterialLayoutError,
 };
 
+/// What tells a source's kind, for [`Error::Body`].
+const SKELETON: &str = "its skeleton (handlebars and no right-hand wheels make a bike)";
+const METADATA: &str = "its V metadata";
+
 /// The V model `source` (a `.yft` or `.ydr`) and its texture dictionaries (`.ytd`)
-/// converted over the donor `.zft` (`donor`), fitted by `mode`.
+/// converted over the donor `.zft` (`donor`), fitted as `fitting` says.
 ///
+/// A car goes only over a car, a bike only over a bike; the seats and steering wheel or handlebars
+/// move to the source's.
 /// The textures its shaders draw with are embedded in the model.
 /// The source is read at its `detail`th level of detail, or a lower one where the donor has too few geometries for it.
 /// `progress` is told each step as it starts.
@@ -64,7 +72,7 @@ pub fn convert(
     source: &[u8],
     dictionaries: &[Bytes],
     donor: &[u8],
-    mode: fit::place::Mode,
+    fitting: fit::body::Fitting,
     detail: usize,
     progress: &dyn Fn(&str),
 ) -> Result<write::model::Converted, Error> {
@@ -80,6 +88,17 @@ pub fn convert(
     loop {
         progress(&format!("reading the source at level of detail {level}"));
         let mut model = read::source::read(source, level)?;
+        let (body, told) = fitting.source.map_or_else(
+            || (fit::body::of(&model.bones), SKELETON),
+            |b| (b, METADATA),
+        );
+        if body != fitting.donor {
+            return Err(Error::Body {
+                source: body,
+                told,
+                donor: fitting.donor,
+            });
+        }
         if model.detail < level {
             // no lower level: why the last one did not fit
             if let Some(e) = short {
@@ -96,8 +115,8 @@ pub fn convert(
             source: &from,
             donor: &onto,
         };
-        let fitted = fit::place::fit(&mut model, wheels, stock.bound, mode);
-        match write::model::convert(&model, donor, &held, progress) {
+        let fitted = fit::place::fit(&mut model, wheels, stock.bound, fitting.mode);
+        match write::model::convert(&model, donor, &held, fitting.donor, progress) {
             Err(e @ Error::NoRoom { .. }) => {
                 progress(&format!(
                     "no room for level of detail {}, trying the next one",
@@ -156,6 +175,13 @@ pub enum Error {
     },
     /// A buffer read from the donor was not found where it was written.
     Lost(&'static str),
+    /// The source is a car and the donor a bike, or the other way round; `told` says what tells
+    /// the source's kind.
+    Body {
+        source: Body,
+        told: &'static str,
+        donor: Body,
+    },
 }
 
 impl std::fmt::Display for Error {
@@ -182,6 +208,14 @@ impl std::fmt::Display for Error {
                 Ok(())
             }
             Self::Lost(what) => write!(f, "{what} was not found in the donor's bytes"),
+            Self::Body {
+                source,
+                told,
+                donor,
+            } => write!(
+                f,
+                "the V model: a {source} by {told}; the donor is a {donor}, and a {source} is made only over a {source}"
+            ),
         }
     }
 }
@@ -193,7 +227,7 @@ impl std::error::Error for Error {
             Self::Rsc8(e) => Some(e),
             Self::Donor(e) => Some(e),
             Self::Write(e) => Some(e),
-            Self::NotAModel(_) | Self::NoRoom { .. } | Self::Lost(_) => None,
+            Self::NotAModel(_) | Self::NoRoom { .. } | Self::Lost(_) | Self::Body { .. } => None,
         }
     }
 }

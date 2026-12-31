@@ -12,7 +12,7 @@
 //! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no game table
 //! takes them yet.
 
-use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
+use crate::ir::{Body, Car, HandlingField, RowSet, TableId, TableRows};
 use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
 use crate::xml::{self, Document, Node};
 
@@ -38,6 +38,10 @@ const UNITS: [(HandlingName, f32); 12] = [
     (HandlingName::SuspensionUpperLimit, AS_IS),
     (HandlingName::SuspensionLowerLimit, AS_IS),
 ];
+
+/// `vehicles.meta`'s `type` of a bike and of a car.
+const BIKE_TYPE: &str = "VEHICLE_TYPE_BIKE";
+const CAR_TYPE: &str = "VEHICLE_TYPE_CAR";
 
 /// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
 const LIGHT_IDS: [MetaTag; 2] = [MetaTag::LightSettings, MetaTag::SirenSettings];
@@ -232,6 +236,31 @@ fn values(car: &mut Car, record: Node<'_, '_>) -> Result<Vec<String>, Error> {
     Ok(left)
 }
 
+/// What the V model `model` is by the `type` of its `vehicles.meta` item, one of `files` (path,
+/// bytes): a car or a bike; `None` without the file, the item, or a type of the two.
+///
+/// # Errors
+/// `vehicles.meta` is not text or XML.
+pub fn body<P: AsRef<str>, B: AsRef<[u8]>>(
+    model: &str,
+    files: &[(P, B)],
+) -> Result<Option<Body>, Error> {
+    let Some((p, b)) =
+        (files.iter()).find(|(p, _)| file_of(p.as_ref()) == Some(MetaFile::Vehicles))
+    else {
+        return Ok(None);
+    };
+    let text =
+        std::str::from_utf8(b.as_ref()).map_err(|_| Error::NotText(p.as_ref().to_owned()))?;
+    let doc = parse(MetaFile::Vehicles, text)?;
+    let kind = model_item(&doc, model).and_then(|i| child(i, MetaTag::Type));
+    Ok(match kind {
+        Some(k) if k.eq_ignore_ascii_case(BIKE_TYPE) => Some(Body::Bike),
+        Some(k) if k.eq_ignore_ascii_case(CAR_TYPE) => Some(Body::Car),
+        _ => None,
+    })
+}
+
 /// Fills `car` (the V model `model`) with what its mod's metadata `files` (path, bytes) give,
 /// read where they are.
 ///
@@ -354,6 +383,24 @@ mod tests {
         );
         assert_eq!(left.len(), 3, "{left:?}");
         assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
+    }
+
+    #[test]
+    fn a_bike_or_a_car_by_its_vehicles_meta_type() {
+        let vehicles = r"<CVehicleModelInfo__InitDataList><InitDatas>
+            <Item><modelName>hsp217</modelName><type>VEHICLE_TYPE_BIKE</type></Item>
+            <Item><modelName>fusion</modelName><type>VEHICLE_TYPE_CAR</type></Item>
+            <Item><modelName>buzzard</modelName><type>VEHICLE_TYPE_HELI</type></Item>
+            </InitDatas></CVehicleModelInfo__InitDataList>";
+        let files = [file("dlc.rpf:common/data/vehicles.meta", vehicles)];
+        let of = |m: &str| body(m, &files).unwrap();
+        assert_eq!(of("HSP217"), Some(Body::Bike));
+        assert_eq!(of("fusion"), Some(Body::Car));
+        assert_eq!(of("buzzard"), None);
+        assert_eq!(of("other"), None);
+        assert_eq!(body::<&str, &[u8]>("hsp217", &[]).unwrap(), None);
+        let broken = [file("vehicles.meta", "<a>")];
+        assert!(body("hsp217", &broken).is_err());
     }
 
     #[test]

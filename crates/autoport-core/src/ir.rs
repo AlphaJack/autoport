@@ -144,6 +144,23 @@ pub enum Kind {
     Unnamed,
 }
 
+/// What a vehicle is, for the donor it is made over: a car goes over a stock car, a bike over a
+/// stock bike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Body {
+    Car,
+    Bike,
+}
+
+impl std::fmt::Display for Body {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Car => "car",
+            Self::Bike => "bike",
+        })
+    }
+}
+
 /// A car's rows of one table: where they start from, and its own fields set over them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rows<F> {

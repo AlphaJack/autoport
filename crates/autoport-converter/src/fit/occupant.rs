@@ -1,11 +1,18 @@
-//! The donor's seats and steering wheel moved to where the V car has them, as Vehicle Forge moves
-//! them (`compiler/occupant_fit.py`, `steering_geometry.py`).
+//! The donor's seats and steering wheel, or a bike's handlebars and seats, moved to the V model's.
+//!
+//! A car's move as Vehicle Forge moves them (`compiler/occupant_fit.py`, `steering_geometry.py`); a
+//! bike's handlebars, rider's seat and passenger's seat the same way.
+//!
+//! Each is looked for in the donor by its names there; one the V model has and the donor lacks is
+//! left out and said, as is a V bike's part on a bone that steers or swings (handlebars, forks,
+//! swingarm) when the donor lacks the bone: such parts follow the chassis.
 //!
 //! A bone's local translation takes the move, its inverse bind and those of the bones under it
 //! follow, and each collision child on them is placed again from the bones, so the composite still
 //! holds to them (which Vehicle Forge's output does not). The move is kept only where the fragment
 //! reads back.
 
+use autoport_core::ir::Body;
 use or_io::container::rpf::Rpf9Sections;
 use or_io::gta6::headerless::{
     Bone, DrawableWithBound, HeaderlessError, Skeleton, SkeletonOwner, place_fragment_child,
@@ -29,12 +36,51 @@ const FLOAT: usize = 4;
 const STILL: f32 = 1e-3;
 const FAR: f32 = 1.0;
 
-/// Each VI bone (by its names in the donors seen) and the V bone it goes to.
-const PAIRS: [(&[&str], &str); 3] = [
+/// Each VI bone of a car (by its names in the donors seen) and the V bone it goes to.
+const CAR: [(&[&str], &str); 3] = [
     (&["steeringwheel"], "steeringwheel"),
     (&["seat_dside_f", "seat_base_lf"], "seat_dside_f"),
     (&["seat_pside_f", "seat_base_rf"], "seat_pside_f"),
 ];
+/// A bike's: its handlebars, the rider's seat and the passenger's. No stock bike's skeleton is read
+/// yet, so each is looked for by its V name.
+const BIKE: [(&[&str], &str); 3] = [
+    (&["handlebars"], "handlebars"),
+    (&["seat_f"], "seat_f"),
+    (&["seat_r"], "seat_r"),
+];
+/// A V bike's bones that steer or swing.
+const MOVING: [&str; 4] = ["handlebars", "forks_u", "forks_l", "swingarm"];
+
+/// What the fit moves on a `body`, for the log.
+#[must_use]
+pub fn occupied(body: Body) -> &'static str {
+    match body {
+        Body::Car => "seats and steering wheel",
+        Body::Bike => "handlebars and seats",
+    }
+}
+
+/// The bones moved on a `body`: each VI bone's names and its V bone.
+fn pairs(body: Body) -> &'static [(&'static [&'static str], &'static str)] {
+    match body {
+        Body::Car => &CAR,
+        Body::Bike => &BIKE,
+    }
+}
+
+/// Lines for a V bike's parts on a bone that steers or swings and that the donor lacks.
+fn riding(bones: &[Bone], source: &Source) -> Vec<String> {
+    (MOVING.iter().copied())
+        .filter(|m| source.parts.iter().any(|p| p.bone.eq_ignore_ascii_case(m)))
+        .filter(|m| !bones.iter().any(|b| b.name.eq_ignore_ascii_case(m)))
+        .map(|m| {
+            format!(
+                "{m} left out: the donor has no bone of its name, so its parts follow the chassis and do not move"
+            )
+        })
+        .collect()
+}
 
 /// Where a bone lies in the drawable's frame, from its inverse bind.
 fn place(b: &Bone) -> Option<[f32; AXES]> {
@@ -48,21 +94,28 @@ fn local(parent: Option<&Bone>, d: [f32; AXES]) -> [f32; AXES] {
     std::array::from_fn(|k| c[0][k].mul_add(d[0], c[1][k].mul_add(d[1], c[2][k] * d[2])))
 }
 
-/// The moves to make: each donor bone's index and its move in the drawable's frame.
-fn moves(bones: &[Bone], source: &Source) -> (Vec<(usize, [f32; AXES])>, Vec<String>) {
+/// The moves to make on a `body`: each donor bone's index and its move in the drawable's frame.
+fn moves(bones: &[Bone], source: &Source, body: Body) -> (Vec<(usize, [f32; AXES])>, Vec<String>) {
     let (mut out, mut report) = (Vec::new(), Vec::new());
-    for (names, from) in PAIRS {
+    for &(names, from) in pairs(body) {
+        let wanted = (source.bones.iter())
+            .position(|b| b.eq_ignore_ascii_case(from))
+            .and_then(|s| source.places.get(s).copied().flatten());
+        let Some(to) = wanted else {
+            continue;
+        };
         // the first name of the list the donor has: the V name itself where it has it
         let Some(i) = names
             .iter()
             .find_map(|n| bones.iter().position(|b| b.name.eq_ignore_ascii_case(n)))
         else {
+            report.push(format!(
+                "{from} left out: the donor has no bone {}",
+                names.join(" or ")
+            ));
             continue;
         };
-        let wanted = (source.bones.iter())
-            .position(|b| b.eq_ignore_ascii_case(from))
-            .and_then(|s| source.places.get(s).copied().flatten());
-        let (Some(to), Some(at)) = (wanted, place(&bones[i])) else {
+        let Some(at) = place(&bones[i]) else {
             continue;
         };
         let d: [f32; AXES] = std::array::from_fn(|k| to[k] - at[k]);
@@ -78,6 +131,9 @@ fn moves(bones: &[Bone], source: &Source) -> (Vec<(usize, [f32; AXES])>, Vec<Str
             continue;
         }
         out.push((i, d));
+    }
+    if body == Body::Bike {
+        report.extend(riding(bones, source));
     }
     (out, report)
 }
@@ -128,19 +184,23 @@ fn put(v: &mut [u8], at: usize, x: f32) -> Result<(), HeaderlessError> {
     Ok(())
 }
 
-/// The seats and steering wheel of the fragment `sections` holds moved to the V car's; lines
-/// saying what was done.
+/// The seats and steering wheel (a bike's handlebars and seats) of the fragment `sections` holds,
+/// a `body`, moved to the V model's; lines saying what was done and what was left out.
 ///
 /// # Errors
 /// The fragment or its skeleton does not read.
-pub fn seat(sections: &mut Rpf9Sections, source: &Source) -> Result<Vec<String>, Error> {
+pub fn seat(
+    sections: &mut Rpf9Sections,
+    source: &Source,
+    body: Body,
+) -> Result<Vec<String>, Error> {
     let donor = Error::Donor;
     let v = &sections.virtual_section;
     let mut level = read_drawable_with_bound(v, Some(&sections.physical)).map_err(donor)?;
     let Some(mut skeleton) = read_skeleton_of(v, SkeletonOwner::Fragment).map_err(donor)? else {
         return Ok(Vec::new());
     };
-    let (todo, mut report) = moves(&skeleton.bones, source);
+    let (todo, mut report) = moves(&skeleton.bones, source, body);
     if todo.is_empty() {
         return Ok(report);
     }
@@ -188,7 +248,7 @@ pub fn seat(sections: &mut Rpf9Sections, source: &Source) -> Result<Vec<String>,
             sections.virtual_section = trial;
             for &(i, d) in &todo {
                 report.push(format!(
-                    "{} moved by {:.3} {:.3} {:.3} m to the V car's",
+                    "{} moved by {:.3} {:.3} {:.3} m to the V model's",
                     skeleton.bones[i].name, d[0], d[1], d[2]
                 ));
             }
@@ -199,33 +259,94 @@ pub fn seat(sections: &mut Rpf9Sections, source: &Source) -> Result<Vec<String>,
                 ));
             }
         }
-        Err(e) => report.push(format!("seats and steering wheel kept as the donor's: {e}")),
+        Err(e) => report.push(format!("{} kept as the donor's: {e}", occupied(body))),
     }
     Ok(report)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{AXES, local};
+    use super::{AXES, Body, Source, local, moves};
+    use crate::read::source::Part;
     use or_io::gta6::headerless::Bone;
+
+    /// A donor bone at `at`, not turned.
+    fn bone(name: &str, at: [f32; AXES]) -> Bone {
+        Bone {
+            name: name.to_owned(),
+            hash: 0,
+            parent: None,
+            parent_hash: 0,
+            rotation: [0.0, 0.0, 0.0, 1.0],
+            translation: at,
+            scale: [1.0; AXES],
+            inverse_bind: [
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
+                [-at[0], -at[1], -at[2]],
+            ],
+        }
+    }
+
+    /// A V bike with handlebars, both seats and forks, its forks drawn.
+    fn v_bike() -> Source {
+        let bones = ["chassis", "handlebars", "seat_f", "seat_r", "forks_u"];
+        Source {
+            bones: bones.iter().map(|b| (*b).to_owned()).collect(),
+            places: vec![
+                Some([0.0; AXES]),
+                Some([0.0, 0.6, 0.9]),
+                Some([0.0, -0.1, 0.7]),
+                Some([0.0, -0.5, 0.8]),
+                Some([0.0, 0.7, 0.6]),
+            ],
+            parts: vec![Part {
+                bone: "forks_u".into(),
+                ..Part::default()
+            }],
+            ..Source::default()
+        }
+    }
+
+    #[test]
+    fn a_bike_s_handlebars_and_seats_move_and_what_it_lacks_is_said() {
+        let donor = [
+            bone("chassis", [0.0; AXES]),
+            bone("handlebars", [0.0, 0.5, 0.9]),
+            bone("seat_f", [0.0, -0.1, 0.7]),
+        ];
+        let (todo, report) = moves(&donor, &v_bike(), Body::Bike);
+        // the seat is where the V bike has it: only the handlebars move
+        assert_eq!(todo.len(), 1, "{todo:?}");
+        assert_eq!(todo[0].0, 1);
+        assert!((todo[0].1[1] - 0.1).abs() < 1e-6, "{todo:?}");
+        assert_eq!(report.len(), 2, "{report:?}");
+        assert!(report[0].starts_with("seat_r left out: the donor has no bone seat_r"));
+        assert!(report[1].starts_with("forks_u left out") && report[1].contains("chassis"));
+    }
+
+    #[test]
+    fn a_car_fit_looks_for_no_handlebars() {
+        let donor = [
+            bone("chassis", [0.0; AXES]),
+            bone("handlebars", [0.0; AXES]),
+        ];
+        let (todo, report) = moves(&donor, &v_bike(), Body::Car);
+        assert!(todo.is_empty() && report.is_empty(), "{todo:?} {report:?}");
+    }
 
     #[test]
     fn a_move_turns_into_its_parents_frame() {
         // a parent turned a quarter about z: its world x is the drawable's y
         let parent = Bone {
-            name: String::new(),
-            hash: 0,
-            parent: None,
-            parent_hash: 0,
-            rotation: [0.0, 0.0, 0.0, 1.0],
-            translation: [0.0; AXES],
-            scale: [1.0; AXES],
             inverse_bind: [
                 [0.0, -1.0, 0.0],
                 [1.0, 0.0, 0.0],
                 [0.0, 0.0, 1.0],
                 [0.0; AXES],
             ],
+            ..bone("", [0.0; AXES])
         };
         let d = local(Some(&parent), [0.0, 1.0, 0.0]);
         assert!((d[0] - 1.0).abs() < 1e-6 && d[1].abs() < 1e-6, "{d:?}");
