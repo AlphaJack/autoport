@@ -401,10 +401,11 @@ mod tests {
     fn stages_a_stream_pack_into_the_runner() {
         let runner = std::env::temp_dir().join(format!("autoport-run-{}", std::process::id()));
         fs::remove_dir_all(&runner).ok();
-        fs::create_dir_all(&runner).unwrap();
+        fs::create_dir_all(runner.join("plugins")).unwrap();
+        fs::write(runner.join("plugins").join("vise_table_merge.dll"), b"MZ").unwrap();
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.2","features":["packages"]}"#,
+            r#"{"version":"1.2.5","features":["packages"]}"#,
         )
         .unwrap();
         let stream = runner
@@ -454,7 +455,7 @@ mod tests {
         // An older VISE: nothing written there.
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.1","features":["packages"]}"#,
+            r#"{"version":"1.2.4","features":["packages"]}"#,
         )
         .unwrap();
         let lines = run_with_env(&runner, &Process::default(), &none).lines;

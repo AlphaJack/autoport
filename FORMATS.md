@@ -400,7 +400,11 @@ folder whole: their `stream/`, `textures/` and add-on second links, with a `vise
 own. The patch, the tables and the menu script stay in `autoport/`. A pack too big for any of them is
 left out and logged.
 
-Autoport needs VISE 1.2.2 or later (its `vise-bundle.json` version) and also writes:
+Autoport needs VISE 1.2.5 or later (its `vise-bundle.json` version), the first whose vise-vfs serves
+the merged register to the game by name (VISE #686), with `vise_table_merge.dll` beside
+`vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
+Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
+`resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
@@ -714,7 +718,8 @@ s21 cars are built by s21build instead ([above](#built-at-start-s21build)).
 Delivery, all in the package:
 - `stream/<pack>/addon/<car>_<file>.zmt` and `<car>[_mid|_hi].zft`: the new files. vicerpf names
   the records `<car>/<file>` inside a rebuilt `vehicle_metadata.rpf`; a loose file can't hold a `/`,
-  and vise-vfs registers no add-on under a `0x<key>` stem. So they get Vehicle Forge's loose names,
+  and vise-vfs registers an `addon/0x<key>` file (VISE #613, 1.2.1) only for a type the game looks up
+  by 64-bit key, which `.zmt` is not (its key is 32-bit). So they get Vehicle Forge's loose names,
   the 32-bit keys of `<car>/<file>` in the records become those of `<car>_<file>`, and so do the
   content list's items. The models and `vehicleinfostr`/`handlinginfo` also form the add-on set of
   the changeset declarations (above).

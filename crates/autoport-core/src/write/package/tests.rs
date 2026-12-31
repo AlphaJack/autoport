@@ -45,12 +45,12 @@ fn cars_whole_files_staged_once() {
 
 #[test]
 fn knows_the_supported_vise() {
-    assert_eq!(vise_supported("1.2.2"), Some(true));
-    assert_eq!(vise_supported("1.2.2-pengvin.1"), Some(true));
+    assert_eq!(vise_supported("1.2.5"), Some(true));
+    assert_eq!(vise_supported("1.2.5-pengvin.1"), Some(true));
     assert_eq!(vise_supported("1.10.0"), Some(true));
-    assert_eq!(vise_supported("1.2.1"), Some(false));
-    assert_eq!(vise_supported("1.2.1-pengvin.1"), Some(false));
-    assert_eq!(vise_supported("1.2.0"), Some(false));
+    assert_eq!(vise_supported("1.2.4"), Some(false));
+    assert_eq!(vise_supported("1.2.4-pengvin.1"), Some(false));
+    assert_eq!(vise_supported("1.2.2"), Some(false));
     assert_eq!(vise_supported("dev"), None);
 }
 
