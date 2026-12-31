@@ -392,10 +392,12 @@ fn stray_pointer(body: &[u8], virt: u64) -> Option<(usize, u64)> {
     let phys = u64::try_from(body.len()).ok()?.checked_sub(virt)?;
     let end = usize::try_from(virt).ok()?.min(body.len());
     body[..end]
-        .chunks_exact(POINTER)
+        .as_chunks::<POINTER>()
+        .0
+        .iter()
         .enumerate()
         .find_map(|(i, word)| {
-            let target = u64::from_le_bytes(word.try_into().ok()?);
+            let target = u64::from_le_bytes(*word);
             let inside = |(base, size): (u64, u64)| {
                 target
                     .checked_sub(base)
