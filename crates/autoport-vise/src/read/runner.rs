@@ -17,6 +17,8 @@ pub enum Error {
     },
     /// This VISE is older than [`package::MIN_VISE`].
     Old { version: String },
+    /// vise-vfs's table merge helper is not beside it: that VISE merges no shared tables.
+    NoTableMerge { file: PathBuf },
 }
 
 impl fmt::Display for Error {
@@ -25,6 +27,14 @@ impl fmt::Display for Error {
             Self::Read { file, source } => write!(f, "{}: {source}", file.display()),
             Self::Json { file, source } => write!(f, "{}: {source}", file.display()),
             Self::Old { version } => write!(f, "{}", Old(version)),
+            Self::NoTableMerge { file } => {
+                let [a, b, c] = package::MIN_VISE;
+                write!(
+                    f,
+                    "{}: not found; without it vise-vfs merges no shared tables and Autoport's cars do not reach the game (install VISE {a}.{b}.{c} or later again, whole)",
+                    file.display()
+                )
+            }
         }
     }
 }
@@ -60,6 +70,11 @@ pub fn runner_dir(module: &Path) -> Option<PathBuf> {
 
 /// VISE's file that names its version.
 const BUNDLE: &str = "vise-bundle.json";
+/// vise-vfs's helper that merges the packages' shared-table rows, beside `vise-vfs.asi`: without
+/// it VISE 1.2.5 skips the merge (`plugin_entry.cpp`, `resolve_table_merge_helper`).
+const TABLE_MERGE: &str = "vise_table_merge.dll";
+/// VISE's plugins folder in the runner folder, `vise-vfs.asi`'s.
+const PLUGINS: &str = "plugins";
 
 /// VISE's `vise-bundle.json`: in `runner`, else in the `mods` folder beside it, where Tequila's mod
 /// manager keeps it when VISE runs in its `native` folder.
@@ -81,13 +96,26 @@ autoport_core::names! {
 }
 
 /// The version of VISE in `runner`, from its `vise-bundle.json`, when it is [`package::MIN_VISE`]
-/// or later (or does not start with three numbers).
+/// or later (or does not start with three numbers) and has its table merge helper.
 ///
 /// # Errors
-/// The bundle file names an older VISE, or cannot be read. Without a bundle file (a VISE built
-/// from source) the answer is `Ok(None)`: unknown, go ahead.
+/// The bundle file names an older VISE, or cannot be read; or `plugins\vise_table_merge.dll` is
+/// missing, as in a VISE older than 1.2.5. Without a bundle file (a VISE built from source) the
+/// version is `Ok(None)`: unknown, go ahead.
 #[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
 pub fn version(runner: &Path) -> Result<Option<String>, Error> {
+    let version = bundle_version(runner)?;
+    let helper = runner.join(PLUGINS).join(TABLE_MERGE);
+    if helper.is_file() {
+        Ok(version)
+    } else {
+        Err(Error::NoTableMerge { file: helper })
+    }
+}
+
+/// The version `vise-bundle.json` names, as [`version`] gives it.
+#[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
+fn bundle_version(runner: &Path) -> Result<Option<String>, Error> {
     let file = bundle_file(runner);
     let text = match fs::read_to_string(&file) {
         Ok(t) => t,
@@ -124,9 +152,17 @@ mod tests {
         let hot = dir.join("plugins").join(".vise-hot");
         fs::create_dir_all(&hot).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), None);
+        let helper = dir.join(PLUGINS).join(TABLE_MERGE);
+        assert!(
+            version(&dir)
+                .unwrap_err()
+                .to_string()
+                .contains("vise_table_merge.dll: not found; ")
+        );
+        fs::write(&helper, b"MZ").unwrap();
         assert!(matches!(version(&dir), Ok(None)));
 
-        fs::write(dir.join(BUNDLE), r#"{"version":"1.2.1"}"#).unwrap();
+        fs::write(dir.join(BUNDLE), r#"{"version":"1.2.4"}"#).unwrap();
         assert_eq!(runner_dir(&hot.join("autoport.asi")), Some(dir.clone()));
         assert_eq!(
             runner_dir(&dir.join("plugins").join("autoport.asi")),
@@ -136,14 +172,16 @@ mod tests {
             version(&dir)
                 .unwrap_err()
                 .to_string()
-                .contains("1.2.2 or later")
+                .contains("1.2.5 or later")
         );
         fs::write(
             dir.join(BUNDLE),
-            "\u{feff}{\"version\":\"1.2.2\",\"features\":[\"packages\"]}",
+            "\u{feff}{\"version\":\"1.2.5\",\"features\":[\"packages\"]}",
         )
         .unwrap();
-        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.2"));
+        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.5"));
+        fs::remove_file(&helper).unwrap();
+        assert!(matches!(version(&dir), Err(Error::NoTableMerge { .. })));
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -152,15 +190,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("autoport-tequila-{}", std::process::id()));
         fs::remove_dir_all(&dir).ok();
         let (native, mods) = (dir.join("native"), dir.join("mods"));
-        fs::create_dir_all(&native).unwrap();
+        fs::create_dir_all(native.join(PLUGINS)).unwrap();
         fs::create_dir_all(&mods).unwrap();
         fs::write(native.join("vise_core.dll"), b"").unwrap();
-        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.2"}"#).unwrap();
+        fs::write(native.join(PLUGINS).join(TABLE_MERGE), b"MZ").unwrap();
+        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.5"}"#).unwrap();
         assert_eq!(
             runner_dir(&native.join("plugins").join("autoport.asi")),
             Some(native.clone())
         );
-        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.2"));
+        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.5"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }

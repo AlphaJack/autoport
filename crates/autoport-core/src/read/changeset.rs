@@ -104,7 +104,8 @@ impl CarFile<'_> {
     /// Its name as a loose file: `<car>_<file>`.
     ///
     /// vicerpf names it `<car>/<file>` inside the rebuilt archive; a loose file can't have that
-    /// name, and vise-vfs registers no add-on under a `0x<key>` stem.
+    /// name, and vise-vfs registers an `addon/0x<key>` file only for a type looked up by 64-bit
+    /// key, which a data file (`.zmt`, 32-bit keys) is not.
     #[must_use]
     pub fn loose_name(self) -> String {
         format!("{}_{}", self.car, self.file)
