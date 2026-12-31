@@ -20,6 +20,7 @@ mod errors;
 mod expects;
 mod game;
 mod imports;
+mod ir_only;
 mod keywords;
 mod literals;
 mod messages;
