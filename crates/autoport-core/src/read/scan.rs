@@ -11,7 +11,7 @@ mod lncar;
 mod names;
 mod opensix_packs;
 pub mod recipe;
-pub(crate) mod staged;
+pub mod staged;
 mod stream;
 mod vicehook;
 mod vicerpf_mods;
