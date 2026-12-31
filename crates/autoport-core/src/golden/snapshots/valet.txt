@@ -19,13 +19,14 @@ Autoport: 1 pack(s)
       adds: bcps
       shared lists: dials, vehicleinfo
       3 grafts (0 models), donor entries cloned from the stock game
-package: 12 files in 1 packages; unchanged false, disabled false, linked 12, copied 0
+package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
+game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of valet
 bcps: engine sound of fast (valet.ini [sound] like)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
@@ -39,6 +40,8 @@ packages/autoport/.autoport-stamp
     stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
     overrides/platform/data/gameconfig.zmt	44	0
     stream/_shared/gameconfig.zmt	44	0
+    overrides/audio/config/game_common.dat581.rel	180	0
+packages/autoport/overrides/audio/config/game_common.dat581.rel 180 a97a7712eefeb6fa944e0448d4eb7d5d9923b764cb8ce5505e335c66741f851e
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
@@ -88,9 +91,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 189 0c88249b9f73fa4870091506c7d69a229e619681f767c202f8b0697900b5277a
+packages/autoport/vise.mod.json 189 c9692d12eceb305a85daf838c39730e1cdf4777d46919b4bed56cc7976e64590
     {
-      "description": "12 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -134,13 +137,14 @@ Autoport: 1 pack(s)
       adds: bcps
       shared lists: dials, vehicleinfo
       3 grafts (0 models), donor entries cloned from the stock game
-package: 12 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of valet
 bcps: engine sound of fast (valet.ini [sound] like)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
@@ -154,6 +158,8 @@ packages/autoport/.autoport-stamp
     stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
     overrides/platform/data/gameconfig.zmt	44	0
     stream/_shared/gameconfig.zmt	44	0
+    overrides/audio/config/game_common.dat581.rel	180	0
+packages/autoport/overrides/audio/config/game_common.dat581.rel 180 a97a7712eefeb6fa944e0448d4eb7d5d9923b764cb8ce5505e335c66741f851e
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
@@ -203,9 +209,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 189 0c88249b9f73fa4870091506c7d69a229e619681f767c202f8b0697900b5277a
+packages/autoport/vise.mod.json 189 c9692d12eceb305a85daf838c39730e1cdf4777d46919b4bed56cc7976e64590
     {
-      "description": "12 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",

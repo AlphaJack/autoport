@@ -1,5 +1,6 @@
 pub mod addon_list;
 pub mod apply;
+pub mod audio;
 pub mod bikepack;
 pub mod carcopy;
 pub mod catalogue;

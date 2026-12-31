@@ -5,6 +5,7 @@
 // No FFI here, unlike the host crates.
 #![deny(unsafe_code)]
 
+pub mod audio;
 pub mod cache;
 pub mod error;
 pub mod files;
