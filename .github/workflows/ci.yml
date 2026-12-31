@@ -316,7 +316,8 @@ jobs:
         shell: bash
         env:
           AUTOPORT_BLESS: "1"
-        run: cargo test -p autoport-core --lib --locked golden:: -- --nocapture --test-threads=1 > golden.out
+        run: |
+          cargo test -p autoport-core --lib --locked golden:: -- --nocapture --test-threads=1 > golden.out
       - name: Write the snapshots
         shell: bash
         run: |
