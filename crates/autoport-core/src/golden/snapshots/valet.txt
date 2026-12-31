@@ -23,7 +23,7 @@ package: 13 files in 1 packages; unchanged false, disabled false, linked 13, cop
 game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of valet
-bcps: engine sound of fast (valet.ini [sound] like)
+bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
@@ -141,7 +141,7 @@ package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copie
 game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on bcps shown None of valet
-bcps: engine sound of fast (valet.ini [sound] like)
+bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
