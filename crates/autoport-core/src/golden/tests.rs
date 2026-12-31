@@ -10,7 +10,7 @@ use sha2::{Digest as _, Sha256};
 use crate::cache::Cache;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
-use crate::read::game::EXE;
+use crate::game::EXE;
 use crate::session::{self, Session};
 use crate::text::filled_lines;
 use crate::write::package::Written;

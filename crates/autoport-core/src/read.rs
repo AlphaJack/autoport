@@ -4,7 +4,6 @@
 pub mod changeset;
 pub mod forge;
 pub mod formats;
-pub mod game;
 pub mod memo;
 pub mod register;
 pub mod rows;

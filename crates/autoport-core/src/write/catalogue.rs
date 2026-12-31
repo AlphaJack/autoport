@@ -101,7 +101,7 @@ impl Stock {
     /// # Errors
     /// The game cannot be read, the table is not there once, or is laid out otherwise.
     pub fn from_game(fs: &dyn crate::files::Files, game_dir: &std::path::Path) -> R<Self> {
-        Self::read(crate::read::game::Archives::open(fs, game_dir)?)
+        Self::read(crate::game::Archives::open(fs, game_dir)?)
     }
 
     /// Builds over `decoded` (the game's table with other records added, as s21's) instead of
@@ -116,7 +116,7 @@ impl Stock {
     }
 
     /// [`Self::from_game`] from a game already open.
-    fn read(mut game: crate::read::game::Archives) -> R<Self> {
+    fn read(mut game: crate::game::Archives) -> R<Self> {
         let (archive, entry) = game.find(ARCHIVE, name_hash(NAME))?;
         if entry.ty.and_then(|t| game.ext(t)) != Some("zmt") {
             return Err(Error::NotZmt);
@@ -139,7 +139,7 @@ impl Stock {
     pub fn build(&self, vehicles: &[String]) -> Built {
         self.made(vehicles, &|addons: &[AddOn]| {
             let t = extend(&self.decoded, addons)?;
-            Ok(crate::read::game::loose(&self.entry, &t)?)
+            Ok(crate::game::loose(&self.entry, &t)?)
         })
     }
 

@@ -104,7 +104,7 @@ pub fn entries(fs: &dyn Files, game: &Path, serve: &[Serve]) -> Result<Vec<Entry
     let mut out = Vec::new();
     for s in serve {
         check(&s.file)?;
-        let path = crate::read::game::find_game_file(fs, game, &s.file)
+        let path = crate::game::find_game_file(fs, game, &s.file)
             .ok_or_else(|| Error::Missing(s.file.clone()))?;
         let mut offset = s.offset;
         for piece in s.bytes.chunks(MAX_DATA) {

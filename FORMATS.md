@@ -1247,7 +1247,7 @@ block changes size, so would the index's size words). Stock `stream/` files a pa
 
 ### Tables two cars change
 
-Raw ranges in a table (entry type 11, `.zmt`; `read/game.rs` `TABLE`) are marked from the game before
+Raw ranges in a table (entry type 11, `.zmt`; `game.rs` `TABLE`) are marked from the game before
 planning (`load::mark_tables`), and two marked ranges don't clash: both cars load. hazey's S65 and M5
 E39 both change `levels.rpf/53d561442fb2f882/f2ca2e00dbf7dfeb` (752,328 bytes decoded, 12 chunks).
 After planning (`write/tables.rs`), each table more than one kept car changes is decoded with each

@@ -12,8 +12,8 @@ use vicerpf_core::rpf::{COL_CHUNKS, COL_HASH32, COL_LOC, COL_NAME};
 use vicerpf_core::write::{Change, empty_archive_bytes, rebuild};
 
 use crate::files::{Files, Memory};
+use crate::game::open_archive;
 use crate::hash::name_hash;
-use crate::read::game::open_archive;
 
 /// Entry type of a table (`.zmt`), as in the game.
 pub(crate) const TABLE: u8 = 11;

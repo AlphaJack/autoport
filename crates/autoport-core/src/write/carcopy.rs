@@ -17,10 +17,10 @@ use vicerpf_core::rpf::Entry;
 
 use crate::error::{self, FileError};
 use crate::files::Files;
+use crate::game::{self, Archives, OpenError};
 use crate::hash::name_hash;
 use crate::ir::{Patch, RowSet, TableId, TableRows};
 use crate::read::changeset::CarFile;
-use crate::read::game::{self, Archives, OpenError};
 use crate::read::register::Renaming;
 use crate::read::rows;
 

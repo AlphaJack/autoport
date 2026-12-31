@@ -21,10 +21,10 @@ use vicerpf_core::rpf::Entry;
 use crate::cache::Cache;
 use crate::error::FileError;
 use crate::files::{Files, Host, Op};
+use crate::game::Error as GameError;
+use crate::game::{Archives, Hit, Patches, TABLE, loose};
 use crate::model::{Pack, Staged};
 use crate::plan::{At, Plan};
-use crate::read::game::Error as GameError;
-use crate::read::game::{Archives, Hit, Patches, TABLE, loose};
 use crate::write::apply::Serve;
 use crate::write::overlay::{Change, Owners, changed};
 use crate::write::rebuild::RewriteError;
@@ -178,7 +178,7 @@ pub fn merge(
 /// times of their files and the game's.
 fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: &Path) -> String {
     let mut text = String::new();
-    let mut paths = vec![game_dir.join(crate::read::game::EXE)];
+    let mut paths = vec![game_dir.join(crate::game::EXE)];
     for &at in sharing {
         text.push_str(&label(packs, at));
         text.push('\n');
@@ -186,7 +186,7 @@ fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: 
         paths.extend(plan.raw(at).map(|r| r.data.path.clone()));
         paths.extend(
             plan.raw(at)
-                .filter_map(|r| crate::read::game::find_game_file(fs, game_dir, &r.file)),
+                .filter_map(|r| crate::game::find_game_file(fs, game_dir, &r.file)),
         );
     }
     paths.sort();

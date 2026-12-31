@@ -11,9 +11,9 @@ use vicerpf_core::rpf::{COL_LOC, Entry};
 use super::cars;
 use crate::files::Memory;
 use crate::fixture;
+use crate::game::Archives;
 use crate::hash::name_hash;
 use crate::read::formats::ranges::tests::range_dat;
-use crate::read::game::Archives;
 
 /// The test game's model of `fast` that range packs change, in `levels.rpf`.
 const MODEL: &str = "fast_hi";
@@ -183,7 +183,7 @@ pub(super) fn before_after(host: &Memory, game: &Path) {
 /// Where each chunk of `e` (in archive `a` of `g`) starts in its game file, and its decoded bytes.
 fn chunks(g: &Archives, a: usize, e: &Entry) -> Vec<(u64, Vec<u8>)> {
     let decoded = g.read_entry(a, e).unwrap();
-    let chunked = crate::read::game::chunked(e);
+    let chunked = crate::game::chunked(e);
     let mut at = g.opened[a].base + e.offset + (e.stored - chunked);
     let mut dec = 0usize;
     let mut out = Vec::new();
@@ -367,11 +367,11 @@ pub(super) fn opensix_fix(host: &Memory, game: &Path) {
     let fix = cars().join("crx-fix").join("scripts");
     host.put(&fix.join("opensix-lite.txt"), list);
     let first = entry.chunks[0];
-    let at = entry.stored - crate::read::game::chunked(&entry);
+    let at = entry.stored - crate::game::chunked(&entry);
     let mut d = b"DFX2".to_vec();
     d.extend(1u32.to_le_bytes());
     d.extend(at.to_le_bytes());
-    let mode = u32::from(first.codec != crate::read::game::ZLIB);
+    let mode = u32::from(first.codec != crate::game::ZLIB);
     for w in [first.stored, first.size, mode, 0, 1] {
         d.extend(w.to_le_bytes());
     }

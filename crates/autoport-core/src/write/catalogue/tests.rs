@@ -557,7 +557,7 @@ fn other_layouts_refused() {
 fn game_table() {
     let host = crate::files::Memory::new();
     let dir = crate::fixture::game(&host, "catalogue");
-    let mut stock = Stock::read(crate::read::game::Archives::with_exe(
+    let mut stock = Stock::read(crate::game::Archives::with_exe(
         &host,
         &dir,
         crate::fixture::exe(),

@@ -152,7 +152,7 @@ pub struct Range {
     pub new_sha256: Option<[u8; 32]>,
     pub file_stock: Option<FileStock>,
     pub data: DataRef,
-    /// The raw bytes fall in a table of the game (entry type [`crate::read::game::TABLE`]):
+    /// The raw bytes fall in a table of the game (entry type [`crate::game::TABLE`]):
     /// data many cars share, such as the light dots, not a car's own model. Two cars' table
     /// ranges don't clash: the table is merged ([`crate::write::tables`]). Set from the game
     /// before planning ([`crate::load::mark_tables`]).

@@ -14,14 +14,14 @@ use vicerpf_core::write::{Change, rebuild};
 use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Files, Host, Op};
+use crate::game::{
+    Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
+    ZLIB, chunked, find_game_file, loose, untyped_ext,
+};
 use crate::model::Range;
 use crate::read::formats::ctex;
 use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
-use crate::read::game::{
-    Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
-    ZLIB, chunked, find_game_file, loose, untyped_ext,
-};
 use crate::span::Span;
 
 mod edited;

@@ -287,7 +287,7 @@ fn lap(since: Option<&mut Instant>, stage: &str) {
 }
 
 fn map_ranges(packs: &[Pack], plan: &plan::Plan, game: &Path) -> ExitCode {
-    use autoport_core::read::game::{Archives, Hit};
+    use autoport_core::game::{Archives, Hit};
     let mut archives = match Archives::open(&Disk, game) {
         Ok(t) => t,
         Err(e) => {
