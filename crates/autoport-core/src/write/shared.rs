@@ -352,8 +352,8 @@ mod tests {
         };
         let line = with_glow(&other, &mut parts);
         assert!(line.contains("no models part"), "{line}");
-        let mut bad = vec![(PartKind::Models, b"S21PSIN1".to_vec())];
-        let line = with_glow(&g, &mut bad);
+        let mut unread = vec![(PartKind::Models, b"S21PSIN1".to_vec())];
+        let line = with_glow(&g, &mut unread);
         assert!(line.contains("nothing touched"), "{line}");
     }
 

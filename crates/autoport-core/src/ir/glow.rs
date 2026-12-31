@@ -1,6 +1,7 @@
-//! Points of light a car adds to its lamps: a node of the car IR that the s21 writer puts in the
-//! car's model item of the shared models list (`write/s21build/glow.rs`), which reaches the game
-//! through VISE's table merge.
+//! Points of light a car adds to its lamps, a node of the car IR.
+//!
+//! The s21 writer puts it in the car's model item of the shared models list
+//! (`write/s21build/glow.rs`), which reaches the game through VISE's table merge.
 //!
 //! Readers fill it where a car's files ask for it: Valet's `valet_glow.txt` beside an s21 car
 //! (`read/formats/valet.rs` `glow`, `write/valet.rs` `add`).

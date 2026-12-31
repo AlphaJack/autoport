@@ -455,9 +455,10 @@ fn point(line: &str) -> Option<Point> {
     Some([x, y, z, w])
 }
 
-/// Reads `text`, a `valet_glow.txt` beside the car whose model is `model` (its `[car] code`), as
-/// Valet's `f_glow_file` does: its first 64 bars and 4000 points, other lines passed by. A bar's
-/// `first` counts from the first point of the file, which goes after the model item's own.
+/// Reads `text`, a `valet_glow.txt` beside the car whose model is `model` (its `[car] code`).
+///
+/// As Valet's `f_glow_file` does: its first 64 bars and 4000 points, other lines passed by. A
+/// bar's `first` counts from the first point of the file, which goes after the model item's own.
 ///
 /// # Errors
 /// It has no bar, or a bar names points past its last: Valet adds none of them.

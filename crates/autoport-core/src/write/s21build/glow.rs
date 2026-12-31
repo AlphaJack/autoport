@@ -1,6 +1,7 @@
-//! Points of light ([`Glow`]) put in an s21 car's model item, in its `S21PSIN1` fragment of
-//! the shared models list (s21 part `models`), which [`super::lists::psin_append`] adds to the
-//! game's.
+//! Points of light ([`Glow`]) put in an s21 car's model item.
+//!
+//! The item is in the car's `S21PSIN1` fragment of the shared models list (s21 part `models`),
+//! which [`super::lists::psin_append`] adds to the game's.
 //!
 //! The item (`_0x35113883`, 0xb0 bytes) is a block part of the fragment: its model's 64-bit name
 //! code at +8, its points `_0xD54FAEAC` (an array `{u32 count, u32 capacity, u64 reference}` at
