@@ -1,4 +1,21 @@
 # The stock bikes a V bike can be made over: Autoport's own table, not LCK Car Maker's.
-# Each row is read from the bike's model in the game's levels.rpf, in donors.txt's units:
-# name|class|front wheel x,y,z, rear wheel x,y,z, box min x,y,z, box max x,y,z, wheel radius
-# (donors.txt's columns without the doors). No row is read yet: until one is, a bike has no donor.
+# A row: name|class|front wheel x,y,z, rear wheel x,y,z, box min x,y,z, box max x,y,z, wheel radius
+# (donors.txt's columns without the doors), in donors.txt's units.
+#
+# What is known, and where from (each MIT or GPL-3.0, as Autoport):
+# - class: vehicles_motorbikes, the folder levels.rpf/levels/americas/vehicles/vehicles_motorbikes.
+#   vicerpf (MIT, 0x000NULL/vicerpf ffb9495) src/catalog_vehicle_archives.txt:39, src/carbody.rs:175
+#   (the double's archive); OpenRage (MIT, 5f5c0d5) assets/gta6_names/vocabulary.txt.
+# - the stock motorbikes (class Moto): alvinov1 aphid avarus carbonrs cliffhanger double enduro
+#   esskey fcr lectro manchez nightblade2 pulsebike sanchez sfb1000 sovereign107 zombieb.
+#   ViceNet (MIT, pengvin-community-mods 69d6f456) vicenet/ViceNet/gamedata/runtime/vehicles.tsv.
+#   Which of them are in vehicles_motorbikes is known only for the double.
+# - wheels: a bike's are on the bones wheel_lf and wheel_lr. vicerpf src/carbody.rs:54-55.
+# - the double's seats: seat_dside (rider) and seat_pside (passenger); handlebars_mod_attach,
+#   forks_l, swingarm_mesh. Squeegeeta (GPL-3.0, b20vsedan-collab/squeegeeta 446235c)
+#   docs/motorcycle-modding.md:39-53.
+# - the double's wheelbase: 1.399 m. vicerpf src/carbody.rs:178.
+#
+# Not found in any of them, nor in LCK Car Maker, Vehicle Forge, Czft, VI-VehicleMods or VISE's
+# catalogues: any bike's wheel places, box or wheel radius. So no bike has a row: each is read
+# from the game's models, and until then a bike has no donor.

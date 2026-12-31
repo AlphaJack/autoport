@@ -42,12 +42,13 @@ const CAR: [(&[&str], &str); 3] = [
     (&["seat_dside_f", "seat_base_lf"], "seat_dside_f"),
     (&["seat_pside_f", "seat_base_rf"], "seat_pside_f"),
 ];
-/// A bike's: its handlebars, the rider's seat and the passenger's. No stock bike's skeleton is read
-/// yet, so each is looked for by its V name.
+/// A bike's: its handlebars, the rider's seat and the passenger's. The double's seats are
+/// `seat_dside` and `seat_pside` (`bikes.txt` names the source); its handlebars bone, and any other
+/// bike's bones, are looked for by their V names.
 const BIKE: [(&[&str], &str); 3] = [
     (&["handlebars"], "handlebars"),
-    (&["seat_f"], "seat_f"),
-    (&["seat_r"], "seat_r"),
+    (&["seat_dside", "seat_f"], "seat_f"),
+    (&["seat_pside", "seat_r"], "seat_r"),
 ];
 /// A V bike's bones that steer or swing.
 const MOVING: [&str; 4] = ["handlebars", "forks_u", "forks_l", "swingarm"];
@@ -314,7 +315,7 @@ mod tests {
         let donor = [
             bone("chassis", [0.0; AXES]),
             bone("handlebars", [0.0, 0.5, 0.9]),
-            bone("seat_f", [0.0, -0.1, 0.7]),
+            bone("seat_dside", [0.0, -0.1, 0.7]),
         ];
         let (todo, report) = moves(&donor, &v_bike(), Body::Bike);
         // the seat is where the V bike has it: only the handlebars move
@@ -322,7 +323,9 @@ mod tests {
         assert_eq!(todo[0].0, 1);
         assert!((todo[0].1[1] - 0.1).abs() < 1e-6, "{todo:?}");
         assert_eq!(report.len(), 2, "{report:?}");
-        assert!(report[0].starts_with("seat_r left out: the donor has no bone seat_r"));
+        assert!(
+            report[0].starts_with("seat_r left out: the donor has no bone seat_pside or seat_r")
+        );
         assert!(report[1].starts_with("forks_u left out") && report[1].contains("chassis"));
     }
 

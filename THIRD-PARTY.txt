@@ -286,3 +286,11 @@ SOFTWARE.
 By leekiely1-droid. Its README: "If you share Car Maker, share it under GPL-3.0 with its source."
 Licensed under the GNU General Public License version 3, the licence of Autoport itself (LICENSE
 in this repository holds its text).
+
+== Facts in crates/autoport-converter/src/write/s21/bikes.txt (its header names each line) ==
+
+The bike class folder, the double's wheelbase and the bikes' wheel bones from vicerpf (MIT, above);
+the class folder also from OpenRage (MIT, https://github.com/ragetools/openrage, 5f5c0d5); the stock motorbike list from ViceNet (MIT,
+Copyright (c) 2026 the ViceNet contributors, pengvin-community-mods 69d6f456); the double's seat
+bones from Squeegeeta (https://github.com/b20vsedan-collab/squeegeeta, 446235c), GPL-3.0, the
+licence of Autoport itself.
