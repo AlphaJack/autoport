@@ -162,7 +162,7 @@ const SKIPPED: &str = ".skipped";
 /// Sizes and times of everything a rebuild reads: the same means the same output.
 /// `pack` is the component's file or folder, `raw` its ranges.
 fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String {
-    let mut paths: Vec<std::path::PathBuf> = vec![pack.to_path_buf(), game_dir.join(EXE)];
+    let mut paths: Vec<PathBuf> = vec![pack.to_path_buf(), game_dir.join(EXE)];
     paths.extend(raw.iter().map(|r| r.data.path.clone()));
     paths.extend(
         raw.iter()
@@ -712,9 +712,10 @@ fn read_entry(
     }
 }
 
-/// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
-/// read from the game's files with the pack's data appended, and with the changes of the edits
-/// of that data when the component is a car fix.
+/// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files.
+///
+/// They are read from the game's files with the pack's data appended, and with the changes of the
+/// edits of that data when the component is a car fix.
 ///
 /// # Errors
 /// A game file is not the one the pack was made for, an entry's archive is not in the game,
@@ -829,7 +830,7 @@ mod tests {
     /// What [`rebuilds_redirected_entries`] reads: a game whose `levels.rpf` has a known id, a
     /// redirect of the car's model to a copy of it appended there, and an add of it under `added`.
     struct Redirected {
-        dir: std::path::PathBuf,
+        dir: PathBuf,
         key: u64,
         added: u64,
         entry: Entry,
@@ -1039,7 +1040,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(rebuilt.files, 1);
-        let mut want = stock.clone();
+        let mut want = stock;
         want[..4].copy_from_slice(b"EDIT");
         let written = host.read(&out.join(format!("0x{key:016x}.zft"))).unwrap();
         assert_eq!(written, loose(&entry, &want).unwrap());

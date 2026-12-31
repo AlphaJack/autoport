@@ -84,11 +84,11 @@ pub(super) fn pair(fs: &dyn Files, packs: &mut [Pack]) -> (Bases, Vec<String>) {
         let key = (fix.path.clone(), fix.label.clone());
         if let Some(((bp, bi), base)) = base_of(fs, packs, fix) {
             let id = packs[bp].id.clone();
-            let fixed = &mut packs[bp].components[bi];
-            fixed.support = Support::Refused(Refusal::Fixed(by.clone()));
+            let set_aside = &mut packs[bp].components[bi];
+            set_aside.support = Support::Refused(Refusal::Fixed(by.clone()));
             log.push(format!(
                 "{id} / {}: set aside: its car fix {by} loads in its place",
-                fixed.label
+                set_aside.label
             ));
             bases.insert(key, base);
         } else {

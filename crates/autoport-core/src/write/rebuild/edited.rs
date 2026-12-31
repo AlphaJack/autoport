@@ -87,13 +87,12 @@ impl Edited<'_> {
         }
         let mut out = Vec::new();
         for (c, at) in e.chunks.iter().zip(starts(ar, e)) {
-            let d = match self.block(at) {
-                Some(b) => self.changed(ar, b, (c, at))?,
-                None => {
-                    let room = usize::try_from(c.stored + c.pad)?;
-                    let raw = read_at(&*ar.src, at, room)?;
-                    decode(&raw, c, at)?
-                }
+            let d = if let Some(b) = self.block(at) {
+                self.changed(ar, b, (c, at))?
+            } else {
+                let room = usize::try_from(c.stored + c.pad)?;
+                let raw = read_at(&*ar.src, at, room)?;
+                decode(&raw, c, at)?
             };
             if d.len() != usize::try_from(c.size)? {
                 return Err(EditError::ChunkSize {

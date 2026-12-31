@@ -99,36 +99,42 @@ fn sample() -> (Vec<u8>, u32) {
 
 #[test]
 fn blocks_change_as_carfix_changes_them() {
-    let (s, packed) = sample();
-    let e = Edits::read(&s).unwrap();
-    assert_eq!(e.len(), 4);
+    let (stored_edits, packed) = sample();
+    let edits = Edits::read(&stored_edits).unwrap();
+    assert_eq!(edits.len(), 4);
     let mut want = old();
     want[4..6].fill(0xff);
     want[10..12].fill(0);
     want[20..23].copy_from_slice(b"abc");
-    let b = e.at(16).unwrap();
-    assert_eq!((b.mode, b.result()), (Mode::Zlib, (16, packed, 64)));
-    assert_eq!(e.changed(b, &zlib(&old())).unwrap(), want);
-    let plain = e.at(2048).unwrap();
-    assert_eq!(e.changed(plain, &old()).unwrap(), want);
+    let zlib_block = edits.at(16).unwrap();
+    assert_eq!(
+        (zlib_block.mode, zlib_block.result()),
+        (Mode::Zlib, (16, packed, 64))
+    );
+    assert_eq!(edits.changed(zlib_block, &zlib(&old())).unwrap(), want);
+    let plain = edits.at(2048).unwrap();
+    assert_eq!(edits.changed(plain, &old()).unwrap(), want);
     // moved: found where it goes, longer, its patch past the old end
-    assert!(e.at(512).is_none());
-    let m = e.at(4096).unwrap();
-    assert_eq!(m.result(), (4096, 99, 80));
+    assert!(edits.at(512).is_none());
+    let moved = edits.at(4096).unwrap();
+    assert_eq!(moved.result(), (4096, 99, 80));
     let mut longer = old();
     longer.resize(80, 0);
     longer[70..72].copy_from_slice(b"zz");
-    assert_eq!(e.changed(m, &zlib(&old())).unwrap(), longer);
-    let w = e.at(1024).unwrap();
-    assert_eq!(e.whole(w).unwrap(), b"12345");
+    assert_eq!(edits.changed(moved, &zlib(&old())).unwrap(), longer);
+    let whole = edits.at(1024).unwrap();
+    assert_eq!(edits.whole(whole).unwrap(), b"12345");
     assert!(matches!(
-        e.changed(w, b"12345"),
+        edits.changed(whole, b"12345"),
         Err(Error::Whole { at: 1024 })
     ));
-    assert!(matches!(e.whole(b), Err(Error::Whole { at: 16 })));
+    assert!(matches!(
+        edits.whole(zlib_block),
+        Err(Error::Whole { at: 16 })
+    ));
     // other data than the edits are for
     assert!(matches!(
-        e.changed(b, &zlib(&old()[1..])),
+        edits.changed(zlib_block, &zlib(&old()[1..])),
         Err(Error::BlockSize { have: 63, .. })
     ));
 }

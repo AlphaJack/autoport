@@ -1,5 +1,6 @@
-//! DFX2 edits (`edits-*.bin`): changes to the data an `OpenSix` Lite pack appends to a game file,
-//! block by block, as the real vehicles pack's car fix ships them (`carfix.c`). Layout:
+//! DFX2 edits (`edits-*.bin`): changes to the data an `OpenSix` Lite pack appends to a game file.
+//!
+//! They go block by block, as the real vehicles pack's car fix ships them (`carfix.c`). Layout:
 //! `FORMATS.md`, "`OpenSix` Lite car fix".
 
 use std::collections::BTreeMap;
@@ -397,10 +398,11 @@ impl Edits {
     }
 }
 
-/// The files of edits in `dir`, by the stem of the data they change (`levels`, `packs`), each in
-/// the order to join them: `edits[-<stem>][-<n>].bin` (the real vehicles pack's `fix-cars.ps1`
-/// pairs `edits-1.bin` ... with `levels.o6tail`, `edits-packs-1.bin` ... with `packs.o6tail`).
-/// Only those whose first file decodes to the `DFX2` magic.
+/// The files of edits in `dir`, by the stem of the data they change (`levels`, `packs`).
+///
+/// Each in the order to join them: `edits[-<stem>][-<n>].bin` (the real vehicles pack's
+/// `fix-cars.ps1` pairs `edits-1.bin` ... with `levels.o6tail`, `edits-packs-1.bin` ... with
+/// `packs.o6tail`). Only those whose first file decodes to the `DFX2` magic.
 #[must_use]
 pub fn files(fs: &dyn Files, dir: &Path) -> BTreeMap<String, Vec<PathBuf>> {
     let mut found: BTreeMap<String, Vec<(u32, PathBuf)>> = BTreeMap::new();
@@ -422,7 +424,11 @@ pub fn files(fs: &dyn Files, dir: &Path) -> BTreeMap<String, Vec<PathBuf>> {
         if !rest.is_empty() && !rest.starts_with('-') {
             continue;
         }
-        let n = parts.last().and_then(|p| p.parse::<u32>().ok());
+        let n = parts
+            .last()
+            .copied()
+            .map(str::parse::<u32>)
+            .and_then(Result::ok);
         if n.is_some() {
             parts.pop();
         }
