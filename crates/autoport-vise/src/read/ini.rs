@@ -64,7 +64,7 @@ fn safe_relative(v: &str) -> bool {
 /// `scripts_dir` of `vise.ini`'s text, as VISE's core reads it: `None` for the default.
 #[must_use]
 pub fn scripts_dir(ini: &str) -> Option<String> {
-    core_dir(ini, "scripts_dir")
+    core_dir(ini, CoreKey::ScriptsDir)
 }
 
 /// The plugins folder of VISE in `runner`: `plugins_dir` of its `vise.ini`, as VISE's core reads
@@ -74,13 +74,21 @@ pub fn scripts_dir(ini: &str) -> Option<String> {
 pub fn plugins(runner: &Path) -> PathBuf {
     let dir = fs::read_to_string(runner.join(VISE_INI))
         .ok()
-        .and_then(|t| core_dir(&t, "plugins_dir"))
+        .and_then(|t| core_dir(&t, CoreKey::PluginsDir))
         .unwrap_or_else(|| PLUGINS.to_owned());
     runner.join(dir)
 }
 
+autoport_core::names! {
+    /// A folder key of `vise.ini`'s `[vise]`.
+    CoreKey {
+        ScriptsDir = "scripts_dir",
+        PluginsDir = "plugins_dir",
+    }
+}
+
 /// The folder `key` of `vise.ini`'s text names, as VISE's core reads it: `None` for the default.
-fn core_dir(ini: &str, key: &str) -> Option<String> {
+fn core_dir(ini: &str, key: CoreKey) -> Option<String> {
     let mut in_vise = true;
     let mut out = None;
     for raw in strip_bom(ini).split('\n') {
@@ -104,7 +112,7 @@ fn core_dir(ini: &str, key: &str) -> Option<String> {
         let Some((k, v)) = line.split_once('=') else {
             continue;
         };
-        if in_vise && trim(k).eq_ignore_ascii_case(key) && safe_relative(trim(v)) {
+        if in_vise && trim(k).eq_ignore_ascii_case(key.as_str()) && safe_relative(trim(v)) {
             out = Some(trim(v).to_owned());
         }
     }
@@ -258,7 +266,7 @@ mod tests {
         fs::create_dir_all(&runner).unwrap();
         assert_eq!(plugins(&runner), runner.join("plugins"));
         fs::write(runner.join(VISE_INI), "[vise]\nplugins_dir = mine/asi\n").unwrap();
-        assert_eq!(plugins(&runner), runner.join("mine/asi"));
+        assert_eq!(plugins(&runner), runner.join("mine").join("asi"));
         fs::write(runner.join(VISE_INI), "plugins_dir = ../asi\n").unwrap();
         assert_eq!(plugins(&runner), runner.join("plugins"));
         fs::remove_dir_all(&runner).unwrap();
