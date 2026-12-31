@@ -43,6 +43,14 @@ jobs:
         run: cargo fmt --all --check
       - name: Run cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+      # The core's compressed bytes depend on flate2's backend, which features of the whole build pick: each shipped
+      # crate and the tests' workspace build must get the one autoport-core pins (zlib-rs).
+      - name: One flate2 backend in every build
+        run: |
+          for p in autoport-vise autoport-pengvin autoport-cli; do
+            cargo tree -q -p "$p" -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"' || { echo "$p: flate2 without zlib-rs"; exit 1; }
+          done
+          cargo tree -q --workspace -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"'
 
   # Linux lints and docs, beside the build and tests below: the slowest job, split in two.
   lint:

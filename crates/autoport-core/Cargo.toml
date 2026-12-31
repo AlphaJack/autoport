@@ -16,7 +16,9 @@ anyhow = "1.0.105"
 # What `Files` reads and `Op::Write` writes: shared, sliced without a copy.
 bytes.workspace = true
 # Deflated `.zip` entries (rawzip reads only the container) and zlib-compressed pack data.
-flate2 = "1.1.11"
+# Its backend pinned: zlib-rs, which flate2 takes over miniz_oxide whenever any crate of the build
+# enables it (the converter does). Unpinned, the plugins and the CLI compressed the same bytes apart.
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 # `.rar` packs.
 rar-reader = "0.1.0"
 # `.zip` packs.
