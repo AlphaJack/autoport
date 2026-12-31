@@ -194,3 +194,6 @@ fn write_game(host: &Memory, name: &str, kind: Kind) -> PathBuf {
     }
     dir
 }
+
+/// The test game's executable, for code that opens the game itself.
+pub(crate) mod tests;

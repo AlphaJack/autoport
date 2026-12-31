@@ -1,6 +1,6 @@
 use super::sources::own_model;
 use super::*;
-use crate::files::Memory;
+use crate::files::{Files as _, Memory};
 use crate::model::CopySource;
 use crate::read::register::Renaming;
 
@@ -302,4 +302,438 @@ fn a_forge_add_on_s_handling_overrides() {
     let labels = texttable::from_json(labels).unwrap();
     let name = joaat("vsdk_name_forgecar");
     assert!(labels.contains(&(name, "Forge Car".into())), "{labels:?}");
+}
+
+/// A pack holding `components`, as `build` and `shared` take it.
+fn pack(components: Vec<Component>) -> Pack {
+    Pack {
+        id: "p".into(),
+        root: PathBuf::from("packs"),
+        components,
+        skipped: Vec::new(),
+        errors: Vec::new(),
+    }
+}
+
+/// A car copy of the test game's car named `name`, waiting to be built, with its own model in
+/// `packs/<name>`.
+fn waiting_copy(host: &Memory, dir: &Path, name: &str, donor: Option<&str>) -> Component {
+    let car = dir.join("packs").join(name);
+    host.put(&car.join(format!("{name}.zft")), *b"own model");
+    let mut c = Component::new(Format::Vicerpf, car, name);
+    c.support = Support::Planned("car copy");
+    c.adds = vec![name.to_owned()];
+    c.copy = Some(CarCopy {
+        name: name.into(),
+        shown: name.into(),
+        donor: donor.map(str::to_owned),
+        source: CopySource::Models,
+    });
+    c
+}
+
+/// The staged files' paths in the package.
+fn rels(staged: &[Staged]) -> Vec<&str> {
+    staged.iter().map(|s| s.rel.as_str()).collect()
+}
+
+/// A car copy is built once into the cache, its own model among its mod files, and taken from
+/// there while its inputs stay; a copy with no donor is refused with the reason.
+#[test]
+fn a_car_copy_is_built_once_and_refused_without_a_donor() {
+    let host = Memory::new();
+    let dir = crate::fixture::tests::game_with_exe(&host, "copies_build");
+    let cache = dir.join("cache");
+    let mut packs = vec![pack(vec![
+        waiting_copy(&host, &dir, "mine", Some(crate::fixture::CAR)),
+        waiting_copy(&host, &dir, "nodonor", None),
+        // not waiting: left alone
+        Component::new(Format::Vicerpf, dir.join("packs").join("ready"), "ready"),
+    ])];
+    packs[0].components[2].copy = packs[0].components[0].copy.clone();
+    let log = build(&host, &mut packs, &dir, Cache(&cache));
+    let [mine, nodonor, ready] = &packs[0].components[..] else {
+        panic!("{:?}", packs[0].components);
+    };
+    assert!(matches!(mine.support, Support::Ready), "{log:?}");
+    assert!(
+        log.iter()
+            .any(|l| l.starts_with("p / mine: car copy of fast: ") && l.ends_with(" add-on files")),
+        "{log:?}"
+    );
+    let built = mine.built.clone().unwrap();
+    assert_eq!(
+        host.get(&built.join(MOD).join("stream").join("mine.zft")),
+        Some(b"own model".to_vec())
+    );
+    assert!(host.is_file(&built.join(STAMP)));
+    assert!(matches!(nodonor.support, Support::Refused(_)));
+    assert!(nodonor.built.is_none());
+    assert!(
+        log.contains(&"p / nodonor: no car copy: no donor".to_owned()),
+        "{log:?}"
+    );
+    assert!(ready.built.is_none());
+    assert_eq!(log.len(), 2, "{log:?}");
+    // built again with the same inputs: taken from the cache
+    packs[0].components[0].support = Support::Planned("car copy");
+    let again = build(&host, &mut packs[..], &dir, Cache(&cache));
+    assert_eq!(again, ["p / mine: car copy made earlier"]);
+    assert!(matches!(packs[0].components[0].support, Support::Ready));
+    assert_eq!(packs[0].components[0].built.as_ref(), Some(&built));
+}
+
+/// With no executable in the game folder, nothing is copied: the car is refused, and the shared
+/// tables are logged as not made and stage nothing.
+#[test]
+fn no_game_no_car_copy_and_no_shared_tables() {
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "copies_noexe");
+    let cache = dir.join("cache");
+    let mut packs = vec![pack(vec![waiting_copy(
+        &host,
+        &dir,
+        "mine",
+        Some(crate::fixture::CAR),
+    )])];
+    let log = build(&host, &mut packs, &dir, Cache(&cache));
+    assert!(
+        matches!(packs[0].components[0].support, Support::Refused(_)),
+        "{log:?}"
+    );
+    assert_eq!(log.len(), 1, "{log:?}");
+    assert!(log[0].starts_with("p / mine: no car copy: "), "{log:?}");
+    assert!(log[0].contains(game::EXE), "{log:?}");
+    // the model it adds still wants room in the pool: not made without the game
+    let plan = Plan {
+        kept: vec![crate::plan::At {
+            pack: 0,
+            component: 0,
+        }],
+        ..Plan::default()
+    };
+    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    assert!(
+        out.log
+            .last()
+            .is_some_and(|l| l.starts_with("new cars' shared tables: ")),
+        "{:?}",
+        out.log
+    );
+    assert_eq!(rels(&out.staged), Vec::<&str>::new());
+    assert_eq!(out.serve, Vec::new());
+    assert_eq!(out.rows, Vec::<String>::new());
+    // nothing kept: nothing made, nothing logged
+    let none = shared(&host, &packs, &Plan::default(), &dir, Cache(&cache));
+    assert_eq!(none.log, Vec::<String>::new());
+}
+
+/// A kept car copy's shared tables: the vehicle model pool raised by the model it adds, staged
+/// in the package and in `data.rpf` staged whole with its byte ranges; made once, then read back
+/// from the cache the same.
+#[test]
+fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
+    let host = Memory::new();
+    let dir = crate::fixture::tests::game_with_exe(&host, "copies_shared");
+    let cache = dir.join("cache");
+    let mut packs = vec![pack(vec![waiting_copy(
+        &host,
+        &dir,
+        "mine",
+        Some(crate::fixture::CAR),
+    )])];
+    let log = build(&host, &mut packs, &dir, Cache(&cache));
+    assert!(packs[0].components[0].built.is_some(), "{log:?}");
+    let plan = Plan {
+        kept: vec![crate::plan::At {
+            pack: 0,
+            component: 0,
+        }],
+        ..Plan::default()
+    };
+    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let models = crate::fixture::VEHICLE_MODELS;
+    let pool = format!(
+        "{}: {} pool {models} -> {}, for 1 added models",
+        gameconfig::NAME,
+        gameconfig::VEHICLE_POOL,
+        models + 1
+    );
+    assert!(out.log.contains(&pool), "{:?}", out.log);
+    let staged = rels(&out.staged);
+    for rel in [
+        "stream/_shared/gameconfig.zmt",
+        "overrides/platform/data/gameconfig.zmt",
+        "overrides/g/data.rpf",
+    ] {
+        assert!(staged.contains(&rel), "{rel}: {staged:?} {:?}", out.log);
+    }
+    assert!(
+        out.log
+            .contains(&"data.rpf: staged whole as overrides/g/data.rpf".to_owned()),
+        "{:?}",
+        out.log
+    );
+    assert!(
+        out.serve.iter().any(|s| s.file == "data.rpf"),
+        "{:?}",
+        out.serve
+    );
+    let again = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    assert_eq!(
+        again.log.last().map(String::as_str),
+        Some("new cars' shared tables made earlier")
+    );
+    assert_eq!(rels(&again.staged), staged);
+    assert_eq!(again.serve, out.serve);
+    assert_eq!(again.catalogue, out.catalogue);
+}
+
+/// A cache of the shared tables reads back as written: the staged files but its own dot files,
+/// the byte ranges by `<file>@<hex offset>`, the game files rebuilt whole and the log.
+#[test]
+fn the_shared_tables_cache_reads_back() {
+    let host = Memory::new();
+    let dir = PathBuf::from("cache").join("carcopy").join("shared");
+    host.put(
+        &dir.join("stream").join("_shared").join("gameconfig.zmt"),
+        *b"t",
+    );
+    host.put(&dir.join(SERVE).join("data.rpf@1f"), *b"xy");
+    host.put(
+        &dir.join(UNSIGNED)
+            .join("overrides")
+            .join("g")
+            .join("data.rpf"),
+        *b"whole",
+    );
+    host.put(
+        &dir.join(UNSIGNED).join("other").join("data.rpf"),
+        *b"not staged whole",
+    );
+    host.put(&dir.join(LOG), "one\ntwo");
+    let out = cached(&host, &dir).unwrap();
+    assert_eq!(rels(&out.staged), ["stream/_shared/gameconfig.zmt"]);
+    let [range] = &out.serve[..] else {
+        panic!("{:?}", out.serve);
+    };
+    assert_eq!((range.file.as_str(), range.offset), ("data.rpf", 0x1f));
+    assert_eq!(range.bytes.as_ref(), b"xy");
+    let [whole] = &out.unsigned[..] else {
+        panic!("{:?}", out.unsigned);
+    };
+    assert_eq!(whole.file, "data.rpf");
+    assert_eq!(whole.staged.rel, "overrides/g/data.rpf");
+    assert_eq!(out.log, ["one", "two"]);
+    assert_eq!(out.catalogue, None);
+    // the s21 cars' catalogue staged: its decoded copy is wanted too
+    host.put(&dir.join(crate::write::package::CATALOGUE), *b"c");
+    assert!(matches!(cached(&host, &dir), Err(Error::Io(_))));
+    host.put(&dir.join(CATALOGUE), *b"decoded");
+    assert_eq!(
+        cached(&host, &dir).unwrap().catalogue,
+        Some(b"decoded".to_vec())
+    );
+}
+
+/// A damaged cache of the shared tables is not used: a range with no offset, or one not in hex.
+#[test]
+fn a_damaged_shared_tables_cache_is_refused() {
+    let host = Memory::new();
+    let (named, hex) = (PathBuf::from("named"), PathBuf::from("hex"));
+    host.put(&named.join(SERVE).join("data.rpf"), *b"z");
+    host.put(&hex.join(SERVE).join("data.rpf@zz"), *b"z");
+    assert!(matches!(cached(&host, &named), Err(Error::RangeName)));
+    assert!(matches!(cached(&host, &hex), Err(Error::RangeOffset(_))));
+    assert_eq!(Error::RangeName.to_string(), "bad range name");
+}
+
+/// A game file is staged whole with its byte ranges laid over it; a range past its end is an
+/// error, not a file of another length.
+#[test]
+fn a_game_file_staged_whole_has_its_ranges() {
+    let host = Memory::new();
+    let file = &Path::new("game").join("common.rpf");
+    host.put(file, *b"abcdef");
+    let patches = vec![(1, b"XY".to_vec()), (5, b"Z".to_vec())];
+    assert_eq!(
+        whole(&host, file, &patches).unwrap(),
+        Some(b"aXYdeZ".to_vec())
+    );
+    let past = vec![(5, b"ZZ".to_vec())];
+    let e = whole(&host, file, &past).unwrap_err();
+    assert_eq!(e.kind(), io::ErrorKind::InvalidData);
+    assert!(whole(&host, &Path::new("game").join("none.rpf"), &patches).is_err());
+    assert_eq!(whole_file("overrides/g/common.rpf"), Some("common.rpf"));
+    assert_eq!(whole_file("overrides/platform/data/gameconfig.zmt"), None);
+    assert_eq!(whole_file("stream/g/common.rpf"), None);
+}
+
+/// A loose add-on set's own sheet is found in its folder whatever its case, not in a folder of
+/// it; a set with none names no donor.
+#[test]
+fn a_set_s_donor_comes_from_its_own_sheet() {
+    let host = Memory::new();
+    let game_dir = crate::fixture::game(&host, "copies_sheet");
+    let mut game = Game::fixture(&host, &game_dir);
+    let set = PathBuf::from("set");
+    let sheet = set.join("MINE_VehicleInfoStr.zmt");
+    host.put(&sheet, *b"sheet");
+    host.put(&set.join("sub").join("other_vehicleinfostr.zmt"), *b"sheet");
+    assert_eq!(set_sheet(&host, &set, "mine"), Some(sheet));
+    assert_eq!(set_sheet(&host, &set, "other"), None);
+    let c = Component::new(Format::ViseStream, set.clone(), "other");
+    let mut copy = CarCopy {
+        name: "other".into(),
+        shown: "other".into(),
+        donor: None,
+        source: CopySource::Models,
+    };
+    assert!(matches!(
+        find_donor(&host, &mut game, &c, &mut copy),
+        Err(Error::NoDonor)
+    ));
+    // a format that names its donor otherwise: left as it is
+    let c = Component::new(Format::Vicerpf, set, "other");
+    find_donor(&host, &mut game, &c, &mut copy).unwrap();
+    assert_eq!(copy.donor, None);
+}
+
+/// Lowercase hex of `b`, as `liste.txt` has its SHA-256 sums.
+fn hex(b: &[u8]) -> String {
+    use std::fmt::Write as _;
+    b.iter().fold(String::new(), |mut s, x| {
+        write!(s, "{x:02x}").unwrap();
+        s
+    })
+}
+
+/// An installer diff record that copies `n` bytes of the source at `at`.
+fn copied(at: i32, n: usize) -> Vec<u8> {
+    let n = i32::try_from(n).unwrap();
+    [at.to_le_bytes(), n.to_le_bytes()].concat()
+}
+
+/// `mod_files` of an installer whose `modifs.zip` holds `liste.txt` (`liste`, when given) and
+/// `entries`, over `car copy` of the test game's car to `mine`.
+fn installed(
+    host: &Memory,
+    dir: &Path,
+    liste: Option<&str>,
+    entries: &[(&[u8], &[u8])],
+) -> R<Files> {
+    let mut game = Game::fixture(host, dir);
+    let mut all: Vec<(&[u8], &[u8])> = entries.to_vec();
+    if let Some(l) = liste {
+        all.push((b"liste.txt", l.as_bytes()));
+    }
+    let zip = dir.join("installer").join("modifs.zip");
+    host.put(&zip, unpack::tests::zip(&all));
+    let c = Component::new(Format::Vicerpf, zip, "mine");
+    let copy = CarCopy {
+        name: "mine".into(),
+        shown: "mine".into(),
+        donor: Some(crate::fixture::CAR.into()),
+        source: CopySource::Liste,
+    };
+    mod_files(&mut game, &c, &copy, &mut Vec::new())
+}
+
+/// What `car copy` of the test game's car to `mine` makes.
+fn copy_of_mine(host: &Memory, dir: &Path) -> Files {
+    let mut game = Game::fixture(host, dir);
+    let mine = Renaming {
+        donor: crate::fixture::CAR,
+        name: "mine",
+    };
+    carcopy::copy(&mut game, mine, Some("mine")).unwrap().files
+}
+
+/// An installer's `liste.txt` over `car copy`: a new file from `modifs.zip`, a file of the copy
+/// as made, one made from the copy's by a diff, and one from the game's own entry by a diff.
+#[test]
+fn an_installer_s_list_is_made_over_the_copy() {
+    use vicerpf_cars::newcar::HANDLING;
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "copies_liste");
+    let made = copy_of_mine(&host, &dir);
+    let record = carcopy::record_path(CarFile {
+        car: "mine",
+        file: "vehicleinfo",
+    });
+    let patch = bikepack::patch_path();
+    let (info, handling) = (&made[&record], &made[&patch]);
+    let (stock, _) = Game::fixture(&host, &dir).stock_forms(HANDLING).unwrap();
+    let sha = |b: &[u8]| hex(&multivia::sha(b));
+    let liste = [
+        format!("N|stream/extra.zft|3|{}||extra.bin", sha(b"new")),
+        format!("=|{record}|{}|{}||", info.len(), sha(info)),
+        format!(
+            "C|{patch}|{}|{}|{}|patch.diff",
+            handling.len(),
+            sha(handling),
+            sha(handling)
+        ),
+        format!(
+            "M|{HANDLING}|4|{}|{}|stock.diff",
+            sha(&stock[..4]),
+            sha(&stock)
+        ),
+    ]
+    .join("\n");
+    let files = installed(
+        &host,
+        &dir,
+        Some(&liste),
+        &[
+            (b"extra.bin", b"new"),
+            (b"patch.diff", &copied(0, handling.len())),
+            (b"stock.diff", &copied(0, 4)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(files.len(), 4, "{:?}", files.keys());
+    assert_eq!(files["stream/extra.zft"], b"new");
+    assert_eq!(&files[&record], info);
+    assert_eq!(&files[&patch], handling);
+    assert_eq!(files[HANDLING], stock[..4]);
+}
+
+/// An installer's list that does not make what it says is refused: no list, an entry
+/// `modifs.zip` lacks, a file `car copy` did not make, a diff of other bytes than the copy's or
+/// the game's, and a file of other bytes than listed.
+#[test]
+fn an_installer_s_list_that_does_not_match_is_refused() {
+    use vicerpf_cars::newcar::HANDLING;
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "copies_liste_refused");
+    let record = carcopy::record_path(CarFile {
+        car: "mine",
+        file: "vehicleinfo",
+    });
+    let some = hex(&multivia::sha(b"other"));
+    let new: &[(&[u8], &[u8])] = &[(b"extra.bin", b"new"), (b"x.diff", &[0; 8])];
+    let check = |liste: Option<&str>| installed(&host, &dir, liste, new).unwrap_err();
+    assert!(matches!(check(None), Error::NoListe));
+    let lines = [
+        format!("N|stream/x.zft|3|{some}||missing.bin"),
+        format!("=|stream/notmade.zft|3|{some}||"),
+        format!("C|{record}|3|{some}|{some}|x.diff"),
+        format!("M|{HANDLING}|3|{some}|{some}|x.diff"),
+        format!("N|stream/x.zft|3|{some}||extra.bin"),
+    ];
+    let errors: Vec<String> = lines
+        .iter()
+        .map(|l| check(Some(l.as_str())).to_string())
+        .collect();
+    assert_eq!(
+        errors,
+        [
+            "stream/x.zft: no missing.bin in modifs.zip".to_owned(),
+            "stream/notmade.zft: car copy did not make it".to_owned(),
+            format!("{record}: car copy made other bytes"),
+            format!("{HANDLING}: not the game's bytes the diff is for"),
+            "stream/x.zft: made other bytes than the pack lists".to_owned(),
+        ]
+    );
 }
