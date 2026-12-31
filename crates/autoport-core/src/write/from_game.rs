@@ -14,7 +14,8 @@ use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op};
 use crate::game::OpenError;
 use crate::game::find_game_file;
-use crate::model::{Component, Format, Pack, Support};
+use crate::ir::Format;
+use crate::model::{Component, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
 use crate::read::formats::{ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::Below as _;
@@ -884,7 +885,7 @@ mod tests {
         build(&host, &mut again, game_dir, cache);
         assert_eq!(of(&again, Format::CzftReplace).support, Support::Ready);
         let plan = crate::plan::plan(&again);
-        let files = crate::write::package::collect(&host, &again, &plan);
+        let files = crate::write::package::stage(&crate::plan::assets::cars(&host, &again, &plan));
         assert!(files.iter().any(|s| s.rel.starts_with("textures/")
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));

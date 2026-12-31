@@ -6,9 +6,10 @@ use std::path::PathBuf;
 use super::*;
 use crate::audio::{GAME_OBJECTS, ITEMS, LIST_HEAD, read};
 use crate::files::Memory;
+use crate::ir::Format;
 use crate::ir::Kind;
 use crate::ir::{Asset, Car};
-use crate::model::{Component, Format};
+use crate::model::Component;
 use crate::read::audio::{Pair, Unread, diff, fill};
 use crate::write::package::OVERRIDES;
 

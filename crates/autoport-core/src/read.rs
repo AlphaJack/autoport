@@ -2,6 +2,7 @@
 //! checked hashes).
 
 pub mod audio;
+pub mod cars;
 pub mod forge;
 pub mod formats;
 pub mod memo;

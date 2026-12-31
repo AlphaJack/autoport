@@ -10,7 +10,7 @@ use super::{MODEL, NESTED, TABLE, TREE};
 use crate::files::Memory;
 use crate::game::{Archives, EXE};
 use crate::hash::name_hash;
-use crate::model::{DataRef, Range};
+use crate::ir::{DataRef, Range};
 
 /// The test game's executable as a file, for code that opens the game itself
 /// ([`Archives::open`]): a PE with only an `.rdata` section holding what vicerpf

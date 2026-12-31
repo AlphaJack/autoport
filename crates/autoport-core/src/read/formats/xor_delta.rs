@@ -8,7 +8,7 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::model::{DataRef, FileStock, Range};
+use crate::ir::{DataRef, FileStock, Range};
 use crate::names::DeltaKey;
 use crate::text;
 

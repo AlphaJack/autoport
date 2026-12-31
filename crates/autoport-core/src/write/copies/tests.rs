@@ -25,7 +25,7 @@ fn own_files_are_the_models_and_the_texture_dictionary() {
         );
     }
 }
-use crate::model::Format;
+use crate::ir::Format;
 use vicerpf_cars::texttable;
 use vicerpf_core::hash::joaat;
 

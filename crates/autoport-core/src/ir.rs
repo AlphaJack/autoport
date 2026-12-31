@@ -1,20 +1,18 @@
 //! A car of any format, as the rows it puts in the game's tables (the car mod IR).
 //!
-//! [`crate::model::Component`] is a load plan: byte ranges and a recipe, the car's data left in
-//! the pack's files for each writer to read. A [`Car`] holds what readers decode from those files:
-//! named fields where the code names them ([`HandlingField`], [`CatalogueField`]), a table's own
-//! row encoding where it does not ([`RowSet`]), and the byte ranges that stay undecoded
-//! ([`Car::raw`]). No field is invented: a value without a known name stays raw.
+//! A pack's component is a load plan: byte ranges and a recipe, the car's data left in the pack's
+//! files. A [`Car`] holds what readers decode from those files: named fields where the code names
+//! them ([`HandlingField`], [`CatalogueField`]), a table's own row encoding where it does not
+//! ([`RowSet`]), and the byte ranges that stay undecoded ([`Car::raw`]). No field is invented: a
+//! value without a known name stays raw.
 //!
 //! Readers fill it per format; the writers (the package's staging, an s21 car, a VISE package)
-//! read it. What is left to move onto it: PLAN.md -> "Car mod IR".
+//! read it.
 
 use std::path::PathBuf;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
-use vicerpf_core::hash::joaat;
 
-use crate::model::{Component, Format, Range};
 use crate::names::{HandlingName, MetaFile};
 
 pub mod audio;
@@ -24,9 +22,11 @@ mod name;
 pub mod parts;
 pub mod runtime;
 pub mod s21;
+mod source;
 pub mod vise;
 
 pub use name::ModelName;
+pub use source::{DataRef, FileStock, Format, Range};
 
 /// A value of a handling record, by its record type and the field's path in it
 /// (`newcar::HandlingValue`: `a7494918[0].72d22009`).
@@ -324,84 +324,7 @@ pub struct Origin {
     pub pack: String,
 }
 
-/// What vicerpf's `car copy` names after the new car besides the car: its kit and its text code.
-const COPY_NAMES: [&str; 2] = ["_kit", "_name"];
-
 impl Car {
-    /// The cars of a component, as far as its load plan says: who they are, which rows they start
-    /// from, their undecoded ranges and register records. A car copy comes first, over its donor;
-    /// then each stock car it replaces and each other car it adds; a component that names none is
-    /// one [`Kind::Unnamed`] car. Its ranges go with its first car, its records with each.
-    #[must_use]
-    pub fn of(c: &Component) -> Vec<Self> {
-        let mut out = Vec::new();
-        if let Some(copy) = &c.copy {
-            let donor = copy.donor.as_deref().map(ModelName::new);
-            let mut car = Self::from_component(&copy.name, Kind::AddOn { donor }, c);
-            car.handling = Rows::from(Base::CloneDonor);
-            car.catalogue = Rows::from(Base::CloneDonor);
-            out.push(car);
-        }
-        for stock in &c.replaces {
-            let stock = ModelName::new(stock);
-            out.push(Self::from_component(
-                &stock,
-                Kind::Replace {
-                    stock: stock.clone(),
-                },
-                c,
-            ));
-        }
-        for id in &c.adds {
-            if !out.iter().any(|car| car.id.eq_ignore_ascii_case(id)) {
-                out.push(Self::added(id, c));
-            }
-        }
-        if out.is_empty() {
-            out.push(Self::from_component(&c.label, Kind::Unnamed, c));
-        }
-        if let Some(copy) = &c.copy {
-            let names = COPY_NAMES.map(|s| joaat(&format!("{}{s}", copy.name)));
-            for car in &mut out {
-                car.records.extend(names);
-            }
-        }
-        for car in out.iter_mut().skip(1) {
-            car.raw.clear();
-        }
-        out
-    }
-
-    /// [`Car::of`] component `c` of the pack `pack` (its id).
-    #[must_use]
-    pub fn in_pack(pack: &str, c: &Component) -> Vec<Self> {
-        let mut cars = Self::of(c);
-        for car in &mut cars {
-            pack.clone_into(&mut car.from.pack);
-        }
-        cars
-    }
-
-    /// The new car `id` of component `c`, with no donor and no rows yet: a reader gives them.
-    #[must_use]
-    pub fn added(id: &str, c: &Component) -> Self {
-        Self::from_component(id, Kind::AddOn { donor: None }, c)
-    }
-
-    /// Car `id` of component `c`, its rows the game's own, with the component's ranges, texture
-    /// needs and records.
-    fn from_component(id: &str, kind: Kind, c: &Component) -> Self {
-        Self {
-            raw: c.ranges.clone(),
-            needs: c.requests.clone(),
-            records: c.records.clone(),
-            sound: c.sound.as_deref().map(ModelName::new),
-            handling: Rows::from(Base::Stock),
-            catalogue: Rows::from(Base::Stock),
-            ..Self::new(id, kind, Origin::of(c))
-        }
-    }
-
     /// Car `id` of `kind` read from `from`, its rows where its kind starts them (a replacement's
     /// the stock car's, an add-on's its donor's clone, or none without a donor), nothing raw.
     #[must_use]
@@ -430,117 +353,9 @@ impl Car {
 }
 
 impl Origin {
-    /// Where component `c` was read from.
-    #[must_use]
-    pub fn of(c: &Component) -> Self {
-        Self {
-            format: Some(c.format),
-            path: c.path.clone(),
-            label: c.label.clone(),
-            pack: String::new(),
-        }
-    }
-
     /// `pack / label`, as the log names a component.
     #[must_use]
     pub fn name(&self) -> String {
         format!("{} / {}", self.pack, self.label)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::{CarCopy, CopySource, DataRef};
-
-    #[test]
-    fn a_copy_is_an_add_on_over_its_donor_and_a_replacement_keeps_the_stock_rows() {
-        let mut c = Component::new(Format::CzftAddon, PathBuf::from("p"), "Car");
-        c.requests.push(1);
-        c.copy = Some(CarCopy {
-            name: "car".into(),
-            shown: "Car".into(),
-            donor: Some("donor1".into()),
-            source: CopySource::Models,
-        });
-        let [car] = <[Car; 1]>::try_from(Car::of(&c)).unwrap();
-        assert_eq!(
-            (
-                car.id.as_str(),
-                &car.kind,
-                &car.catalogue.base,
-                &car.needs[..]
-            ),
-            (
-                "car",
-                &Kind::AddOn {
-                    donor: Some("donor1".into())
-                },
-                &Base::CloneDonor,
-                &[1][..]
-            )
-        );
-        let mut r = Component::new(Format::RangeDat, PathBuf::from("r"), "R");
-        r.replaces = vec!["Vitello".into(), "other".into()];
-        let cars = Car::of(&r);
-        let kinds: Vec<&Kind> = cars.iter().map(|c| &c.kind).collect();
-        assert_eq!(
-            kinds,
-            [
-                &Kind::Replace {
-                    stock: "vitello".into()
-                },
-                &Kind::Replace {
-                    stock: "other".into()
-                }
-            ]
-        );
-        assert!(cars.iter().all(|c| c.handling.base == Base::Stock));
-        r.ranges = vec![Range {
-            file: "a.rpf".into(),
-            offset: 0,
-            len: 1,
-            raw: true,
-            old_sha256: None,
-            new_sha256: None,
-            file_stock: None,
-            table: false,
-            data: DataRef {
-                path: PathBuf::from("d"),
-                offset: 0,
-                len: 1,
-                zlib: false,
-                xor: false,
-            },
-        }];
-        let cars = Car::in_pack("pack", &r);
-        let raw: Vec<usize> = cars.iter().map(|c| c.raw.len()).collect();
-        assert_eq!(
-            (raw, cars[1].from.name()),
-            (vec![1, 0], "pack / R".to_owned())
-        );
-    }
-
-    #[test]
-    fn every_component_has_a_car_and_a_copy_its_kit_and_text_records() {
-        let mut c = Component::new(Format::S21, PathBuf::from("p"), "P");
-        c.adds = vec!["Mine".into()];
-        c.records = vec![7];
-        let [car] = <[Car; 1]>::try_from(Car::of(&c)).unwrap();
-        assert_eq!(
-            (car.id.as_str(), &car.kind, &car.records[..]),
-            ("mine", &Kind::AddOn { donor: None }, &[7][..])
-        );
-        let lists = Component::new(Format::S21Shared, PathBuf::from("l"), "Lists");
-        let [car] = <[Car; 1]>::try_from(Car::of(&lists)).unwrap();
-        assert_eq!((car.id.as_str(), &car.kind), ("lists", &Kind::Unnamed));
-        c.copy = Some(CarCopy {
-            name: "mine".into(),
-            shown: String::new(),
-            donor: None,
-            source: CopySource::ModFolder,
-        });
-        let [car] = <[Car; 1]>::try_from(Car::of(&c)).unwrap();
-        assert_eq!(car.records, [7, joaat("mine_kit"), joaat("mine_name")]);
     }
 }

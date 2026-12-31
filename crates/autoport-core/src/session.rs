@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Cache;
 use crate::files::{Files, Host};
-use crate::ir::{Car, Kind};
-use crate::model::{Component, Pack, Range, Support};
+use crate::ir::{Car, Kind, Range};
+use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
@@ -275,14 +275,14 @@ impl Session {
     /// is new; a car's whole `game_common.dat581.rel` then goes on it as changes
     /// ([`crate::read::audio::fill`]), merged by [`Session::stage_sounds`].
     fn stage_files(&self, host: &dyn Host) -> io::Result<Staging> {
-        let mut cars = package::cars(host, &self.packs, &self.plan);
+        let mut cars = plan::assets::cars(host, &self.packs, &self.plan);
         let sounds = self.game_sounds(host, &cars);
         let rel = sounds_rel();
         let mut log = sounds.as_ref().map_or_else(Vec::new, |s| {
             crate::read::audio::fill(host, &mut cars, s, &rel)
         });
         let mut files = package::stage(&cars);
-        let sidecars = package::needs(&self.packs, &self.plan, &files);
+        let sidecars = package::needs(&cars, &files);
         let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
         host.apply(&changes)?;
         files.extend(staged);
@@ -415,7 +415,7 @@ impl Session {
             .kept
             .iter()
             .copied()
-            .filter(|&at| package::stages(self.component(at)))
+            .filter(|&at| plan::assets::stages(self.component(at)))
             .collect();
         let before = self.loaded.len();
         self.loaded.extend(staged);

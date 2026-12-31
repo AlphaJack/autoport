@@ -8,7 +8,8 @@ use sha2::Digest as _;
 
 use super::names::lower_name;
 use crate::files::Files;
-use crate::model::{CarCopy, Component, CopySource, ForgeFault, Format, Pack, Refusal, Support};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, ForgeFault, Pack, Refusal, Support};
 use crate::names::{ForgeKey, ProjectKey};
 use crate::read::forge::Manifest;
 use crate::read::forge::json::field;

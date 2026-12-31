@@ -101,7 +101,7 @@ struct Writer {
 /// Merges each `overrides/` file more than one kept component rebuilt; lines for the log.
 ///
 /// `cars` are the kept components' cars with the files the package stages
-/// ([`crate::write::package::cars`]), highest priority first; their rebuilt files are their
+/// ([`crate::plan::assets::cars`]), highest priority first; their rebuilt files are their
 /// assets staged under `overrides/`. The file of `files` (their [`crate::write::package::stage`])
 /// is replaced by one with all their ranges, written under `dir`. The log names the packs and any
 /// overlap; when a pack's file has no noted ranges (its size changed), only the higher priority
@@ -369,7 +369,8 @@ mod tests {
     /// Two packs' rebuilds of one audio metadata file: the package gets one file with both.
     #[test]
     fn merges_two_packs_rebuilds() {
-        use crate::model::{Component, Format, Pack, Support};
+        use crate::ir::Format;
+        use crate::model::{Component, Pack, Support};
         use crate::plan::plan;
         let host = Memory::new();
         let dir = PathBuf::from("merge");
@@ -392,7 +393,7 @@ mod tests {
             }
         };
         let packs = vec![pack("a", b"Atock bytes"), pack("b", b"stock byteB")];
-        let cars = crate::write::package::cars(&host, &packs, &plan(&packs));
+        let cars = crate::plan::assets::cars(&host, &packs, &plan(&packs));
         let mut files = crate::write::package::stage(&cars);
         assert_eq!(files.len(), 1);
         let log = merge(&host, &cars, &mut files, &dir.join(MERGED));

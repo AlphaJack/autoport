@@ -8,7 +8,7 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::model::{DataRef, Range};
+use crate::ir::{DataRef, Range};
 use crate::text::{self, SHA_LEN};
 
 /// Largest record the installers accept.
