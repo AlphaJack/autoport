@@ -321,8 +321,9 @@ fn is_pool(file: &str) -> bool {
 }
 
 /// Writes a `.dgtex` (vise-textures, replace) for every texture of a pool the ranges change. Each
-/// range must be whole stored chunks of the pool; chunks of a changed texture the pack leaves
-/// alone are the game's own.
+/// range must be whole stored chunks or whole records of the pool (an s21 `.s21patch` changes a
+/// livery's chunks and its record's format); chunks of a changed texture the pack leaves alone
+/// are the game's own.
 fn pool_textures(
     host: &dyn Host,
     game_dir: &Path,
@@ -337,9 +338,21 @@ fn pool_textures(
     for (file, serve) in by_file {
         let path = find_game_file(host, game_dir, &file)
             .ok_or_else(|| RebuildError::NoPool(file.clone()))?;
-        let pool = ctex::read_pool_file(host, &path)?;
-        let changed = changed_chunks(&pool, &file, serve)?;
+        let mut pool = ctex::read_pool_file(host, &path)?;
+        let PoolChanges {
+            chunks: changed,
+            records,
+        } = changed_parts(&pool, &file, serve)?;
         let mut textures = std::collections::BTreeSet::new();
+        for (key, record) in records {
+            if !pool.set_record(key, record) {
+                return Err(RebuildError::RecordMoved {
+                    file: file.clone(),
+                    key,
+                });
+            }
+            textures.insert(key);
+        }
         for &i in changed.keys() {
             textures.insert(pool.texture_of(pool.chunks[i].va).ok_or_else(|| {
                 RebuildError::ChunkOwner {
@@ -363,26 +376,44 @@ fn pool_textures(
     Ok(())
 }
 
-/// The stored bytes the ranges put in each chunk of `pool`, by chunk.
-fn changed_chunks(
+/// What the ranges put in a pool: the stored bytes of whole chunks, by chunk, and whole records
+/// of its table, by texture.
+#[derive(Debug, Default)]
+struct PoolChanges {
+    chunks: BTreeMap<usize, Vec<u8>>,
+    records: BTreeMap<u64, [u8; ctex::RECORD]>,
+}
+
+/// What the ranges put in `pool`: each range is whole stored chunks or whole records.
+fn changed_parts(
     pool: &ctex::Pool,
     file: &str,
     serve: Vec<crate::write::apply::Serve>,
-) -> Result<BTreeMap<usize, Vec<u8>>, RebuildError> {
-    let mut changed = BTreeMap::new();
+) -> Result<PoolChanges, RebuildError> {
+    let mut changed = PoolChanges::default();
     for s in serve {
         let mut at = s.offset;
         let mut rest: &[u8] = &s.bytes;
         while !rest.is_empty() {
+            let not_whole = || RebuildError::NotWholeChunks {
+                file: file.to_owned(),
+                at,
+            };
+            if let Some(key) = pool.record_key_at(at) {
+                let (record, tail) = rest
+                    .split_first_chunk::<{ ctex::RECORD }>()
+                    .ok_or_else(not_whole)?;
+                changed.records.insert(key, *record);
+                rest = tail;
+                at += ctex::RECORD as u64;
+                continue;
+            }
             let (i, len) = pool
                 .stored_chunk(at)
                 .filter(|&(_, len)| len <= rest.len() as u64)
-                .ok_or_else(|| RebuildError::NotWholeChunks {
-                    file: file.to_owned(),
-                    at,
-                })?;
+                .ok_or_else(not_whole)?;
             let n = usize::try_from(len)?;
-            changed.insert(i, rest[..n].to_vec());
+            changed.chunks.insert(i, rest[..n].to_vec());
             rest = &rest[n..];
             at += len;
         }
@@ -1361,5 +1392,88 @@ mod tests {
             short.to_string().contains(": 3 bytes, the game's are "),
             "{short}"
         );
+    }
+
+    /// A pool range that changes a texture's chunks and its record (an s21 `.s21patch` livery) is
+    /// one `.dgtex` with the new record; a record that moves the texture, or part of one, is
+    /// refused.
+    #[test]
+    fn pool_chunks_and_records_make_one_texture() {
+        use std::io::Write as _;
+        let host = Memory::new();
+        let game = Path::new("game");
+        let file = "data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf";
+        let stock = ctex::tests::pool();
+        host.put(
+            &game
+                .join("data")
+                .join("ttdb")
+                .join("vehicles")
+                .join("ttdb_vehicles_loose_0_1.ttpf"),
+            stock.clone(),
+        );
+        let pool = ctex::read_pool(&mut stock.as_slice()).unwrap();
+        // texture 0x20: chunks 0x1000 (4 KiB, 0x800 stored), 0x1800 (8 KiB), 0x2000 (4 KiB, 0x400)
+        let chunk = |fill: u8, size: usize, stored: usize| {
+            let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+            z.write_all(&vec![fill; size]).unwrap();
+            let mut b = z.finish().unwrap();
+            b.resize(stored, 0);
+            b
+        };
+        let serve = |offset: u64, bytes: Vec<u8>| crate::write::apply::Serve {
+            file: file.to_owned(),
+            offset,
+            bytes: bytes.into(),
+        };
+        let mut record = pool.record(0x20).unwrap();
+        record[4] ^= 0x0a;
+        let parts = vec![
+            serve(
+                0x1000,
+                [chunk(1, 0x1000, 0x800), chunk(2, 0x2000, 0x800)].concat(),
+            ),
+            serve(0x2000, chunk(3, 0x1000, 0x400)),
+            serve(pool.records_at, record.to_vec()),
+        ];
+        let out = Path::new("out");
+        let mut done = Rebuilt::default();
+        pool_textures(&host, game, parts, out, &mut done).unwrap();
+        assert_eq!(done.files, 1);
+        let d = host.get(&out.join("0x0000000000000020.dgtex")).unwrap();
+        let mut want = record;
+        want[8..12].copy_from_slice(&0xabc0_0000u32.to_le_bytes());
+        assert_eq!(
+            &d[0x18..0x28],
+            &want,
+            "the new record, address bits cleared"
+        );
+        let data = [vec![1u8; 0x1000], vec![2; 0x2000], vec![3; 0x1000]].concat();
+        assert_eq!(&d[512..], &data[..]);
+        // a record that moves the texture
+        let mut moved = record;
+        moved[8] ^= 1;
+        let e = pool_textures(
+            &host,
+            game,
+            vec![serve(pool.records_at, moved.to_vec())],
+            out,
+            &mut done,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(e, RebuildError::RecordMoved { key: 0x20, .. }),
+            "{e}"
+        );
+        // half a record
+        let e = pool_textures(
+            &host,
+            game,
+            vec![serve(pool.records_at, record[..8].to_vec())],
+            out,
+            &mut done,
+        )
+        .unwrap_err();
+        assert!(matches!(e, RebuildError::NotWholeChunks { .. }), "{e}");
     }
 }

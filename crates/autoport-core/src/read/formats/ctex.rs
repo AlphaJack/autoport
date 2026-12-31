@@ -123,7 +123,7 @@ const TABLE_COUNT_AT: usize = TABLE_MAGIC.len() + U32;
 /// Textures a table may list.
 const MAX_TEXTURES: u64 = 1_000_000;
 /// Bytes of a texture's record; the table lists every record, then every key (`u64`).
-const RECORD: usize = 16;
+pub const RECORD: usize = 16;
 /// A row: the stored bytes' offset in [`OFF_UNIT`]s in its low bits, the address in pages above
 /// [`ROW_VA_SHIFT`].
 const ROW_OFF_BITS: u64 = 0x3ff_ffff;
@@ -254,6 +254,8 @@ pub struct Pool {
     pub chunks: Vec<Chunk>,
     pub keys: Vec<u64>,
     pub records: Vec<[u8; 16]>,
+    /// Where the first record starts in the pool file.
+    pub records_at: u64,
 }
 
 impl Pool {
@@ -294,6 +296,31 @@ impl Pool {
             .collect();
         ids.sort_by_key(|&i| self.chunks[i].va);
         ids
+    }
+
+    /// The texture whose record starts at file offset `off`.
+    #[must_use]
+    pub fn record_key_at(&self, off: u64) -> Option<u64> {
+        let from = off.checked_sub(self.records_at)?;
+        let len = RECORD as u64;
+        if from % len != 0 {
+            return None;
+        }
+        self.keys.get(usize::try_from(from / len).ok()?).copied()
+    }
+
+    /// Puts `record` in place of texture `key`'s when it keeps the texture's address (a patch may
+    /// change its format, not where its data lies); `false` when it does not, or no such texture.
+    #[must_use]
+    pub fn set_record(&mut self, key: u64, record: [u8; 16]) -> bool {
+        let Ok(i) = self.keys.binary_search(&key) else {
+            return false;
+        };
+        if base_of(&record) != base_of(&self.records[i]) {
+            return false;
+        }
+        self.records[i] = record;
+        true
     }
 
     /// The chunk whose stored bytes start at file offset `off`, and their length (up to the next
@@ -384,6 +411,7 @@ pub fn read_pool(r: &mut impl Read) -> Result<Pool, Error> {
         chunks,
         keys,
         records,
+        records_at: etpf + TABLE_HEAD as u64,
     })
 }
 

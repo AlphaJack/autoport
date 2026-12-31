@@ -417,8 +417,11 @@ A car is `mods/<car>/s21car.json`:
   same-length byte ranges of `data/ttdb/vehicles/ttdb_vehicles_loose_1_1.ttpf`, each checked by FNV-1a
   against stock: texture data plus one 16-byte pool record. Little-endian: magic, u32 flags, u32 parts,
   u64 file size, u32 path length, the path; per part u64 offset, u64 old length, u64 new length, u32
-  starts, u32, u64 FNV-1a of the old bytes, the starts (u64 each), the new bytes. Autoport serves them
-  as byte ranges.
+  starts, u32, u64 FNV-1a of the old bytes, the starts (u64 each), the new bytes. The texture data
+  parts are whole stored (zlib) chunks of one texture, the record part that texture's record with
+  another format byte (+4) at the same address (the Golf GTI's, the Delta S4's and the 205's, checked
+  on 1.0.2.1). Autoport turns each patched texture into a vise-textures `.dgtex` (replace) at start:
+  its chunks inflated, under the patch's record; a record that moves the texture's data is refused.
 - A folder with `.s21diff` files and no `s21car.json` changes another car's shared lists
   (the Mustang ships `dials.s21diff` for `andfurious`, `conste`, ...).
 
