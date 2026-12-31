@@ -4,32 +4,16 @@ use std::fmt::Write;
 
 use crate::model::{Pack, Skipped, Support};
 use crate::plan::{At, Dropped, Plan};
-use crate::text::MIB_SHIFT;
+use crate::text::{MIB_SHIFT, short_list};
 
 /// The bytes of a count below its whole mebibytes.
 const PART_MIB: u64 = (1 << MIB_SHIFT) - 1;
 /// Sizes show tenths of a mebibyte.
 const TENTHS: u64 = 10;
-/// Names a short list shows before how many more there are.
-const SHORT_LIST: usize = 6;
 
 fn name(packs: &[Pack], at: At) -> String {
     let p = &packs[at.pack];
     format!("{} / {}", p.id, p.components[at.component].label)
-}
-
-/// At most [`SHORT_LIST`] names, then how many more.
-fn short_list(names: &[String]) -> String {
-    let mut s = names
-        .iter()
-        .take(SHORT_LIST)
-        .cloned()
-        .collect::<Vec<_>>()
-        .join(", ");
-    if names.len() > SHORT_LIST {
-        write!(s, " and {} more", names.len() - SHORT_LIST).ok();
-    }
-    s
 }
 
 /// Where a component is in the plan's lists.

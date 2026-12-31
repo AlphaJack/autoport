@@ -9,17 +9,43 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use autoport_core::signature;
-use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
+use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;
 use crate::read::{runner, vicehook};
 use crate::signature::{Image, module_at, module_file};
-use crate::write::run::{self, Done, Process};
+use crate::write::run::{self, Done, Local, Process, Started};
+
+/// `SYSTEMTIME`.
+#[repr(C)]
+#[derive(Default)]
+struct SystemTime {
+    year: u16,
+    month: u16,
+    _day_of_week: u16,
+    day: u16,
+    hour: u16,
+    minute: u16,
+    second: u16,
+    _milliseconds: u16,
+}
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetModuleHandleW(name: *const u16) -> *mut c_void;
     fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
+    fn GetLocalTime(time: *mut SystemTime);
+}
+
+/// The local date and time, for the log's first line.
+fn local_now() -> Option<Local> {
+    let mut t = SystemTime::default();
+    // SAFETY: `t` is a `SYSTEMTIME` the call only writes.
+    unsafe { GetLocalTime(&raw mut t) };
+    Local::from_fields(
+        t.year.into(),
+        [t.month, t.day, t.hour, t.minute, t.second].map(i64::from),
+    )
 }
 
 /// The signature check turned off in it, from the early call ([`crate::signature::off`]).
@@ -63,9 +89,10 @@ pub(super) fn notes() -> Vec<String> {
     }
 }
 
-/// The launch's work; then, in `game` (the image VISE found), the add-ons' engine sound hooked
-/// (`crate::sound`).
-fn work(image: Option<PathBuf>, game: Option<Image>) -> Done {
+/// The launch's work; then, in `game` (the image VISE found, of the `build` VISE named), the
+/// add-ons' engine sound hooked (`crate::sound`).
+fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> Done {
+    let clock = Started::now(local_now());
     let Some(runner) = own_file().as_deref().and_then(runner::runner_dir) else {
         return Done {
             lines: vec![(
@@ -82,8 +109,9 @@ fn work(image: Option<PathBuf>, game: Option<Image>) -> Done {
         exe: module_file(std::ptr::null_mut()),
         cwd: std::env::current_dir().ok(),
         signature: SIGNATURE.lock().ok().and_then(|s| s.clone()),
+        build,
     };
-    let mut done = catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process)))
+    let mut done = catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process, &clock)))
         .unwrap_or_else(|_| super::stopped());
     if let Some(game) = game
         && !done.sounds.is_empty()
@@ -110,6 +138,7 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
         let info =
             unsafe { image.as_ref() }.filter(|i| i.size as usize >= size_of::<TargetImageInfoV1>());
         let base = info.map_or(0, |i| i.base_address);
+        let build = info.and_then(|i| build_of(i.build));
         let image = info.and_then(|i| {
             usize::try_from(i.base_address)
                 .ok()
@@ -129,7 +158,7 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
             .and_then(|b| module_file(b as *mut c_void));
         if let Ok(h) = std::thread::Builder::new()
             .name("autoport".into())
-            .spawn(move || work(file, image))
+            .spawn(move || work(file, image, build))
         {
             super::started(Early::Running(h));
         }
@@ -156,5 +185,16 @@ pub unsafe extern "C" fn vise_plugin_init(
 
 /// The work when VISE did not call `vise_plugin_start_early`.
 pub(super) fn late() -> Done {
-    work(None, None)
+    work(None, None, None)
+}
+
+/// The game's build VISE names in its early call, when it names one.
+fn build_of(build: StrView) -> Option<String> {
+    if build.data.is_null() || build.len == 0 {
+        return None;
+    }
+    // SAFETY: VISE's view of `len` bytes, valid for its early call, which this runs in; copied
+    // out before it returns.
+    let bytes = unsafe { std::slice::from_raw_parts(build.data, build.len) };
+    Some(String::from_utf8_lossy(bytes).into_owned())
 }

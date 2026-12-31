@@ -145,6 +145,7 @@ version = "0.0.2"
 dependencies = [
  "autoport-core",
  "autoport-vise",
+ "libc",
  "pengvin-mod",
  "serde_json",
 ]
