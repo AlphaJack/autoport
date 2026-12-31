@@ -973,16 +973,28 @@ fn tables(
 /// it serves its merged table at the same path (`handling`: `platform/data/vehiclehandling.zmt`,
 /// from `mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE 1.2.5, #686), so a
 /// whole copy there is not shipped.
+///
+/// The language tables (`<language>_final.rpf/global`) stay whole, with one log line: VISE has no
+/// merge of text labels (`VISE::_SET_TEXT_LABEL` changes only labels a table has), so of two
+/// packages' copies of one, one is read.
 fn by_path(handed: &vise::Tables, overrides: Files, log: &mut Vec<String>) -> Files {
     let mut out = Files::new();
+    let mut languages = 0;
     for (rel, b) in overrides {
-        if !rel.contains(".rpf/") && handed.serves(&rel) {
+        let nested = rel.contains(".rpf/");
+        languages += usize::from(nested);
+        if !nested && handed.serves(&rel) {
             log.push(format!(
                 "{rel}: not staged whole by its path; vise-vfs serves its merge there"
             ));
         } else {
             out.insert(format!("{}/{rel}", crate::write::package::OVERRIDES), b);
         }
+    }
+    if languages > 0 {
+        log.push(format!(
+            "text tables of {languages} languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names"
+        ));
     }
     out
 }
