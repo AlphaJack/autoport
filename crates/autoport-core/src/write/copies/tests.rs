@@ -342,13 +342,13 @@ fn rels(staged: &[Staged]) -> Vec<&str> {
 #[test]
 fn a_car_copy_is_built_once_and_refused_without_a_donor() {
     let host = Memory::new();
-    let dir = crate::fixture::game_with_exe(&host, "copies_build");
+    let dir = crate::fixture::tests::game_with_exe(&host, "copies_build");
     let cache = dir.join("cache");
     let mut packs = vec![pack(vec![
         waiting_copy(&host, &dir, "mine", Some(crate::fixture::CAR)),
         waiting_copy(&host, &dir, "nodonor", None),
         // not waiting: left alone
-        Component::new(Format::Vicerpf, dir.join("packs/ready"), "ready"),
+        Component::new(Format::Vicerpf, dir.join("packs").join("ready"), "ready"),
     ])];
     packs[0].components[2].copy = packs[0].components[0].copy.clone();
     let log = build(&host, &mut packs, &dir, Cache(&cache));
@@ -363,7 +363,7 @@ fn a_car_copy_is_built_once_and_refused_without_a_donor() {
     );
     let built = mine.built.clone().unwrap();
     assert_eq!(
-        host.get(&built.join(MOD).join("stream/mine.zft")),
+        host.get(&built.join(MOD).join("stream").join("mine.zft")),
         Some(b"own model".to_vec())
     );
     assert!(host.is_file(&built.join(STAMP)));
@@ -434,7 +434,7 @@ fn no_game_no_car_copy_and_no_shared_tables() {
 #[test]
 fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     let host = Memory::new();
-    let dir = crate::fixture::game_with_exe(&host, "copies_shared");
+    let dir = crate::fixture::tests::game_with_exe(&host, "copies_shared");
     let cache = dir.join("cache");
     let mut packs = vec![pack(vec![waiting_copy(
         &host,
@@ -494,12 +494,21 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
 #[test]
 fn the_shared_tables_cache_reads_back() {
     let host = Memory::new();
-    let dir = PathBuf::from("cache/carcopy/shared");
-    host.put(&dir.join("stream/_shared/gameconfig.zmt"), *b"t");
-    host.put(&dir.join(SERVE).join("data.rpf@1f"), *b"xy");
-    host.put(&dir.join(UNSIGNED).join("overrides/g/data.rpf"), *b"whole");
+    let dir = PathBuf::from("cache").join("carcopy").join("shared");
     host.put(
-        &dir.join(UNSIGNED).join("other/data.rpf"),
+        &dir.join("stream").join("_shared").join("gameconfig.zmt"),
+        *b"t",
+    );
+    host.put(&dir.join(SERVE).join("data.rpf@1f"), *b"xy");
+    host.put(
+        &dir.join(UNSIGNED)
+            .join("overrides")
+            .join("g")
+            .join("data.rpf"),
+        *b"whole",
+    );
+    host.put(
+        &dir.join(UNSIGNED).join("other").join("data.rpf"),
         *b"not staged whole",
     );
     host.put(&dir.join(LOG), "one\ntwo");
@@ -544,7 +553,7 @@ fn a_damaged_shared_tables_cache_is_refused() {
 #[test]
 fn a_game_file_staged_whole_has_its_ranges() {
     let host = Memory::new();
-    let file = Path::new("game/common.rpf");
+    let file = &Path::new("game").join("common.rpf");
     host.put(file, *b"abcdef");
     let patches = vec![(1, b"XY".to_vec()), (5, b"Z".to_vec())];
     assert_eq!(
@@ -554,7 +563,7 @@ fn a_game_file_staged_whole_has_its_ranges() {
     let past = vec![(5, b"ZZ".to_vec())];
     let e = whole(&host, file, &past).unwrap_err();
     assert_eq!(e.kind(), io::ErrorKind::InvalidData);
-    assert!(whole(&host, Path::new("game/none.rpf"), &patches).is_err());
+    assert!(whole(&host, &Path::new("game").join("none.rpf"), &patches).is_err());
     assert_eq!(whole_file("overrides/g/common.rpf"), Some("common.rpf"));
     assert_eq!(whole_file("overrides/platform/data/gameconfig.zmt"), None);
     assert_eq!(whole_file("stream/g/common.rpf"), None);
