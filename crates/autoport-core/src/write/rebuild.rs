@@ -1096,4 +1096,113 @@ mod tests {
             Err(Error::Nested(_))
         ));
     }
+    /// The loose files a rebuild wrote into `out`, but Autoport's own.
+    fn written(host: &Memory, out: &Path) -> Vec<PathBuf> {
+        crate::read::scan::files_under(host, out)
+            .into_iter()
+            .filter(|f| {
+                !f.strip_prefix(out)
+                    .is_ok_and(|r| r.to_string_lossy().starts_with('.'))
+            })
+            .collect()
+    }
+
+    /// A raw-range car is rebuilt as the loose table its ranges change, read back with them laid
+    /// over; again with nothing changed it comes from the cache; on a game that already has its
+    /// bytes there is nothing to rebuild.
+    #[test]
+    fn a_raw_range_car_is_rebuilt_as_its_loose_table() {
+        let host = Memory::new();
+        let dir = crate::fixture::tests::game_with_exe(&host, "rebuild_ranges");
+        let ranges = crate::fixture::tests::table_ranges(&host, &dir, "car", &[(5, 4)]);
+        let raw: Vec<&Range> = ranges.iter().collect();
+        let (pack, out, cache) = (
+            dir.join("packs").join("car"),
+            dir.join("built"),
+            dir.join("cache"),
+        );
+        let rebuild =
+            |out: &Path| rebuild_ranges(&host, &pack, &raw, &dir, &mut None, Cache(&cache), out);
+        let done = rebuild(&out).unwrap();
+        assert_eq!(
+            done,
+            Rebuilt {
+                files: 1,
+                skipped: Vec::new(),
+                cached: false
+            }
+        );
+        let [file] = &written(&host, &out)[..] else {
+            panic!("{:?}", written(&host, &out));
+        };
+        assert!(
+            file.to_string_lossy().ends_with(".zmt"),
+            "{}",
+            file.display()
+        );
+        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let mut table = game.read_entry(a, &e).unwrap();
+        table[5] ^= 4;
+        assert_eq!(host.get(file), Some(table));
+        assert!(rebuild(&out).unwrap().cached);
+        // the car's bytes put in the game file itself
+        let data = dir.join("data.rpf");
+        let mut installed = host.get(&data).unwrap();
+        for r in &ranges {
+            let at = usize::try_from(r.offset).unwrap();
+            let bytes = host.get(&r.data.path).unwrap();
+            installed[at..at + bytes.len()].copy_from_slice(&bytes);
+        }
+        host.put(&data, installed);
+        let e = rebuild(&dir.join("built again")).unwrap_err();
+        assert!(matches!(e, RebuildError::Installed), "{e}");
+    }
+
+    /// A range over an archive's index is not rebuilt, and new bytes of another size than an
+    /// entry's are not laid over its chunks.
+    #[test]
+    fn a_range_over_an_index_or_of_another_size_is_refused() {
+        let host = Memory::new();
+        let dir = crate::fixture::tests::game_with_exe(&host, "rebuild_index");
+        let data = dir.join("packs").join("index.bin");
+        host.put(&data, *b"XXXX");
+        let index = Range {
+            file: "data.rpf".into(),
+            offset: 0,
+            len: 4,
+            raw: true,
+            old_sha256: None,
+            new_sha256: None,
+            file_stock: None,
+            table: false,
+            data: crate::model::DataRef {
+                path: data,
+                offset: 0,
+                len: 4,
+                zlib: false,
+                xor: false,
+            },
+        };
+        let e = rebuild_ranges(
+            &host,
+            &dir.join("packs"),
+            &[&index],
+            &dir,
+            &mut None,
+            Cache(&dir.join("cache")),
+            &dir.join("built"),
+        )
+        .unwrap_err();
+        assert!(matches!(e, RebuildError::ChangesIndex { .. }), "{e}");
+        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let short = game.rewrite_entry(a, &e, &[0; 3]).unwrap_err();
+        assert!(
+            matches!(short, RewriteError::EntrySize { new: 3, .. }),
+            "{short}"
+        );
+        assert!(
+            short.to_string().contains(": 3 bytes, the game's are "),
+            "{short}"
+        );
+    }
 }
