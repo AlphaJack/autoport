@@ -25,11 +25,19 @@ Packs load in alphabetical order of their names and the first wins; remove a pac
 ### Windows (VISE)
 
 1. Install the latest [VISE](https://github.com/letilav0/VISE) according to your launcher guide.
-2. Extract the Autoport zip into the same folder: `plugins\autoport.asi` goes next to other VISE's `.asi` plugins, e.g. `tequila-win64\native\plugins\` with Tequila.
-3. Put car archives or folders in `<runner>\autoport\cars\`, e.g. `tequila-win64\native\autoport\cars\` with Tequila.
+2. Extract the Autoport zip into VISE's folder, the one with `vise_core.dll`: `plugins\autoport.asi` goes next to VISE's `.asi` plugins.
+3. Put car archives or folders, still zipped, in `autoport\cars\` in that folder.
 4. Start the game.
 
-Logs: `<runner>\autoport\autoport.log`
+| Launcher | VISE's folder |
+|---|---|
+| Tequila | `tequila-win64\native\` |
+| Vodka Continued | the folder with `vodka-continued.exe` |
+| VODKA | the folder with `vodka.exe` |
+| Other runners | the folder with the runner's `.exe` and VISE's `vise_core.dll` |
+
+If no car loads, Autoport's page in VISE Menu says so, and `autoport\autoport.log` says why each pack loaded or not.
+
 
 ### Linux (PengVIn)
 
