@@ -12,8 +12,8 @@ use std::fmt;
 
 use sha2::Digest as _;
 
-use crate::read::formats::text::SHA_LEN;
 use crate::read::formats::vicerpf;
+use crate::text::SHA_LEN;
 
 #[derive(Debug)]
 pub enum Error {

@@ -209,7 +209,7 @@ fn car_of(fs: &dyn crate::files::Files, c: &Component) -> R<(s21::Car, Source)> 
 }
 
 fn hex(v: &str) -> R<u64> {
-    u64::from_str_radix(v, crate::read::formats::text::HEX).map_err(|_| Error::Hex(v.to_owned()))
+    u64::from_str_radix(v, crate::text::HEX).map_err(|_| Error::Hex(v.to_owned()))
 }
 
 fn opt_hex(v: Option<&String>) -> R<Option<u64>> {

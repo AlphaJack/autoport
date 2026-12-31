@@ -84,8 +84,7 @@ pub fn handling(files: &mut BTreeMap<String, Vec<u8>>, manifest: &[u8]) -> Resul
     {
         let key_error = || Error::Key(k.clone());
         let (ty, path) = k.split_once('/').ok_or_else(key_error)?;
-        let record =
-            u32::from_str_radix(ty, crate::read::formats::text::HEX).map_err(|_| key_error())?;
+        let record = u32::from_str_radix(ty, crate::text::HEX).map_err(|_| key_error())?;
         #[expect(clippy::cast_possible_truncation, reason = "the table keeps f32")]
         let numbers: Option<Vec<f32>> = v
             .as_array()

@@ -8,9 +8,9 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use super::text;
 use crate::model::{DataRef, FileStock, Range};
 use crate::names::DeltaKey;
+use crate::text;
 
 /// Why a manifest or an installer script does not describe a delta.
 #[derive(Debug)]

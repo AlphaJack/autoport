@@ -7,7 +7,6 @@ pub mod opensix_pack;
 pub mod patches_txt;
 pub mod ranges;
 pub mod s21;
-pub mod text;
 pub mod valet;
 pub mod vicemod;
 pub mod vicerpf;

@@ -245,7 +245,7 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             .file_name()
             .filter(|n| n.to_string_lossy() == *file)
             .and_then(|_| fs.read(&dir.join(file)).ok());
-        let want = sum.as_str().and_then(crate::read::formats::text::hex32);
+        let want = sum.as_str().and_then(crate::text::hex32);
         let same = bytes.is_some_and(|b| want == Some(sha2::Sha256::digest(b).into()));
         if !same {
             why.push(ForgeFault::NotListed(file.clone()));

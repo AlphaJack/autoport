@@ -11,7 +11,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::names::CarJsonKey as Key;
-use crate::read::formats::text::{SHA_LEN, hex_bytes, hex32};
+use crate::text::{SHA_LEN, hex_bytes, hex32};
 
 /// A SHA-256.
 pub type Sha = [u8; SHA_LEN];

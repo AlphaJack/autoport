@@ -19,7 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::name_hash;
-use crate::read::formats::text::HEX;
+use crate::text::HEX;
 use crate::vise::Staged;
 use crate::vise::{LIKE, NEEDS};
 use crate::write::catalogue;

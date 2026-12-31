@@ -230,7 +230,7 @@ pub(crate) fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Ser
         .filter_map(|f| {
             let name = f.file_name()?.to_str()?;
             let (file, offset) = name.rsplit_once('@')?;
-            let offset = u64::from_str_radix(offset, crate::read::formats::text::HEX).ok()?;
+            let offset = u64::from_str_radix(offset, crate::text::HEX).ok()?;
             Some(crate::write::apply::Serve {
                 file: file.to_owned(),
                 offset,

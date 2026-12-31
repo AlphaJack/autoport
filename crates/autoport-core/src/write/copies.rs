@@ -666,8 +666,7 @@ fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     }
     for (name, bytes) in read_files(fs, &dir.join(SERVE))? {
         let (file, offset) = name.rsplit_once('@').ok_or(Error::RangeName)?;
-        let offset = u64::from_str_radix(offset, crate::read::formats::text::HEX)
-            .map_err(Error::RangeOffset)?;
+        let offset = u64::from_str_radix(offset, crate::text::HEX).map_err(Error::RangeOffset)?;
         out.serve.push(Serve {
             file: file.to_owned(),
             offset,

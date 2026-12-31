@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, io};
 
-use super::text::{HEX, hex_bytes};
 use crate::files::Files;
+use crate::text::{HEX, hex_bytes};
 
 pub const LIST: &str = "opensix-lite.txt";
 const META_MAGIC: &[u8; 8] = b"O6LITE1\0";

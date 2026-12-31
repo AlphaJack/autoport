@@ -37,9 +37,9 @@ use crate::model::{Component, Format, Pack};
 use crate::names::PatchKey;
 use crate::plan::Plan;
 use crate::read::formats::s21;
-use crate::read::formats::text::hex64;
 use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Shares, Valet};
 use crate::read::table_diff::{self, List};
+use crate::text::hex64;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::gameconfig::{self, Pool};
 use crate::xml::{self, element};
@@ -422,8 +422,7 @@ pub fn with_car(game: &mut Game, car: &mut Car, s: &s21::Car, c: &Component) -> 
     let own = OwnDials(s.grafts.iter().any(|g| {
         g.like.is_none()
             && g.file.eq_ignore_ascii_case(DIALS_FILE)
-            && u64::from_str_radix(&g.name, crate::read::formats::text::HEX)
-                .is_ok_and(|k| k == DIALS)
+            && u64::from_str_radix(&g.name, crate::text::HEX).is_ok_and(|k| k == DIALS)
     }));
     let (mut lines, by_valet) = match find(game.files(), c) {
         None => (Vec::new(), false),

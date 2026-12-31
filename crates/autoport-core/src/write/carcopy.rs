@@ -222,7 +222,7 @@ fn find<'a>(
     // a vicerpf mod names an entry whose name is not known by its key, 16 hex digits
     let key = Some(name)
         .filter(|n| n.len() == KEY_DIGITS)
-        .and_then(crate::read::formats::text::hex64)
+        .and_then(crate::text::hex64)
         .unwrap_or_else(|| name_hash(name));
     entries
         .iter()
