@@ -219,6 +219,8 @@ The archive id is the nested archive's header u64 at +0x10. Offsets count from t
 from the archive's start) replaces the entry's; the chunk row's offset and count are pointed at the new
 8-byte chunk items (row kind = the chunk table's format). Autoport checks the stock size and header,
 reads each redirected entry from the game with the data laid at +0x18, and stages it as a loose file.
+The data (`<file>.bin`, `<file>.o6tail` or its parts) is looked for beside the `.o6meta`, then at the
+top of its pack, in the pack folder holding the pack's archive, and loose in `cars/`.
 
 An `add` line (OpenSix `Rpf9Addition`, run by the larp plugin's `larp_addons.cpp`) is a new entry at the
 end of the archive's table: its chunk items (`-` with row kind 0: none) and its value of each column it has,

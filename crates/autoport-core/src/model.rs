@@ -193,8 +193,10 @@ pub struct Component {
     /// The 32-bit names of the records this adds to the game's vehicle register (an s21 car's own
     /// kits, texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
-    /// The pack folder holding the archive this component was unpacked from, when it was.
-    pub outer: Option<PathBuf>,
+    /// Other folders its data may lie in, in turn: its pack's top (the archive's unpacked copy
+    /// for an archive), the pack folder holding that archive when it was inside one, then the cars
+    /// folder (data dropped loose there).
+    pub outer: Vec<PathBuf>,
     /// The stock car whose engine sound its new car takes, when the pack names one (an s21 car's
     /// `sound` or `audio`): `crate::sound`.
     pub sound: Option<String>,
@@ -254,7 +256,7 @@ impl Component {
             copy: None,
             requests: Vec::new(),
             records: Vec::new(),
-            outer: None,
+            outer: Vec::new(),
             sound: None,
             like: None,
         }
