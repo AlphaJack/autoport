@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.0.3](https://github.com/AlphaJack/autoport/compare/v0.0.2...v0.0.3) - 2026-12-31
+
+### Added
+
+#### Core
+
+- Load LNcarLoader lncar.json add-ons ([#100](https://github.com/AlphaJack/autoport/pull/100))
+- Give s21 cars live dials from their donor's line ([#104](https://github.com/AlphaJack/autoport/pull/104))
+- Apply the real vehicles pack car fix's DFX2 edits ([#103](https://github.com/AlphaJack/autoport/pull/103))
+- Read Valet's valet.ini for s21 cars ([#102](https://github.com/AlphaJack/autoport/pull/102))
+- Load OpenSix .o6mod vehicle packages ([#99](https://github.com/AlphaJack/autoport/pull/99))
+- Read zVipeer's and hazey's s21 car keys ([#97](https://github.com/AlphaJack/autoport/pull/97))
+- Load loose add-on sets with no catalogue of their own ([#98](https://github.com/AlphaJack/autoport/pull/98))
+
+#### Vise
+
+- Give add-on cars their donor's engine sound ([#109](https://github.com/AlphaJack/autoport/pull/109))
+- Require VISE 1.2.5 and its table merge helper ([#92](https://github.com/AlphaJack/autoport/pull/92))
+
+### Fixed
+
+#### Cli
+
+- Refuse a V bike over a car donor ([#91](https://github.com/AlphaJack/autoport/pull/91))
+
+#### Core
+
+- Name each add-on model's donor so its textures load ([#93](https://github.com/AlphaJack/autoport/pull/93))
+
+
 ## [0.0.2](https://github.com/AlphaJack/autoport/compare/v0.0.1...v0.0.2) - 2026-12-30
 
 ### Added
