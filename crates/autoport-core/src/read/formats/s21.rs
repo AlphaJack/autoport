@@ -368,12 +368,13 @@ pub fn table_of(file_name: &str) -> Option<String> {
 /// What starts the extension of every s21 file kind, known ([`S21File`]) or not.
 const S21_EXT: &str = "s21";
 
-/// The files of the car's folder (`names`, lowercase) of an s21 kind ([`S21File`], or any other
-/// `.s21*`) that its `s21car.json` does not name: s21build reads only what it names, so they are
-/// left out, each with why.
+/// The s21 files of the car's folder that its `s21car.json` does not name, each with why.
+///
+/// `files`: the folder's file names, lowercase; an s21 file is one of an [`S21File`] kind, or any
+/// other `.s21*`. s21build reads only what the car names, so they are left out.
 #[must_use]
-pub fn unnamed(car: &Car, names: &[String]) -> Vec<String> {
-    let named: Vec<String> = (car.grafts.iter().map(|g| g.path.as_str()))
+pub fn unnamed(car: &Car, files: &[String]) -> Vec<String> {
+    let in_json: Vec<String> = (car.grafts.iter().map(|g| g.path.as_str()))
         .chain(car.parts.iter().map(|p| p.path.as_str()))
         .chain(car.register.as_deref())
         .chain(car.patches.iter().map(String::as_str))
@@ -384,9 +385,9 @@ pub fn unnamed(car: &Car, names: &[String]) -> Vec<String> {
                 .to_ascii_lowercase()
         })
         .collect();
-    names
+    files
         .iter()
-        .filter(|n| !named.contains(n))
+        .filter(|n| !in_json.contains(n))
         .filter_map(|n| {
             let ext = n.rsplit_once('.')?.1;
             let kind = match S21File::of(ext) {
@@ -551,7 +552,6 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::names::Name as _;
 
     #[test]
     fn reads_car() {
