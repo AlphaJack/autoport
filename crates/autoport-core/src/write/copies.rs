@@ -249,14 +249,8 @@ pub fn build(
                     Some(g) => g,
                     None => game.insert(Game::open(host, game_dir)?),
                 };
-                // PROJECT OASIS names no donor: its vehicleinfostr says which car it was made from
-                if let Some(copy) = copy.as_mut()
-                    && copy.donor.is_none()
-                    && c.format == Format::OasisAddon
-                {
-                    let donor = oasis::donor(g, &c.path.join(oasis::RESOURCES), &copy.name)
-                        .map_err(Error::Oasis)?;
-                    copy.donor = Some(donor);
+                if let Some(copy) = copy.as_mut() {
+                    find_donor(host, g, c, copy)?;
                     c.copy = Some(copy.clone());
                 }
                 let mut files = match &copy {
@@ -295,6 +289,34 @@ pub fn build(
         }
     }
     log
+}
+
+/// The donor of a copy that names none, from the car's own `vehicleinfostr`, made from its
+/// donor's: PROJECT OASIS's (in its `resources/`), and a loose add-on set's.
+fn find_donor(host: &dyn Host, g: &mut Game, c: &Component, copy: &mut CarCopy) -> R<()> {
+    if copy.donor.is_some() {
+        return Ok(());
+    }
+    let donor = match c.format {
+        Format::OasisAddon => oasis::donor(g, &c.path.join(oasis::RESOURCES), &copy.name),
+        Format::ViseStream => {
+            let sheet = set_sheet(host, &c.path, &copy.name).ok_or(Error::NoDonor)?;
+            oasis::nearest(g, &sheet)
+        }
+        _ => return Ok(()),
+    };
+    copy.donor = Some(donor.map_err(Error::Oasis)?);
+    Ok(())
+}
+
+/// A loose add-on set's own `<car>_vehicleinfostr.zmt` in `dir`, whatever its case.
+fn set_sheet(fs: &dyn crate::files::Files, dir: &Path, car: &str) -> Option<PathBuf> {
+    let want = format!("{car}{}", scan::SET_SHEET);
+    scan::files_under(fs, dir).into_iter().find(|f| {
+        f.parent() == Some(dir)
+            && f.file_name()
+                .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&want))
+    })
 }
 
 /// A copy's add-on files ([`carcopy::addons`]), with a `.like` beside each of its models naming the

@@ -26,6 +26,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
+| [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟡 [^carcopy] |
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
@@ -62,7 +63,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     head, which holds its sizes ([details](#vicerpf-vicerpf-modjson-listetxt)).
 
 [^ownrows]: Built and checked in tests only; not yet tried in the game.
-[^nodonor]: New cars with no stock car to build on: nothing gives them a place in the game's vehicle list.
+[^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
+    from a stock car's): nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
 [^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
 [^ps5]: Made for the PS5 version of the game, whose files differ from the PC's.
@@ -360,6 +362,29 @@ A catalogue that changes any of the game's records, or does not read, stays whol
 A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its core renamed
 `ZoomStream.dll`, `plugins/`): those are loaders the pack bundles, never used; its `mods/stream` and
 `mods/textures` load as any other.
+
+### Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)
+
+Seen in the Mercedes A45 S (its page links Vehicle Forge) and the Ford Mustang GT3, both by kiki:
+`mods/stream/addon/<car>.zft`, `_hi`, `_mid` (`RSC8` 0x62) and `<car>_vehicleinfostr.zmt` (`RSC8`
+0x03), Vehicle Forge's add-on set ([below](#vehicle-forge-rvr-packageini-packagejson)), with no
+`rvr-package.ini`, `package.json`, vehicle catalogue or `index/addons.tsv`. Their own plugin
+(`kiki_voitures.asi`, `kiki_mustang.asi`) adds the car to the vehicle catalogue at start: it holds
+the catalogue's changes zlib-compressed in a form of its own (the Mustang's writes
+`mods/stream/lights_and_vehicleinfo.zmt`). It is a plugin, not run. The Luau script
+(`kiki_<car>.luau`, with `.wav` engine sounds) is a script for VISE, set aside; the Mustang's 25
+`mtdb_*.zdr`, `mtdb.ztyp` and `mods/textures/mtdb_*.dgtex` are the animated dashboard that script
+places.
+
+The set's `vehicleinfostr` is its donor's with the owner slot set to the car's model key, as
+PROJECT OASIS's ([below](#oasis-vicar)): both cars' are `phoenix/vehicleinfostr` (130,544 bytes on
+1.0.2.1), the A45's with 4 more bytes changed. A `stream` folder whose new cars are each such a
+complete set, and that ships no catalogue, is read as one car copy per car: at build, the donor is
+the stock car whose `vehicleinfostr`, owner slots cleared, differs from the set's in the fewest bytes,
+at most 64 (`write/oasis.rs` `nearest`); its models and data files go over the copy, as for a
+Vehicle Forge add-on, and the copy's catalogue rows are cloned from the donor's. Files beside the set
+that are no part of it are left out (noted). A set none of whose stock cars is that near is
+refused with that reason; new cars without such a file stay as before (🔴, no donor known).
 
 ### Sound banks (`audio.rpf`)
 
@@ -707,6 +732,9 @@ Sources, each made into such a folder at start and cached (`copies.rs`):
   `package.json` `modelId`, `donor`): `car copy <template> <name>`, the models of its `addon/` folder, its `<name>.ztd` and its `<name>_vehicleinfostr.zmt`
   and `_handlinginfo.zmt` over the copied ones. Only when every new car of the `stream` folder has
   such a file;
+- a loose add-on set (`stream/addon/<car>_vehicleinfostr.zmt`, nothing declared): as a Vehicle Forge
+  add-on, its donor the stock car whose `vehicleinfostr` the set's was made from
+  ([above](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt));
 - an `MVP1` recipe: `car copy esskey multivia` and `car copy sanchez multivia`, then the recipe
   over both ([below](#multivia-recipe-multiviadat)).
 
