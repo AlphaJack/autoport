@@ -165,8 +165,8 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
                 d.vehicles.join(", ")
             ));
         }
-        c.notes.extend(d.refused);
         c.notes.extend(d.parts_line());
+        c.notes.extend(d.refused);
         if catalogue {
             c.notes.push(format!(
                 "new cars: their rows from the {} it ships, merged by vise-vfs at its start",
