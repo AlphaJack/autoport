@@ -73,27 +73,9 @@ pub struct Car {
     /// dials (`data/dials`) at start, its donor's row under the car's model key, as a shared graft
     /// of its own; Autoport adds the same row (`write/valet.rs`).
     pub live_dials: bool,
-    /// What the car asks of a plugin its pack ships, which Autoport does not run.
-    pub plugin_only: Vec<PluginOnly>,
-}
-
-/// What an `s21car.json` asks of a plugin its pack ships, which Autoport does not run: left out.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PluginOnly {
-    /// `"sound"`: hazey's `hazeyloader.dll` gives the car this stock car's engine sound in the
-    /// game's memory.
-    Sound(String),
-}
-
-impl fmt::Display for PluginOnly {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Sound(car) => write!(
-                f,
-                "engine sound of {car}: left out, the game gives it a spare one; hazeyloader.dll sets it in the game's memory"
-            ),
-        }
-    }
+    /// The stock car whose engine sound it takes (`crate::sound`): `"sound"` (hazey's cars, for
+    /// `hazeyloader.dll`) or `"audio"` (`LNcarLoader`'s `LNbuild`).
+    pub sound: Option<String>,
 }
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
@@ -334,10 +316,10 @@ pub fn read(json: &str) -> Result<Car, Error> {
             None => unknown_parts.push(kind),
         }
     }
-    let plugin_only: Vec<PluginOnly> = opt_text(&v, S21Key::Sound, "the car")?
-        .map(PluginOnly::Sound)
-        .into_iter()
-        .collect();
+    let sound = match opt_text(&v, S21Key::Sound, "the car")? {
+        Some(s) => Some(s),
+        None => opt_text(&v, S21Key::Audio, "the car")?,
+    };
     Ok(Car {
         name: text(&v, S21Key::Name, "the car")?,
         grafts,
@@ -351,8 +333,27 @@ pub fn read(json: &str) -> Result<Car, Error> {
             .collect(),
         content: !matches!(v.get(S21Key::Content.as_str()), Some(Value::Bool(false))),
         live_dials: is_set(&v, S21Key::LiveDials),
-        plugin_only,
+        sound,
     })
+}
+
+/// A model's levels of detail, after its name.
+const LODS: [&str; 3] = ["_hi", "_mid", "_lo"];
+
+impl Car {
+    /// The stock car its new models are made like: the first model graft whose `like` is a stock
+    /// model's key, without its level of detail (`jugular_hi` -> `jugular`).
+    #[must_use]
+    pub fn like_donor(&self) -> Option<String> {
+        (self.grafts.iter())
+            .filter(|g| g.ty == Some(MODEL_TYPE))
+            .find_map(|g| {
+                let key = u64::from_str_radix(g.like.as_deref()?, super::text::HEX).ok()?;
+                let name = super::patches_txt::resource_name(key, [])?;
+                let base = LODS.iter().find_map(|l| name.strip_suffix(l));
+                Some(base.unwrap_or(&name).to_owned())
+            })
+    }
 }
 
 /// Shared tables a `.s21diff` file name points at: `dials.s21diff` -> `dials`, `rt_hi.s21diff` -> `rt`.
@@ -570,7 +571,6 @@ mod tests {
         assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
         assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
         assert!(car.content);
-        assert_eq!(car.plugin_only.len(), 0);
     }
 
     /// zVipeer's and hazey's keys for their own plugins: `live_dials`, `sound`, and `content`
@@ -583,11 +583,28 @@ mod tests {
         )
         .unwrap();
         assert!(!car.content && car.live_dials);
-        assert_eq!(car.plugin_only, [PluginOnly::Sound("jugular".into())]);
+        assert_eq!(car.sound.as_deref(), Some("jugular"));
+        let ln = read(r#"{"name":"c","audio":"carbonizzare"}"#).unwrap();
+        assert_eq!(ln.sound.as_deref(), Some("carbonizzare"));
         let off = read(r#"{"name":"c","content":true,"live_dials":"no"}"#).unwrap();
         assert!(off.content && !off.live_dials);
-        assert_eq!(off.plugin_only.len(), 0);
         assert!(read(r#"{"name":"c","sound":1}"#).is_err());
+    }
+
+    /// The donor a car's models are made like, by the key of a stock model.
+    #[test]
+    fn the_donor_is_the_stock_model_a_graft_is_like() {
+        let like = |name: &str| format!("{:016x}", crate::hash::name_hash(name));
+        let car = read(&format!(
+            r#"{{"name":"g468","grafts":[
+            {{"file":"f","name":"1","ty":5,"like":"{}","path":"a"}},
+            {{"file":"f","name":"2","ty":3,"like":"{}","path":"b"}}]}}"#,
+            like("futo"),
+            like("jugular_hi")
+        ))
+        .unwrap();
+        assert_eq!(car.like_donor().as_deref(), Some("jugular"));
+        assert_eq!(read(r#"{"name":"c"}"#).unwrap().like_donor(), None);
     }
 
     /// Every s21 file kind is either named by the car (and read) or logged as left out; a part

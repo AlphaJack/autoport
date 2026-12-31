@@ -7,7 +7,7 @@
 //! another mod has the place (staging refused, or other bytes there), it is left to that mod: two
 //! writers of one place make `PengVIn` drop every mod.
 
-use autoport_core::signature::{self, Error};
+use autoport_core::signature::{self, Error, Section};
 use autoport_core::span::Span;
 use pengvin_mod::Host;
 use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
@@ -66,34 +66,52 @@ fn write(host: Host, addr: usize) -> Result<(), Error> {
     }
 }
 
+/// The game image's base and size; `None` when the host gives none.
+pub(crate) fn image(host: Host) -> Option<(usize, usize)> {
+    let base = host.title_base();
+    let size = usize::try_from(host.title_image_size()).unwrap_or(0);
+    (base != 0 && size != 0).then_some((base, size))
+}
+
+/// Fills `out` with the game's own bytes at `rva` (as its executable holds them), where the image
+/// is committed; `false` outside it.
+pub(crate) fn read(host: Host, rva: usize, out: &mut [u8]) -> bool {
+    let Some((base, size)) = image(host) else {
+        return false;
+    };
+    rva.checked_add(out.len()).is_some_and(|e| e <= size)
+        && committed(
+            host,
+            Span {
+                at: base + rva,
+                len: out.len(),
+            },
+        )
+        && original_bytes(host, base + rva, out)
+}
+
+/// The executable sections of the game image, from its headers.
+///
+/// # Errors
+/// No image, or its headers can't be read or are not a PE image's.
+pub(crate) fn sections(host: Host) -> Result<Vec<Section>, Error> {
+    let (_, size) = image(host).ok_or(Error::NoImage)?;
+    let mut headers = vec![0u8; signature::HEADERS.min(size)];
+    if !read(host, 0, &mut headers) {
+        return Err(Error::Unread(0));
+    }
+    signature::executable_sections(&headers)
+}
+
 /// Turns the check off in the game image: a line for the log, or why it was left on.
 ///
 /// # Errors
 /// No image, the pattern is not there exactly once, it can't be read, or another mod has the
 /// place ([`Error::Taken`]).
 pub fn off(host: Host) -> Result<String, Error> {
+    let sections = sections(host)?;
+    let rva = signature::find(&sections, |rva, out| read(host, rva, out))?;
     let base = host.title_base();
-    let size = usize::try_from(host.title_image_size()).unwrap_or(0);
-    if base == 0 || size == 0 {
-        return Err(Error::NoImage);
-    }
-    let read = |rva: usize, out: &mut [u8]| {
-        rva.checked_add(out.len()).is_some_and(|e| e <= size)
-            && committed(
-                host,
-                Span {
-                    at: base + rva,
-                    len: out.len(),
-                },
-            )
-            && original_bytes(host, base + rva, out)
-    };
-    let mut headers = vec![0u8; signature::HEADERS.min(size)];
-    if !read(0, &mut headers) {
-        return Err(Error::Unread(0));
-    }
-    let sections = signature::executable_sections(&headers)?;
-    let rva = signature::find(&sections, read)?;
     let mut now = [0u8; signature::ON.len()];
     if !host.memory().read(base + rva, &mut now) {
         return Err(Error::Unread(rva));

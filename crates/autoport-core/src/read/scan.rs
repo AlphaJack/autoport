@@ -319,6 +319,8 @@ fn s21_component(
 ) -> Component {
     let mut c = Component::new(format, at.to_path_buf(), car.name.clone());
     c.adds.push(car.name.to_ascii_lowercase());
+    c.sound.clone_from(&car.sound);
+    c.like = car.like_donor();
     let file_names: Vec<String> = file_names.collect();
     let mut tables: BTreeSet<String> = (car.parts.iter())
         .map(|p| p.kind.as_str().to_owned())

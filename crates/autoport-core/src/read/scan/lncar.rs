@@ -35,6 +35,8 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
     };
     let mut c = Component::new(Format::Lncar, dir.to_path_buf(), car.shown.clone());
     c.adds.push(car.name.clone());
+    // the game looks the sound up by the model's name, not `audioNameHash`: `crate::sound`
+    c.sound = car.audio.clone().filter(|a| !a.is_empty());
     c.notes.extend(car.left_out_lines());
     let on = car.enabled && switches.is_none_or(|s| s.on(&car.name));
     c.support = match &car.donor {

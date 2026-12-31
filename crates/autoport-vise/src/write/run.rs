@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use autoport_core::cache::Cache;
 use autoport_core::session::{self, Session};
 use autoport_core::signature;
+use autoport_core::sound::{self, Table};
 use autoport_core::text::{MIB_SHIFT, filled_lines};
 use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
@@ -37,6 +38,20 @@ pub struct Done {
     /// The package was written anew or removed: a VISE that already read `packages/` reads it
     /// again only when told (PengVIn's port: `vise:rescan`).
     pub changed: bool,
+    /// The donor's engine sound of each add-on that loaded, for the host's hook
+    /// (`autoport_core::sound`).
+    pub sounds: Table,
+}
+
+impl Done {
+    /// Adds the line of the engine sound hook (`autoport_core::sound`): what it did, or why it
+    /// left the game alone, as a warning.
+    pub fn sound(&mut self, hooked: Result<String, sound::Error>) {
+        self.lines.push(match hooked {
+            Ok(line) => (LogLevel::Info, format!("autoport: {line}")),
+            Err(e) => (LogLevel::Warn, format!("autoport: engine sound: {e}")),
+        });
+    }
 }
 
 /// What the plugin knows about the process, for finding the game folder.
@@ -158,9 +173,15 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
         }
     }
     let mut changed = false;
+    let mut sounds = Table::default();
     if supported {
         changed = write_package(&mut out, &mut s, layout);
         list_addons(&mut out, layout.addon_list.as_deref(), data, &s.addons());
+        let (table, lines) = s.sounds(&Disk);
+        for line in lines {
+            out.say(LogLevel::Info, line);
+        }
+        sounds = table;
     }
     if let Err(e) = fs::write(data.join(metadata::FILE), s.metadata()) {
         out.say(LogLevel::Warn, format!("{}: {e}", metadata::FILE));
@@ -169,6 +190,7 @@ pub fn run_with(layout: &Layout, process: &Process, env: &dyn Fn(&str) -> Option
     Done {
         lines: out.0,
         changed,
+        sounds,
     }
 }
 

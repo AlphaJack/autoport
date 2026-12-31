@@ -67,7 +67,9 @@ fn own_file() -> Option<PathBuf> {
     if ok == 0 { None } else { module_file(module) }
 }
 
-fn work(image: Option<PathBuf>) -> Done {
+/// The launch's work; then, in `game` (the image VISE found), the add-ons' engine sound hooked
+/// (`crate::sound`).
+fn work(image: Option<PathBuf>, game: Option<Image>) -> Done {
     let Some(runner) = own_file().as_deref().and_then(runner::runner_dir) else {
         return Done {
             lines: vec![(
@@ -85,8 +87,15 @@ fn work(image: Option<PathBuf>) -> Done {
         cwd: std::env::current_dir().ok(),
         signature: SIGNATURE.lock().ok().and_then(|s| s.clone()),
     };
-    catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process)))
-        .unwrap_or_else(|_| super::stopped())
+    let mut done = catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process)))
+        .unwrap_or_else(|_| super::stopped());
+    if let Some(game) = game
+        && !done.sounds.is_empty()
+    {
+        let hooked = crate::sound::hook(game, done.sounds.clone());
+        done.sound(hooked);
+    }
+    done
 }
 
 /// Called by VISE as soon as it has found the game, before any plugin's init. No host table yet.
@@ -123,7 +132,7 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
             .and_then(|b| module_file(b as *mut c_void));
         if let Ok(h) = std::thread::Builder::new()
             .name("autoport".into())
-            .spawn(move || work(file))
+            .spawn(move || work(file, image))
         {
             super::started(Early::Running(h));
         }
@@ -150,5 +159,5 @@ pub unsafe extern "C" fn vise_plugin_init(
 
 /// The work when VISE did not call `vise_plugin_start_early`.
 pub(super) fn late() -> Done {
-    work(None)
+    work(None, None)
 }

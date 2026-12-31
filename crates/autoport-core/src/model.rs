@@ -195,6 +195,11 @@ pub struct Component {
     pub records: Vec<u32>,
     /// The pack folder holding the archive this component was unpacked from, when it was.
     pub outer: Option<PathBuf>,
+    /// The stock car whose engine sound its new car takes, when the pack names one (an s21 car's
+    /// `sound` or `audio`): `crate::sound`.
+    pub sound: Option<String>,
+    /// The stock car its new car is made like, when its files say (an s21 car's model grafts).
+    pub like: Option<String>,
 }
 
 /// A new car vicerpf's `car copy` makes, or a vicerpf mod made from one.
@@ -250,6 +255,8 @@ impl Component {
             requests: Vec::new(),
             records: Vec::new(),
             outer: None,
+            sound: None,
+            like: None,
         }
     }
 }

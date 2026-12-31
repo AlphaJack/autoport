@@ -328,6 +328,45 @@ impl Session {
         out
     }
 
+    /// The engine sound each new model of what loaded takes, by its model's name hash, for the
+    /// hosts' hook (`crate::sound`), and a line for each. Its donor, in the order of
+    /// [`crate::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
+    /// stock car it is made from or like, or its catalogue rows' donor ([`Session::write_package`]
+    /// fills those first).
+    #[must_use]
+    pub fn sounds(&self, fs: &dyn Files) -> (crate::sound::Table, Vec<String>) {
+        let mut cars: Vec<(String, String)> = Vec::new();
+        let mut lines = Vec::new();
+        let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
+        for at in self.loaded_in_order() {
+            let c = self.component(at);
+            let valet = crate::write::valet::find(fs, c)
+                .and_then(Result::ok)
+                .and_then(|f| f.valet.sound);
+            for car in self.plan.cars(at) {
+                let crate::ir::Kind::AddOn { donor } = &car.kind else {
+                    continue;
+                };
+                let id = car.id.as_str();
+                if id.starts_with("0x") || cars.iter().any(|(m, _)| m == id) {
+                    continue;
+                }
+                let made = donor.as_deref().or(c.like.as_deref());
+                let sources = crate::sound::Sources {
+                    car: car.sound.as_deref(),
+                    valet: valet.as_deref(),
+                    donor: made.or_else(|| catalogue?.get(id).map(String::as_str)),
+                };
+                if let Some(choice) = sources.choose() {
+                    lines.push(choice.line(id));
+                    cars.push((id.to_owned(), choice.donor));
+                }
+            }
+        }
+        let table = crate::sound::Table::new(cars.iter().map(|(m, d)| (m.as_str(), d.as_str())));
+        (table, lines)
+    }
+
     /// The stock cars what loaded replaces, in load order, each once, by the pack that replaces
     /// it (cars left out of their component excepted).
     #[must_use]

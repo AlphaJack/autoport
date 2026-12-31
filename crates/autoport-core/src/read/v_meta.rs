@@ -12,7 +12,7 @@
 //! `carcols.meta` kits and lights) is kept as XML rows ([`crate::ir::TableId::V`]): no game table
 //! takes them yet.
 
-use crate::ir::{Body, Car, HandlingField, RowSet, TableId, TableRows};
+use crate::ir::{Body, Car, HandlingField, ModelName, RowSet, TableId, TableRows};
 use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
 use crate::xml::{self, Document, Node};
 
@@ -103,6 +103,10 @@ fn metadata<'t>(
         handling_id = item
             .and_then(|i| child(i, MetaTag::HandlingId))
             .map(str::to_owned);
+        car.sound = item
+            .and_then(|i| child(i, MetaTag::AudioNameHash))
+            .filter(|s| !s.is_empty())
+            .map(|s| ModelName::new(&s.to_ascii_lowercase()));
         left.extend(rows(
             car,
             MetaFile::Vehicles,
@@ -350,6 +354,7 @@ mod tests {
             </HandlingData></CHandlingDataMgr>"#;
         let vehicles = r"<CVehicleModelInfo__InitDataList><InitDatas><Item>
             <modelName>Fusion</modelName><handlingId>FUSION</handlingId>
+            <audioNameHash>JUGULAR</audioNameHash>
             </Item></InitDatas></CVehicleModelInfo__InitDataList>";
         let files = [
             file("data/handling.meta", handling),
@@ -383,6 +388,7 @@ mod tests {
         );
         assert_eq!(left.len(), 3, "{left:?}");
         assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
+        assert_eq!(c.sound.as_deref(), Some("jugular"));
     }
 
     #[test]

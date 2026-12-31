@@ -10,6 +10,8 @@
 pub mod read;
 #[cfg(windows)]
 pub mod signature;
+#[cfg(windows)]
+pub mod sound;
 pub mod write;
 
 pub mod entry;

@@ -78,6 +78,7 @@ names! {
         Item = "Item",
         ModelName = "modelName",
         HandlingId = "handlingId",
+        AudioNameHash = "audioNameHash",
         HandlingName = "handlingName",
         LightSettings = "lightSettings",
         SirenSettings = "sirenSettings",
@@ -158,6 +159,7 @@ names! {
         Content = "content",
         LiveDials = "live_dials",
         Sound = "sound",
+        Audio = "audio",
     }
 }
 
