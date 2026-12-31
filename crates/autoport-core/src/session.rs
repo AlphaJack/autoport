@@ -12,6 +12,7 @@ use crate::files::{Files, Host};
 use crate::ir::{Car, Kind, Range};
 use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
+use crate::read::audio::fold::{self, Folded};
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
 use crate::write::entries;
@@ -54,6 +55,8 @@ struct Staging {
     log: Vec<String>,
     /// The game's sound objects ([`crate::write::audio`]), when read.
     sounds: Option<crate::audio::Settings>,
+    /// The cars' byte ranges of `audio.rpf` read as changes to them ([`crate::read::audio::fold`]).
+    folded: Folded,
 }
 
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
@@ -273,7 +276,8 @@ impl Session {
     /// The files the package stages, the kept components' cars and the log's lines of merged
     /// files. The game's sound objects are read when the game is known and a car changes them or
     /// is new; a car's whole `game_common.dat581.rel` then goes on it as changes
-    /// ([`crate::read::audio::fill`]), merged by [`Session::stage_sounds`].
+    /// ([`crate::read::audio::fill`]), and so do its byte ranges of `audio.rpf` that fall in that
+    /// file ([`fold::fold`]), merged by [`Session::stage_sounds`].
     fn stage_files(&self, host: &dyn Host) -> io::Result<Staging> {
         let mut cars = plan::assets::cars(host, &self.packs, &self.plan);
         let sounds = self.game_sounds(host, &cars);
@@ -281,6 +285,16 @@ impl Session {
         let mut log = sounds.as_ref().map_or_else(Vec::new, |s| {
             crate::read::audio::fill(host, &mut cars, s, &rel)
         });
+        let folded = match (&sounds, self.game.as_deref()) {
+            (Some(s), Some(dir)) => {
+                let game = fold::Game {
+                    dir,
+                    cache: Cache(&self.cache),
+                };
+                fold::fold(host, &mut cars, s, game)
+            }
+            _ => Folded::default(),
+        };
         let mut files = package::stage(&cars);
         let sidecars = package::needs(&cars, &files);
         let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
@@ -301,6 +315,7 @@ impl Session {
             files: one.files,
             log,
             sounds,
+            folded,
         })
     }
 
@@ -319,13 +334,15 @@ impl Session {
 
     /// One `game_common.dat581.rel` with the packs' sound objects ([`Car::audio`]) and each new
     /// model's donor's engine sound ([`Session::donors`]), staged in `files`; the models it gives
-    /// one are kept ([`Session::sounds`] leaves them out of the hook). Lines for the log.
+    /// one are kept ([`Session::sounds`] leaves them out of the hook). Lines for the log, with
+    /// those of `folded` when the file is staged.
     fn stage_sounds(
         &mut self,
         host: &dyn Host,
         cars: &[Car],
         stock: &crate::audio::Settings,
         files: &mut Vec<Staged>,
+        folded: Folded,
     ) -> Vec<String> {
         use crate::write::audio::{Donor, Inputs, Source};
         let labels: Vec<String> = cars.iter().map(|c| c.from.name()).collect();
@@ -363,27 +380,10 @@ impl Session {
             }
             files.retain(|f| f.rel != rel);
             files.push(Staged { src, rel });
-            log.extend(self.ranges_under_sounds());
+            log.extend(folded.laid);
+            log.extend(folded.hidden);
         }
         log
-    }
-
-    /// A line for each component that loaded whose byte ranges of `audio.rpf` the whole
-    /// `game_common.dat581.rel` may hide.
-    fn ranges_under_sounds(&self) -> Vec<String> {
-        let archive = crate::audio::ARCHIVE;
-        let file = crate::audio::FILE;
-        self.loaded_in_order()
-            .into_iter()
-            .filter(|&at| self.plan.raw(at).any(|r| r.file.eq_ignore_ascii_case(archive)))
-            .map(|at| {
-                let (pack, c) = (&self.packs[at.pack].id, self.component(at));
-                format!(
-                    "{pack} / {}: its byte ranges of {archive} are not in {file}, served whole; where they change it, they are not read",
-                    c.label
-                )
-            })
-            .collect()
     }
 
     /// Writes the VISE package into `packages` (VISE's `packages` folder), or removes it when
@@ -402,6 +402,7 @@ impl Session {
             mut files,
             log: mut merged,
             sounds,
+            folded,
         } = self.stage_files(host)?;
         if files.is_empty() && !host.exists(&packages.join(package::ID)) {
             return Ok(None);
@@ -420,7 +421,7 @@ impl Session {
         let before = self.loaded.len();
         self.loaded.extend(staged);
         if let Some(stock) = &sounds {
-            merged.extend(self.stage_sounds(host, &cars, stock, &mut files));
+            merged.extend(self.stage_sounds(host, &cars, stock, &mut files, folded));
         }
         let menu = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
             addons: &self.addons(),

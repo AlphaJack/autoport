@@ -73,6 +73,7 @@ golden! {
     s21_ray_tracing: S21, s21::ray_tracing;
     s21_audio_graft: S21, s21::audio_graft;
     sound_banks: S21, ranges::sound_banks;
+    sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
     lncar: Cars, packs::lncar;
     vise_stream: Cars, packs::stream;
     vise_stream_catalogue: Cars, packs::stream_catalogue;

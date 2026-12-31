@@ -1,0 +1,173 @@
+//! The s21 test game's `audio.rpf` ([`fixture::REL`], one engine, `fast`'s): a sound pack's range
+//! in that engine laid into the file, a range elsewhere left alone, and the add-on that takes
+//! `fast`'s engine getting the change too.
+
+use std::path::PathBuf;
+
+use vicerpf_core::hash::joaat;
+
+use super::*;
+use crate::audio::ix;
+use crate::files::Memory;
+use crate::fixture;
+use crate::game::EXE;
+use crate::ir::audio::Edit;
+use crate::ir::{DataRef, Format, Kind, Origin};
+use crate::model::Component;
+use crate::write::audio::{Donor, Source, merge};
+
+/// The file's header (type, data size) before the data, and the engine's offset in the data.
+const HEAD: usize = 8;
+const ENGINE_AT: usize = 4;
+/// The engine's byte the pack changes (past its type), and how.
+const BYTE_AT: u32 = 2;
+const FLIP: u8 = 0x5A;
+/// The other entry of `audio.rpf` (`fixture::audio`).
+const MANIFEST: &str = "manifest";
+const ADDON: &str = "newcar";
+
+fn game(host: &Memory) -> PathBuf {
+    let dir = fixture::s21_game(host, "fold");
+    host.put(&dir.join(EXE), fixture::tests::exe_file());
+    dir
+}
+
+/// The ranges of `audio.rpf` that flip the byte `at` of its entry `name` by [`FLIP`], their data
+/// in `host`.
+fn ranges(host: &Memory, dir: &Path, (name, at): (&str, usize)) -> Vec<Range> {
+    let mut g = Archives::with_exe(host, dir, fixture::exe());
+    let (a, e) = g.find(ARCHIVE, name_hash(name)).unwrap();
+    let mut decoded = g.read_entry(a, &e).unwrap();
+    decoded[at] ^= FLIP;
+    let (_, runs) = g.rewrite_entry(a, &e, &decoded).unwrap();
+    runs.into_iter()
+        .enumerate()
+        .map(|(i, (offset, bytes))| {
+            let path = PathBuf::from("pack").join(format!("{i}.bin"));
+            let len = u64::try_from(bytes.len()).unwrap();
+            host.put(&path, bytes);
+            Range {
+                file: ARCHIVE.to_owned(),
+                offset,
+                len,
+                raw: true,
+                old_sha256: None,
+                new_sha256: None,
+                file_stock: None,
+                data: DataRef {
+                    path,
+                    offset: 0,
+                    len,
+                    zlib: false,
+                    xor: false,
+                },
+                table: false,
+            }
+        })
+        .collect()
+}
+
+fn car(id: &str, raw: Vec<Range>) -> Car {
+    let from = Component::new(Format::RangeDat, PathBuf::from("pack"), id);
+    let mut c = Car::new(id, Kind::Replace { stock: id.into() }, Origin::of(&from));
+    c.raw = raw;
+    c
+}
+
+fn folded(host: &Memory, dir: &Path, cars: &mut [Car]) -> Folded {
+    let stock = crate::read::audio::stock(host, dir).unwrap();
+    let cache = PathBuf::from("cache");
+    let game = Game {
+        dir,
+        cache: Cache(&cache),
+    };
+    fold(host, cars, &stock, game)
+}
+
+#[test]
+fn a_range_in_the_file_is_laid_into_it_and_the_donor_s_copy_gets_it() {
+    let host = Memory::new();
+    let dir = game(&host);
+    let at = HEAD + ENGINE_AT + ix(BYTE_AT);
+    let raw = ranges(&host, &dir, (fixture::REL, at));
+    let mut cars = [car("lectro", raw.clone()), car("other", Vec::new())];
+    let out = folded(&host, &dir, &mut cars);
+    assert_eq!(out.laid.len(), 1, "{out:?}");
+    assert!(out.laid[0].contains("lectro: "), "{out:?}");
+    assert!(out.hidden.is_empty(), "{out:?}");
+    let edit = Edit {
+        object: joaat(fixture::CAR),
+        at: BYTE_AT,
+        bytes: vec![FLIP],
+    };
+    let sounds = cars[0].audio.clone().unwrap();
+    assert_eq!((sounds.objects.len(), &sounds.edits[..]), (0, &[edit][..]));
+    // its other ranges stay on it, served as they are
+    assert_eq!(
+        (cars[0].raw.len(), cars[1].audio.is_none()),
+        (raw.len(), true)
+    );
+
+    let stock = crate::read::audio::stock(&host, &dir).unwrap();
+    let packs = [Source {
+        label: "lectro",
+        sounds: &sounds,
+    }];
+    let donors = [Donor {
+        model: ADDON,
+        donor: fixture::CAR,
+    }];
+    let m = merge(&stock, &packs, &donors).unwrap();
+    assert_eq!(m.copies, 1);
+    for name in [fixture::CAR, ADDON] {
+        let start = m.settings.by_short()[&joaat(name)];
+        assert_eq!(m.settings.data[ix(start + BYTE_AT)], FLIP, "{name}");
+    }
+}
+
+#[test]
+fn of_a_pack_s_change_and_a_range_the_first_in_load_order_is_kept() {
+    let host = Memory::new();
+    let dir = game(&host);
+    let at = HEAD + ENGINE_AT + ix(BYTE_AT);
+    let mut cars = [car("lectro", ranges(&host, &dir, (fixture::REL, at)))];
+    folded(&host, &dir, &mut cars);
+    let laid = cars[0].audio.clone().unwrap();
+    let whole = Sounds {
+        objects: Vec::new(),
+        edits: vec![Edit {
+            object: joaat(fixture::CAR),
+            at: BYTE_AT,
+            bytes: vec![!FLIP],
+        }],
+    };
+    let stock = crate::read::audio::stock(&host, &dir).unwrap();
+    let packs = [
+        Source {
+            label: "first",
+            sounds: &whole,
+        },
+        Source {
+            label: "lectro",
+            sounds: &laid,
+        },
+    ];
+    let m = merge(&stock, &packs, &[]).unwrap();
+    let start = m.settings.by_short()[&joaat(fixture::CAR)];
+    assert_eq!(m.settings.data[ix(start + BYTE_AT)], !FLIP);
+    assert!(
+        m.log.iter().any(|l| l.contains("first and lectro")),
+        "{:?}",
+        m.log
+    );
+}
+
+#[test]
+fn a_range_elsewhere_in_the_archive_is_left_alone() {
+    let host = Memory::new();
+    let dir = game(&host);
+    let mut cars = [car("banks", ranges(&host, &dir, (MANIFEST, 0)))];
+    let out = folded(&host, &dir, &mut cars);
+    assert_eq!(out, Folded::default());
+    assert!(cars[0].audio.is_none() && !cars[0].raw.is_empty());
+}
