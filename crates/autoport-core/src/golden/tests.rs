@@ -29,6 +29,8 @@ const STARTS: usize = 2;
 const SIGNATURE: &str = "signature check off (test)";
 /// Package files shown whole, by extension: they are small and say why a hash changed.
 const SHOWN: [&str; 5] = ["json", "needs", "like", "tsv", "xml"];
+/// The package's record of what it was built from (`write/package.rs`).
+const STAMP: &str = ".autoport-stamp";
 /// Largest file shown whole.
 const SHOWN_MAX: usize = 16 << 10;
 /// The lines around one snapshot in the output of a blessing run.
@@ -244,8 +246,16 @@ fn walk(host: &Memory, dir: &Path, out: &mut Vec<PathBuf>) {
 /// A package file's line, and its text when it is one of [`SHOWN`].
 fn file(host: &Memory, f: &Path, out: &mut String) {
     let bytes = host.get(f).unwrap_or_default();
-    let sum = crate::write::apply::hex(&Sha256::digest(&bytes));
     let rel = slashes(&f.display().to_string());
+    // what the package was built from, by the sources' paths: shown with `/`, as on every OS
+    if f.file_name().is_some_and(|n| n == STAMP) {
+        writeln!(out, "{rel}").unwrap();
+        for line in String::from_utf8_lossy(&bytes).lines() {
+            writeln!(out, "    {}", slashes(&line.replace("\\\\", "/"))).unwrap();
+        }
+        return;
+    }
+    let sum = crate::write::apply::hex(&Sha256::digest(&bytes));
     writeln!(out, "{rel} {} {sum}", bytes.len()).unwrap();
     let ext = f
         .extension()

@@ -312,12 +312,17 @@ jobs:
         uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
           save-if: false
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-nextest
+      # nextest, as the tests run: each in a process of its own, so no thread-local state of one reaches the next.
       - name: Print the snapshots
         shell: bash
         env:
           AUTOPORT_BLESS: "1"
         run: |
-          cargo test -p autoport-core --lib --locked golden:: -- --nocapture --test-threads=1 > golden.out
+          cargo nextest run -p autoport-core --lib --locked --no-capture golden:: > golden.out
       - name: Write the snapshots
         shell: bash
         run: |
