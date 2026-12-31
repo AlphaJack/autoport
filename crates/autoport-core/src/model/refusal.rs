@@ -67,6 +67,10 @@ pub enum Refusal {
     SwitchedOff,
     /// A bikepack's `pack.json` without `base`.
     NoBikePackDonor,
+    /// An `lncar.json` with `enabled: false`, or a car `LNcarLoader`'s `cars.json` turns off.
+    LncarOff,
+    /// An `lncar.json` without `baseCar`: laid out as an `s21car.json`.
+    NoLncarDonor,
     /// A Vehicle Forge `package.json` without a donor.
     NoForgeDonor,
     /// A build recipe without its car or its donor.
@@ -96,6 +100,12 @@ impl fmt::Display for Refusal {
                 f.write_str("switched off: its `.dll` switch is renamed `.disabled`")
             }
             Self::NoBikePackDonor => f.write_str("pack.json names no donor (`base`)"),
+            Self::LncarOff => {
+                f.write_str("switched off: `enabled` is false in lncar.json, or cars.json turns it off")
+            }
+            Self::NoLncarDonor => f.write_str(
+                "lncar.json names no stock car (`baseCar`): its grafts and register are laid out as an s21car.json's; rename it s21car.json",
+            ),
             Self::NoForgeDonor => f.write_str("package.json names no donor"),
             Self::NoRecipeCar => f.write_str("the recipe names no car or no donor"),
             Self::VResources => {

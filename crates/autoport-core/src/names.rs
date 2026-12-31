@@ -356,3 +356,32 @@ names! {
         Patch = "patch",
     }
 }
+
+names! {
+    /// A key of `LNcarLoader`'s add-on manifest `lncar.json` or of its models, or of its switch list
+    /// `cars.json` (`read/formats/lncar.rs`).
+    pub LncarKey {
+        Name = "name",
+        Shown = "displayName",
+        BaseCar = "baseCar",
+        Audio = "audio",
+        Raytracing = "raytracing",
+        RtMode = "rtMode",
+        Models = "models",
+        Zfts = "zfts",
+        Hi = "hi",
+        Mid = "mid",
+        Low = "low",
+        Path = "path",
+        Virt = "virt",
+        Enabled = "enabled",
+        Disabled = "disabled",
+        AutoEnableNew = "auto_enable_new",
+        ModelsPart = "modelsPart",
+        ModelsDonor = "modelsDonor",
+        Patches = "patches",
+        Grafts = "grafts",
+        Register = "register",
+        Parts = "parts",
+    }
+}

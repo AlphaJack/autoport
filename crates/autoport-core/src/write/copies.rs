@@ -3,8 +3,8 @@
 //!
 //! Before planning, [`build`] makes each waiting car-copy component's vicerpf mod files (a vicerpf
 //! mod folder; an installer's `liste.txt` over `car copy`; the models and own records of a Czft
-//! add-on, a `.bikepack` or a Vehicle Forge add-on, over `car copy` of its donor) and its
-//! add-on files. After planning, [`shared()`] puts the kept ones into the game's tables together and
+//! add-on, a `.bikepack`, a Vehicle Forge or an `LNcarLoader` add-on, over `car copy` of its
+//! donor) and its add-on files. After planning, [`shared()`] puts the kept ones into the game's tables together and
 //! raises the vehicle model pool. FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
@@ -38,6 +38,7 @@ use crate::{
     hash, read::game, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
 };
 
+mod lncar;
 mod sources;
 use sources::{folder_files, mod_files, no_car_mod, read_files, write_files};
 
@@ -57,6 +58,8 @@ pub enum Error {
     Czft(czft::Error),
     Multivia(multivia::Error),
     OpenSix(opensix_pack::Error),
+    Lncar(crate::read::formats::lncar::Error),
+    Catalogue(catalogue::Error),
     /// A file is larger than any of its kind.
     TooBig(PathBuf),
     File(FileError),
@@ -106,6 +109,8 @@ impl fmt::Display for Error {
             Self::Czft(e) => write!(f, "{e}"),
             Self::Multivia(e) => write!(f, "{e}"),
             Self::OpenSix(e) => write!(f, "{e}"),
+            Self::Lncar(e) => write!(f, "{e}"),
+            Self::Catalogue(e) => write!(f, "{e}"),
             Self::TooBig(p) => write!(f, "{}: too big", p.display()),
             Self::File(e) => write!(f, "{e}"),
             Self::Io(e) => write!(f, "{e}"),
@@ -866,6 +871,9 @@ fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car
         .and_then(|m| crate::read::forge::Manifest::read(&m).ok())
         .and_then(|m| crate::read::forge::catalogue(&m).ok());
     car.catalogue.fields = sets.unwrap_or_default();
+    if c.format == Format::Lncar {
+        car.catalogue.fields = lncar::catalogue_sets(fs, &c.path);
+    }
     Ok(car)
 }
 
