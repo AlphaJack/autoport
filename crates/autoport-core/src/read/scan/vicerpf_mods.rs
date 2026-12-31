@@ -72,14 +72,18 @@ fn installer_shown(fs: &dyn Files, dir: &Path) -> Option<String> {
 /// Largest manifest or list read from a vicerpf mod.
 const MAX_LIST: u64 = 1 << 20;
 
-/// A vicerpf mod's `vicerpf-mod.json`, read within [`MAX_LIST`].
-fn vicerpf_manifest(fs: &dyn Files, f: &Path) -> Result<vicerpf::Manifest, ReadError> {
-    let text = match fs.meta(f) {
+/// A manifest's text, read within [`MAX_LIST`].
+pub(super) fn manifest_text(fs: &dyn Files, f: &Path) -> Result<String, ReadError> {
+    match fs.meta(f) {
         Ok(m) if m.len <= MAX_LIST => fs.read_string(f).map_err(ReadError::Io),
         Ok(_) => Err(ReadError::TooBig),
         Err(e) => Err(ReadError::Io(e)),
-    };
-    text.and_then(|t| vicerpf::manifest(&t).map_err(ReadError::Vicerpf))
+    }
+}
+
+/// A vicerpf mod's `vicerpf-mod.json`, read within [`MAX_LIST`].
+fn vicerpf_manifest(fs: &dyn Files, f: &Path) -> Result<vicerpf::Manifest, ReadError> {
+    manifest_text(fs, f).and_then(|t| vicerpf::manifest(&t).map_err(ReadError::Vicerpf))
 }
 
 /// A vicerpf mod folder (`vicerpf-mod.json`). Only `stream/` replacements by stock name are vise-vfs

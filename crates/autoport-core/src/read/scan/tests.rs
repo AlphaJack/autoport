@@ -558,3 +558,64 @@ fn lncar_add_ons() {
     host.put(&car.join("LNcar.JSON"), b"{");
     assert_eq!(scan(&host, "ln", dir).errors.len(), 1);
 }
+
+/// ViceHook's package (`vicemod.json`): its `data/stream/` is vise-vfs stream files, its plugin and
+/// Lua mod are set aside, loose files at game paths too; with `data/vicerpf-mod.json` the data is
+/// one vicerpf mod, read once; a manifest the installer refuses is an error.
+#[test]
+fn vicehook_packages_frame_formats_read_on_their_own() {
+    let host = Memory::new();
+    let dir = Path::new("vh");
+    let manifest = r#"{"id":"m4","name":"BMW M4","version":"1.0.0"}"#;
+    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&dir.join("asi").join("M4Tune.asi"), b"MZ");
+    host.put(&dir.join("scripts").join("m4").join("main.lua"), "-- lua");
+    let data = dir.join("data");
+    host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
+    let version = data.join("common").join("data").join("version.txt");
+    host.put(&version, "1");
+    let pack = scan(&host, "vh", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let streams: Vec<_> = (pack.components.iter())
+        .filter(|c| c.format == Format::ViseStream)
+        .collect();
+    assert_eq!(streams.len(), 1, "{:?}", pack.components);
+    assert_eq!(streams[0].replaces, ["furia"]);
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    assert_eq!(why(&version), Some(&Skipped::MountedFile));
+    assert_eq!(
+        why(&dir.join("asi").join("M4Tune.asi")),
+        Some(&Skipped::WindowsPlugin)
+    );
+    assert_eq!(
+        why(&dir.join("scripts").join("m4").join("main.lua")),
+        Some(&Skipped::Lua)
+    );
+    let packs = vec![pack];
+    let report = crate::report::render(&packs, &crate::plan::plan(&packs));
+    assert!(
+        report.contains("ViceHook package, not loaded: version.txt"),
+        "{report}"
+    );
+
+    let host = Memory::new();
+    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&data.join("vicerpf-mod.json"), r#"{"name":"m4"}"#);
+    host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
+    let pack = scan(&host, "vh", dir);
+    assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
+    assert_eq!(pack.components[0].path, data.join("stream"));
+    assert!(pack.skipped.is_empty(), "{:?}", pack.skipped);
+
+    let host = Memory::new();
+    host.put(
+        &dir.join("vicemod.json"),
+        r#"{"id":"m 4","name":"x","version":"1"}"#,
+    );
+    assert!(
+        scan(&host, "vh", dir)
+            .errors
+            .iter()
+            .any(|e| e.to_string().contains("id m 4"))
+    );
+}

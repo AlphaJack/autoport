@@ -294,6 +294,15 @@ names! {
 }
 
 names! {
+    /// A key of ViceHook's `vicemod.json` that its installer requires.
+    pub ViceModKey {
+        Id = "id",
+        Name = "name",
+        Version = "version",
+    }
+}
+
+names! {
     /// A key of `cars-metadata.json` (`write/metadata.rs`), or of one of its cars.
     pub(crate) CarsKey {
         Schema = "schema",

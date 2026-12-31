@@ -209,6 +209,15 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
+    let mounted = names(Skipped::MountedFile);
+    if !mounted.is_empty() {
+        writeln!(
+            s,
+            "  loose game files of a ViceHook package, not loaded: {}; only vicerpf's loader serves data/<mount>/ files",
+            mounted.join(", ")
+        )
+        .ok();
+    }
     let (inst, luau) = (count(Skipped::Installer), count(Skipped::Luau));
     let lua = count(Skipped::Lua);
     if inst > 0 {
