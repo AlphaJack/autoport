@@ -3,6 +3,7 @@
 //! Read the packs, rebuild what needs the game, plan, stage the VISE package and say what loaded.
 //! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their log.
 
+use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
 
@@ -11,6 +12,7 @@ use crate::files::{Files, Host};
 use crate::model::{Component, Pack, Range, Support};
 use crate::plan::{self, At, Plan};
 use crate::write::addon_list::Addon;
+use crate::write::entries;
 use crate::write::package::{self, Written};
 
 #[derive(Debug)]
@@ -256,13 +258,17 @@ impl Session {
         let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
         host.apply(&changes)?;
         files.extend(staged);
-        let merged = crate::write::overlay::merge(
+        let mut merged = crate::write::overlay::merge(
             host,
             &cars,
             &mut files,
             &self.cache.join(crate::write::overlay::MERGED),
         );
         files.extend(self.shared.staged.iter().cloned());
+        let own: BTreeSet<&str> = self.shared.staged.iter().map(|s| s.rel.as_str()).collect();
+        let one = entries::one_each(files, &own);
+        let files = one.files;
+        merged.extend(one.log);
         if files.is_empty() && !host.exists(&packages.join(package::ID)) {
             return Ok(None);
         }

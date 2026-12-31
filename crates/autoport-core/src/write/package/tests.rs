@@ -348,6 +348,64 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
     assert_eq!(manifest["register"], "register.s21reg");
 }
 
+/// A pack's catalogue that changes the game's records (the Golf R Mk7.5's), with a register
+/// fragment staged for vise-vfs, whose merged register would replace it: the register is built
+/// over it with the fragments and staged in its place; the fragment and the manifest's
+/// `register` are taken out.
+#[test]
+fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
+    use crate::write::s21build::register::{merge, tests as made_up};
+    let host = Memory::new();
+    let src = Path::new("src");
+    let base = src.join(vise::REGISTER_FILE);
+    host.put(&base, loose_of(made_up::synthetic()));
+    let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
+    let mut files = vec![Staged {
+        src: base.clone(),
+        rel: at.clone(),
+    }];
+    let cars = made_up::fragment(0x44);
+    let manifest =
+        br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["s21car"]}"#
+            .to_vec();
+    for (name, bytes) in [("register.s21reg", cars.clone()), ("tables.json", manifest)] {
+        host.put(&src.join(name), bytes);
+        files.push(Staged {
+            src: src.join(name),
+            rel: format!("tables/{name}"),
+        });
+    }
+    let changing = |piece| Changing {
+        file: files[0].clone(),
+        piece,
+    };
+    let mut own = OwnRows::default();
+    let added = made_up::fragment(0x33);
+    let writes =
+        over_changed(&host, &files, changing(None), vec![added.clone()], &mut own).unwrap();
+    let merged = merge(&made_up::synthetic(), &[cars, added]).unwrap();
+    assert_eq!(writes[0].0, at);
+    assert_eq!(&writes[0].1[16..], &merged[..]);
+    assert_eq!(writes[1].0, "tables/tables.json");
+    let json: serde_json::Value = serde_json::from_slice(&writes[1].1).unwrap();
+    assert_eq!(json.get("register"), None);
+    assert_eq!(json["vehicles"], serde_json::json!(["s21car"]));
+    assert_eq!(own.taken, ["tables/register.s21reg"]);
+    // nothing to merge: nothing written, the pack's catalogue loads as it is
+    let mut own = OwnRows::default();
+    let none = over_changed(&host, &files[..1], changing(None), Vec::new(), &mut own).unwrap();
+    assert!(none.is_empty());
+    // no register: it stays whole, and its own records go to vise-vfs with the fragments
+    host.put(&base, b"not a resource".as_slice());
+    let mut own = OwnRows::default();
+    let piece = Some(made_up::fragment(0x55));
+    let writes = over_changed(&host, &files, changing(piece), Vec::new(), &mut own).unwrap();
+    let rels: Vec<&str> = writes.iter().map(|(r, _)| r.as_str()).collect();
+    assert_eq!(rels, ["tables/register.s21reg", "tables/tables.json"]);
+    assert!(own.taken.is_empty());
+    assert!(own.log[0].starts_with(&format!("{at}: vise-vfs's merged register replaces it;")));
+}
+
 /// A catalogue a pack ships that does not read stays whole; its add-ons, with no donor, stay out.
 #[test]
 fn a_pack_s_catalogue_that_does_not_read_stays_whole() {
