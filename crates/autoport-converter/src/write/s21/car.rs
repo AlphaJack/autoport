@@ -430,9 +430,9 @@ pub fn make(
             path,
         });
     }
-    let info = own_values(&stock[0].1, &car.catalogue.fields, &merged)?;
+    let vehicleinfo = own_values(&stock[0].1, &car.catalogue.fields, &merged)?;
     let register = Reg::new(merged)?;
-    let id = Identity::new(&info, &register, renaming, handling)?;
+    let id = Identity::new(&vehicleinfo, &register, renaming, handling)?;
     files.insert(format!("{name}.s21reg"), id.register.clone());
     for (i, (k, old)) in stock.iter().enumerate() {
         let d = if i == 0 {
