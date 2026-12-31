@@ -1157,22 +1157,4 @@ impl Identity {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::write::s21build::register::{merge, tests as made_up};
-
-    #[test]
-    fn a_pack_s_own_records_out_as_the_piece_s21carloader_merges() {
-        let stock = made_up::synthetic();
-        let piece = made_up::fragment(0x33);
-        let pack = merge(&stock, std::slice::from_ref(&piece)).unwrap();
-        let (stock, pack) = (Reg::new(stock).unwrap(), Reg::new(pack).unwrap());
-        let own = pack.own(&stock).unwrap();
-        assert_eq!(
-            (own.added.len(), own.changed.len(), own.foreign.len()),
-            (1, 0, 0)
-        );
-        assert_eq!(pack.piece(&own.added).unwrap(), piece);
-        assert_eq!(stock.own(&stock).unwrap(), Own::default());
-    }
-}
+mod tests;
