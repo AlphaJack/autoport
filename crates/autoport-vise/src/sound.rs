@@ -2,9 +2,9 @@
 //!
 //! After Hazey's `loader/source/hazeyloader.c` (Hazey Standalone Cars, `RandomNoob402`, `588805c`):
 //! the call is found by its bytes in the game image, its target checked, and its displacement
-//! pointed at a stub within a call's reach of the image that jumps to [`lookup`]. The 4 bytes are
+//! pointed at a stub within a call's reach of the image that jumps to `lookup`. The 4 bytes are
 //! swapped at once in their aligned 8-byte word, so a thread running the game sees the old call
-//! or the new one. [`lookup`] writes the donor's sound id for our add-ons, then calls what the call
+//! or the new one. `lookup` writes the donor's sound id for our add-ons, then calls what the call
 //! went to before: the game's function, or another mod's in its place.
 
 use std::ffi::c_void;

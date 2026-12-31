@@ -4,7 +4,7 @@
 //! After Hazey's `loader/source/hazeyloader.c` (Hazey Standalone Cars, `RandomNoob402`, `588805c`),
 //! which redirects the one call to the sound lookup on Windows. Here the call is found by its bytes
 //! as the game's executable holds them and gets a pre-boot call hook (`stage_call`, during init):
-//! [`before`] runs ahead of the lookup with its registers and writes the donor's sound id into the
+//! `before` runs ahead of the lookup with its registers and writes the donor's sound id into the
 //! audio object (`rcx`) for our add-ons. `PengVIn` chains call hooks of several mods at one call,
 //! and another mod's detour of the lookup itself is reached through the call as before. A patch of
 //! another mod over the call makes `PengVIn` refuse the hook: it is left to that mod, never

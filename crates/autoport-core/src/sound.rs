@@ -14,7 +14,7 @@
 //! `+0xDEF295`, the call at `+0xDEF2C3` and the function at `+0xDEF480`. `LNcarLoader` rewrites the
 //! code around the call to look the sound up by the model's `audioNameHash`; Hazey's redirect of
 //! the call alone leaves that code to other mods and needs no data change. The hosts read and write
-//! the memory (`autoport-vise`, `autoport-pengvin`); this module finds the place, picks each
+//! the memory (the VISE plugin and the `PengVIn` mod); this module finds the place, picks each
 //! add-on's donor and decides what the hook writes.
 
 use std::fmt;
