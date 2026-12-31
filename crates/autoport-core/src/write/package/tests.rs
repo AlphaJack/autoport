@@ -220,7 +220,7 @@ fn addon_sets_declared() {
         b"mycar_hi.zft"
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar_mid.zft"));
 }
@@ -266,7 +266,7 @@ fn addon_catalogue_staged() {
             .registered
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft") && !patch.contains("lonely"));
     let lonely = root
@@ -484,7 +484,7 @@ fn addon_rows_go_in_the_register_fragment() {
     // the staged sources stay as they were
     assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft"));
 }
@@ -762,7 +762,7 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
         )
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/s21car.zft"));
 }

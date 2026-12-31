@@ -25,7 +25,7 @@ pub fn render(loaded: &[&Car]) -> String {
             _ => continue,
         };
         // Part names (`buffalo6_bonnet_01`) are not cars; a replacement names a stock model.
-        let stock = crate::read::stock::display_name(model);
+        let stock = crate::game::stock::display_name(model);
         if (kind == "replacement" && stock.is_none()) || !seen.insert(model.to_owned()) {
             continue;
         }

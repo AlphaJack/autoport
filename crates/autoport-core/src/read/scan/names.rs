@@ -34,10 +34,10 @@ pub(super) fn parent_label(f: &Path) -> String {
 
 /// A stock model, or a part named after one (`<model>_...`).
 pub(super) fn stock_or_part(name: &str) -> bool {
-    crate::read::stock::is_stock(name)
+    crate::game::stock::is_stock(name)
         || name
             .match_indices('_')
-            .any(|(at, _)| crate::read::stock::is_stock(&name[..at]))
+            .any(|(at, _)| crate::game::stock::is_stock(&name[..at]))
 }
 
 /// Folder names that say nothing about the car: loaders' own and generic ones.

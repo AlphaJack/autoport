@@ -11,8 +11,7 @@ use std::path::{Path, PathBuf};
 use super::ReadError;
 use super::names::lower_name;
 use super::vicerpf_mods::manifest_text;
-use super::walk::files_under;
-use crate::files::Files;
+use crate::files::{Files, files_under};
 use crate::model::{Pack, PackError, Skipped, SkippedFile};
 use crate::read::formats::vicemod;
 

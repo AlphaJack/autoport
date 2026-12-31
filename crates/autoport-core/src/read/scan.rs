@@ -18,7 +18,7 @@ mod vicehook;
 mod vicerpf_mods;
 pub mod walk;
 
-use crate::files::Files;
+use crate::files::{Files, files_under};
 use crate::model::{
     CarCopy, Component, CopySource, Format, LooseFile, Pack, PackError, Refusal, Skipped,
     SkippedFile, Support,
@@ -35,7 +35,7 @@ use recipe::{read_car_recipe, recipe_files};
 pub use stream::SET_SHEET;
 use stream::{read_carloader, read_czft_car_txt, read_loose, read_stream};
 use vicerpf_mods::{read_build_recipe, read_vicerpf, read_vicerpf_installer};
-pub(crate) use walk::{Below, files_under, is_resource, is_v_resource, names_part, part_name};
+pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
 use walk::{ancestor_named, sniff_magic};
 
 /// Why a pack file that looks like a known layout does not read.

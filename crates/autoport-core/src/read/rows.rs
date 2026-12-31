@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 
 use bytes::Bytes;
 
-use crate::read::changeset::{CarFile, rename_paths};
 use crate::read::formats::s21::{self, DIFF_MAGIC};
+use crate::vise::changeset::{CarFile, rename_paths};
 use vicerpf_cars::patch::SUFFIX;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};

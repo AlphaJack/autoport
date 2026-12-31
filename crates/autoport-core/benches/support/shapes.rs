@@ -5,8 +5,8 @@ use std::io::Write as _;
 use std::path::Path;
 
 use autoport_core::files::Memory;
+use autoport_core::game::stock;
 use autoport_core::model::{Component, DataRef, Format, Pack, Range};
-use autoport_core::read::stock;
 
 /// The packs folder the inputs are in.
 pub(crate) const PACKS: &str = "packs";

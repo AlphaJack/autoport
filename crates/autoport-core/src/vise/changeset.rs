@@ -9,9 +9,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::model::Staged;
 use crate::names::XmlPatchKey;
 use crate::text::short_list;
+use crate::vise::Staged;
 use vicerpf_core::hash::joaat;
 
 /// The changeset the patch edits: the virtual path the game opens.
@@ -287,7 +287,7 @@ fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
 fn why_left_out(stem: &str, parts: &BTreeMap<&'static str, Vec<&Staged>>) -> Option<&'static str> {
     if !valid_name(stem) {
         Some("not a valid vehicle name ([a-z0-9][a-z0-9_]{1,47})")
-    } else if crate::read::stock::is_stock(stem) {
+    } else if crate::game::stock::is_stock(stem) {
         Some("a stock vehicle's name")
     } else if parts.values().any(|v| v.len() > 1) {
         Some("a file is there twice")

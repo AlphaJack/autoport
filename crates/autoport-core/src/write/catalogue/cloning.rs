@@ -229,7 +229,7 @@ fn clone_vehicle(
     reserved: &mut BTreeSet<u32>,
 ) -> R<Vec<u64>> {
     let (name, donor) = (add.name.as_str(), add.donor.as_str());
-    if !crate::read::changeset::valid_name(name) {
+    if !crate::vise::changeset::valid_name(name) {
         return Err(Error::InvalidName(name.to_owned()));
     }
     let id = name_hash(name);

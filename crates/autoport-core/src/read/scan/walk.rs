@@ -4,28 +4,6 @@ use std::path::{self, Path, PathBuf};
 
 use crate::files::Files;
 
-/// Deepest folder level looked at inside a pack.
-const MAX_DEPTH: usize = 12;
-
-pub(crate) fn files_under(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let mut stack = vec![(root.to_path_buf(), 0usize)];
-    while let Some((dir, depth)) = stack.pop() {
-        let Ok(entries) = fs.list(&dir) else { continue };
-        for e in entries {
-            let Ok(m) = fs.meta(&e) else { continue };
-            // Autoport's own cache, when a pack folder holds one, is no part of the pack
-            if m.dir && depth < MAX_DEPTH && e.file_name() != Some(crate::CACHE_DIR.as_ref()) {
-                stack.push((e, depth + 1));
-            } else if !m.dir {
-                out.push(e);
-            }
-        }
-    }
-    out.sort();
-    out
-}
-
 /// A path below a pack's root.
 pub(crate) trait Below {
     /// Whether a folder or file of it below `root` is named `part`, in any case.

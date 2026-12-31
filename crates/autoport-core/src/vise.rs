@@ -1,4 +1,8 @@
-//! What VISE asks of Autoport's package: its id, and the model ids its menu takes.
+//! What VISE asks of Autoport's package: its id, its files, and the model ids its menu takes.
+
+use std::path::PathBuf;
+
+pub mod changeset;
 
 /// The package's folder name and `vise.mod.json` id.
 pub const ID: &str = "autoport";
@@ -11,6 +15,13 @@ pub const NEEDS: &str = "needs";
 pub const LIKE: &str = "like";
 /// The models a `.needs` or `.like` sidecar goes beside.
 pub const SIDECAR_MODELS: [&str; 3] = ["zft", "zdr", "zdd"];
+/// One file of Autoport's VISE package: where it comes from, and its path inside the package.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Staged {
+    pub src: PathBuf,
+    pub rel: String,
+}
+
 /// The longest id the menu takes.
 pub const MAX_ID: usize = 48;
 

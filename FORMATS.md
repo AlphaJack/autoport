@@ -954,7 +954,7 @@ Two transports in Vehicle Forge `b1e9ac9`:
   = the list's path (`stream_hook.cpp:1050`); VISE's code calls it a private development entry.
 - layered (`layered_startup.py`, `stock_vfs.py` `_mounts`): the set in `mods/stream/addon/` and again
   in `mods/common/sdk_addons/`, and the items added by a `vise.xml_patch.v1` patch. This is what
-  Autoport writes (`crates/autoport-core/src/read/changeset.rs`). The patch engine parses `mod` and an
+  Autoport writes (`crates/autoport-core/src/vise/changeset.rs`). The patch engine parses `mod` and an
   op's `path` (`xml_patch_engine.hpp`, `parse_patch_document`, `fill_op`); VISE's guide says `id` and
   `xpath`, which the code does not read.
 

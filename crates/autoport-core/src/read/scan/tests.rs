@@ -698,7 +698,7 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
         .collect();
     let plan = crate::plan::plan(&packs);
     let staged = crate::write::package::collect(&host, &packs, &plan);
-    let of = |end: &str| -> Vec<&crate::model::Staged> {
+    let of = |end: &str| -> Vec<&crate::vise::Staged> {
         staged.iter().filter(|s| s.rel.ends_with(end)).collect()
     };
     let catalogues = of("/pack1/lights_and_vehicleinfo.zmt");
@@ -712,7 +712,7 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
     );
     assert!(audio[0].src.starts_with("b"));
     assert_eq!(of("vehiclehandling.zmt").len(), 0);
-    let bin = |s: &&crate::model::Staged| {
+    let bin = |s: &&crate::vise::Staged| {
         Path::new(&s.rel)
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("bin"))

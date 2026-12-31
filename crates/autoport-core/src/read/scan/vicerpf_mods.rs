@@ -6,9 +6,9 @@ use std::io;
 use std::path::Path;
 
 use super::names::{ext, folder_label, model_stem, stock_or_part};
-use super::walk::{ancestor_named, files_under};
+use super::walk::ancestor_named;
 use super::{COPY, ReadError};
-use crate::files::{Files, Located as _};
+use crate::files::{Files, Located as _, files_under};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Support};
 use crate::read::formats::vicerpf;
 
