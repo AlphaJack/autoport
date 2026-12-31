@@ -31,6 +31,12 @@ Packs load in alphabetical order of their names and the first wins; remove a pac
 
 Logs: `<runner>\autoport\autoport.log`
 
+#### With ViceHook
+
+[ViceHook](https://github.com/0x000NULL/vicehook) can stay installed beside VISE, but `autoport.asi` belongs in VISE's plugins folder, not in ViceHook's mods folder.
+ViceHook can run VISE plugins itself, but it doesn't start them early and has no vise-vfs, so cars couldn't reach the game that way: Autoport then does nothing and its log line says what to move.
+With both installed, keep each car in one loader: a car installed through ViceHook's installer (a vicerpf mod) and also put in `cars/` is two mods for one car.
+
 ### Linux (PengVIn)
 
 1. Enable the Autoport mod from the PengVIn launcher.

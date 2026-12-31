@@ -1002,6 +1002,14 @@ an entry of another type than its stock one or a raw resource of another length 
 (with a physical block), a path the game has no entry at and no `.like` for, and an
 entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs serves it, as byte ranges).
 
+ViceHook's installer installs such a folder with vicerpf, which rebuilds the archives into
+`rpf\` of ViceHook's mods folder, and adds vicerpf's loader `vicerpf_mods.dll`, which serves them
+(ViceHook `src/rpfmods.cpp`). That loader turns the game's signature check off with the same bytes at
+the same place as Autoport (`vicerpf_mods.cpp`, `patchSignatureCheck`). Whichever comes second finds
+the check off and leaves it, and Autoport logs it as done by another mod. Both write the same 3 bytes,
+so either order works. A rebuilt archive and Autoport's package are two copies of game files:
+Autoport reads the game's own archives, not the rebuilt ones, so one car in both loaders is two mods.
+
 ### New cars (vicerpf's `car copy`)
 
 `car copy <donor> <car>` (vicerpf `src/newcar.rs`, vendored in `crates/vicerpf-cars`) writes a vicerpf

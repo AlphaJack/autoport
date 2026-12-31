@@ -3,7 +3,7 @@
 //! is complete before `vise-vfs.asi` loads. Without the early call init does the
 //! work itself.
 
-use std::ffi::{OsString, c_void};
+use std::ffi::{OsString, c_char, c_void};
 use std::os::windows::ffi::OsStringExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -13,13 +13,15 @@ use autoport_core::signature;
 use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, TargetImageInfoV1};
 
 use super::Early;
-use crate::read::runner;
+use crate::read::{runner, vicehook};
 use crate::signature::Image;
 use crate::write::run::{self, Done, Process};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetModuleHandleExW(flags: u32, address: *const u16, module: *mut *mut c_void) -> i32;
+    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
+    fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
     fn GetModuleFileNameW(module: *mut c_void, file: *mut u16, size: u32) -> u32;
 }
 const FROM_ADDRESS: u32 = 0x4;
@@ -52,20 +54,52 @@ fn module_file(module: *mut c_void) -> Option<PathBuf> {
     }
 }
 
+/// The module `address` is in.
+fn module_at(address: *const u16) -> Option<*mut c_void> {
+    let mut module = std::ptr::null_mut();
+    // SAFETY: Windows only looks the address up (a bad one makes the call fail); no reference
+    // count is taken.
+    let ok =
+        unsafe { GetModuleHandleExW(FROM_ADDRESS | UNCHANGED_REFCOUNT, address, &raw mut module) };
+    (ok != 0).then_some(module)
+}
+
 /// This plugin's own file (VISE may load a copy under `plugins\.vise-hot\`).
 fn own_file() -> Option<PathBuf> {
     static MARK: u16 = 0;
-    let mut module = std::ptr::null_mut();
-    // SAFETY: `MARK` is a static of this module, so the address names it; `module` is a live out
-    // value, and with `UNCHANGED_REFCOUNT` no reference is taken that would need freeing.
-    let ok = unsafe {
-        GetModuleHandleExW(
-            FROM_ADDRESS | UNCHANGED_REFCOUNT,
-            &raw const MARK,
-            &raw mut module,
-        )
-    };
-    if ok == 0 { None } else { module_file(module) }
+    module_file(module_at(&raw const MARK)?)
+}
+
+/// Whether `module` is ViceHook's DLL, not the one of that name VISE ships to run ViceHook's mods
+/// (`read/vicehook.rs`).
+fn is_vicehook(module: *mut c_void) -> bool {
+    // SAFETY: a loaded module and a NUL-ended name.
+    let vise_s = !unsafe { GetProcAddress(module, vicehook::VISE_OWN.as_ptr()) }.is_null();
+    !vise_s && module_file(module).is_some_and(|f| vicehook::hosts(&f))
+}
+
+/// The line refusing a host that can't load the cars: ViceHook's VISE host, told by the module its
+/// log function is in.
+pub(super) fn refused(host: *const HostApiV1) -> Option<String> {
+    // SAFETY: null or valid, per VISE's contract; only a field is read.
+    let log = unsafe { host.as_ref() }?.log;
+    let module = module_at((log as *const ()).cast())?;
+    is_vicehook(module).then(vicehook::refusal)
+}
+
+/// Lines about other mods in the process: ViceHook loaded beside VISE.
+pub(super) fn notes() -> Vec<String> {
+    let name: Vec<u16> = vicehook::DLL
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: a NUL-ended UTF-16 name; no reference count is taken.
+    let module = unsafe { GetModuleHandleW(name.as_ptr()) };
+    if !module.is_null() && is_vicehook(module) {
+        vec![vicehook::beside()]
+    } else {
+        Vec::new()
+    }
 }
 
 /// The launch's work; then, in `game` (the image VISE found), the add-ons' engine sound hooked
