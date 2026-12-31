@@ -9,7 +9,7 @@ use sha2::{Digest as _, Sha256};
 use vicerpf_core::rpf::{COL_LOC, Entry};
 
 use super::cars;
-use crate::files::{Files as _, Memory};
+use crate::files::Memory;
 use crate::fixture;
 use crate::hash::name_hash;
 use crate::read::formats::ranges::tests::range_dat;

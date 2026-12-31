@@ -95,11 +95,11 @@ golden! {
     opensix_lite: Cars, ranges::opensix_lite;
     opensix_fix: Cars, ranges::opensix_fix;
     tables_two_cars: Cars, ranges::two_cars;
-    mixed: Cars, mixed;
+    mixed: Cars, several;
 }
 
 /// Packs of several formats at once, which clash, share tables and fill one package.
-fn mixed(host: &Memory, game: &Path) {
+fn several(host: &Memory, game: &Path) {
     packs::stream(host, game);
     packs::bikepack(host, game);
     packs::lncar(host, game);
