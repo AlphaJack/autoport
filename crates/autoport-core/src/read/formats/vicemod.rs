@@ -1,6 +1,8 @@
-//! ViceHook's mod package: a zip with `vicemod.json` on top and up to three folders, `asi/`
-//! (plugins), `scripts/<id>/` (a Lua mod) and `data/` (ViceHook `docs/PACKAGE.md`, read by its
-//! `installer/install.ps1`, `Read-Package`).
+//! ViceHook's mod package: its manifest, `vicemod.json`.
+//!
+//! A zip with `vicemod.json` on top and up to three folders, `asi/` (plugins), `scripts/<id>/` (a
+//! Lua mod) and `data/` (ViceHook `docs/PACKAGE.md`, read by its `installer/install.ps1`,
+//! `Read-Package`).
 //!
 //! `data/` is a vicerpf mod folder (`data/vicerpf-mod.json`), or loose files at their game paths,
 //! `data/<mount>/<path>`, with `data/stream/<name>` for streamed files by name. Layout:

@@ -8,12 +8,12 @@
 
 use std::path::{Path, PathBuf};
 
+use super::ReadError;
 use super::names::lower_name;
 use super::vicerpf_mods::manifest_text;
 use super::walk::files_under;
-use super::{ReadError, skip};
 use crate::files::Files;
-use crate::model::{Pack, PackError, Skipped};
+use crate::model::{Pack, PackError, Skipped, SkippedFile};
 use crate::read::formats::vicemod;
 
 /// The package's manifest, on top of it.
@@ -54,9 +54,11 @@ pub(super) fn set_aside_mounted(fs: &dyn Files, pack: &mut Pack, files: &[PathBu
                 .filter(|f| !f.starts_with(&stream) && !taken(pack, f)),
         );
     }
-    for f in left {
-        skip(pack, &f, Skipped::MountedFile);
-    }
+    pack.skipped
+        .extend(left.into_iter().map(|path| SkippedFile {
+            path,
+            why: Skipped::MountedFile,
+        }));
 }
 
 /// Whether a component of `pack` takes `f`, or it is set aside already.
