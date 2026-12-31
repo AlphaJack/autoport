@@ -195,6 +195,7 @@ fn car_of(fs: &dyn crate::files::Files, c: &Component) -> R<(s21::Car, Source)> 
             register: None,
             patches: Vec::new(),
             content: false,
+            live_dials: false,
             plugin_only: Vec::new(),
         }
     } else {

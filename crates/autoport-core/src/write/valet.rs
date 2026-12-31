@@ -10,6 +10,9 @@
 //!   parts (the game's item, price and unlock lists in memory), the moving spoiler, dents, kept parts,
 //!   and `valet_lights.txt` and `valet_glow.txt`.
 //!
+//! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
+//! the same row as `[gauges]`: its main model's donor's, under its main model's key.
+//!
 //! FORMATS.md -> "Valet (`valet.ini`)". After Valet's `src/loader/features.c` (`f_listed`,
 //! `f_roofs`, `f_check_register`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
@@ -23,6 +26,7 @@ use crate::ir::{Base, Car, RowSet, TableId, TableRows};
 use crate::model::{Component, Format};
 use crate::names::PatchKey;
 use crate::read::formats::s21;
+use crate::read::formats::text::hex64;
 use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Valet};
 use crate::read::game;
 use crate::read::table_diff::{self, List};
@@ -39,6 +43,8 @@ const DIAL_MODEL: &str = "_0x0B939623";
 /// The convertible roofs' pool of `data/gameconfig` (11 in 1.0.2.1), and the room Valet makes.
 pub const ROOF_POOL: u32 = 0xf9e0_c186;
 pub const ROOFS: u32 = 64;
+/// What ends the name of an s21 car's main model file, `<car>.zft`.
+const MODEL_FILE: &str = ".zft";
 /// The text table and language whose labels stand for every language's.
 const TEXTS: &str = "global";
 const ENGLISH: &str = "american";
@@ -198,26 +204,59 @@ fn dials_xml(game: &mut Game) -> Result<String, Error> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OwnDials(pub bool);
 
-/// `[gauges]`: the row the car gets, for its rows; the log line.
-fn gauges(game: &mut Game, v: &Valet, own: OwnDials, out: &mut Vec<TableRows>) -> String {
+/// The donor's row of the live displays' table under the car's code, for its rows; the log line.
+fn dial_row(game: &mut Game, codes: Codes, own: OwnDials, out: &mut Vec<TableRows>) -> String {
     if own.0 {
-        return "[gauges]: left out; the car's own dials table gives its row".to_owned();
+        return "left out; the car's own dials table gives its row".to_owned();
     }
-    let codes = Codes {
-        car: v.code,
-        donor: v.donor,
-    };
     match dials_xml(game).and_then(|x| dial_patch(&x, codes)) {
         Ok(Some(patch)) => {
             out.push(TableRows {
                 table: TableId::Path(format!("{DIALS_FILE}/{DIALS:016x}.zmt")),
                 rows: RowSet::XmlPatch(patch),
             });
-            "[gauges]: the donor's row of the live displays copied under the car's code".to_owned()
+            "the donor's row of the live displays copied under the car's code".to_owned()
         }
-        Ok(None) => "[gauges]: the car has a row of the live displays already".to_owned(),
-        Err(e) => format!("[gauges]: left out; {e}"),
+        Ok(None) => "the car has a row of the live displays already".to_owned(),
+        Err(e) => format!("left out; {e}"),
     }
+}
+
+/// `[gauges]`: the row the car gets, for its rows; the log line.
+fn gauges(game: &mut Game, v: &Valet, own: OwnDials, out: &mut Vec<TableRows>) -> String {
+    let codes = Codes {
+        car: v.code,
+        donor: v.donor,
+    };
+    format!("[gauges]: {}", dial_row(game, codes, own, out))
+}
+
+/// The s21 car's main model key and its donor's: its model graft `<car>.zft` and that graft's
+/// `like` (zVipeer's Gol G4: `94f2b19acf97833e`, like `81c17fd1616d25f4`).
+fn model_codes(s: &s21::Car) -> Option<Codes> {
+    let file = format!("{}{MODEL_FILE}", s.name);
+    let g = s
+        .grafts
+        .iter()
+        .find(|g| g.ty == Some(s21::MODEL_TYPE) && g.path.eq_ignore_ascii_case(&file))?;
+    let like = g.like.as_deref()?;
+    Some(Codes {
+        car: hex64(&g.name)?,
+        donor: hex64(like)?,
+    })
+}
+
+/// `"live_dials"` of the s21 car `s`: the row its main model gets, for its rows; the log line.
+fn live_dials(game: &mut Game, s: &s21::Car, own: OwnDials, out: &mut Vec<TableRows>) -> String {
+    model_codes(s).map_or_else(
+        || {
+            format!(
+                "left out; no model graft {}{MODEL_FILE} with a like names the car's model and its donor",
+                s.name
+            )
+        },
+        |codes| dial_row(game, codes, own, out),
+    )
 }
 
 /// Whether the car's register fragment names `item`'s code.
@@ -285,20 +324,29 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
 }
 
 /// Puts what the `valet.ini` of the s21 car `s` (component `c`) asks that is data in `car`'s rows,
-/// as [`add`]. Lines for the log; none without a `valet.ini`.
+/// as [`add`], and the row of the live displays its `"live_dials"` asks for. Lines for the log;
+/// none without either.
 pub fn with_car(game: &mut Game, car: &mut Car, s: &s21::Car, c: &Component) -> Vec<String> {
-    let found = match find(game.files(), c) {
-        None => return Vec::new(),
-        Some(Err(e)) => return vec![format!("{}: {e}", car.id)],
-        Some(Ok(f)) => f,
-    };
-    let own = s.grafts.iter().any(|g| {
+    let own = OwnDials(s.grafts.iter().any(|g| {
         g.like.is_none()
             && g.file.eq_ignore_ascii_case(DIALS_FILE)
             && u64::from_str_radix(&g.name, crate::read::formats::text::HEX)
                 .is_ok_and(|k| k == DIALS)
-    });
-    add(game, car, &found, OwnDials(own))
+    }));
+    let (mut lines, by_valet) = match find(game.files(), c) {
+        None => (Vec::new(), false),
+        Some(Err(e)) => (vec![format!("{}: {e}", car.id)], false),
+        Some(Ok(f)) => (add(game, car, &f, own), f.valet.wants(Ask::Gauges)),
+    };
+    if s.live_dials {
+        let line = if by_valet {
+            "left out; valet.ini [gauges] gives the row".to_owned()
+        } else {
+            live_dials(game, s, own, &mut car.shared)
+        };
+        lines.push(format!("{}: live dials: {line}", car.id));
+    }
+    lines
 }
 
 /// Puts what `found` asks that is data in `car`'s rows; `own` says whether the car gives its own
@@ -371,6 +419,39 @@ mod tests {
             dial_patch(TABLE, no_donor),
             Err(Error::NoDonor(2))
         ));
+    }
+
+    /// zVipeer's `"live_dials"` names no codes: the car's main model graft and its `like` give
+    /// them; its level-of-detail models and other grafts do not.
+    #[test]
+    fn live_dials_take_the_main_model_and_its_donor() {
+        let car = s21::read(
+            r#"{"name":"golg4","live_dials":"yes","grafts":[
+            {"file":"levels.rpf","name":"6ebfc6829638ca78","ty":3,"like":"52508ebc70cd3f15","path":"golg4_hi.zft"},
+            {"file":"packs.rpf","name":"1a8db524424f5b02","ty":11,"like":"2af21e4cc3c2cdea","path":"golg4.zft"},
+            {"file":"levels.rpf","name":"94f2b19acf97833e","ty":3,"like":"81c17fd1616d25f4","path":"GolG4.zft"}]}"#,
+        )
+        .unwrap();
+        let codes = model_codes(&car).unwrap();
+        assert_eq!(
+            codes,
+            Codes {
+                car: 0x94f2_b19a_cf97_833e,
+                donor: 0x81c1_7fd1_616d_25f4,
+            }
+        );
+        let patch = dial_patch(
+            &TABLE.replace("8877665544332211", &shown(codes.donor)),
+            codes,
+        )
+        .unwrap()
+        .unwrap();
+        assert!(patch.contains(&shown(codes.car)), "{patch}");
+        let no_like = s21::read(
+            r#"{"name":"c","grafts":[{"file":"levels.rpf","name":"01","ty":3,"path":"c.zft"}]}"#,
+        )
+        .unwrap();
+        assert!(model_codes(&no_like).is_none());
     }
 
     #[test]
