@@ -70,6 +70,8 @@ golden! {
     s21_shared_lists: S21, s21::shared_lists;
     s21_shared_grafts: S21, s21::grafts;
     valet: S21, s21::valet;
+    s21_ray_tracing: S21, s21::ray_tracing;
+    s21_audio_graft: S21, s21::audio_graft;
     sound_banks: S21, ranges::sound_banks;
     lncar: Cars, packs::lncar;
     vise_stream: Cars, packs::stream;

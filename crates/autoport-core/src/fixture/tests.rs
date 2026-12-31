@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use vicerpf_core::exe::MAGIC_DEC;
 use vicerpf_core::rpf::Entry;
 
-use super::{MODEL, NESTED, TABLE};
+use super::{MODEL, NESTED, TABLE, TREE};
 use crate::files::Memory;
 use crate::hash::name_hash;
 use crate::model::{DataRef, Range};
@@ -57,6 +57,7 @@ pub(crate) fn exe_file() -> Vec<u8> {
             NESTED => "rpf".to_owned(),
             MODEL => "zft".to_owned(),
             TABLE => "zmt".to_owned(),
+            TREE => "zbft".to_owned(),
             n => format!("x{n}"),
         };
         let at = NAMES + ty * 8;

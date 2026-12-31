@@ -138,3 +138,47 @@ pub(super) fn valet(host: &Memory, _game: &Path) {
     );
     host.put(&dir.join("valet.ini"), ini);
 }
+
+/// The car with ray-tracing trees (type 17, `core_bvh4.rpf`): one its donor's as it is, left out,
+/// and one of its own, staged.
+pub(super) fn ray_tracing(host: &Memory, game: &Path) {
+    fixture::add_trees(host, game);
+    let dir = bcps(host, "rt");
+    let json = dir.join("s21car.json");
+    let mut car: serde_json::Value = serde_json::from_slice(&host.get(&json).unwrap()).unwrap();
+    let key = |n: &str| format!("{:016x}", name_hash(n));
+    for (name, path) in [("bcps_hi", "rt_hi.s21diff"), ("bcps", "rt.s21diff")] {
+        car["grafts"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({
+                "file": fixture::TREES, "archive": key("levels/vehicles/fast_bvh"),
+                "name": key(name), "ty": fixture::TREE, "like": key("fast_hi"),
+                "virt": 0, "path": path
+            }));
+    }
+    host.put(&json, car.to_string());
+    host.put(
+        &dir.join("rt_hi.s21diff"),
+        diff(fixture::FAST_TREE, 0, &fixture::FAST_TREE[..1]),
+    );
+    host.put(&dir.join("rt.s21diff"), diff(fixture::FAST_TREE, 0, b"X"));
+}
+
+/// An s21 car whose only graft is an untyped audio metadata file (`audio.rpf`), staged by the path
+/// the game opens it by.
+pub(super) fn audio_graft(host: &Memory, game: &Path) {
+    let dir = cars().join("constellation").join("mods").join("bcps");
+    let key = format!("{:016x}", name_hash(fixture::REL));
+    let json = serde_json::json!({
+        "name": "bcps",
+        "grafts": [ { "file": "audio.rpf", "name": key, "from": key, "path": "game_common.s21diff" } ],
+        "parts": []
+    });
+    host.put(&dir.join("s21car.json"), json.to_string());
+    let mut g = crate::read::game::Archives::with_exe(host, game, fixture::exe());
+    let (a, e) = g.find("audio.rpf", name_hash(fixture::REL)).unwrap();
+    let stock = g.read_entry(a, &e).unwrap();
+    let at = u32::try_from(stock.len() - 2).unwrap();
+    host.put(&dir.join("game_common.s21diff"), diff(&stock, at, b"CK"));
+}
