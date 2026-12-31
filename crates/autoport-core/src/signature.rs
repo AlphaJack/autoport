@@ -19,6 +19,11 @@ pub const AT: usize = 5;
 pub const ON: [u8; 3] = [0x0F, 0x94, 0xC2];
 /// `xor dl,dl; nop`.
 pub const OFF: [u8; 3] = [0x30, 0xD2, 0x90];
+/// [`PATTERN`] with the check off already: [`OFF`] where [`ON`] was.
+///
+/// vicerpf's loader (`vicerpf_mods.dll`, which ViceHook's installer puts in its mods folder) writes
+/// the same bytes at the same place (vicerpf-modloader `vicerpf_mods.cpp`, `patchSignatureCheck`).
+pub const PATTERN_OFF: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x30, 0xD2, 0x90, 0xE9];
 
 /// Bytes read at once while scanning.
 const STEP: usize = 1 << 20;
@@ -133,6 +138,25 @@ pub fn find(
     read: impl FnMut(usize, &mut [u8]) -> bool,
 ) -> Result<usize, Error> {
     find_once(sections, &PATTERN, read).map(|rva| rva + AT)
+}
+
+/// The RVA to write [`OFF`] at, and what is there now: [`PATTERN`] found once; else, when it is
+/// nowhere, [`PATTERN_OFF`] found once, the check another mod turned off before (memory read as it
+/// is now, as on VISE).
+///
+/// # Errors
+/// Neither is there exactly once, or a section can't be read.
+pub fn find_live(
+    sections: &[Section],
+    mut read: impl FnMut(usize, &mut [u8]) -> bool,
+) -> Result<(usize, Live), Error> {
+    match find_once(sections, &PATTERN, &mut read) {
+        Ok(rva) => Ok((rva + AT, Live::On)),
+        Err(Error::Found(0)) => {
+            find_once(sections, &PATTERN_OFF, read).map(|rva| (rva + AT, Live::Off))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// The RVA of the one place of `pattern` in `sections`, read a step at a time with `read` (as
@@ -284,6 +308,32 @@ pub(crate) mod tests {
         assert_eq!(live(OFF), Ok(Live::Off));
         assert_eq!(live([0xE9, 0, 0]), Err(Error::Taken));
         assert!(found_off(0x10 + AT).contains("+0x10"));
+    }
+
+    #[test]
+    fn a_check_another_mod_turned_off_is_found_off() {
+        let mut off = PATTERN;
+        off[AT..AT + OFF.len()].copy_from_slice(&OFF);
+        assert_eq!(off, PATTERN_OFF);
+        let mut text = vec![0u8; 64];
+        text[8..8 + PATTERN.len()].copy_from_slice(&PATTERN);
+        let b = image(&text);
+        let sections = executable_sections(&b[..HEADERS]).unwrap();
+        assert_eq!(
+            find_live(&sections, reader(&b)),
+            Ok((0x2008 + AT, Live::On))
+        );
+        text[8..8 + PATTERN.len()].copy_from_slice(&PATTERN_OFF);
+        let b = image(&text);
+        assert_eq!(
+            find_live(&sections, reader(&b)),
+            Ok((0x2008 + AT, Live::Off))
+        );
+        assert_eq!(found(&b), Err(Error::Found(0)));
+        assert_eq!(
+            find_live(&sections, reader(&image(&[0u8; 64]))),
+            Err(Error::Found(0))
+        );
     }
 
     #[test]

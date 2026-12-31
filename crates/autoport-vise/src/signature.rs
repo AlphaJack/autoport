@@ -3,11 +3,13 @@
 //! As s21carloader's loader does (`signature_check_off`, s21carloader by S21, MIT): the pattern
 //! found once in the game image's executable sections (`autoport_core::signature`), made
 //! writable, written, protected again and the instruction cache flushed. Done in
-//! `vise_plugin_start_early`, before the game reads its archives.
+//! `vise_plugin_start_early`, before the game reads its archives. Bytes another loader turned off
+//! the same way already (vicerpf's `vicerpf_mods.dll`, which ViceHook installs) are left as they are
+//! and logged as theirs.
 
 use std::ffi::c_void;
 
-use autoport_core::signature::{self, Error, Section};
+use autoport_core::signature::{self, Error, Live, Section};
 use autoport_core::span::Span;
 
 /// The game image VISE matched, from `vise_plugin_start_early`.
@@ -91,13 +93,18 @@ pub(crate) fn sections(image: Image) -> Result<Vec<Section>, Error> {
     signature::executable_sections(&headers)
 }
 
-/// Turns the check off in `image`: a line for the log, or why it was left on.
+/// Turns the check off in `image`: a line for the log, or why it was left on. Off already (another
+/// loader was first): left so, and said.
 ///
 /// # Errors
-/// The pattern is not there exactly once, a section can't be read, or `VirtualProtect` fails.
+/// The pattern is not there exactly once, on or off, a section can't be read, or `VirtualProtect`
+/// fails.
 pub fn off(image: Image) -> Result<String, Error> {
     let sections = sections(image)?;
-    let rva = signature::find(&sections, |rva, out| read(image, rva, out))?;
+    let (rva, now) = signature::find_live(&sections, |rva, out| read(image, rva, out))?;
+    if now == Live::Off {
+        return Ok(signature::found_off(rva));
+    }
     let at = (image.base + rva) as *mut c_void;
     let len = signature::OFF.len();
     let mut old = 0u32;
