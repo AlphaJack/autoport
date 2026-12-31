@@ -461,7 +461,7 @@ mod tests {
             assert_eq!(*p, q);
             assert!((v - w).abs() < 1e-4, "{p}: {v} is not {w}");
         }
-        assert_eq!(c.shared, []);
+        assert_eq!(c.shared, Vec::<TableRows>::new());
         assert_eq!(left.len(), 3, "{left:?}");
         assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
         assert_eq!(c.sound.as_deref(), Some("jugular"));
@@ -502,7 +502,7 @@ mod tests {
         let mut c = car();
         let files = [file("vehicles.meta", &vehicles("VC_OPEN_WHEEL"))];
         let left = read(&mut c, "fusion", &files).unwrap();
-        assert_eq!(c.catalogue.fields, []);
+        assert_eq!(c.catalogue.fields, Vec::<Set>::new());
         assert_eq!(
             left[0],
             "vehicles.meta: vehicleClass VC_OPEN_WHEEL: no such class in the game, left out"
