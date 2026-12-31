@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use autoport_vise::write::run::{Process, run};
+use autoport_vise::write::run::{Process, Started, run};
 
 /// The exit code for a call without a runner folder.
 const USAGE: u8 = 2;
@@ -24,7 +24,7 @@ fn main() -> ExitCode {
         cwd: std::env::current_dir().ok(),
         ..Default::default()
     };
-    let done = run(&runner, &process);
+    let done = run(&runner, &process, &Started::now(None));
     for (level, line) in done.lines {
         println!("{level:?} {line}");
     }

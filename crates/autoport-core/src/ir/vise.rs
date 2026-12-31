@@ -22,7 +22,7 @@ use vicerpf_cars::newcar;
 
 use super::{Base, Car, RowSet, TableId, TableRows};
 use crate::names::PartKind;
-use crate::text::{dot_or_empty, lower_alnum};
+use crate::text::{dot_or_empty, lower_alnum, short_list};
 
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
@@ -139,6 +139,8 @@ pub struct Tables {
     pub register: Option<Vec<Vec<u8>>>,
     /// The keys of the entries vise-vfs merges.
     keys: Vec<u64>,
+    /// The tables left to Autoport and why, before [`tables`] makes them [`Self::left`].
+    held: Vec<(String, Why)>,
 }
 
 impl Tables {
@@ -326,6 +328,21 @@ fn left(what: &str, why: Why) -> String {
     format!("shared tables: {what} not merged by vise-vfs; {}", why.0)
 }
 
+/// One line per reason for the tables left to Autoport (`held`), in the order of their first.
+fn grouped(held: Vec<(String, Why)>) -> Vec<String> {
+    let mut by_why: Vec<(Why, Vec<String>)> = Vec::new();
+    for (what, why) in held {
+        match by_why.iter_mut().find(|(w, _)| *w == why) {
+            Some((_, whats)) => whats.push(what),
+            None => by_why.push((why, vec![what])),
+        }
+    }
+    by_why
+        .into_iter()
+        .map(|(why, whats)| left(&short_list(&whats), why))
+        .collect()
+}
+
 /// Whether vise-vfs takes `name` as a car name: 1 to 15 printable ASCII characters, no space.
 fn car_name(name: &str) -> bool {
     (1..=MAX_NAME).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_graphic())
@@ -363,12 +380,12 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
         None
     };
     match register {
-        Some(why) => out.left.push(left(REGISTER_KEY, why)),
+        Some(why) => out.held.push((REGISTER_KEY.to_owned(), why)),
         None => out.register = Some(given.frags.clone()),
     }
     if given.items.contains_key(&PartKind::Tints) {
-        out.left.push(left(
-            PartKind::Tints.as_str(),
+        out.held.push((
+            PartKind::Tints.as_str().to_owned(),
             Why("vise-vfs does not serve them"),
         ));
     }
@@ -378,6 +395,7 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     for (at, rows) in &given.entries {
         diff(&given, at, rows, ext, &mut manifest, &mut out);
     }
+    out.left = grouped(std::mem::take(&mut out.held));
     let vehicles: Vec<serde_json::Value> = manifest.vehicles.into_iter().map(Into::into).collect();
     let lists: Vec<(&str, Vec<serde_json::Value>)> = [
         (VEHICLES, vehicles),
@@ -426,7 +444,7 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
             Takes::Names | Takes::Items(_) => None,
         });
     if let Some(why) = why {
-        out.left.push(left(table.name(), why));
+        out.held.push((table.name().to_owned(), why));
         return;
     }
     if table.takes == Takes::Names {
@@ -461,7 +479,7 @@ fn diff(
         } else {
             Why("replaced whole, and vise-vfs takes diffs only")
         };
-        out.left.push(left(&what, why));
+        out.held.push((what, why));
         return;
     };
     let shared = TABLES.iter().any(|table| table.key == key) || [REGISTER, TINTS].contains(&key);
@@ -479,11 +497,11 @@ fn diff(
         None
     };
     if let Some(why) = why {
-        out.left.push(left(&what, why));
+        out.held.push((what, why));
         return;
     }
     let Some(ty) = ext(Located { file, archive, key }).filter(|ty| entry_type(ty)) else {
-        out.left.push(left(&what, Why("its type is not known")));
+        out.held.push((what, Why("its type is not known")));
         return;
     };
     let data = format!("diffs/{}-{key:016x}.s21diff", manifest.diffs.len());
@@ -710,6 +728,19 @@ mod tests {
         assert_eq!(t.merged, ["vehicles", "handling"]);
         assert_eq!(t.left, [left("rims", PATCHED)]);
         assert!(t.serves("vehiclehandling.zmt") && !t.serves("0xa95e3468b8ac9fca.zmt"));
+    }
+
+    #[test]
+    fn tables_left_for_one_reason_are_one_line() {
+        let held = ["vehicles", "models", "tints"]
+            .into_iter()
+            .zip([PATCHED, PATCHED, TOO_BIG])
+            .map(|(what, why)| (what.to_owned(), why))
+            .collect();
+        assert_eq!(
+            grouped(held),
+            [left("vehicles, models", PATCHED), left("tints", TOO_BIG)]
+        );
     }
 
     #[test]

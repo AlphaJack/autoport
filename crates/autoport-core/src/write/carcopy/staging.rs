@@ -16,6 +16,7 @@ use crate::ir::{Asset, Car, Named, Patch};
 use crate::read::changeset::{CarFile, rename_paths};
 use crate::read::rows;
 use crate::span::Span;
+use crate::text::short_list;
 
 /// A stock entry to change by other means than a vicerpf patch: s21 cars' shared tables
 /// (`s21cars.rs`).
@@ -501,6 +502,7 @@ impl Game {
 
 /// The changed stock tables of [`install`], named for the package and for byte ranges.
 fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
+    let mut resized = Vec::new();
     for (path, s) in stock {
         let name = path.rsplit('/').next().unwrap_or(path).to_owned();
         let bytes = s.loose()?;
@@ -520,12 +522,32 @@ fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
             out.changed
                 .push((s.archive, s.entry.clone(), s.bytes.clone()));
         } else {
-            out.left_out.push(format!(
-                "{path}: not as byte ranges, its virtual block changes size"
-            ));
+            resized.push(path.as_str());
         }
     }
+    out.left_out.extend(resized_lines(&resized));
     Ok(())
+}
+
+/// The lines for the tables at `paths` left out of byte ranges, one per file name: every
+/// language's `global.zldbmt` is one line, with the archives it is in.
+fn resized_lines(paths: &[&str]) -> Vec<String> {
+    let mut by_name: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for path in paths {
+        let (archive, name) = path.rsplit_once('/').unwrap_or(("", path));
+        by_name.entry(name).or_default().push(archive.to_owned());
+    }
+    by_name
+        .into_iter()
+        .map(|(name, archives)| {
+            let subject = match archives.as_slice() {
+                [one] if one.is_empty() => name.to_owned(),
+                [one] => format!("{one}/{name}"),
+                many => format!("{name} in {} archives ({})", many.len(), short_list(many)),
+            };
+            format!("{subject}: not as byte ranges, its virtual block changes size")
+        })
+        .collect()
 }
 
 /// A changed stock table `path` under its file name, and under its path in `data.rpf`.
@@ -564,4 +586,40 @@ pub(super) fn stock_model(file: &str) -> bool {
         .or_else(|| stem.strip_suffix("_mid"))
         .unwrap_or(stem);
     crate::read::stock::is_stock(car)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tables_left_out_are_one_line_per_name() {
+        let langs = [
+            "american",
+            "brazilian",
+            "french",
+            "german",
+            "italian",
+            "polish",
+            "russian",
+        ];
+        let mut paths: Vec<String> = langs
+            .iter()
+            .map(|l| format!("data.rpf/data/lang/{l}_final.rpf/global.zldbmt"))
+            .collect();
+        paths.push("packs.rpf/v.rpf/lights_and_vehicleinfo.zmt".into());
+        let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        assert_eq!(
+            resized_lines(&refs),
+            [
+                "global.zldbmt in 7 archives (data.rpf/data/lang/american_final.rpf, \
+                 data.rpf/data/lang/brazilian_final.rpf, data.rpf/data/lang/french_final.rpf, \
+                 data.rpf/data/lang/german_final.rpf, data.rpf/data/lang/italian_final.rpf, \
+                 data.rpf/data/lang/polish_final.rpf and 1 more): not as byte ranges, its \
+                 virtual block changes size",
+                "packs.rpf/v.rpf/lights_and_vehicleinfo.zmt: not as byte ranges, its virtual \
+                 block changes size",
+            ]
+        );
+    }
 }

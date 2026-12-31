@@ -20,5 +20,6 @@ workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 autoport-core = { path = "../autoport-core" }
 autoport-vise = { path = "../autoport-vise" }
+libc = "0.2.192"
 pengvin-mod = { path = "../pengvin-mod" }
 serde_json = "1.0.157"
