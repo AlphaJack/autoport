@@ -11,17 +11,17 @@ use super::{Error, Files, PIECE, R, RECORDS};
 use crate::error;
 use crate::files::Op;
 use crate::model::{CarCopy, Component, CopySource, Format};
-use crate::read::changeset::{CAR_FILES, CarFile};
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
+use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::czft;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
-use crate::{read::scan, read::unpack, write::s21cars};
+use crate::{read::unpack, write::s21cars};
 
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
@@ -39,7 +39,7 @@ pub(super) fn read_files(
     root: &Path,
 ) -> R<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
-    for f in scan::files_under(fs, root) {
+    for f in crate::files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };
@@ -140,7 +140,7 @@ pub(super) fn mod_files(
             } else {
                 (&c.path, true)
             };
-            for f in scan::files_under(game.files(), dir) {
+            for f in crate::files::files_under(game.files(), dir) {
                 let name = f
                     .file_name()
                     .map_or_else(Default::default, |n| n.to_string_lossy());

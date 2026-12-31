@@ -1,6 +1,6 @@
 //! The game's own vehicle models (1.0.2.1), from the vendored list in `vehicles.rs`.
 
-use crate::read::vehicles::{VEHICLES, vehicle_by_model};
+use crate::game::vehicles::{VEHICLES, vehicle_by_model};
 
 /// `true` for a stock model name (any case).
 #[must_use]

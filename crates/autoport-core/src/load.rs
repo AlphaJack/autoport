@@ -87,7 +87,7 @@ const MAX_INNER: usize = 16;
 
 /// Archives inside a pack that has nothing else to load (at most [`MAX_INNER`]).
 fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = scan::files_under(fs, root)
+    let mut found: Vec<PathBuf> = crate::files::files_under(fs, root)
         .into_iter()
         .filter(|f| unpack::sniff(fs, f).is_some())
         .collect();

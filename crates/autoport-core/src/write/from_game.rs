@@ -21,7 +21,7 @@ use crate::read::scan::Below as _;
 use crate::span::Span;
 use crate::write::apply::Serve;
 use crate::write::rebuild::{RebuildError, Rebuilt};
-use crate::{game, hash, read::scan, read::stock};
+use crate::{game, game::stock, hash, read::scan};
 use fixes::Bases;
 
 mod fixes;
@@ -620,7 +620,7 @@ pub(crate) fn redirect_ranges(
 
 /// Stock models whose resources (`<model>.zft`, `_hi`, `_mid`, `_lo`) are in `dir`.
 pub(crate) fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
-    let mut out: Vec<String> = scan::files_under(fs, dir)
+    let mut out: Vec<String> = crate::files::files_under(fs, dir)
         .iter()
         .filter_map(|f| f.file_stem()?.to_str().map(str::to_owned))
         .filter_map(|stem| {
@@ -637,7 +637,7 @@ pub(crate) fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
 
 /// The `.ctex` files of a Czft folder (not its add-ons in `new/`).
 fn ctex_files(fs: &dyn Files, dir: &Path) -> Vec<PathBuf> {
-    scan::files_under(fs, dir)
+    crate::files::files_under(fs, dir)
         .into_iter()
         .filter(|f| {
             f.extension()
@@ -654,7 +654,7 @@ fn read_pools(fs: &dyn Files, game_dir: &Path) -> Vec<(String, ctex::Pool)> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for f in scan::files_under(fs, &dir) {
+    for f in crate::files::files_under(fs, &dir) {
         let is_pool = f
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"));
@@ -685,11 +685,11 @@ fn textures(
     let out = out_dir(cache, "textures", c);
     let mut inputs = files.clone();
     if let Some(d) = find_game_file(host, game_dir, POOLS) {
-        inputs.extend(scan::files_under(host, &d));
+        inputs.extend(crate::files::files_under(host, &d));
     }
     let inputs = stamp(host, &inputs);
     let (converted, names) = if fresh(host, &out, &inputs) {
-        let converted = scan::files_under(host, &out)
+        let converted = crate::files::files_under(host, &out)
             .iter()
             .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
             .count();
@@ -873,7 +873,7 @@ mod tests {
         let c = of(&packs, Format::CzftReplace);
         assert_eq!(c.support, Support::Ready, "{log:?}");
         let t = of(&packs, Format::ViseTextures);
-        let staged: Vec<PathBuf> = scan::files_under(&host, &t.path)
+        let staged: Vec<PathBuf> = crate::files::files_under(&host, &t.path)
             .into_iter()
             .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
             .collect();

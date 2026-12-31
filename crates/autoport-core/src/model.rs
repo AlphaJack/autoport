@@ -365,10 +365,3 @@ pub struct Pack {
     /// Problems reading it (bad archive, unknown layout).
     pub errors: Vec<PackError>,
 }
-
-/// One file of Autoport's VISE package: where it comes from, and its path inside the package.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Staged {
-    pub src: PathBuf,
-    pub rel: String,
-}

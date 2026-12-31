@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stock_or_part};
-use super::walk::{Below as _, files_under, is_resource, is_v_resource};
+use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
-use crate::files::Files;
+use crate::files::{Files, files_under};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, Refusal, StagedCopy, Support};
 
 pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
@@ -179,10 +179,10 @@ fn note_adds(fs: &dyn Files, stream: &Path, c: &mut Component, catalogue: bool) 
             .into_iter()
             .filter_map(|f| {
                 let rel = f.strip_prefix(stream).ok()?.to_string_lossy().into_owned();
-                Some(crate::model::Staged { src: f, rel })
+                Some(crate::vise::Staged { src: f, rel })
             })
             .collect();
-        let d = crate::read::changeset::declare(&files, "");
+        let d = crate::vise::changeset::declare(&files, "");
         if !d.vehicles.is_empty() {
             c.notes.push(format!(
                 "complete add-on sets, startup declarations ready: {}",

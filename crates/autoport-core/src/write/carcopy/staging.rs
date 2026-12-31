@@ -13,10 +13,10 @@ use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, label
 use crate::error;
 use crate::files::Files;
 use crate::ir::{Asset, Car, Named, Patch};
-use crate::read::changeset::{CarFile, rename_paths};
 use crate::read::rows;
 use crate::span::Span;
 use crate::text::short_list;
+use crate::vise::changeset::{CarFile, rename_paths};
 
 /// A stock entry to change by other means than a vicerpf patch: s21 cars' shared tables
 /// (`s21cars.rs`).
@@ -639,7 +639,7 @@ pub(super) fn stock_model(file: &str) -> bool {
         .strip_suffix("_hi")
         .or_else(|| stem.strip_suffix("_mid"))
         .unwrap_or(stem);
-    crate::read::stock::is_stock(car)
+    crate::game::stock::is_stock(car)
 }
 
 #[cfg(test)]

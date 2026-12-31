@@ -23,10 +23,10 @@ use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, StagedCopy, Support};
 use crate::plan::Plan;
-use crate::read::changeset::CarFile;
 use crate::read::formats::{opensix_pack, vicerpf};
 use crate::read::register::Renaming;
 use crate::read::rows;
+use crate::vise::changeset::CarFile;
 use crate::write::apply::Serve;
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game};
@@ -235,7 +235,7 @@ pub fn build(
             let out = cache.join("carcopy").join(format!("{key:016x}"));
             let mut paths = game_paths(game_dir);
             paths.extend(if host.is_dir(&c.path) {
-                scan::files_under(host, &c.path)
+                crate::files::files_under(host, &c.path)
             } else {
                 vec![c.path.clone()]
             });
@@ -322,7 +322,7 @@ fn find_donor(host: &dyn Host, g: &mut Game, c: &Component, copy: &mut CarCopy) 
 /// A loose add-on set's own `<car>_vehicleinfostr.zmt` in `dir`, whatever its case.
 fn set_sheet(fs: &dyn crate::files::Files, dir: &Path, car: &str) -> Option<PathBuf> {
     let want = format!("{car}{}", scan::SET_SHEET);
-    scan::files_under(fs, dir).into_iter().find(|f| {
+    crate::files::files_under(fs, dir).into_iter().find(|f| {
         f.parent() == Some(dir)
             && f.file_name()
                 .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&want))
@@ -636,7 +636,7 @@ const UNSIGNED: &str = ".unsigned";
 
 /// The game files rebuilt whole under `dir`, by their path in the package.
 fn unsigned(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Unsigned> {
-    scan::files_under(fs, dir)
+    crate::files::files_under(fs, dir)
         .into_iter()
         .filter_map(|src| {
             let rel = src.strip_prefix(dir).ok()?;
@@ -655,7 +655,7 @@ const CATALOGUE: &str = ".catalogue";
 /// What [`shared`] wrote to `dir` before.
 fn cached(fs: &dyn crate::files::Files, dir: &Path) -> R<Shared> {
     let mut out = Shared::default();
-    for f in scan::files_under(fs, dir) {
+    for f in crate::files::files_under(fs, dir) {
         let Ok(rel) = f.strip_prefix(dir) else {
             continue;
         };
@@ -861,7 +861,7 @@ fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car>
 /// The files under `root` (a vicerpf mod folder) as assets, by their path in it.
 fn mod_assets(fs: &dyn crate::files::Files, root: &Path) -> R<Vec<Named>> {
     let mut out = Vec::new();
-    for f in scan::files_under(fs, root) {
+    for f in crate::files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };

@@ -189,7 +189,7 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String
 /// How many files the built folder `out` holds, leaving out Autoport's own (`.inputs`,
 /// `.requests` ...).
 pub(crate) fn built_files(fs: &dyn Files, out: &Path) -> usize {
-    crate::read::scan::files_under(fs, out)
+    crate::files::files_under(fs, out)
         .iter()
         .filter(|f| {
             !f.strip_prefix(out)
@@ -212,7 +212,7 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
     };
     Some(Rebuilt {
         files,
-        ranges: crate::read::scan::files_under(fs, &out.join(SERVE)).len(),
+        ranges: crate::files::files_under(fs, &out.join(SERVE)).len(),
         skipped: lines(SKIPPED),
         notes: lines(NOTES),
         cached: true,
@@ -223,7 +223,7 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
 /// otherwise is left out.
 pub(crate) fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Serve> {
     let dir = out.join(SERVE);
-    let mut found = crate::read::scan::files_under(fs, &dir);
+    let mut found = crate::files::files_under(fs, &dir);
     found.sort();
     found
         .into_iter()
@@ -1284,7 +1284,7 @@ mod tests {
     }
     /// The loose files a rebuild wrote into `out`, but Autoport's own.
     fn written(host: &Memory, out: &Path) -> Vec<PathBuf> {
-        crate::read::scan::files_under(host, out)
+        crate::files::files_under(host, out)
             .into_iter()
             .filter(|f| {
                 !f.strip_prefix(out)

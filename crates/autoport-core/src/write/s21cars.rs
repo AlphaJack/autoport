@@ -21,17 +21,17 @@ use crate::hash::name_hash;
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Format, Pack, Support};
 use crate::names::PartKind;
-use crate::read::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::read::formats::s21::{self, Graft};
 use crate::read::register::Renaming;
 use crate::read::rows;
+use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Edit, Game, Keyed};
 use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
-use crate::{game, read::memo, read::scan};
+use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
 
@@ -178,7 +178,7 @@ impl Source {
     /// The files whose changes the cache depends on.
     fn paths(&self, c: &Component) -> Vec<PathBuf> {
         match self {
-            Self::Dir(fs, d) => scan::files_under(&**fs, d),
+            Self::Dir(fs, d) => crate::files::files_under(&**fs, d),
             Self::Dll(..) => vec![c.path.clone()],
         }
     }
@@ -773,7 +773,7 @@ fn shared_lists(host: &dyn Host, c: &Component, cars: &[String], out: &Path) -> 
     if !cars.contains(&target) {
         return Err(Error::NotInCar(format!("no pack has the s21 car {target}")));
     }
-    let text = stamp(host, &scan::files_under(host, &c.path));
+    let text = stamp(host, &crate::files::files_under(host, &c.path));
     crate::files::write(host, &out.join(STAMP), text)?;
     Ok(format!("lists for the s21 car {target}, used with it"))
 }

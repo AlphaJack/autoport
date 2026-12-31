@@ -60,7 +60,7 @@ pub const CATALOGUE: &str = "stream/_shared/lights_and_vehicleinfo.zmt";
 /// Where rebuilt files for vise-vfs's loose mount go, in a rebuilt folder and in the package.
 pub const OVERRIDES: &str = "overrides";
 
-pub use crate::model::Staged;
+pub use crate::vise::Staged;
 
 /// Where VISE Manager moves a package it turns off: `packages/.disabled/<id>/`
 /// (`mod_package.hpp`, `disabled_directory_name`).
@@ -104,7 +104,7 @@ pub const VISE_CAPS: Caps = Caps {
 /// the patch, and their folders.
 const RESERVE_FILES: usize = 3;
 const RESERVE_ENTRIES: usize = 8;
-/// The patch's bytes: [`crate::read::changeset`]'s limit of declarations keeps it far under.
+/// The patch's bytes: [`crate::vise::changeset`]'s limit of declarations keeps it far under.
 const RESERVE_PATCH_BYTES: u64 = 1 << 20;
 
 /// What did not fit in the package: a pack's folder (`stream/<pack>`), or one file.
@@ -205,10 +205,10 @@ fn car_len(name: &str) -> Option<usize> {
     let base = base
         .strip_suffix(".zbft")
         .map_or_else(|| base.to_owned(), |stem| format!("{stem}.zft"));
-    crate::read::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
+    crate::vise::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
 }
 
-/// Whether [`changeset::declare`](crate::read::changeset::declare) may link the file a second
+/// Whether [`changeset::declare`](crate::vise::changeset::declare) may link the file a second
 /// time (an add-on's part): it then counts twice.
 fn may_link(rel: &str) -> bool {
     let p = Path::new(rel);
@@ -217,7 +217,7 @@ fn may_link(rel: &str) -> bool {
         .is_some_and(|n| n.eq_ignore_ascii_case("addon"))
         && p.file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(|n| crate::read::changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
+            .is_some_and(|n| crate::vise::changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
 }
 
 /// Keeps `files` (in priority order) within `caps` less `reserve` bytes: each pack's folder whole,
@@ -381,7 +381,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
     };
     let root = c.built.as_ref().unwrap_or(&c.path);
     let mut out = Vec::new();
-    for f in crate::read::scan::files_under(fs, root) {
+    for f in crate::files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };
@@ -429,7 +429,7 @@ fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -
     };
     let (dir, mount) = (copy.dir(), copy.mount());
     let mut out = Vec::new();
-    for f in crate::read::scan::files_under(fs, &mount) {
+    for f in crate::files::files_under(fs, &mount) {
         let placed = |from: &Path| f.strip_prefix(from).ok().and_then(staged::placed);
         let Some(rel) = placed(&mount) else {
             continue;
@@ -1020,7 +1020,7 @@ fn built(
     }
     let named = [
         (
-            crate::read::changeset::PATCH,
+            crate::vise::changeset::PATCH,
             c.patch.map(String::into_bytes),
         ),
         (spawn_menu::ENTRY, c.script.map(|s| s.as_bytes().to_vec())),
@@ -1136,7 +1136,7 @@ impl OwnRows {
     /// in that catalogue's folder.
     fn covers(&self, files: &[Staged], vehicle: &str) -> bool {
         files.iter().any(|f| {
-            crate::read::changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
+            crate::vise::changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
                 && self.folders.iter().any(|d| {
                     f.rel
                         .strip_prefix(d.as_str())
@@ -1370,7 +1370,7 @@ fn catalogued(
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
 ) -> Catalogued {
-    let mut declared = crate::read::changeset::declare(files, ID);
+    let mut declared = crate::vise::changeset::declare(files, ID);
     // the catalogues packs ship go in the register, add-ons or not: one whole register loads
     let shipped = files.iter().any(|f| ships_register(&f.rel));
     let (table, addons, left, own) =
@@ -1394,7 +1394,7 @@ fn catalogued(
     let files: Vec<Staged> = files
         .iter()
         .filter(|f| {
-            crate::read::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
+            crate::vise::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
                 && !own.taken.contains(&f.rel)
         })
         .cloned()
@@ -1410,7 +1410,7 @@ fn catalogued(
 
 /// What [`catalogued`] gives.
 struct Catalogued {
-    declared: crate::read::changeset::Declared,
+    declared: crate::vise::changeset::Declared,
     /// Files written in place of those staged.
     tables: Writes,
     /// The add-ons that went in.

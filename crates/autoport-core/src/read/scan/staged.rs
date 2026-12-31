@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 
 use super::names::{ext, lower_name};
-use super::walk::{files_under, part_name};
-use crate::files::Files;
+use super::walk::part_name;
+use crate::files::{Files, files_under};
 use crate::model::{Pack, Skipped, SkippedFile, StagedCopy};
 
 /// The folder of the copies, and each copy's folder of files.

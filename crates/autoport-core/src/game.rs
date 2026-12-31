@@ -12,6 +12,8 @@ use vicerpf_core::rpf::{Archive, Entry, Header, Source, needs};
 use crate::files::{Files, Shared};
 
 mod errors;
+pub mod stock;
+pub mod vehicles;
 pub use errors::{Error, OpenError};
 
 /// The executable that holds the archives' keys, in the game folder.
