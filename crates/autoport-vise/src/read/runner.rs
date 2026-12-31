@@ -94,8 +94,10 @@ autoport_core::names! {
     }
 }
 
-/// The version of VISE in `runner`, from its `vise-bundle.json`, when it is [`package::MIN_VISE`]
-/// or later (or does not start with three numbers) and has its table merge helper.
+/// The version of VISE in `runner`, from its `vise-bundle.json`.
+///
+/// It is [`package::MIN_VISE`] or later (or does not start with three numbers), and VISE has its
+/// table merge helper.
 ///
 /// # Errors
 /// The bundle file names an older VISE, or cannot be read; or `vise_table_merge.dll` is missing

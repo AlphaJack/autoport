@@ -27,9 +27,10 @@ use crate::plan::{self, Plan};
 use crate::write::spawn_menu;
 
 pub use crate::vise::ID;
-/// The first VISE whose vise-vfs reads all Autoport writes: byte ranges from `ranges/`, `.needs`
-/// sidecars, new streamed files by key (`addon/0x<key>`) and shared-table rows from `tables/`,
-/// whose merged register it serves the game by name (VISE #686).
+/// The first VISE whose vise-vfs reads all Autoport writes.
+///
+/// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`) and
+/// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686).
 pub const MIN_VISE: [u32; 3] = [1, 2, 5];
 
 /// The three numbers VISE `version` starts with (`1.2.5`, or `1.2.5-pengvin.1` for `PengVIn`'s port).
