@@ -205,6 +205,21 @@ pub struct Component {
     /// The copy of its pack's shared files its own plugin puts in place at start, when it has one
     /// (the V Cars packs').
     pub staged: Option<StagedCopy>,
+    /// Whole game files its pack's installer would put in the game's `mods/` folder for it, served
+    /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`).
+    pub loose: Vec<LooseFile>,
+}
+
+/// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
+/// `overrides/<path>`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LooseFile {
+    /// The file in the pack.
+    pub path: PathBuf,
+    /// Its path below the mount, a component each (`audio`, `config`, `game_common.dat581.rel`).
+    pub at: Vec<String>,
+    /// Its size.
+    pub len: u64,
 }
 
 /// A copy of a pack's shared files its plugin puts in place at start.
@@ -301,6 +316,7 @@ impl Component {
             sound: None,
             like: None,
             staged: None,
+            loose: Vec::new(),
         }
     }
 }
@@ -325,6 +341,10 @@ pub enum Skipped {
     /// A loose file of a ViceHook package at a game path (`data/<mount>/<path>`, not
     /// `data/stream/`): only vicerpf's loader (`vicerpf_mods.dll`) serves those.
     MountedFile,
+    /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder
+    /// (`registry/<variant>/mods/`): the catalogue and handling with the car's rows, which Autoport
+    /// builds itself, or another variant's copy.
+    Prepared,
 }
 
 #[derive(Debug, Clone)]

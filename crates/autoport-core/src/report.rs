@@ -202,6 +202,14 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
+    let prepared = count(Skipped::Prepared);
+    if prepared > 0 {
+        writeln!(
+            s,
+            "  {prepared} file(s) its installer prepared for the game's mods/ folder, not used; Autoport builds the car's rows itself"
+        )
+        .ok();
+    }
     let (inst, luau) = (count(Skipped::Installer), count(Skipped::Luau));
     let lua = count(Skipped::Lua);
     if inst > 0 {

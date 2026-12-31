@@ -214,7 +214,7 @@ fn new_cars(adds: &BTreeSet<String>) -> Vec<String> {
 }
 
 /// Vehicle Forge's package file, next to a car's `addon/` folder.
-const FORGE_PACKAGE: &str = "rvr-package.ini";
+pub(super) const FORGE_PACKAGE: &str = "rvr-package.ini";
 
 /// A `stream` folder whose new cars `adds` are all Vehicle Forge add-ons with a `template`: one car
 /// copy of the template per car, with the car's own models over it.
