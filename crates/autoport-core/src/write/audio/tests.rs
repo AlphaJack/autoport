@@ -410,12 +410,12 @@ fn a_car_s_whole_file_goes_on_it_as_changes() {
         edits: vec![change_of("jugular", 7)],
         ..sounds.clone()
     };
-    let whole = PathBuf::from("pack/good.rel");
+    let whole = PathBuf::from("pack").join("whole.rel");
     host.put(
         &whole,
         merged(&[("p", &made)], &[]).settings.write().unwrap(),
     );
-    let garbled = PathBuf::from("pack/bad.rel");
+    let garbled = PathBuf::from("pack").join("garbled.rel");
     host.put(&garbled, b"not audio settings".to_vec());
     let car = |id: &str, path: &PathBuf| {
         let from = Component::new(Format::RangeDat, PathBuf::from("pack"), id);

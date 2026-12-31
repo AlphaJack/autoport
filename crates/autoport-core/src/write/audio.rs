@@ -86,6 +86,13 @@ struct Added {
     at: u32,
 }
 
+/// An object's offset, and its copy's.
+#[derive(Debug, Clone, Copy)]
+struct Moved {
+    from: u32,
+    to: u32,
+}
+
 /// A pack's change in place, as it was kept.
 #[derive(Debug)]
 struct Claim<'a> {
@@ -347,13 +354,14 @@ impl State {
             };
             let bytes = grown(old, &added).write()?;
             let new = self.put(&bytes)?;
-            self.repoint(at, new);
+            self.repoint(Moved { from: at, to: new });
         }
         Ok(())
     }
 
-    /// The index records of the object at `from` point at `to`.
-    fn repoint(&mut self, from: u32, to: u32) {
+    /// The index records of the object at `moved.from` point at `moved.to`.
+    fn repoint(&mut self, moved: Moved) {
+        let Moved { from, to } = moved;
         for k in self.s.short.iter_mut().filter(|k| k.at == from) {
             k.at = to;
             self.short.insert(k.key, to);
