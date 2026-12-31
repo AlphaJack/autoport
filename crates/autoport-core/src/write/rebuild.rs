@@ -346,10 +346,7 @@ fn pool_textures(
         let mut textures = std::collections::BTreeSet::new();
         for (key, record) in records {
             if !pool.set_record(key, record) {
-                return Err(RebuildError::RecordMoved {
-                    file: file.clone(),
-                    key,
-                });
+                return Err(RebuildError::RecordMoved { file, key });
             }
             textures.insert(key);
         }
