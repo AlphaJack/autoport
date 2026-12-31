@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use autoport_core::ir;
 use autoport_core::names::PartKind;
 use autoport_core::text::lower_alnum;
+use autoport_core::vise::valid;
 
 use super::donors::Donor;
 use super::model::Model;
@@ -540,7 +541,7 @@ pub fn make(
 /// mod's `audioNameHash`, `autoport_core::sound`), when it is a name.
 fn json(name: &str, grafts: &[Graft], kinds: &[PartKind], sound: Option<&str>) -> String {
     let sound = sound
-        .filter(|s| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+        .filter(|s| valid(s))
         .map_or_else(String::new, |s| format!("\n \"sound\": \"{s}\","));
     let mut j = vec![format!("{{\n \"name\": \"{name}\",{sound}\n \"grafts\": [")];
     for (i, x) in grafts.iter().enumerate() {

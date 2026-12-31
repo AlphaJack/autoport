@@ -23,8 +23,9 @@ use crate::hash::name_hash;
 use crate::signature::{self, Section};
 use vicerpf_core::hash::joaat;
 
-/// The code around the call: `mov rax,[rcx+0xB0]; mov rsi,rcx; mov r8d,<bike spare>; mov
-/// edx,<car spare>; mov al,[rax+0xFA]; lea ecx,[rax-7]; cmp cl,2; mov rcx,rsi; cmovb edx,r8d;
+/// The code around the call, ending with its `E8`.
+///
+/// `mov rax,[rcx+0xB0]; mov rsi,rcx; mov r8d,<bike spare>; mov edx,<car spare>; mov al,[rax+0xFA]; lea ecx,[rax-7]; cmp cl,2; mov rcx,rsi; cmovb edx,r8d;
 /// cmp al,2; cmove edx,r8d; call`.
 pub const PATTERN: [u8; 47] = [
     0x48, 0x8B, 0x81, 0xB0, 0x00, 0x00, 0x00, 0x48, 0x89, 0xCE, 0x41, 0xB8, 0xB8, 0xA6, 0xEA, 0x5D,
