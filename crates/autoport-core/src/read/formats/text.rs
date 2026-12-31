@@ -14,6 +14,11 @@ pub(crate) fn hex32(s: &str) -> Option<[u8; SHA_LEN]> {
     Some(out)
 }
 
+/// The 64-bit key written in hex in `s`.
+pub(crate) fn hex64(s: &str) -> Option<u64> {
+    u64::from_str_radix(s, HEX).ok()
+}
+
 /// The bytes written in hex in `s`, two digits each.
 pub(crate) fn hex_bytes(s: &str) -> Option<Vec<u8>> {
     if !s.len().is_multiple_of(2) {

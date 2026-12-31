@@ -26,6 +26,7 @@ use crate::ir::{Base, Car, RowSet, TableId, TableRows};
 use crate::model::{Component, Format};
 use crate::names::PatchKey;
 use crate::read::formats::s21;
+use crate::read::formats::text::hex64;
 use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Valet};
 use crate::read::game;
 use crate::read::table_diff::{self, List};
@@ -238,10 +239,10 @@ fn model_codes(s: &s21::Car) -> Option<Codes> {
         .grafts
         .iter()
         .find(|g| g.ty == Some(s21::MODEL_TYPE) && g.path.eq_ignore_ascii_case(&file))?;
-    let key = |h: &str| u64::from_str_radix(h, crate::read::formats::text::HEX).ok();
+    let like = g.like.as_deref()?;
     Some(Codes {
-        car: key(&g.name)?,
-        donor: key(g.like.as_deref()?)?,
+        car: hex64(&g.name)?,
+        donor: hex64(like)?,
     })
 }
 
