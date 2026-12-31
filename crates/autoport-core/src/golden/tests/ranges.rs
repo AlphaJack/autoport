@@ -303,7 +303,7 @@ pub(super) fn car_recipe(host: &Memory, game: &Path) {
     host.put(&pack.join("installer").join("car.json"), json.to_string());
 }
 
-/// OpenSix Lite's redirect of `fast`'s model to a copy of its stored bytes appended to
+/// `OpenSix` Lite's redirect of `fast`'s model to a copy of its stored bytes appended to
 /// `levels.rpf`, its archive told apart by an id written into the test game. The list's text.
 fn opensix_list(host: &Memory, game: &Path, dir: &Path) -> (String, Entry) {
     const ID: u64 = 0x0123_4567_89AB_CDEF;
@@ -352,14 +352,14 @@ fn opensix_list(host: &Memory, game: &Path, dir: &Path) -> (String, Entry) {
     (list, entry)
 }
 
-/// An OpenSix Lite pack.
+/// An `OpenSix` Lite pack.
 pub(super) fn opensix_lite(host: &Memory, game: &Path) {
     let dir = cars().join("crx").join("mods");
     let (list, _) = opensix_list(host, game, &dir);
     host.put(&dir.join("opensix-lite.txt"), list);
 }
 
-/// An OpenSix Lite pack and its car fix: the same list, and DFX2 edits of the first chunk.
+/// An `OpenSix` Lite pack and its car fix: the same list, and DFX2 edits of the first chunk.
 pub(super) fn opensix_fix(host: &Memory, game: &Path) {
     let dir = cars().join("crx").join("mods");
     let (list, entry) = opensix_list(host, game, &dir);

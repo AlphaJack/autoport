@@ -1,5 +1,5 @@
 //! The harness: one test per format of `FORMATS.md`, each a start of Autoport as the hosts run it
-//! (`autoport-vise` `run.rs`, without the host's own files), twice.
+//! (the VISE plugin's `run.rs`, without the host's own files), twice.
 
 use std::fmt::Write as _;
 use std::io;

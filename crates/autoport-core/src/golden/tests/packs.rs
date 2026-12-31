@@ -16,12 +16,20 @@ use crate::write::carcopy;
 /// A stock model of the real game, which packs replace by name.
 const STOCK: &str = "akane";
 
-/// A loose resource of `body`, as vise-vfs takes it.
+/// Virtual and physical block bytes of [`resource`], their version nibbles in the low bits.
+const SYS: u32 = 0x16;
+const GFX: u32 = 0x12;
+/// The decoded bytes of [`resource`]: both blocks.
+const BLOCKS: usize = 32;
+
+/// A loose resource of `body` (zero-filled to its two blocks), as vise-vfs takes it.
 fn resource(body: &[u8]) -> Vec<u8> {
+    assert!(body.len() <= BLOCKS);
     let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
-    b.extend(0x10u32.to_le_bytes());
-    b.extend(0x10u32.to_le_bytes());
+    b.extend(SYS.to_le_bytes());
+    b.extend(GFX.to_le_bytes());
     b.extend(body);
+    b.resize(b.len() + BLOCKS - body.len(), 0);
     b
 }
 
@@ -84,7 +92,7 @@ pub(super) fn addon_set(host: &Memory, _game: &Path) {
     host.put(&cars().join("a45").join("kiki_a45.luau"), "-- dashboard\n");
 }
 
-/// An AmericasM resource of `car`'s models.
+/// An `AmericasM` resource of `car`'s models.
 fn americasm_pack(host: &Memory, pack: &str, car: &str) {
     let dir = cars().join(pack);
     host.put(&dir.join("resource.toml"), "[resource]\napi_version = 2\n");
@@ -155,7 +163,7 @@ pub(super) fn bikepack(host: &Memory, _game: &Path) {
     );
 }
 
-/// An LNcarLoader add-on of `fast` with its three models, one headed and two by `virt`.
+/// An `LNcarLoader` add-on of `fast` with its three models, one headed and two by `virt`.
 pub(super) fn lncar(host: &Memory, _game: &Path) {
     let dir = cars().join("lncar").join("mods").join("mycar");
     host.put(
@@ -169,7 +177,7 @@ pub(super) fn lncar(host: &Memory, _game: &Path) {
     host.put(&dir.join("mycar.zft"), [3u8; 32]);
 }
 
-/// An OpenSix package holding a vehicle pack of `fast`.
+/// An `OpenSix` package holding a vehicle pack of `fast`.
 pub(super) fn opensix_package(host: &Memory, _game: &Path) {
     let body: Vec<u8> = (0..32).collect();
     let manifest = format!(
@@ -198,7 +206,7 @@ pub(super) fn opensix_package(host: &Memory, _game: &Path) {
 }
 
 /// What vicerpf's `car copy` makes of `fast` as `name`, from the test game.
-fn car_copy(host: &Memory, game: &Path, name: &str) -> Package {
+fn car_copy(host: &Memory, game: &Path, (name, shown): (&str, Option<&str>)) -> Package {
     let mut g = carcopy::Game::fixture(host, game);
     carcopy::copy(
         &mut g,
@@ -206,14 +214,14 @@ fn car_copy(host: &Memory, game: &Path, name: &str) -> Package {
             donor: fixture::CAR,
             name,
         },
-        None,
+        shown,
     )
     .unwrap()
 }
 
 /// A vicerpf mod adding a car (`car copy` output).
 pub(super) fn vicerpf_addon(host: &Memory, game: &Path) {
-    let made = car_copy(host, game, "vcar");
+    let made = car_copy(host, game, ("vcar", None));
     let dir = cars().join("leon");
     for (rel, bytes) in &made.files {
         host.put(&dir.join(rel), bytes.clone());
@@ -226,7 +234,7 @@ pub(super) fn vicerpf_addon(host: &Memory, game: &Path) {
 
 /// A vicerpf mod with no new car: a table patch, an entry the game lacks, stream files.
 pub(super) fn vicerpf_replace(host: &Memory, game: &Path) {
-    let made = car_copy(host, game, "nocarx");
+    let made = car_copy(host, game, ("nocarx", None));
     let patch = crate::write::bikepack::patch_path();
     let dir = cars().join("e46");
     put_all(
@@ -307,8 +315,11 @@ pub(super) fn vicehook(host: &Memory, _game: &Path) {
     );
 }
 
+/// The shown name the Multivia's installer gives its copies.
+const SHOWN: &str = "Principe Multivia 1200";
+
 /// A Multivia `MVP1` recipe over `car copy` of `fast`: one new stream model from new bytes.
-pub(super) fn multivia(host: &Memory, _game: &Path) {
+pub(super) fn multivia(host: &Memory, game: &Path) {
     let int = |out: &mut Vec<u8>, n: usize| out.extend(i32::try_from(n).unwrap().to_le_bytes());
     let text = |out: &mut Vec<u8>, s: &str| {
         out.extend(i32::try_from(s.len()).unwrap().to_le_bytes());
@@ -322,8 +333,10 @@ pub(super) fn multivia(host: &Memory, _game: &Path) {
     body.extend(crate::write::multivia::sha(&data));
     int(&mut body, data.len());
     int(&mut body, 1);
-    text(&mut body, "fast/stream/fast.zft");
-    body.extend([0u8; 32]);
+    let made = car_copy(host, game, ("multivia", Some(SHOWN)));
+    let source = &made.files["stream/multivia.zft"];
+    text(&mut body, "fast/stream/multivia.zft");
+    body.extend(crate::write::multivia::sha(source));
     int(&mut body, 1);
     body.push(0xFF);
     int(&mut body, 0);
@@ -339,26 +352,33 @@ pub(super) fn multivia(host: &Memory, _game: &Path) {
     host.put(&dir.join("multivia.dat"), dat);
     host.put(
         &dir.join("install.ps1"),
-        "& vicerpf car copy esskey multivia '--shown', 'Principe Multivia 1200'\n",
+        format!("& vicerpf car copy esskey multivia '--shown', '{SHOWN}'\n"),
     );
 }
 
 /// Formats recognised and not loaded: projects, V resources, a PS5 car patch.
 pub(super) fn recognised(host: &Memory, _game: &Path) {
+    let project =
+        br#"{"version": 1, "module": "vehicles", "settings": {"values": {"id": "ocar"}}}"#;
     host.put(
         &cars().join("oasis-project").join("car.oasis"),
-        b"PK project",
+        zip(&[
+            (b"project.json", project.as_slice()),
+            (b"source.glb", b"glTF"),
+        ]),
     );
-    host.put(
-        &cars().join("v-car").join("rs6.yft"),
-        b"RSC7\x00\x00\x00\x00",
-    );
-    host.put(
-        &cars().join("v-car").join("rs6.ytd"),
-        b"RSC7\x00\x00\x00\x00",
-    );
+    let stream = cars().join("v-car").join("stream");
+    host.put(&stream.join("rs6.yft"), b"RSC7\x00\x00\x00\x00");
+    host.put(&stream.join("rs6.ytd"), b"RSC7\x00\x00\x00\x00");
     host.put(&cars().join("forge-project").join("car.vehicle"), b"{}");
-    host.put(&cars().join("forge-share").join("car.vadd"), b"PK share");
+    let share = br#"{"schema": 1, "model": "vcar"}"#;
+    host.put(
+        &cars().join("forge-share").join("car.vadd"),
+        zip(&[
+            (b"vehicle.json", share.as_slice()),
+            (b"assets/car.glb", b"glTF"),
+        ]),
+    );
     let mut head = vec![0u8; 120];
     head[..8].copy_from_slice(b"VIMODPT1");
     let strings = ["app", "levels_concat.rpf", "ps5car", "akane", "ppsa", "1.0"];

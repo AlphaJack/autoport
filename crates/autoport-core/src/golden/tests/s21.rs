@@ -9,10 +9,20 @@ use crate::hash::name_hash;
 use crate::write::s21build::tests::diff;
 use crate::write::s21cars::tests::write_car;
 
+/// The car `bcps` of `write_car` in `dir`, without its texture patch (which needs the game's
+/// texture pools).
+fn write_bcps(host: &Memory, dir: &Path) {
+    write_car(host, dir, b"AB");
+    let json = dir.join("s21car.json");
+    let mut car: serde_json::Value = serde_json::from_slice(&host.get(&json).unwrap()).unwrap();
+    car.as_object_mut().unwrap().remove("patches");
+    host.put(&json, car.to_string());
+}
+
 /// The car `bcps` of `write_car`, in the pack `pack`.
 fn bcps(host: &Memory, pack: &str) -> PathBuf {
     let dir = cars().join(pack).join("mods").join("bcps");
-    write_car(host, &dir, b"AB");
+    write_bcps(host, &dir);
     dir
 }
 
@@ -75,7 +85,7 @@ fn dll_bytes(files: &[(String, Vec<u8>)]) -> Vec<u8> {
 /// The s21 car packed in its own DLL.
 pub(super) fn dll(host: &Memory, _game: &Path) {
     let src = Path::new("dll-source");
-    write_car(host, src, b"AB");
+    write_bcps(host, src);
     let mut files: Vec<(String, Vec<u8>)> = host
         .list(src)
         .unwrap()
