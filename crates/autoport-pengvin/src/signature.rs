@@ -16,6 +16,8 @@ use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
 #[expect(unsafe_code, reason = "a raw ABI 1.6 call writing into `out` only")]
 pub(crate) fn original_bytes(host: Host, addr: usize, out: &mut [u8]) -> bool {
     let d = &host.raw().detours_more;
+    // SAFETY: `out` is borrowed mutably for the call and the host writes at most `out.len()` bytes
+    // into it; it reads only the title's image and returns false outside it.
     unsafe { (d.original_bytes)(d.ctx, addr, out.as_mut_ptr(), out.len()) }
 }
 
