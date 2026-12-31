@@ -20,7 +20,7 @@ use crate::model::{
 };
 use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;
-use crate::read::formats::{car_json, opensix, patches_txt, ranges, s21, vicerpf, vrv1};
+use crate::read::formats::{car_json, dfx2, opensix, patches_txt, ranges, s21, vicerpf, vrv1};
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
@@ -529,11 +529,27 @@ fn read_opensix(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         Ok(l) => l,
         Err(e) => return pack.errors.push(PackError::unread(f, e)),
     };
+    // a car fix: its edits change the data of the pack it fixes, which it is built over
+    let edits = dfx2::files(fs, dir);
+    let format = if edits.is_empty() {
+        Format::OpenSixLite
+    } else {
+        Format::OpenSixFix
+    };
+    let edited: Vec<String> = (edits.iter())
+        .map(|(stem, parts)| format!("{stem}.o6tail ({} files)", parts.len()))
+        .collect();
     for s in &lite.sections {
         let label = s.name.clone().unwrap_or_else(|| folder_label(pack, dir));
-        let mut c = Component::new(Format::OpenSixLite, dir.to_path_buf(), label);
+        let mut c = Component::new(format, dir.to_path_buf(), label);
         c.notes
             .push(format!("{} archive entries redirected", s.redirects.len()));
+        if !edited.is_empty() {
+            c.notes.push(format!(
+                "DFX2 edits of {}: built over the OpenSix Lite pack whose data they change",
+                edited.join(", ")
+            ));
+        }
         if !s.adds.is_empty() {
             c.notes.push(format!(
                 "{} new entries (`add` lines), staged by key as `addon/0x<key>`",

@@ -3,11 +3,11 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use vicerpf_core::crypto::ctr_stripes;
-use vicerpf_core::exe::MAGIC_ENC;
+use vicerpf_core::exe::{Exe, MAGIC_ENC};
 use vicerpf_core::rpf::{Archive, Entry, Source, TocPatch, added_entry};
 use vicerpf_core::write::{Change, rebuild};
 
@@ -16,6 +16,7 @@ use crate::error::{self, FileError};
 use crate::files::{Files, Host, Op};
 use crate::model::Range;
 use crate::read::formats::ctex;
+use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::read::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, ZLIB,
@@ -23,8 +24,10 @@ use crate::read::game::{
 };
 use crate::span::Span;
 
+mod edited;
 mod errors;
-pub use errors::{RebuildError, RewriteError};
+use edited::Edited;
+pub use errors::{EditError, RebuildError, RewriteError};
 
 impl Archives {
     /// The bytes to lay over `entry`'s stored bytes so the game reads `new` from it: every chunk
@@ -642,29 +645,89 @@ fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
         .collect()
 }
 
-/// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
-/// read from the game's files with the pack's data appended.
-///
-/// # Errors
-/// A game file is not the one the pack was made for, an entry's archive is not in the game,
-/// or an entry does not decode.
-pub fn rebuild_redirects(
+/// The DFX2 edits of the data an `OpenSix` Lite pack appends to a game file (its car fix's).
+#[derive(Debug)]
+pub struct FileEdits {
+    /// The game file, e.g. `levels.rpf`.
+    pub file: String,
+    /// The files of edits, joined in this order.
+    pub parts: Vec<PathBuf>,
+    pub edits: dfx2::Edits,
+}
+
+/// What an `OpenSix` Lite component's rebuild reads, as the stamp of its output: its list, the
+/// game's executable, each game file and the data appended to it, and the edits of that data.
+fn redirect_inputs(
     host: &dyn Host,
     c: &crate::model::Component,
-    (redirects, adds, files): (&[Redirect], &[Add], &[AppendedFile]),
+    (files, edits): (&[AppendedFile], &[FileEdits]),
     game_dir: &Path,
-    game: &mut Option<Result<Archives, OpenError>>,
-    out: &Path,
-) -> Result<Rebuilt, RebuildError> {
+) -> String {
     let mut paths = vec![c.path.join(opensix::LIST), game_dir.join(EXE)];
     for a in files {
         paths.extend(a.data.iter().cloned());
         paths.extend(find_game_file(host, game_dir, &a.file));
     }
-    let inputs = format!(
+    paths.extend(edits.iter().flat_map(|e| e.parts.iter().cloned()));
+    format!(
         "{REDIRECTS_VERSION}\n{}",
         crate::read::memo::file_stamps(host, paths)
-    );
+    )
+}
+
+/// The game file at `path` read with the data `a` appends to it.
+fn appended(
+    host: &dyn Host,
+    path: &Path,
+    a: &AppendedFile,
+) -> Result<Arc<dyn Source>, RebuildError> {
+    let shared = host.shared();
+    let data = Parts::new(&shared, &a.data).map_err(error::at(path))?;
+    Ok(Arc::new(Appended {
+        inner: Arc::new(crate::files::Source {
+            files: shared,
+            path: path.to_path_buf(),
+        }),
+        at: a.at,
+        data: Arc::new(data),
+    }))
+}
+
+/// `e` of `ar` decoded (`name` names it), with the changes of `edited` when they change it.
+fn read_entry(
+    exe: &Exe,
+    (ar, e): (&Archive, &Entry),
+    edited: Option<&Edited<'_>>,
+    name: &str,
+) -> Result<Vec<u8>, RebuildError> {
+    match edited.filter(|ed| ed.touches(ar, e)) {
+        Some(ed) => ed.read(ar, e).map_err(|error| RebuildError::Edited {
+            name: name.to_owned(),
+            error,
+        }),
+        None => ar.read(exe, e).map_err(|error| RebuildError::Patched {
+            name: name.to_owned(),
+            error: Error::Archive(error),
+        }),
+    }
+}
+
+/// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files,
+/// read from the game's files with the pack's data appended, and with the changes of the edits
+/// of that data when the component is a car fix.
+///
+/// # Errors
+/// A game file is not the one the pack was made for, an entry's archive is not in the game,
+/// an entry does not decode, or the edits are not for that data.
+pub fn rebuild_redirects(
+    host: &dyn Host,
+    c: &crate::model::Component,
+    (redirects, adds, files, edits): (&[Redirect], &[Add], &[AppendedFile], &[FileEdits]),
+    game_dir: &Path,
+    game: &mut Option<Result<Archives, OpenError>>,
+    out: &Path,
+) -> Result<Rebuilt, RebuildError> {
+    let inputs = redirect_inputs(host, c, (files, edits), game_dir);
     if let Some(r) = cached(host, out, &inputs) {
         return whole(r);
     }
@@ -682,14 +745,10 @@ pub fn rebuild_redirects(
         let path = find_game_file(host, game_dir, &a.file)
             .ok_or_else(|| Error::NotFound(a.file.clone()))?;
         check_stock(host, &path, a)?;
-        let shared = host.shared();
-        let src: Arc<dyn Source> = Arc::new(Appended {
-            inner: Arc::new(crate::files::Source {
-                files: shared.clone(),
-                path: path.clone(),
-            }),
+        let src = appended(host, &path, a)?;
+        let edited = (edits.iter().find(|x| x.file == a.file)).map(|x| Edited {
+            edits: &x.edits,
             at: a.at,
-            data: Arc::new(Parts::new(&shared, &a.data).map_err(error::at(&path))?),
         });
         for id in left.clone() {
             let Some(i) = game.archive_with_id(&a.file, id)? else {
@@ -712,16 +771,12 @@ pub fn rebuild_redirects(
             {
                 let name = crate::read::formats::patches_txt::resource_name(e.name, [])
                     .unwrap_or_else(|| format!("0x{:016x}", e.name));
-                let data = ar
-                    .read(&game.exe, &e)
-                    .map_err(|error| RebuildError::Patched {
-                        name: name.clone(),
-                        error: Error::Archive(error),
-                    })?;
+                let data = read_entry(&game.exe, (&ar, &e), edited.as_ref(), &name)?;
                 write_entry(host, game, out, (i, &e), &name, &data, &mut done)?;
             }
             for add in adds.iter().filter(|a| a.archive == id) {
-                write_added(host, game, &ar, i, add, out, &mut done)?;
+                let from = (&ar, i, edited.as_ref());
+                write_added(host, game, from, add, out, &mut done)?;
             }
             left.retain(|a| *a != id);
         }
@@ -736,12 +791,12 @@ pub fn rebuild_redirects(
     finish(host, out, done, &inputs)
 }
 
-/// Writes the entry `add` puts in `ar` (the game's archive `archive`) as `addon/0x<key>.<ext>`.
+/// Writes the entry `add` puts in `ar` (the game's archive `archive`) as `addon/0x<key>.<ext>`,
+/// with the changes of `edited` when they change it.
 fn write_added(
     host: &dyn Host,
     game: &Archives,
-    ar: &Archive,
-    archive: usize,
+    (ar, archive, edited): (&Archive, usize, Option<&Edited<'_>>),
     add: &Add,
     out: &Path,
     done: &mut Rebuilt,
@@ -754,9 +809,7 @@ fn write_added(
     let e = added_entry(&values, add.kind, &add.items)
         .map_err(|error| patched(format!("{:016x}", add.archive), error))?;
     let name = format!("0x{:016x}", e.name);
-    let data = ar
-        .read(&game.exe, &e)
-        .map_err(|error| patched(name.clone(), error))?;
+    let data = read_entry(&game.exe, (ar, &e), edited, &name)?;
     write_entry(
         host,
         game,
@@ -892,6 +945,7 @@ mod tests {
                 std::slice::from_ref(&redirect),
                 std::slice::from_ref(&add),
                 std::slice::from_ref(&file),
+                &[],
             ),
             &dir,
             &mut game,
@@ -911,12 +965,99 @@ mod tests {
             rebuild_redirects(
                 &host,
                 &comp,
-                (&[redirect], &[], &[file]),
+                (&[redirect], &[], &[file], &[]),
                 &dir,
                 &mut game,
                 &out
             ),
             Err(RebuildError::NotStock(_))
+        ));
+    }
+
+    /// DFX2 edits of the data appended to `levels.rpf`: one block at `at` of it, `packed` and
+    /// `unpacked` bytes, zlib (mode 0) or stored (1) as the chunk there is, its one patch `EDIT` at
+    /// its start.
+    fn edits(at: u64, (packed, unpacked): (u32, u32), codec: u8) -> Vec<FileEdits> {
+        use std::io::Write as _;
+        let mut d = b"DFX2".to_vec();
+        d.extend(1u32.to_le_bytes());
+        d.extend(at.to_le_bytes());
+        let mode = u32::from(codec != ZLIB);
+        for w in [packed, unpacked, mode, 0, 1] {
+            d.extend(w.to_le_bytes());
+        }
+        d.extend([0, 4]);
+        d.extend(b"EDIT");
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(&d).unwrap();
+        let mut stored = u32::try_from(d.len()).unwrap().to_le_bytes().to_vec();
+        stored.extend(z.finish().unwrap());
+        vec![FileEdits {
+            file: "levels.rpf".into(),
+            parts: Vec::new(),
+            edits: dfx2::Edits::read(&stored).unwrap(),
+        }]
+    }
+
+    /// A car fix's edits of the appended data change the chunk they fall on, as its own tool
+    /// would; edits for a chunk of another size are refused.
+    #[test]
+    fn edits_change_the_appended_data() {
+        let host = Memory::new();
+        let Redirected {
+            dir,
+            key,
+            entry,
+            stock,
+            game: game_ro,
+            redirect,
+            file,
+            ..
+        } = redirected(&host);
+        let first = entry.chunks[0];
+        let chunked: u64 = (entry.chunks.iter())
+            .map(|c| u64::from(c.stored + c.pad))
+            .sum();
+        let at = entry.stored - chunked;
+        let comp =
+            crate::model::Component::new(crate::model::Format::OpenSixFix, dir.clone(), "car");
+        let out = dir.join("out");
+        let mut game = Some(Ok(game_ro));
+        let lists = (
+            std::slice::from_ref(&redirect),
+            &[][..],
+            std::slice::from_ref(&file),
+        );
+        let fixed = edits(at, (first.stored, first.size), first.codec);
+        let rebuilt = rebuild_redirects(
+            &host,
+            &comp,
+            (lists.0, lists.1, lists.2, &fixed),
+            &dir,
+            &mut game,
+            &out,
+        )
+        .unwrap();
+        assert_eq!(rebuilt.files, 1);
+        let mut want = stock.clone();
+        want[..4].copy_from_slice(b"EDIT");
+        let written = host.read(&out.join(format!("0x{key:016x}.zft"))).unwrap();
+        assert_eq!(written, loose(&entry, &want).unwrap());
+        crate::files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
+        let other = edits(at, (first.stored, first.size + 1), first.codec);
+        assert!(matches!(
+            rebuild_redirects(
+                &host,
+                &comp,
+                (lists.0, lists.1, lists.2, &other),
+                &dir,
+                &mut game,
+                &out
+            ),
+            Err(RebuildError::Edited {
+                error: EditError::Block { .. },
+                ..
+            })
         ));
     }
 

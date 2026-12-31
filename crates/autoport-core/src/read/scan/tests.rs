@@ -125,6 +125,39 @@ fn opensix_packages() {
     );
 }
 
+/// An `OpenSix` Lite list with DFX2 edits beside it is a car fix, built over the pack it fixes.
+#[test]
+fn an_opensix_list_with_edits_is_a_car_fix() {
+    use std::io::Write as _;
+    let host = Memory::new();
+    let dir = Path::new("fix").join("scripts");
+    let record = "00".repeat(20);
+    host.put(
+        &dir.join(opensix::LIST),
+        format!("# pack one\nredirect 00000000000000AB 10 - {record} 03 -\n"),
+    );
+    let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    z.write_all(b"DFX2\0\0\0\0").unwrap();
+    let mut edits = 8u32.to_le_bytes().to_vec();
+    edits.extend(z.finish().unwrap());
+    host.put(&dir.join("edits-packs-1.bin"), edits);
+    let mut pack = Pack {
+        id: "fix".into(),
+        root: PathBuf::from("fix"),
+        components: Vec::new(),
+        skipped: Vec::new(),
+        errors: Vec::new(),
+    };
+    read_opensix(&host, &mut pack, &dir.join(opensix::LIST));
+    let c = &pack.components[0];
+    assert_eq!((c.format, c.label.as_str()), (Format::OpenSixFix, "one"));
+    assert!(
+        c.notes.iter().any(|n| n.contains("packs.o6tail (1 files)")),
+        "{:?}",
+        c.notes
+    );
+}
+
 /// Vehicle Forge's installed add-on: one car copy of its donor, its files checked against
 /// `package.json`, the fields it doesn't use named; a changed file refuses it.
 #[test]

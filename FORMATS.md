@@ -31,6 +31,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
 | [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
+| [OpenSix Lite car fix (`edits-*.bin`)](#opensix-lite-car-fix-edits-bin) | Replacement | Imperative | [Real Vehicles Pack Car Fix 2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) | 🟡 [^dfx2] |
 | [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://gta6-mods.fr/en/kawasaki-ninja-h2-add-on/) | 🟡 [^o6veh] |
 | [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
 | [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
@@ -61,6 +62,10 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#oasis-vicar)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
+[^dfx2]: The fixed cars load, built over the data of the pack the fix is for, which has to be in
+    `cars/` too (the fix ships none); that pack's own cars are set aside. As for that pack, new parts
+    (`add` lines) need a newer VISE ([details](#opensix-lite-car-fix-edits-bin)). Built and checked
+    in tests only; not yet tried in the game.
 [^o6veh]: The vehicle loads, built on its donor, which stays as it is; what the pack sets beyond
     its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
     ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
@@ -218,6 +223,48 @@ as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bi
 (type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
 game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: they
 need a VISE with add-by-key (VISE #608, PR #613; logged).
+
+### OpenSix Lite car fix (`edits-*.bin`)
+
+Seen in the Real Vehicles Pack Car Fix 2.2 ([AyThunder13/GTA6-real-vehiclesv2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2)),
+a fix of the 157-car pack ([above](#opensix-lite-opensix-litetxt)). Its `fix-cars.ps1` copies the
+pack's installed `levels.o6tail` and `packs.o6tail`, runs `carfix.exe <copy> <edits>` on each with its
+files of edits joined (`edits-1.bin` to `edits-4.bin` for `levels`, `edits-packs-1.bin` and
+`edits-packs-2.bin` for `packs`), checks the copies' SHA-256, puts its own `opensix-lite.txt` in place
+of the pack's and writes each `.o6meta`'s data size and hashes anew. `carfix.c`, shipped as source,
+is the reference:
+
+```
+u32 decoded size, then zlib of:
+"DFX2", u32 blocks
+blocks x { u64 position in the .o6tail, u32 packed, u32 unpacked, u32 mode, u32 damage edits, u32 patches }
+then each block's data:
+  mode 3: varint new position, varint new packed size, varint new unpacked size
+  damage edits x varint: (distance from the one before / 2) * 2 + (1: ff ff, 0: 00 00)
+  patches x { varint distance from the one before, varint length, bytes }
+```
+
+Varints are 7 bits a byte, low bits first. Modes: 0, a zlib stream unpacked, changed and packed again
+into exactly its size (empty deflate blocks fill it); 1, bytes stored as they are, changed in place;
+2, the one patch is the new stored block; 3, a block that grew: unpacked, made the new size with
+zeros, changed, then packed into the new packed size at the new position, past the end of the
+`.o6tail` (4,001,467,296 bytes in 2.2, from 3,581,246,160), the old block left as it is.
+
+The 2.2 edits are 1,277 blocks of `levels.o6tail` (491 zlib, 672 whole, 114 moved) and 135 whole
+blocks of `packs.o6tail`. Each starts a chunk of an entry the fix's list redirects, of that chunk's
+stored size and, but for whole blocks, its decoded size (checked on 2026-12-31, each archive's place
+in the game file inferred from the blocks). The list differs from the pack's only in the records and
+chunk rows of the moved entries.
+
+Autoport reads a list with such files beside it (`edits[-<stem>][-<n>].bin`, `<stem>` `levels` when
+none, the files joined in the order of `<n>`) as a fix. Each of its sections goes with the section of
+the same name of an OpenSix Lite pack in `cars/` that redirects the same records, adds as many entries
+and has data for each file the edits change: that section is set aside, and the fix's is rebuilt as
+the pack's are, over the pack's data. A chunk a block starts is decoded from the changed block
+instead of the stored bytes: nothing is packed again, and a moved block's new place is never read.
+A block of another size or codec than its chunk's refuses the section (edits for other data); a fix
+with no such pack is refused. The data is not hashed against `fix-cars.ps1`'s list: the blocks'
+sizes and their chunks' have to agree.
 
 ### OpenSix package (`.o6mod`, `.o6veh`)
 

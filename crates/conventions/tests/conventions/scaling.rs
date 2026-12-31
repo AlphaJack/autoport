@@ -172,6 +172,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         "reads a pack format that the bench does not write yet",
         &[
             "ctex::read_pool_file",
+            "dfx2::files",
+            "dfx2::read",
             "opensix::read",
             "opensix_pack::models",
             "opensix_pack::read_package",
