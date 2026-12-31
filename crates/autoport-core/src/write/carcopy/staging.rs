@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use vicerpf_cars::modpack::resource_file;
+use vicerpf_cars::modpack::{cut, resource_file, virt_of};
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, patch};
 use vicerpf_core::rpf::Entry;
@@ -295,8 +295,8 @@ fn replace_whole(
 
 /// A vicerpf mod's new entry `new` among `files`, made like the stock entry its `<new>.like`
 /// (`like`) names: an add-on file by its name. vise-vfs reads a resource's sizes from its `RSC8`
-/// head; a resource without one gets the stock entry's ([`headless`]). Left out: one whose sizes
-/// neither gives, one the game has no `like` entry for, and one of another type.
+/// head; a resource without one gets the stock entry's ([`headless`]). Left out: a raw one whose
+/// split fails its checks, one the game has no `like` entry for, and one of another type.
 fn like_entry(
     game: &mut Game,
     new: &str,
@@ -334,11 +334,11 @@ fn like_entry(
     if stock.rsc.is_none() || read_loose(bytes).is_ok() {
         return Some((name, bytes.clone()));
     }
-    match headless(stock, bytes) {
+    match headless(stock, bytes, new) {
         Ok(b) => Some((name, b)),
         Err(e) => {
             left_out.push(format!(
-                "{new}: left out; a resource with no RSC8 head, whose sizes neither it nor {at} gives: {e}"
+                "{new}: left out; a resource with no RSC8 head, whose blocks it can't part as {at}'s: {e}"
             ));
             None
         }
@@ -346,13 +346,65 @@ fn like_entry(
 }
 
 /// A new resource `bytes` with no `RSC8` head as a loose file, under the head of the stock entry it
-/// is made like (`stock`): a sized file (`VRES`) gives its own sizes; a raw one takes the stock
-/// entry's, so it is of the stock entry's length, or the stock entry has no physical block.
-pub(super) fn headless(mut stock: Stock, bytes: &[u8]) -> R<Vec<u8>> {
+/// is made like (`stock`): a sized file (`VRES`) gives its own sizes; a raw one keeps the stock
+/// entry's physical length, the rest being its virtual block ([`raw_virt`]). `name` is its path.
+pub(super) fn headless(mut stock: Stock, bytes: &[u8], name: &str) -> R<Vec<u8>> {
     let (virt, body) = resource_file(bytes.to_vec());
-    stock.virt = virt.unwrap_or(0);
+    stock.virt = virt.map_or_else(|| raw_virt(&stock.entry, &body, name), Ok)?;
     stock.bytes = body;
     stock.loose()
+}
+
+/// Where a resource's virtual block is mapped: a pointer into it is this plus an offset.
+const VIRTUAL_BASE: u64 = 0x5000_0000;
+/// Where its physical block is mapped.
+const PHYSICAL_BASE: u64 = 0x6000_0000;
+/// The addresses each block's base starts.
+const BLOCK_SPAN: u64 = 0x1000_0000;
+/// The bytes of a pointer.
+const POINTER: usize = 8;
+
+/// The virtual block of a raw resource `body` over the stock entry `stock` (0: the stock entry's
+/// sizes), by vicerpf's rule (`modpack::virt_of`): the physical block keeps its length and the rest
+/// is virtual. Nothing in a raw file says where its blocks part, so when its length is not the stock
+/// entry's and there is a physical block the split is checked: every pointer in the virtual block
+/// points inside its block, and no part lies across two memory blocks (vicerpf's `cut`).
+fn raw_virt(stock: &Entry, body: &[u8], name: &str) -> R<u64> {
+    let virt = virt_of(stock, body.len()).map_err(Error::Vicerpf)?;
+    let same = usize::try_from(stock.size).is_ok_and(|size| size == body.len());
+    if stock.virt == 0 || stock.size == stock.virt || same {
+        return Ok(virt);
+    }
+    if let Some((at, target)) = stray_pointer(body, virt) {
+        return Err(Error::StrayPointer { at, target });
+    }
+    let kind = name
+        .rsplit_once('.')
+        .and_then(|(_, ext)| ext.get(1..))
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    cut(body, &kind, virt).map_or(Ok(virt), |why| Err(Error::Cut(why)))
+}
+
+/// The first pointer in the virtual block of `body` (its first `virt` bytes) past the end of the
+/// block it points into: (offset, pointer).
+fn stray_pointer(body: &[u8], virt: u64) -> Option<(usize, u64)> {
+    let phys = u64::try_from(body.len()).ok()?.checked_sub(virt)?;
+    let end = usize::try_from(virt).ok()?.min(body.len());
+    body[..end]
+        .chunks_exact(POINTER)
+        .enumerate()
+        .find_map(|(i, word)| {
+            let target = u64::from_le_bytes(word.try_into().ok()?);
+            let inside = |(base, size): (u64, u64)| {
+                target
+                    .checked_sub(base)
+                    .filter(|offset| *offset < BLOCK_SPAN)
+                    .map(|offset| offset < size)
+            };
+            let outside = inside((VIRTUAL_BASE, virt)).or_else(|| inside((PHYSICAL_BASE, phys)));
+            (outside == Some(false)).then_some((i * POINTER, target))
+        })
 }
 
 /// What a mod's `stream/` file is in place of.

@@ -1,4 +1,7 @@
-//! `sized` and `resource_file` of vicerpf's modpack.rs (`sized` from vicerpf ffb9495, after 0.16.0).
+//! `sized` and `resource_file` of vicerpf's modpack.rs (`sized` from vicerpf ffb9495, after 0.16.0), and
+//! `virt_of` and part of `cut` from vicerpf d7a5132 (0.19.0).
+
+use anyhow::{Context, Result};
 
 use crate::write;
 
@@ -24,4 +27,27 @@ pub fn resource_file(bytes: Vec<u8>) -> (Option<u64>, Vec<u8>) {
         Ok((v, body)) => (Some(v), body.to_vec()),
         Err(_) => (None, bytes),
     }
+}
+
+/// The virtual block's size in `len` bytes given as the whole contents of `e`: the physical block keeps
+/// its length, so the rest is virtual. 0 for an entry without one.
+pub fn virt_of(e: &vicerpf_core::rpf::Entry, len: usize) -> Result<u64> {
+    if e.virt == 0 {
+        return Ok(0);
+    }
+    let phys = e.size.saturating_sub(e.virt);
+    (len as u64).checked_sub(phys).filter(|&v| v > 0).with_context(|| format!("the whole file is {len} bytes, too short for this resource: its physical block alone is {phys}"))
+}
+
+/// Why the game would crash on `d`, which reads here: a part of it across two of the game's memory blocks.
+/// Autoport: only the regions of PSO data (`ext` is the resource type's extension letters after the
+/// platform's, as `pf.ext` takes them); the sequences of clips, the textures of a dictionary and the
+/// vertices and meshlets of a model are read by vicerpf files not copied here (clip.rs, texture.rs,
+/// model.rs), so for those types this says so instead.
+pub fn cut(d: &[u8], ext: &str, virt: u64) -> Option<String> {
+    let v = virt as usize;
+    if ["cd", "ad"].contains(&ext) || virt > 0 && ["td", "vert", "dr", "dd", "ft"].contains(&ext) {
+        return Some(format!("its parts are not checked here (a .z{ext} resource): whether one lies across two of the game's memory blocks is not known"));
+    }
+    crate::pso::resource::cut_region(d, v)
 }
