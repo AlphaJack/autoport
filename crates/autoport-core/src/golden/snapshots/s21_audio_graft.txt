@@ -4,6 +4,7 @@ constellation / bcps: s21 car: 0 files
 shared tables: audio.rpf/0x1f59393d72ae05bb not merged by vise-vfs; its type is not known
 shared tables: vehicles merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 audio.rpf/1f59393d72ae05bb: 1 byte ranges
 packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
@@ -99,6 +100,7 @@ constellation / bcps: s21 car built earlier (0 files)
 shared tables: audio.rpf/0x1f59393d72ae05bb not merged by vise-vfs; its type is not known
 shared tables: vehicles merged by vise-vfs from tables/tables.json
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 audio.rpf/1f59393d72ae05bb: 1 byte ranges
 packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
 not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)

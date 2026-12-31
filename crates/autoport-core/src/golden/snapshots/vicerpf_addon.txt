@@ -3,6 +3,7 @@
 leon / V Car: car copy of a vicerpf mod: 5 add-on files
 text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
@@ -92,6 +93,7 @@ packages/autoport/vise.mod.json 189 b764c3ee10135998f0c78db2e17f43542756bcc9cd2c
 leon / V Car: car copy made earlier
 text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
 not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)

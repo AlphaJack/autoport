@@ -722,3 +722,87 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
         assert_eq!(of(&format!("/addon/{car}.zft")).len(), 1);
     }
 }
+
+/// A Vehicle Forge package outside any `stream` folder, with its installer's prepared install
+/// (the Lamborghini Revuelto add-on C41): the car is a car copy of its template, the first
+/// variant's audio metadata is served whole by its path, and the rest of the registry (its
+/// catalogue, handling and the other variant) is set aside, no component of its own.
+#[test]
+fn a_forge_package_with_its_prepared_audio() {
+    let host = Memory::new();
+    let dir = Path::new("rev");
+    let package = dir.join("package");
+    host.put(
+        &package.join("rvr-package.ini"),
+        "[package]\nname = mycar\ntemplate = vitello\n",
+    );
+    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+        host.put(
+            &package.join("addon").join(format!("mycar{s}")),
+            b"RSC8....".as_slice(),
+        );
+    }
+    let registry = dir.join("registry");
+    let audio = |variant: &str| {
+        registry
+            .join(variant)
+            .join("mods")
+            .join("audio")
+            .join("config")
+            .join("game_common.dat581.rel")
+    };
+    host.put(&audio("only"), b"audio".as_slice());
+    host.put(&audio("with-other"), b"audio".as_slice());
+    let only = registry.join("only").join("mods");
+    let catalogue = only
+        .join("stream")
+        .join("gen")
+        .join("lights_and_vehicleinfo.zmt");
+    host.put(&catalogue, b"RSC8....".as_slice());
+    host.put(
+        &only
+            .join("platform")
+            .join("data")
+            .join("vehiclehandling.zmt"),
+        b"PSIN".as_slice(),
+    );
+    let mut pack = scan(&host, "rev", dir);
+    assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
+    let c = &pack.components[0];
+    assert_eq!(c.copy.as_ref().unwrap().donor.as_deref(), Some("vitello"));
+    assert_eq!(c.path, package.join("addon"));
+    assert_eq!(
+        c.loose,
+        [LooseFile {
+            path: audio("only"),
+            at: vec![
+                "audio".into(),
+                "config".into(),
+                "game_common.dat581.rel".into()
+            ],
+            len: 5,
+        }]
+    );
+    assert!(
+        c.notes.iter().any(|n| n.starts_with("only: ")),
+        "{:?}",
+        c.notes
+    );
+    let prepared: Vec<&Path> = (pack.skipped.iter())
+        .filter(|s| s.why == Skipped::Prepared)
+        .map(|s| s.path.as_path())
+        .collect();
+    assert_eq!(prepared.len(), 3, "{prepared:?}");
+    assert!(prepared.contains(&catalogue.as_path()));
+    // built, the car stages the file by the path the game opens it by
+    pack.components[0].support = Support::Ready;
+    let packs = vec![pack];
+    let staged = crate::write::package::collect(&host, &packs, &crate::plan::plan(&packs));
+    assert!(
+        staged
+            .iter()
+            .any(|s| s.rel == "overrides/audio/config/game_common.dat581.rel"
+                && s.src == audio("only")),
+        "{staged:?}"
+    );
+}

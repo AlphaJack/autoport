@@ -1006,6 +1006,7 @@ fn tables(
                 gameconfig::VEHICLE_POOL,
                 from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
             ));
+            log.push(gameconfig::raise_fragments(&mut raised));
         }
         if roofs {
             log.push(valet::raise_roofs(&mut raised));

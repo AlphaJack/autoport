@@ -41,7 +41,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Sound banks (`audio.rpf`)](#sound-banks-audiorpf) | Replacement | Imperative | [Ducati Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) | 🟢 |
 | [Valet (`valet.ini`)](#valet-valetini) | Add-on | Declarative | none found yet | 🟡 [^valet] |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
-| [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | none found yet | 🟡 [^carcopy] |
+| [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | [Lamborghini Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) | 🟡 [^carcopy] |
 | [ViceHook package (`vicemod.json`)](#vicehook-package-vicemodjson) | Replacement | Imperative | none found yet | 🟡 [^vicehook] |
 | [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
 | [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟡 [^vicerpf] |
@@ -649,10 +649,26 @@ chooses, so the highest number is a guess. The packs' copies differ only in the 
 - `audio/config/game_common.dat581.rel`: staged whole in `overrides/` (below). 1.0.3 shipped it
   loose too, also not read.
 - `scripts/*.luau.bin` and `plugins/car_traffic.asi.bin`: set aside, as any pack's scripts and
-  plugins. The plugin also raises the vehicle model room to 512 in the game's code; Autoport raises
-  the vehicle model pool (`CVehicleModelInfo` in `data/gameconfig`) by each new car it loads
-  instead. Pack 3's plugin also raises the room of the streamer's model files and makes the game
-  wait for VISE before it reads its sound list: neither is done.
+  plugins. The pack's own plugin (`gta5cars-<pack>.asi`, read with objdump, not run) also hooks
+  the game's code, three ways (1.0.2.1 places):
+  - the two calls of the pool size lookup (`+0x50CEF40`, `{name key, size}` rows read from
+    `data/gameconfig`) for `CVehicleModelInfo`, at `+0x5ABBD40` (the pool) and `+0x5CA7ECC`
+    (the sum of the model pools): it answers at least 512. That is the row Autoport raises in
+    `data/gameconfig` by each new car it loads, so no hook is needed;
+  - Pack 3 only: the asset stores' size calls (`mov rcx,[rdi+8]; mov edx,[rdi+0x10]; mov r8d,eax;
+    mov r9d,esi; call`, 35 in the game), answering at least 96,000 for `FragmentStore` (the `.zft`
+    store; 64,600 in the game's `data/gameconfig`). Autoport raises that row to 96,000 too whenever
+    it adds models (`write/gameconfig.rs`);
+  - Pack 3 only, the "wait for VISE before reading the sound list" of its 1.3 changelog: the two
+    file device calls (`+0x643CD0`, at `+0x259FC7F` and `+0x259FCB5`) of the audio metadata loader
+    (`+0x259FBC0`, which opens `audio:/config/<name>.dat<n>.rel`) are hooked: when the pack's
+    `mods/audio/config/game_common.dat581.rel` exists and `vise_core.dll` is loaded, the first call
+    waits (1 ms polls, up to 30 s) until vise-vfs's file device hook is in (the game's
+    `fiDevice::GetDevice` thunk, `+0x968480`, no longer a jump to its own body at `+0x968490`), so
+    the game reads the pack's file and not its own. vise-vfs puts that hook in when VISE loads its
+    plugins (its early-attach watcher; it has no `vise_plugin_start_early`), so a game that reads
+    its audio metadata before then reads the stock file whatever Autoport stages in `overrides/`.
+    Not reproduced: it needs a hook.
 
 vise-vfs takes a `stream/` file as one game entry: `0x<16 hex digits>` is its number, any other name
 the name hash of its stem; of two files of one entry and type it keeps the first by path
@@ -716,12 +732,23 @@ keyed by the `joaat` of the car's model name, `adder_gta5`, the name the game lo
 by), and copy 4 of the game's sorted lists (type 255) to the data's end, with 66 items more each;
 no byte of the game's data changes. Staged whole at `overrides/audio/config/game_common.dat581.rel`:
 a car's own sound then plays by its model's name, and the engine sound hook (below) leaves these
-cars alone (they have no donor). The Lamborghini Revuelto add-on (`registry/<variant>/mods/`, not
-read yet) ships one made the same way: one type 9 object keyed by its model's name, 2 of the lists
-copied, and 2 values of a game's type 139 object changed. Two such files are not merged: each
-copies the game's lists and appends at the same place, so a merge would rebuild the tables after
-the data, of which one is not read yet. The first by priority loads and the others are left out
-with a line (`write/overlay.rs`), as against a sound pack's ranges.
+cars alone (they have no donor). The Lamborghini Revuelto add-on C41 (`registry/<variant>/mods/`
+of its [Vehicle Forge](#vehicle-forge-rvr-packageini-packagejson) package; both variants hold the
+same file, 19,952,536 bytes) ships one made the same way: one type 9 object (116 bytes at the
+data's end) keyed by its model's name (`joaat` `afa2e334`, 64-bit `b2002d3d29a819e5`,
+`lamborghini_revuelto_workshop_gta5`), the vitello's (`78529595`) with 8 bytes more (`u32` 0, `u32`
+1), so it plays the vitello's sounds; 2 of the type 255 lists (`fe43d92c`, `d854b167`) copied to the
+end, grown by 8 and 4 bytes; and 2 values changed in place in lectro's type 139 object (`joaat`
+`4e160836`, 64-bit `c2cd4ac2f982ae7f`, reached from lectro's type 9 `26321e67` through its type
+168 `6052b957`): the `i32` at +0xD8 300 -> 500 and at +0xDC 0 -> 800. Those two are the [Ducati
+Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) v21 sound
+pack's change: its `ducati-sound.dat` ranges over `audio.rpf` change exactly those bytes of this
+file. Both packs are Kagasaki's: the Revuelto's file was likely made over a game with the Ducati
+pack installed. Served whole, it carries the change. What the two fields are is not known; of the
+253 type 139 objects (540 bytes each), most hold multiples of 100 there. Two such files are not
+merged: each copies the game's lists and appends at the same place, so a merge would rebuild the
+tables after the data, of which one is not read yet. The first by priority loads and the others
+are left out with a line (`write/overlay.rs`), as against a sound pack's ranges.
 
 ### Engine sound of new cars
 
@@ -909,6 +936,18 @@ the copied model row's fields `gameName` and `vehicleMakeName` (named by `joaat`
 without a make, as `startup_family.py` `extend` does), and the texts in every language's text table
 as the car's American English labels (`read/forge/labels.rs`). The name is also the copy's shown
 name. Vehicle Forge serves its texts from its own `vehicles.lang`.
+
+The [Lamborghini Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) add-on (C41,
+Kagasaki's own installer, `installer.py`) ships an `rvr-package.ini` (`name`, `template` vitello,
+`[files]` SHA-256s) with its set in `addon/`, in a `package/` folder outside any `stream` folder:
+read as a `stream` folder of its own. Beside it, `registry/<variant>/mods/` (`revuelto-only`,
+`with-g9`: with or without the author's other car) is what the installer copies into the game's
+`mods/`: the vehicle catalogue and the handling table with the car's rows, which the car copy
+builds instead, and the audio metadata `audio/config/game_common.dat581.rel`, which gives the car
+its own engine sound object ([Sound banks](#sound-banks-audiorpf)). Of the first variant by name,
+the audio metadata is staged whole in `overrides/` (`read/scan/registry.rs`); the rest of the
+registry is set aside (the report counts it). The package's other files (`rvr-materials.json`,
+`rvr-collision.json`, the VISE bundle it ships) are not read.
 
 Left out, named in the report: `omitVisuals` (donor attachments, e.g. the roof, taken off the car):
 Vehicle Forge removes them from the copied body part's list of components (`attachment_filters`, in

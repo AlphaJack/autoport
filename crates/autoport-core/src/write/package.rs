@@ -299,6 +299,7 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
             if let (Some(own), Some(chosen)) = (&c.staged, chosen) {
                 files.extend(staged_assets(fs, chosen, &own.at, &folder));
             }
+            files.extend(loose_assets(c));
             files
         } else {
             Vec::new()
@@ -449,6 +450,19 @@ fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -
         });
     }
     out
+}
+
+/// The whole game files of component `c` ([`Component::loose`]), by their path under `overrides/`
+/// (vise-vfs's loose mount, as the pack's installer would place them in `mods/`).
+fn loose_assets(c: &Component) -> impl Iterator<Item = Named> + '_ {
+    c.loose.iter().map(|l| Named {
+        name: format!("{OVERRIDES}/{}", l.at.join("/")),
+        asset: Asset::File {
+            path: l.path.clone(),
+            offset: 0,
+            len: l.len,
+        },
+    })
 }
 
 /// Whether `rel`, a path below the `mods/` mount, is the handling table ([`staged::HANDLING`]).

@@ -11,6 +11,7 @@ mod lncar;
 mod names;
 mod opensix_packs;
 pub mod recipe;
+mod registry;
 pub mod staged;
 mod stream;
 mod vicehook;
@@ -19,7 +20,8 @@ pub mod walk;
 
 use crate::files::Files;
 use crate::model::{
-    CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Skipped, SkippedFile, Support,
+    CarCopy, Component, CopySource, Format, LooseFile, Pack, PackError, Refusal, Skipped,
+    SkippedFile, Support,
 };
 use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;
@@ -164,15 +166,34 @@ pub fn scan_with(
     let script_model = ranges::model_from_script(&scripts);
     let switches = lncar::switches(fs, &files);
     let copy = staged::chosen(root, &files);
+    let forge = registry::packages(root, &files);
+    let prepared = registry::Registry::of(&files, &forge);
+    let mut loose = Vec::new();
 
     for dir in &s21_dirs {
         read_s21(fs, &mut pack, dir);
     }
     read_s21_shared(&mut pack, &files, &s21_dirs);
 
-    let mut stream_roots = BTreeSet::new();
+    let mut stream_roots = forge.clone();
     let mut carloaders = BTreeSet::new();
     for f in &files {
+        match prepared.as_ref().and_then(|r| r.place(f)) {
+            Some(registry::Place::Loose(at)) => {
+                let len = fs.meta(f).map_or(0, |m| m.len);
+                loose.push(LooseFile {
+                    path: f.clone(),
+                    at,
+                    len,
+                });
+                continue;
+            }
+            Some(registry::Place::Prepared) => {
+                skip(&mut pack, f, Skipped::Prepared);
+                continue;
+            }
+            None => {}
+        }
         if f.strip_prefix(root)
             .ok()
             .and_then(staged::copy_of)
@@ -242,6 +263,9 @@ pub fn scan_with(
     for s in stream_roots {
         let staged = copy.as_ref().and_then(|c| staged::mirror(fs, root, c, &s));
         read_stream(fs, &mut pack, &s, staged);
+    }
+    if let Some(r) = &prepared {
+        r.attach(&mut pack.components, &forge, loose);
     }
     refuse_alternatives(fs, &mut pack);
     for c in carloaders {

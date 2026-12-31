@@ -1,5 +1,5 @@
 //! The game's `data/gameconfig` (a PSIN table in `data.rpf`): the vehicle model pool, raised when
-//! enabled add-ons need room (350 in 1.0.2.1).
+//! enabled add-ons need room (350 in 1.0.2.1), and the store of model files (`.zft`), raised with it.
 //!
 //! Fleet 50 raises it to 400 at a fixed position, a
 //! `{key, i32}` row of V's pool-size list (PSIN instance 7); vise-vfs's `.vpatch.json` transcoder
@@ -19,6 +19,13 @@ pub const ARCHIVE: &str = "data.rpf";
 pub const NAME: &str = "data/gameconfig";
 /// The pool that holds one entry per vehicle model.
 pub const VEHICLE_POOL: &str = "CVehicleModelInfo";
+/// The store of the streamer's model files (`.zft`, fragments): 64,600 in 1.0.2.1, of which
+/// VISE's test reads 9,112 free; each streamed `.zft` of a pack takes one (the V Cars packs 1, 2
+/// and 3 ship 5,796).
+pub const FRAGMENT_STORE: &str = "FragmentStore";
+/// The room the fragment store is raised to when add-ons load: what the V Cars Pack 3 plugin
+/// (`gta5cars-pack3.asi` 1.3) answers the game's size lookup for [`FRAGMENT_STORE`] at least.
+pub const FRAGMENT_ROOM: u32 = 96_000;
 
 /// Bytes of a row's field: the name key, or the size.
 const FIELD: usize = size_of::<u32>();
@@ -125,6 +132,22 @@ pub fn raise_vehicle_pool(table: &mut [u8], size: u32) -> Result<u32, Error> {
     )
 }
 
+/// Raises the fragment store to [`FRAGMENT_ROOM`] (never lowers it), as [`raise_pool`]; a line
+/// for the log.
+pub fn raise_fragments(table: &mut [u8]) -> String {
+    let to = Pool {
+        key: joaat(FRAGMENT_STORE),
+        size: FRAGMENT_ROOM,
+    };
+    match raise_pool(table, to) {
+        Ok(old) => format!(
+            "{NAME}: {FRAGMENT_STORE} pool {old} -> {}, room for the added models' files",
+            old.max(FRAGMENT_ROOM)
+        ),
+        Err(e) => format!("{FRAGMENT_STORE}: left as it is; {e}"),
+    }
+}
+
 /// Rewrites the CHKS section, `{u32 BE file length, u32 BE checksum, "zppp"}`: Jenkins
 /// one-at-a-time over signed bytes, seeded `0x3FAC7125`, of the whole file with those two fields
 /// zeroed. vicerpf `src/pso.rs` `checksum` (MIT).
@@ -186,6 +209,24 @@ pub(crate) mod tests {
         assert_eq!(
             raise_pool(&mut d, Pool { key: 8, size: 64 }),
             Err(Error::NoRow(8))
+        );
+    }
+
+    #[test]
+    fn raises_the_fragment_store_never_lowers_it() {
+        let mut d = table(&[(joaat(VEHICLE_POOL), 350), (joaat(FRAGMENT_STORE), 64_600)]);
+        assert_eq!(
+            raise_fragments(&mut d),
+            "data/gameconfig: FragmentStore pool 64600 -> 96000, room for the added models' files"
+        );
+        assert_eq!(pool(&d, joaat(FRAGMENT_STORE)).unwrap().1, FRAGMENT_ROOM);
+        let mut big = table(&[(joaat(FRAGMENT_STORE), 200_000)]);
+        raise_fragments(&mut big);
+        assert_eq!(pool(&big, joaat(FRAGMENT_STORE)).unwrap().1, 200_000);
+        let mut none = table(&[(joaat(VEHICLE_POOL), 350)]);
+        assert_eq!(
+            raise_fragments(&mut none),
+            "FragmentStore: left as it is; data/gameconfig: no pool 3066500c row"
         );
     }
 

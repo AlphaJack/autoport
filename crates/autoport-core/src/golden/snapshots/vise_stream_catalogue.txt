@@ -1,6 +1,7 @@
 # start 1
 ## log
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 data.rpf/2a226ee66a346dc0: 1 byte ranges
 Autoport: 1 pack(s)
 == vcars
@@ -72,6 +73,7 @@ packages/autoport/vise.mod.json 188 448243455eda50cd8642cf2770623bfd1258e166a286
 # start 2
 ## log
 data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 data.rpf/2a226ee66a346dc0: 1 byte ranges
 new cars' shared tables made earlier
 Autoport: 1 pack(s)
