@@ -542,18 +542,18 @@ fn a_damaged_shared_tables_cache_is_refused() {
 /// `data.rpf` (as vise-vfs serves them): what the old whole `overrides/g/data.rpf` held.
 fn ranged_pool(host: &Memory, dir: &Path, serve: &[Serve]) -> u32 {
     let mut data = Vec::from(host.read(&dir.join(gameconfig::ARCHIVE)).unwrap());
-    for s in serve.iter().filter(|s| s.file == gameconfig::ARCHIVE) {
-        let at = usize::try_from(s.offset).unwrap();
-        data[at..at + s.bytes.len()].copy_from_slice(&s.bytes);
+    for range in serve.iter().filter(|r| r.file == gameconfig::ARCHIVE) {
+        let at = usize::try_from(range.offset).unwrap();
+        data[at..at + range.bytes.len()].copy_from_slice(&range.bytes);
     }
     let ranged = crate::fixture::tests::game_with_exe(host, "copies_ranged");
     host.put(&ranged.join(gameconfig::ARCHIVE), data);
     let mut game = Game::fixture(host, &ranged);
-    let t = game.archives_mut();
-    let (a, e) = t
+    let archives = game.archives_mut();
+    let (archive, entry) = archives
         .find(gameconfig::ARCHIVE, hash::name_hash(gameconfig::NAME))
         .unwrap();
-    gameconfig::vehicle_pool(&t.read_entry(a, &e).unwrap())
+    gameconfig::vehicle_pool(&archives.read_entry(archive, &entry).unwrap())
         .unwrap()
         .1
 }
@@ -747,29 +747,33 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
         name: "ownrow",
     };
     let rows = s21cars::handling_rows(&mut game, renaming, &[]).unwrap();
-    let mut c = Component::new(Format::S21, "p".into(), "P");
-    c.adds = vec!["ownrow".into()];
-    let mut car = Car::of(&c).remove(0);
+    let mut component = Component::new(Format::S21, "p".into(), "P");
+    component.adds = vec!["ownrow".into()];
+    let mut car = Car::of(&component).remove(0);
     car.shared = vec![rows];
     let cars = [car];
     let mut log = Vec::new();
-    let i = carcopy::install_merged(&mut game, &cars, shared::merge(&cars, &mut log)).unwrap();
+    let installed =
+        carcopy::install_merged(&mut game, &cars, shared::merge(&cars, &mut log)).unwrap();
     let rel = "platform/data/vehiclehandling.zmt";
     let handed = vise::tables(&cars, &mut |_: Located<'_>| Some("zmt".into()));
     assert!(handed.serves(rel), "{:?}", handed.left);
     let manifest = &handed.files[&format!("{}/{}", vise::DIR, vise::MANIFEST)];
-    let m: serde_json::Value = serde_json::from_slice(manifest).unwrap();
-    assert_eq!(m["parts"][0]["table"], "handling", "{m}");
-    let data = m["parts"][0]["data"].as_str().unwrap();
+    let json: serde_json::Value = serde_json::from_slice(manifest).unwrap();
+    assert_eq!(json["parts"][0]["table"], "handling", "{json}");
+    let data = json["parts"][0]["data"].as_str().unwrap();
     let part = handed.files[&format!("{}/{data}", vise::DIR)].clone();
-    let t = game.archives_mut();
-    let (a, e) = t
+    let archives = game.archives_mut();
+    let (archive, entry) = archives
         .find("data.rpf", hash::name_hash("data/vehiclehandling"))
         .unwrap();
-    let merged = crate::write::s21build::lists::psin_append(&t.read_entry(a, &e).unwrap(), &[part]);
-    assert_eq!(merged.unwrap(), i.overrides[rel]);
+    let merged = crate::write::s21build::lists::psin_append(
+        &archives.read_entry(archive, &entry).unwrap(),
+        &[part],
+    );
+    assert_eq!(merged.unwrap(), installed.overrides[rel]);
     let mut log = Vec::new();
-    let staged = by_path(&handed, i.overrides, &mut log);
+    let staged = by_path(&handed, installed.overrides, &mut log);
     assert!(
         !staged.contains_key(&format!("overrides/{rel}")),
         "{staged:?}"
