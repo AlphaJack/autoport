@@ -11,7 +11,7 @@ fn hex_of(name: &str) -> String {
 
 /// The s21 car `bcps` in `dir`: a model like `fast_hi`, its vehicleinfo changed from `fast`'s,
 /// `data/dials` replaced whole (`dials` the change), a register fragment.
-fn write_car(host: &Memory, dir: &Path, dials: &[u8]) {
+pub(crate) fn write_car(host: &Memory, dir: &Path, dials: &[u8]) {
     let json = serde_json::json!({
         "name": "bcps",
         "grafts": [

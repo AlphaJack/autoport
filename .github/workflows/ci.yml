@@ -292,3 +292,41 @@ jobs:
         run: |
           ./actionlint
           zizmor --offline .
+
+  # The golden output's snapshots (crates/autoport-core/src/golden.rs) made anew, as an artifact to commit after a
+  # look at what changed. Only by hand (`gh workflow run ci.yml --ref <branch>`): CI's tests never set
+  # AUTOPORT_BLESS, so they check the committed snapshots.
+  golden-bless:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.101.0"
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
+        with:
+          save-if: false
+      - name: Print the snapshots
+        shell: bash
+        env:
+          AUTOPORT_BLESS: "1"
+        run: cargo test -p autoport-core --lib --locked golden:: -- --nocapture --test-threads=1 > golden.out
+      - name: Write the snapshots
+        shell: bash
+        run: |
+          mkdir -p snapshots
+          awk '/^@@golden-begin /{f="snapshots/"$2".txt"; printf "" > f; next}
+               /^@@golden-end /{close(f); f=""; next}
+               f != "" {print >> f}' golden.out
+          ls snapshots
+      - name: Upload the snapshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-snapshots
+          path: snapshots/

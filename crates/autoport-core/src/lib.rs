@@ -15,6 +15,8 @@ pub mod files;
 )]
 pub(crate) mod fixture;
 pub mod foreign;
+#[cfg(test)]
+mod golden;
 pub mod hash;
 pub mod ir;
 pub mod load;
