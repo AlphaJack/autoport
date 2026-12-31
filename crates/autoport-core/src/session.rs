@@ -135,7 +135,7 @@ impl Session {
 
     /// The byte ranges vise-vfs serves from the package (`write/ranges.rs`): the ranges of each
     /// ready range component that checks out against the game in `game`, and the
-    /// shared tables' in game files not staged whole, staged as the package's `ranges/` (kept in
+    /// shared tables', staged as the package's `ranges/` (kept in
     /// `cache`). A component left out here (a decoded range, a texture pool, a range that does not
     /// check out, past vise-vfs's budget) is for [`Session::stage_ranges`]. Lines for the log.
     #[doc(hidden)]
@@ -177,20 +177,7 @@ impl Session {
             entries.extend(got);
             served.push(at);
         }
-        let whole: Vec<&str> = self
-            .shared
-            .staged
-            .iter()
-            .filter_map(|s| crate::write::copies::whole_file(&s.rel))
-            .collect();
-        let shared: Vec<_> = self
-            .shared
-            .serve
-            .iter()
-            .filter(|s| !whole.iter().any(|w| w.eq_ignore_ascii_case(&s.file)))
-            .cloned()
-            .collect();
-        match ranges::entries(host, game, &shared) {
+        match ranges::entries(host, game, &self.shared.serve) {
             Ok(got) if ranges::size(&entries) + ranges::size(&got) <= ranges::BUDGET => {
                 entries.extend(got);
             }

@@ -702,7 +702,7 @@ as Hazey's `hazeyloader.dll` does (`crates/autoport-core/src/sound.rs`, after it
 <data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
 <data>/vise/packages/autoport/tables/tables.json                   rows of the tables new cars share (below)
 <data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)
-<data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path
+<data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path that vise-vfs does not merge
 <data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (below)
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 ```
@@ -721,7 +721,7 @@ Runner Bundle ships it): without that helper vise-vfs skips the table merge (`pl
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
-  ranges in game files too large to stage whole. Data files are cut at 64 MiB and named by their
+  ranges (no game file is staged whole with them). Data files are cut at 64 MiB and named by their
   SHA-256; at most 512 MiB in all. With them, the redirected tables of
   [OpenSix Lite](#opensix-lite-opensix-litetxt) packs named by key only. Texture pools (`.ttpf`, vise-textures' reads), decoded ranges and
   packs past the budget are rebuilt as files.
@@ -1078,10 +1078,11 @@ Delivery, all in the package:
   then built over that copy, in its room), the tints (vise-vfs does not
   serve them), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
   patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
-  game does not tell. The log names each. `overrides/platform/data/vehiclehandling` keeps Autoport's
-  own merge for opens by path.
+  game does not tell. The log names each.
 - `overrides/platform/data/`: `vehiclehandling` and `gameconfig` again, since the game may open
-  `data.rpf` tables by path (`HANDLING_FILE` is `$(target)/data/vehiclehandling`).
+  `data.rpf` tables by path (`HANDLING_FILE` is `$(target)/data/vehiclehandling`); not
+  `vehiclehandling` when vise-vfs merges it, as it serves its merge at that path itself
+  (`mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE #686).
 - `overrides/platform/data/lang/<language>_final.rpf/global.<ext>`: each language's text table with
   every kept car's shown name (its own for that language, else its American English one; a later
   car's wins for the same label). The languages are the nested archives of `data.rpf` holding a
@@ -1098,7 +1099,8 @@ size plus their number (never lowered; `gameconfig.rs`).
 
 ### Whole tables as byte ranges
 
-For tables in game files too large to stage whole, written to `ranges/ranges.json`. An entry's chunks keep
+For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them under
+`overrides/g/`; only `common.rpf` rebuilt with the tints, above). An entry's chunks keep
 their stock stored + pad bytes: each changed chunk is recompressed (zlib best, else zopfli 15
 passes), padded to exactly its stored size, else to stored + pad, with empty non-final deflate
 blocks after the zlib header (5 bytes stored, 6 bytes fixed + stored; Vehicle Forge
