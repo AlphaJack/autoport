@@ -15,10 +15,10 @@ use crate::audio::{
     self, ARCHIVE, ENTRY, FILE, Index, KEY_LIST, Key, KeyList, Keys, PLACE, Settings, ix,
 };
 use crate::files::Files;
+use crate::game::{self, Archives, OpenError};
 use crate::hash::name_hash;
 use crate::ir::audio::{Edit, NameUse, Object, Sounds};
 use crate::ir::{Asset, Car};
-use crate::read::game::{self, Archives, OpenError};
 
 /// The bytes of a place, as an offset.
 const PLACE_LEN: u32 = 4;
