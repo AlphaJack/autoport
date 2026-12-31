@@ -724,15 +724,29 @@ These packs also change audio metadata files shared by every car (`game_common.d
 they are staged as files (Windows), one file per path holds every kept pack's ranges over the stock bytes, the
 higher priority pack's winning where two overlap (the log says where; `write/overlay.rs`).
 
+`game_common.dat581.rel` (type 581) is laid out as vicerpf reads audio settings
+(`src/audiosettings.rs`, `crates/autoport-core/src/audio.rs`); 1.0.2.1's reads to its last byte and
+writes back the same bytes. After the type: the objects' data (a word `045a88ea`, then the objects,
+each starting with its type, a byte), the groups, a part of 4 bytes not read, an index of the
+objects by the `joaat` of their name (`{u32 key, u32 offset}`) and one by their 64-bit name hash
+(`{u64 key, u32 offset}`, the same 115,183 objects at the same offsets), both sorted by the key's
+low byte and then the key; then three lists of places (offsets in the file, 8 past the data's: the
+third's hold group numbers), the names of other files' objects (`{u32 name, u32 flags}`) and the
+places that hold an index among them. An engine (type 9) is keyed by its model's name (`akane`,
+`jugular`). 285 of the 288 objects of type 255 are sorted key lists: the word `7fffffff`, a count,
+records `{u32 key, u32 offset}` or `{u64 key, u32 offset}` sorted by key, and, but for the data's
+last object, two words `0` and `1`. Two of them hold the type 9 objects (260 of the 262), by 32-bit
+and by 64-bit key. Their offsets are in no place list: a list stays valid only while what it names
+does not move.
+
 The V Cars packs 1.3 ship the whole `game_common.dat581.rel` with sounds of their own: the game's
-file (1.0.2.1) with objects appended to its data, and the tables after the data (an index of
-32-bit keys and offsets, a second table not read yet, and the offsets of the data's pointers)
-grown with them. They add three objects per car for 66 cars (types 9, 168 and 139; the type 9 one
+file (1.0.2.1) with objects appended to its data, and the indexes and place lists grown with them,
+and 132 names more. They add three objects per car for 66 cars (types 9, 168 and 139; the type 9 one
 keyed by the `joaat` of the car's model name, `adder_gta5`, the name the game looks the sound up
 by), and copy 4 of the game's sorted lists (type 255) to the data's end, with 66 items more each;
-no byte of the game's data changes. Staged whole at `overrides/audio/config/game_common.dat581.rel`:
-a car's own sound then plays by its model's name, and the engine sound hook (below) leaves these
-cars alone (they have no donor). The Lamborghini Revuelto add-on C41 (`registry/<variant>/mods/`
+no byte of the game's data changes; the index points at the copies, the old ones stay where they
+were. A car's own sound then plays by its model's name, and the engine sound hook (below) leaves
+these cars alone (they have no donor). The Lamborghini Revuelto add-on C41 (`registry/<variant>/mods/`
 of its [Vehicle Forge](#vehicle-forge-rvr-packageini-packagejson) package; both variants hold the
 same file, 19,952,536 bytes) ships one made the same way: one type 9 object (116 bytes at the
 data's end) keyed by its model's name (`joaat` `afa2e334`, 64-bit `b2002d3d29a819e5`,
@@ -745,17 +759,37 @@ Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-l
 pack's change: its `ducati-sound.dat` ranges over `audio.rpf` change exactly those bytes of this
 file. Both packs are Kagasaki's: the Revuelto's file was likely made over a game with the Ducati
 pack installed. Served whole, it carries the change. What the two fields are is not known; of the
-253 type 139 objects (540 bytes each), most hold multiples of 100 there. Two such files are not
-merged: each copies the game's lists and appends at the same place, so a merge would rebuild the
-tables after the data, of which one is not read yet. The first by priority loads and the others
-are left out with a line (`write/overlay.rs`), as against a sound pack's ranges.
+253 type 139 objects (540 bytes each), most hold multiples of 100 there. Two such files are merged
+into one (`read/audio.rs`, `write/audio.rs`): each pack's whole file is read against the game's as
+what it changes: its own objects (bytes, places, the names they use, the key lists that list them)
+and the bytes it changes in place in the game's objects. A file that keeps no byte of the game's
+data, moves an object other than a key list, or changes a place stays whole and loses, with a line,
+as before. Of a file that adds objects, the changes in place are left out with a line: they are
+the game's it was made over (the Revuelto's are the Ducati pack's). One file, served whole at
+`overrides/audio/config/game_common.dat581.rel`, then holds the game's data with every pack's
+changes in place, each pack's objects appended (an object two packs add the same, once; of two
+that differ, or two changes of one byte, the first pack's in load order, with a line), each add-on's
+engine sound (below), and each key list that gets objects copied past them with its records in
+order; both indexes point at the copies and are sorted again, the names table gets the new names
+once. Checked against the packs' files: with the game's, the V Cars pack's and the Revuelto's read
+this way, the merged file holds every object of each with the same bytes and every key list with
+the same records (a list copied as the data's last object loses its two words in the packs' own
+files, and keeps them in the merged one). A pack's byte ranges of `audio.rpf` (a sound pack) are
+not laid into this file: where they change it, the whole file hides them, which the log says.
 
 ### Engine sound of new cars
 
-The game (1.0.2.1) picks a vehicle's engine and exhaust sound by its model's name, so a new model gets
-a spare one. No table Autoport stages changes that: the hosts set the donor's sound in the game's memory,
-as Hazey's `hazeyloader.dll` does (`crates/autoport-core/src/sound.rs`, after its
-`loader/source/hazeyloader.c`).
+The game (1.0.2.1) picks a vehicle's engine and exhaust sound by its model's 64-bit name hash among
+the objects of type 9 of each loaded audio objects file, so a new model gets a spare one;
+`audioNameHash` in the catalogue does not change that. Two ways give it its donor's:
+
+- **Data** (`write/audio.rs`): in the merged `game_common.dat581.rel` (above), each new model gets
+  a copy of its donor's type 9 object under its own names (`joaat` and 64-bit hash of its model
+  name, lowercase), in every key list that lists the donor, with the donor's places and names. A
+  model that has an object of its name (a V Cars car) keeps it; a donor with no type 9 object of
+  its name gets no copy; each is logged. This needs only VISE (vise-vfs serves the file).
+- **Hook**: the hosts set the donor's sound in the game's memory, as Hazey's `hazeyloader.dll`
+  does (`crates/autoport-core/src/sound.rs`, after its `loader/source/hazeyloader.c`).
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
   cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's

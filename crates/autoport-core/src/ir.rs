@@ -17,6 +17,7 @@ use vicerpf_core::hash::joaat;
 use crate::model::{Component, Format, Range};
 use crate::names::{HandlingName, MetaFile};
 
+pub mod audio;
 pub mod catalogue;
 mod name;
 pub mod parts;
@@ -104,6 +105,9 @@ pub struct Car {
     pub records: Vec<u32>,
     /// The stock car whose engine sound it takes, when its files name one (`crate::sound`).
     pub sound: Option<ModelName>,
+    /// What its component changes in the game's sound objects, read off the whole
+    /// `game_common.dat581.rel` it ships ([`crate::read::audio`]); on the car that had the file.
+    pub audio: Option<audio::Sounds>,
     /// What it does as the game runs, which a script of the package applies.
     pub runtime: Option<runtime::Runtime>,
     pub from: Origin,
@@ -414,6 +418,7 @@ impl Car {
             needs: Vec::new(),
             records: Vec::new(),
             sound: None,
+            audio: None,
             runtime: None,
             from,
         }
