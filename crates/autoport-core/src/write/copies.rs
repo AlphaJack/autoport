@@ -13,14 +13,15 @@ use std::io;
 use std::num::{ParseIntError, TryFromIntError};
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::newcar;
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op};
 use crate::ir::vise::{self, Located};
-use crate::ir::{Asset, Base, Car, Kind, Named, RowSet, Rows};
-use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, Support};
+use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
+use crate::model::{CarCopy, Component, CopySource, Format, Pack, Staged, StagedCopy, Support};
 use crate::plan::Plan;
 use crate::read::changeset::CarFile;
 use crate::read::formats::{opensix_pack, vicerpf};
@@ -33,6 +34,7 @@ use crate::write::catalogue;
 use crate::write::czft;
 use crate::write::multivia;
 use crate::write::oasis;
+use crate::write::s21build::psin_diff::Against;
 use crate::write::valet;
 use crate::{
     hash, read::game, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
@@ -475,7 +477,9 @@ fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
     let mut added: Vec<&str> = kept.iter().flat_map(|c| c.add_names()).collect();
     added.sort_unstable();
     added.dedup();
+    let chosen = StagedCopy::chosen(kept.iter().copied().filter(|c| c.support == Support::Ready));
     let cars = NewCars {
+        staged: chosen.and_then(|s| kept.iter().copied().find(|c| c.staged.as_ref() == Some(s))),
         copies: kept
             .iter()
             .copied()
@@ -575,11 +579,13 @@ pub fn shared(
     out
 }
 
-/// The kept components with new cars: car copies (and packs of models with no car mod), and s21
-/// cars.
+/// The kept components with new cars: car copies (and packs of models with no car mod), s21
+/// cars, and the one whose pack's plugin's copy of its shared files is used
+/// ([`StagedCopy::chosen`]).
 struct NewCars<'a> {
     copies: Vec<&'a Component>,
     s21: Vec<&'a Component>,
+    staged: Option<&'a Component>,
 }
 
 /// What [`shared`] is made from, to tell whether its cache is current.
@@ -589,7 +595,11 @@ fn shared_inputs(
     added: &[&str],
     cars: &NewCars<'_>,
 ) -> String {
-    let NewCars { copies, s21 } = cars;
+    let NewCars {
+        copies,
+        s21,
+        staged,
+    } = cars;
     let mut inputs = format!(
         "{}added {}\n",
         stamp(fs, &game_paths(game_dir)),
@@ -603,6 +613,8 @@ fn shared_inputs(
         inputs.push_str(&fs.read_string(&b.join(STAMP)).unwrap_or_default());
     }
     inputs.push_str(&s21cars::stamps(fs, s21));
+    let handling = (staged.iter()).filter_map(|c| c.staged.as_ref().map(scan::staged::handling));
+    inputs.push_str(&crate::read::memo::file_stamps(fs, handling));
     inputs
 }
 
@@ -895,6 +907,42 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
     handed
 }
 
+/// The rows of the handling table in the copy of a pack's shared files its plugin puts in place
+/// (the V Cars packs': the game's with every car of the packs appended), as the `S21PSIN1`
+/// fragment that appends them, held by a car of no name of the component `c` with that copy.
+/// `None` when the copy has none; logged and left out when it is not the game's with rows
+/// appended.
+fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Option<Car> {
+    let path = scan::staged::handling(c.staged.as_ref()?);
+    if !game.files().is_file(&path) {
+        return None;
+    }
+    let rows = (|| -> R<TableRows> {
+        let pack = game.files().read(&path).map_err(error::at(&path))?;
+        let (_, stock) = game.stock_forms(newcar::HANDLING)?;
+        let table = Against {
+            stock: &stock,
+            pack: &pack,
+        };
+        czft::handling_rows(table).map_err(Error::Czft)
+    })();
+    match rows {
+        Ok(rows) => {
+            log.push(format!(
+                "{}: the handling rows of its pack's shared files merged with the other cars'",
+                c.label
+            ));
+            let mut car = Car::new(&c.label, Kind::Unnamed, Origin::of(c));
+            car.shared.push(rows);
+            Some(car)
+        }
+        Err(e) => {
+            log.push(format!("{}: left out; {e}", path.display()));
+            None
+        }
+    }
+}
+
 /// The shared files by their path in the package, and the game entries they change.
 fn tables(
     game: &mut Game,
@@ -902,9 +950,14 @@ fn tables(
     added: usize,
     log: &mut Vec<String>,
 ) -> R<(Files, Vec<Changed>)> {
-    let NewCars { copies, s21 } = new;
+    let NewCars {
+        copies,
+        s21,
+        staged,
+    } = new;
     let mut files = BTreeMap::new();
     let mut cars = s21cars::cars(game, s21, log)?;
+    cars.extend(staged.and_then(|c| staged_handling(game, c, log)));
     // car copies after the s21 cars
     let mut own = 0;
     for c in copies {

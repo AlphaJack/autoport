@@ -1,7 +1,7 @@
 //! What a pack holds, independent of the format it came in.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod refusal;
 
@@ -202,6 +202,47 @@ pub struct Component {
     pub sound: Option<String>,
     /// The stock car its new car is made like, when its files say (an s21 car's model grafts).
     pub like: Option<String>,
+    /// The copy of its pack's shared files its own plugin puts in place at start, when it has one
+    /// (the V Cars packs').
+    pub staged: Option<StagedCopy>,
+}
+
+/// A copy of a pack's shared files its plugin puts in place at start.
+///
+/// The V Cars packs 1.3: `mods/gta5cars/<NNNN-name>/files/<path>.bin`, `files/` standing for the
+/// pack's root. FORMATS.md -> "vise-vfs files".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StagedCopy {
+    /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used.
+    pub order: u32,
+    /// Its `files/` folder.
+    pub files: PathBuf,
+    /// The component's folder below the pack's root (`mods/stream`), the same below [`Self::files`].
+    pub at: PathBuf,
+}
+
+impl StagedCopy {
+    /// The component's folder in the copy.
+    #[must_use]
+    pub fn dir(&self) -> PathBuf {
+        self.files.join(&self.at)
+    }
+
+    /// The folder vise-vfs mounts as `mods/` in the copy: the one holding the component's
+    /// `stream` folder.
+    #[must_use]
+    pub fn mount(&self) -> PathBuf {
+        self.dir()
+            .parent()
+            .map_or_else(|| self.files.clone(), Path::to_path_buf)
+    }
+
+    /// The copy used of those `components` have: the highest [`Self::order`], the first of equals.
+    pub fn chosen<'a>(components: impl Iterator<Item = &'a Component>) -> Option<&'a Self> {
+        components
+            .filter_map(|c| c.staged.as_ref())
+            .min_by_key(|s| std::cmp::Reverse(s.order))
+    }
 }
 
 /// A new car vicerpf's `car copy` makes, or a vicerpf mod made from one.
@@ -259,6 +300,7 @@ impl Component {
             outer: Vec::new(),
             sound: None,
             like: None,
+            staged: None,
         }
     }
 }

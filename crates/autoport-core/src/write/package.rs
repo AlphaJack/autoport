@@ -23,9 +23,10 @@ use vicerpf_cars::write::{loose_resource, read_loose};
 use crate::files::{Changes, Files, Host, Op};
 
 use crate::ir::{Asset, Car, Named, vise};
-use crate::model::{Component, Format, Pack, Support};
+use crate::model::{Component, Format, Pack, StagedCopy, Support};
 use crate::names::ViseModKey;
 use crate::plan::{self, Plan};
+use crate::read::scan::staged;
 use crate::write::spawn_menu;
 
 pub use crate::vise::ID;
@@ -287,11 +288,18 @@ pub fn collect(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Staged> {
 #[must_use]
 pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     let mut out = Vec::new();
+    let kept = (plan.kept.iter()).filter_map(|at| packs.get(at.pack)?.components.get(at.component));
+    let chosen = StagedCopy::chosen(kept.filter(|c| stages(c)));
     for &at in &plan.kept {
         let pack = &packs[at.pack];
         let c = &pack.components[at.component];
         let mut files = if stages(c) {
-            assets(fs, c, &short_folder(&pack.id))
+            let folder = short_folder(&pack.id);
+            let mut files = assets(fs, c, &folder);
+            if let (Some(own), Some(chosen)) = (&c.staged, chosen) {
+                files.extend(staged_assets(fs, chosen, &own.at, &folder));
+            }
+            files
         } else {
             Vec::new()
         };
@@ -405,6 +413,51 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         });
     }
     out
+}
+
+/// The files of the copy `chosen` (of all kept packs' copies, [`StagedCopy::chosen`]) that a
+/// component with a copy of its own stages, its folder `at` below the pack's root, as its pack's plugin would put them in place:
+/// those of the component's folder in `stream/<folder>/`, the rest of the `mods/` mount vise-vfs
+/// serves in `overrides/`, but the handling table, whose rows go in the shared tables
+/// (`copies.rs`). Each pack's component stages the same files, so the packs' copies of the
+/// catalogue give the same rows once ([`own_rows`]).
+fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -> Vec<Named> {
+    let copy = StagedCopy {
+        at: at.to_path_buf(),
+        ..chosen.clone()
+    };
+    let (dir, mount) = (copy.dir(), copy.mount());
+    let mut out = Vec::new();
+    for f in crate::read::scan::files_under(fs, &mount) {
+        let placed = |from: &Path| f.strip_prefix(from).ok().and_then(staged::placed);
+        let Some(rel) = placed(&mount) else {
+            continue;
+        };
+        let name = match placed(&dir) {
+            Some(in_stream) => format!("stream/{folder}/{}", in_stream.join("/")),
+            None if is_handling(&rel) => continue,
+            None => format!("{OVERRIDES}/{}", rel.join("/")),
+        };
+        let len = fs.meta(&f).map_or(0, |m| m.len);
+        out.push(Named {
+            name,
+            asset: Asset::File {
+                path: f,
+                offset: 0,
+                len,
+            },
+        });
+    }
+    out
+}
+
+/// Whether `rel`, a path below the `mods/` mount, is the handling table ([`staged::HANDLING`]).
+fn is_handling(rel: &[String]) -> bool {
+    rel.len() == staged::HANDLING.len()
+        && rel
+            .iter()
+            .zip(staged::HANDLING)
+            .all(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
 /// Whether the component's files go in the package (a ready vise-vfs or carloader folder, or
