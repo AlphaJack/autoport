@@ -139,6 +139,9 @@ names! {
         Virt = "virt",
         Needs = "needs",
         Kind = "kind",
+        Content = "content",
+        LiveDials = "live_dials",
+        Sound = "sound",
     }
 }
 

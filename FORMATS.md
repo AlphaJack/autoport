@@ -262,6 +262,32 @@ A car is `mods/<car>/s21car.json`:
 - `name`/`like`/`archive` are 64-bit name keys (`crates/autoport-core/src/hash.rs`).
 - `ty`: 3 model (`.zft`), 2 part model (`.zdr`), 11 table (`packs.rpf`), 17 ray-tracing data.
 - A graft may leave out `ty`/`like` and take its bytes `from` another entry (`from_archive`).
+- The files a car ships, and what Autoport makes of them (checked on zVipeer's Gol G4 1.2 and
+  Subaru BRZ, the Fast and Furious Pack's Lancer, the Porsche 911 GT3 R 992):
+  - `<car>[_mid|_hi].zft`, and `<16 hex>.zdr` wheels: grafts, new loose models
+    ([below](#built-at-start-s21build)); `<car>.s21reg`: the register fragment;
+  - `parts` (s21build `SHARED`), each merged into its shared list: `models` (`.s21models`,
+    `S21PSIN1`), `walk` (`.s21walk`, `navmeshes.rpf`), `tints` (`.s21tints`, XML in `common.rpf`),
+    `rig`, `rims` (`.s21rims`, `S21PSIN1`) and `handling` (`.s21handling`, `S21PSIN1`); another kind is
+    left out (logged), as s21build refuses it;
+  - `vehicleinfo`, `handlinginfo`, `lights`, `hullinfo`, `vehicleinfostr` (`.s21diff` or a whole
+    `.zmt`): grafts of type 11, the car's sheets;
+  - `rt_<key>.s21diff`: a graft of type 17 into `pack/core_bvh4/core_bvh4.rpf`, its name the key of
+    one of the car's models and its `like` the donor model's: staged as `<model>.zbft`;
+  - `dials.s21diff` (no `like`, `from` itself): the game's list of live dials (`data.rpf`), with the
+    car on it; `.s21patch`: texture patches ([below](#s21-shared-lists-s21diff)).
+- Keys only a pack's own plugin reads:
+  - `"live_dials": "yes"` (zVipeer, from the Gol G4 1.2 and the BRZ on, instead of a `dials.s21diff`):
+    `mods/0-zvipeer-cars.dll` (38 KiB, shared by his cars) writes the list of live dials for the cars
+    that are on at start, as an s21 shared graft of its own. That DLL is a plugin, not run; the car
+    loads, its dials stand still (logged);
+  - hazey's standalone cars (`hazeyloader.dll` and `hazeyloader/hazeybuild.exe`, his fork of
+    s21carloader 1.3, source in the pack): `"content": false` keeps the car off the car list
+    (`vehiclecontent`), as hazeybuild does, since such a car has no `vehicleinfo` or `lights` sheets of
+    its own; `"sound"` (a stock car) is the engine sound `hazeyloader.dll` sets in the game's memory:
+    left out, the game gives the car a spare one (logged); `"title"` and `"model"` are its menu name
+    and model key for that plugin. Both files are a loader the pack bundles, not used; a sound plugin
+    (`.asi`) and Luau scripts beside them are set aside too.
 
 #### s21 shared lists (`.s21diff`)
 
@@ -277,7 +303,7 @@ A car is `mods/<car>/s21car.json`:
 
 #### s21 shared grafts (`shared/shared.json`)
 
-- `mods/s21carloader/shared/shared.json`, or LNcarLoader's `mods/LNcarLoader/shared/shared.json`: a
+- `mods/s21carloader/shared/shared.json`, or LNcarLoader's (or hazey's) `mods/<loader>/shared/shared.json`: a
   `grafts` list as in `s21car.json`, applied whatever cars are on (s21build `main.rs`). LNcarLoader
   (`LNcarLoader.dll`, `LNbuild.exe`) is s21carloader's successor and reads the same folder.
 - A graft with `"like": null` replaces the stock entry `name` of type `ty` whole: its file has no

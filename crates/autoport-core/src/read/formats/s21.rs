@@ -66,6 +66,36 @@ pub struct Car {
     pub register: Option<String>,
     /// `S21PTCH1` texture patches (file names).
     pub patches: Vec<String>,
+    /// Whether the car goes on the game's car list (`vehiclecontent`): hazey's cars say
+    /// `"content": false`, having no sheets of their own there (hazeybuild `main.rs`).
+    pub content: bool,
+    /// What the car asks of a plugin its pack ships, which Autoport does not run.
+    pub plugin_only: Vec<PluginOnly>,
+}
+
+/// What an `s21car.json` asks of a plugin its pack ships, which Autoport does not run: left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PluginOnly {
+    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
+    /// dials (`data/dials`) at start, as a shared graft of its own.
+    LiveDials,
+    /// `"sound"`: hazey's `hazeyloader.dll` gives the car this stock car's engine sound in the
+    /// game's memory.
+    Sound(String),
+}
+
+impl fmt::Display for PluginOnly {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::LiveDials => f.write_str(
+                "live dials: left out, its dials stand still; 0-zvipeer-cars.dll lists them at start",
+            ),
+            Self::Sound(car) => write!(
+                f,
+                "engine sound of {car}: left out, the game gives it a spare one; hazeyloader.dll sets it in the game's memory"
+            ),
+        }
+    }
 }
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
@@ -214,6 +244,15 @@ fn opt_text(v: &Value, key: S21Key, at: &str) -> Result<Option<String>, Error> {
     }
 }
 
+/// Whether `key` is set: there, and not `null`, `false`, `""` or `"no"`.
+fn is_set(v: &Value, key: S21Key) -> bool {
+    match v.get(key.as_str()) {
+        None | Some(Value::Null | Value::Bool(false)) => false,
+        Some(Value::String(s)) => !s.is_empty() && !s.eq_ignore_ascii_case("no"),
+        Some(_) => true,
+    }
+}
+
 fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
     match v.get(key.as_str()) {
         None | Some(Value::Null) => Ok(&[]),
@@ -226,8 +265,9 @@ fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
 pub const SHARED_JSON: &str = "shared.json";
 /// The folder, in s21carloader's own, of grafts given whatever cars are on.
 pub const SHARED_DIR: &str = "shared";
-/// The folders s21carloader and `LNcarLoader` keep their own files in, below `mods\`, lowercase.
-pub const LOADER_DIRS: [&str; 2] = ["s21carloader", "lncarloader"];
+/// The folders s21carloader, `LNcarLoader` and hazey's fork keep their own files in, below
+/// `mods\`, lowercase.
+pub const LOADER_DIRS: [&str; 3] = ["s21carloader", "lncarloader", "hazeyloader"];
 
 /// The grafts of a description: `s21car.json`, or the `shared.json` of s21carloader's (and
 /// `LNcarLoader`'s) `shared` folder, grafts given whatever cars are on (s21build `main.rs`).
@@ -296,6 +336,11 @@ pub fn read(json: &str) -> Result<Car, Error> {
             None => unknown_parts.push(kind),
         }
     }
+    let mut plugin_only = Vec::new();
+    if is_set(&v, S21Key::LiveDials) {
+        plugin_only.push(PluginOnly::LiveDials);
+    }
+    plugin_only.extend(opt_text(&v, S21Key::Sound, "the car")?.map(PluginOnly::Sound));
     Ok(Car {
         name: text(&v, S21Key::Name, "the car")?,
         grafts,
@@ -307,6 +352,8 @@ pub fn read(json: &str) -> Result<Car, Error> {
             .filter_map(Value::as_str)
             .map(str::to_owned)
             .collect(),
+        content: !matches!(v.get(S21Key::Content.as_str()), Some(Value::Bool(false))),
+        plugin_only,
     })
 }
 
@@ -487,6 +534,28 @@ mod tests {
         assert_eq!(car.grafts[1].from.as_deref(), Some("1f59393d72ae05bb"));
         assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
         assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
+        assert!(car.content);
+        assert!(car.plugin_only.is_empty());
+    }
+
+    /// zVipeer's and hazey's keys for their own plugins: `live_dials`, `sound`, and `content`
+    /// off the car list.
+    #[test]
+    fn reads_what_a_pack_s_own_plugin_does() {
+        let car = read(
+            r#"{"name":"g468","grafts":[],"content":false,"sound":"jugular",
+            "title":"Touring","model":"09b2d002d0e18de2","live_dials":"yes"}"#,
+        )
+        .unwrap();
+        assert!(!car.content);
+        assert_eq!(
+            car.plugin_only,
+            [PluginOnly::LiveDials, PluginOnly::Sound("jugular".into())]
+        );
+        let off = read(r#"{"name":"c","content":true,"live_dials":"no"}"#).unwrap();
+        assert!(off.content);
+        assert!(off.plugin_only.is_empty());
+        assert!(read(r#"{"name":"c","sound":1}"#).is_err());
     }
 
     #[test]

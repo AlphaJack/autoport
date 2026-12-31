@@ -19,8 +19,9 @@ use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
-/// Its register as the catalogue's own rows (its paths renamed after it), its name on the content list, its parts by table. Part kinds s21 does
-/// not know are left out, for the log; grafts are entries, not rows.
+/// Its register as the catalogue's own rows (its paths renamed after it), its name on the content list
+/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know and what only
+/// its pack's own plugin does are left out, for the log; grafts are entries, not rows.
 ///
 /// # Errors
 /// A file does not read.
@@ -35,10 +36,12 @@ pub fn s21<E>(
         rename_paths(&mut f, &name);
         car.catalogue = Rows::from(Base::Given(RowSet::Register(f)));
     }
-    car.shared.push(TableRows {
-        table: TableId::Content,
-        rows: RowSet::Names(vec![name.clone()]),
-    });
+    if s.content {
+        car.shared.push(TableRows {
+            table: TableId::Content,
+            rows: RowSet::Names(vec![name.clone()]),
+        });
+    }
     let mut left = Vec::new();
     for p in &s.parts {
         car.shared.push(p.kind.rows(read(&p.path)?));
@@ -46,6 +49,7 @@ pub fn s21<E>(
     left.extend(
         (s.unknown_parts.iter()).map(|k| format!("{name}: part kind {k} unknown, left out")),
     );
+    left.extend(s.plugin_only.iter().map(|p| format!("{name}: {p}")));
     Ok(left)
 }
 
@@ -253,6 +257,18 @@ mod tests {
             [None, Some(PartKind::Handling), Some(PartKind::Tints)]
         );
         assert_eq!(car.shared[0].rows, RowSet::Names(vec!["car".into()]));
+    }
+
+    /// hazey's `"content": false` keeps the car off the car list; what only a pack's plugin does
+    /// is logged.
+    #[test]
+    fn an_s21_car_off_the_car_list() {
+        let s = s21::read(r#"{"name": "G468", "content": false, "sound": "jugular"}"#).unwrap();
+        let mut car = add_on();
+        let left = s21(&mut car, &s, |p| Ok::<_, ()>(p.as_bytes().to_vec())).unwrap();
+        assert!(car.shared.is_empty());
+        assert_eq!(left.len(), 1);
+        assert!(left[0].starts_with("g468: engine sound of jugular: left out"));
     }
 
     #[test]

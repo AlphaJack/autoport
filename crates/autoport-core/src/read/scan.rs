@@ -75,9 +75,10 @@ pub const S21_LOADER: &str = "s21carloader.dll";
 pub const CZFT_LOADER: &str = "carloader.dll";
 /// Loaders packs bundle: never loaded. VISE's own files too, which some packs ship (the Golf R's
 /// `ZoomStream`): the player's VISE loads Autoport's package.
-const LOADERS: [&str; 9] = [
+const LOADERS: [&str; 10] = [
     VODKA_LOADER,
     "lncarloader.dll",
+    "hazeyloader.dll",
     "opensix_lite.dll",
     S21_LOADER,
     CZFT_LOADER,
