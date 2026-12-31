@@ -188,10 +188,10 @@ fn metadata<'t>(
         handling_id = item
             .and_then(|i| child(i, MetaTag::HandlingId))
             .map(str::to_owned);
-        left.extend(
-            item.map(|i| vehicle_values(car, i))
-                .unwrap_or_else(|| vec![format!("{}: {NOTHING}", MetaFile::Vehicles)]),
-        );
+        left.extend(item.map_or_else(
+            || vec![format!("{}: {NOTHING}", MetaFile::Vehicles)],
+            |i| vehicle_values(car, i),
+        ));
     }
     let mut lights = Vec::new();
     if let Some(t) = text(MetaFile::Variations)? {
@@ -461,7 +461,7 @@ mod tests {
             assert_eq!(*p, q);
             assert!((v - w).abs() < 1e-4, "{p}: {v} is not {w}");
         }
-        assert!(c.shared.is_empty(), "{:?}", c.shared);
+        assert_eq!(c.shared, []);
         assert_eq!(left.len(), 3, "{left:?}");
         assert!(left[1].contains("fEngineInertia 1.2"), "{left:?}");
         assert_eq!(c.sound.as_deref(), Some("jugular"));
@@ -502,7 +502,7 @@ mod tests {
         let mut c = car();
         let files = [file("vehicles.meta", &vehicles("VC_OPEN_WHEEL"))];
         let left = read(&mut c, "fusion", &files).unwrap();
-        assert!(c.catalogue.fields.is_empty());
+        assert_eq!(c.catalogue.fields, []);
         assert_eq!(
             left[0],
             "vehicles.meta: vehicleClass VC_OPEN_WHEEL: no such class in the game, left out"

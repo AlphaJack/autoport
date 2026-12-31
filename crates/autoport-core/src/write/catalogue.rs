@@ -361,9 +361,10 @@ const MODEL: Spec = Spec {
 /// Where the root keeps its vector of registered rows.
 const ROOT_VECTOR: usize = 40;
 
-/// Sets the model-row values of `sets` (those of [`Rows::Model`]) in `row`, a model definition
-/// that starts there (a car's own `vehicleinfo` record of the type), by the names in the schema
-/// and enums of `table`, the game's catalogue decoded.
+/// Sets the model-row values of `sets` in `row`, a model definition that starts there.
+///
+/// Those of [`Rows::Model`], in a car's own `vehicleinfo` record of the type, by the names in the
+/// schema and enums of `table`, the game's catalogue decoded.
 ///
 /// # Errors
 /// The table does not read, `row` is shorter than a model definition, or a value does not go in

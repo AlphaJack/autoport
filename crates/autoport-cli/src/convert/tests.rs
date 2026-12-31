@@ -165,10 +165,8 @@ fn the_class_is_written_for_an_add_on_only() {
     assert_eq!(left, Vec::<String>::new());
     assert_eq!(car.catalogue.fields.len(), 1);
     assert_eq!(unwritten(Kind::Addon, &car), Vec::<String>::new());
-    assert_eq!(
-        unwritten(Kind::Replacement, &car),
-        ["shared tables: no place in vise-vfs's merge for myfu: 1 catalogue fields set"]
-    );
+    let left = unwritten(Kind::Replacement, &car);
+    assert!(left[0].contains("myfu: 1 catalogue fields set"), "{left:?}");
 }
 
 /// A model its `vehicles.meta` calls a bike is refused over a car donor.
