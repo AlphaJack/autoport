@@ -359,7 +359,7 @@ fn header(out: &Out<'_>, layout: &Layout, process: &Process) -> String {
     let when = out
         .clock
         .local()
-        .map_or_else(|| "unknown time".to_owned(), ToString::to_string);
+        .map_or_else(|| "unknown time".to_owned(), |t| t.to_string());
     let git = GIT.map_or_else(String::new, |g| format!(" ({g})"));
     let vise = out.vise.as_deref().unwrap_or("of unknown version");
     let host = match &layout.vise {
