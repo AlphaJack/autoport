@@ -22,7 +22,8 @@ spawn name, given on its page.
 
 A V bike goes only over a stock bike, and a car only over a car: Autoport tells a bike by its
 `vehicles.meta` (`VEHICLE_TYPE_BIKE`), else by its skeleton (handlebars, no right-hand wheels), and
-refuses the other kind of donor. No stock bike is in the donors list yet, so a bike is refused for now.
+refuses the other kind of donor. No stock bike is in the donors list yet: their wheel places, size and
+wheel radius are not published anywhere, and are to be read from the game. Until then a bike is refused.
 
 To replace a stock VI car (here the `schafter3` sedan):
 
