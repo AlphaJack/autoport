@@ -105,8 +105,7 @@ impl fmt::Display for Patch {
 
 /// The `N` bytes of `b` at `at`.
 fn bytes_at<const N: usize>(b: &[u8], at: usize) -> Option<[u8; N]> {
-    let end = at.checked_add(N)?;
-    b.get(at..end)?.try_into().ok()
+    Span { at, len: N }.of(b)?.try_into().ok()
 }
 
 /// The patch whose bytes at `site` are `now`. `slot` reads the address held at an address, for
