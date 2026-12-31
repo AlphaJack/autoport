@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use super::names::{ext, lower_name};
 use super::walk::{files_under, part_name};
 use crate::files::Files;
-use crate::model::{Pack, Skipped, StagedCopy};
+use crate::model::{Pack, Skipped, SkippedFile, StagedCopy};
 
 /// The folder of the copies, and each copy's folder of files.
 const COPIES: &str = "gta5cars";
@@ -68,7 +68,10 @@ pub(super) fn set_aside(pack: &mut Pack, f: &Path) {
         "asi" | "dll" => Skipped::WindowsPlugin,
         _ => return,
     };
-    super::skip(pack, f, why);
+    pack.skipped.push(SkippedFile {
+        path: f.to_path_buf(),
+        why,
+    });
 }
 
 /// The copy the pack's plugin would put in place of those among `files` (below `root`): the
