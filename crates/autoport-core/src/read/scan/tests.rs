@@ -619,3 +619,101 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
             .any(|e| e.to_string().contains("id m 4"))
     );
 }
+
+/// A V Cars 1.3 pack at `dir`: the car `<dir>car` in its stream folder, and the pack's shared
+/// files in a copy for its plugin, numbered `order` (`mods/gta5cars/<order>-<name>/files/`): the
+/// vehicle catalogue (`body`), the handling table, the audio metadata, a script and a plugin.
+fn staged_pack(host: &Memory, dir: &Path, order: &str, body: &[u8]) {
+    let mods = dir.join("mods");
+    let car = format!("{}car", dir.display());
+    let addon = mods.join("stream").join("pack1").join(&car).join("addon");
+    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+        host.put(&addon.join(format!("{car}{s}")), b"RSC8....".as_slice());
+    }
+    let files = mods.join("gta5cars").join(order).join("files");
+    let copied = files.join("mods");
+    let shared = [
+        copied
+            .join("stream")
+            .join("pack1")
+            .join("lights_and_vehicleinfo.zmt.bin"),
+        copied
+            .join("platform")
+            .join("data")
+            .join("vehiclehandling.zmt.bin"),
+        copied
+            .join("audio")
+            .join("config")
+            .join("game_common.dat581.rel.bin"),
+        files.join("scripts").join("cars.luau.bin"),
+        files.join("plugins").join("car_traffic.asi.bin"),
+    ];
+    for f in shared {
+        host.put(&f, body);
+    }
+    host.put(&dir.join("plugins").join("pack.asi"), b"MZ");
+}
+
+/// The V Cars packs 1.3: the shared files in the plugin's copy are read in their place, so the
+/// car is ready with the catalogue's rows; the copy's scripts and plugins are set aside, and
+/// nothing of the copy is a component of its own.
+#[test]
+fn a_plugin_s_staged_copy_is_read_in_place() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    staged_pack(&host, dir, "0010-supercars", b"RSC8 a");
+    let pack = scan(&host, "v", dir);
+    assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
+    let c = &pack.components[0];
+    assert_eq!(c.format, Format::ViseStream);
+    assert_eq!(c.adds, ["pcar"]);
+    assert_eq!(c.support, Support::Ready);
+    assert!(c.copy.is_none());
+    let staged = c.staged.as_ref().unwrap();
+    assert_eq!(staged.order, 10);
+    assert_eq!(staged.at, Path::new("mods").join("stream"));
+    let why = |name: &str| {
+        (pack.skipped.iter())
+            .find(|s| lower_name(&s.path) == name)
+            .map(|s| s.why.clone())
+    };
+    assert_eq!(why("cars.luau.bin"), Some(Skipped::Luau));
+    assert_eq!(why("car_traffic.asi.bin"), Some(Skipped::WindowsPlugin));
+    assert_eq!(why("pack.asi"), Some(Skipped::WindowsPlugin));
+}
+
+/// Of the kept packs' copies the highest numbered is staged, for every pack's folder: the
+/// catalogue in it by its own name, the audio metadata in vise-vfs's loose mount, and not the
+/// handling table (its rows go in the shared tables) nor the scripts and plugins.
+#[test]
+fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
+    let host = Memory::new();
+    let packs: Vec<Pack> = [("a", "0010-supercars"), ("b", "0015-pack3")]
+        .into_iter()
+        .map(|(id, order)| {
+            let dir = Path::new(id);
+            staged_pack(&host, dir, order, id.as_bytes());
+            scan(&host, id, dir)
+        })
+        .collect();
+    let plan = crate::plan::plan(&packs);
+    let staged = crate::write::package::collect(&host, &packs, &plan);
+    let of = |end: &str| -> Vec<&crate::model::Staged> {
+        staged.iter().filter(|s| s.rel.ends_with(end)).collect()
+    };
+    let catalogues = of("/pack1/lights_and_vehicleinfo.zmt");
+    assert_eq!(catalogues.len(), 2, "{staged:?}");
+    assert!(catalogues.iter().all(|s| s.src.starts_with("b")));
+    let audio = of("game_common.dat581.rel");
+    assert_eq!(audio.len(), 1);
+    assert_eq!(
+        audio[0].rel,
+        "overrides/audio/config/game_common.dat581.rel"
+    );
+    assert!(audio[0].src.starts_with("b"));
+    assert!(of("vehiclehandling.zmt").is_empty());
+    assert!(staged.iter().all(|s| !s.rel.ends_with(".bin")));
+    for car in ["acar", "bcar"] {
+        assert_eq!(of(&format!("/addon/{car}.zft")).len(), 1);
+    }
+}

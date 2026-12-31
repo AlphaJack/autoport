@@ -11,6 +11,7 @@ mod lncar;
 mod names;
 mod opensix_packs;
 pub mod recipe;
+pub(crate) mod staged;
 mod stream;
 mod vicehook;
 mod vicerpf_mods;
@@ -162,6 +163,7 @@ pub fn scan_with(
         .collect();
     let script_model = ranges::model_from_script(&scripts);
     let switches = lncar::switches(fs, &files);
+    let copy = staged::chosen(root, &files);
 
     for dir in &s21_dirs {
         read_s21(fs, &mut pack, dir);
@@ -171,6 +173,10 @@ pub fn scan_with(
     let mut stream_roots = BTreeSet::new();
     let mut carloaders = BTreeSet::new();
     for f in &files {
+        if staged::copy_of(root, f).is_some() {
+            staged::set_aside(&mut pack, f);
+            continue;
+        }
         let name = lower_name(f);
         let e = ext(f);
         let in_s21 = s21_dirs.iter().any(|d| f.starts_with(d))
@@ -230,7 +236,8 @@ pub fn scan_with(
         }
     }
     for s in stream_roots {
-        read_stream(fs, &mut pack, &s);
+        let staged = copy.as_ref().and_then(|c| staged::mirror(fs, root, c, &s));
+        read_stream(fs, &mut pack, &s, staged);
     }
     refuse_alternatives(fs, &mut pack);
     for c in carloaders {

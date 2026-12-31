@@ -588,6 +588,31 @@ and stages that in its place, with no `register` in `tables/tables.json`: the Go
 changed records are kept beside the s21 cars' and add-ons' rows (checked with made-up registers
 only). When the merge fails, it stays whole and loses, as before.
 
+The V Cars packs 1.3 (Pack 1, 2, 3 and the Vigilante) keep their cars in `mods/stream/gta5-pack1/`
+but stage the files the packs share in a copy each: `mods/gta5cars/<NNNN-pack>/files/<path>.bin`
+(`files/` standing for the pack's root), which the pack's own plugin (`plugins/gta5cars-<pack>.asi`,
+not run) puts in place at start. The copy is read in place of those files: of the kept packs'
+copies, the one with the highest `NNNN` (0010 for Pack 1, Pack 2 and the Vigilante, 0015 for Pack
+3), the first of equals. Its folder ships no source and its strings do not say how the plugin
+chooses, so the highest number is a guess. The packs' copies differ only in the handling table
+(Pack 3's has one more row change, the BR8's grip); all four catalogues are the same file.
+- `lights_and_vehicleinfo.zmt`: staged in each V Cars pack's folder and read as above, the same
+  records once. It holds the rows of all 65 cars of the seven packs (1.0.3's held 25: Pack 1's and
+  Pack 2's), installed or not: a row whose car has no files adds records nothing streams, as the
+  packs' own install does; only installed cars are add-ons and count for the vehicle model pool.
+- `platform/data/vehiclehandling.zmt`: the game's handling table with each car's row appended (the
+  PSIN blocks grown at their ends, one array moved), taken as an `S21PSIN1` fragment of rows into
+  the shared tables with the other new cars' (`write/copies.rs`); left out, logged, when it is not
+  the game's with rows appended. 1.0.3 shipped it loose (`mods/platform/data/`), which Autoport
+  did not read.
+- `audio/config/game_common.dat581.rel`: staged whole in `overrides/` (below). 1.0.3 shipped it
+  loose too, also not read.
+- `scripts/*.luau.bin` and `plugins/car_traffic.asi.bin`: set aside, as any pack's scripts and
+  plugins. The plugin also raises the vehicle model room to 512 in the game's code; Autoport raises
+  the vehicle model pool (`CVehicleModelInfo` in `data/gameconfig`) by each new car it loads
+  instead. Pack 3's plugin also raises the room of the streamer's model files and makes the game
+  wait for VISE before it reads its sound list: neither is done.
+
 vise-vfs takes a `stream/` file as one game entry: `0x<16 hex digits>` is its number, any other name
 the name hash of its stem; of two files of one entry and type it keeps the first by path
 (`stream_index.hpp`, "stem collision"), whatever the packs' order. Autoport stages one per entry
@@ -641,6 +666,21 @@ In 1.0.2.1, `audio.rpf/224809cfb0444ed7` holds 18 entries; `game_common.dat581.r
 These packs also change audio metadata files shared by every car (`game_common.dat581.rel`). Where
 they are staged as files (Windows), one file per path holds every kept pack's ranges over the stock bytes, the
 higher priority pack's winning where two overlap (the log says where; `write/overlay.rs`).
+
+The V Cars packs 1.3 ship the whole `game_common.dat581.rel` with sounds of their own: the game's
+file (1.0.2.1) with objects appended to its data, and the tables after the data (an index of
+32-bit keys and offsets, a second table not read yet, and the offsets of the data's pointers)
+grown with them. They add three objects per car for 66 cars (types 9, 168 and 139; the type 9 one
+keyed by the `joaat` of the car's model name, `adder_gta5`, the name the game looks the sound up
+by), and copy 4 of the game's sorted lists (type 255) to the data's end, with 66 items more each;
+no byte of the game's data changes. Staged whole at `overrides/audio/config/game_common.dat581.rel`:
+a car's own sound then plays by its model's name, and the engine sound hook (below) leaves these
+cars alone (they have no donor). The Lamborghini Revuelto add-on (`registry/<variant>/mods/`, not
+read yet) ships one made the same way: one type 9 object keyed by its model's name, 2 of the lists
+copied, and 2 values of a game's type 139 object changed. Two such files are not merged: each
+copies the game's lists and appends at the same place, so a merge would rebuild the tables after
+the data, of which one is not read yet. The first by priority loads and the others are left out
+with a line (`write/overlay.rs`), as against a sound pack's ranges.
 
 ### Engine sound of new cars
 

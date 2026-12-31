@@ -803,4 +803,51 @@ fn language_tables_stay_whole_and_logged() {
             "text tables of 1 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names"
         ]
     );
+||||||| parent of 4ead332 (feat(core): read the V Cars packs' staged gta5cars files)
+/// The handling table of a pack's staged copy (the V Cars packs'), the game's with rows appended:
+/// its rows go in the shared tables, held by a car of no name of the component; a table that is
+/// not the game's with rows appended is left out, logged.
+#[test]
+fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
+    use crate::model::StagedCopy;
+    use crate::write::s21build::lists::psin_append;
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "copies_staged_handling");
+    let mut game = Game::fixture(&host, &dir);
+    let own = crate::write::s21cars::handling_rows(
+        &mut game,
+        Renaming {
+            donor: crate::fixture::CAR,
+            name: "staged",
+        },
+        &[],
+    )
+    .unwrap();
+    let RowSet::PsinAppend(fragment) = own.rows else {
+        panic!("not a PsinAppend: {:?}", own.rows);
+    };
+    let (_, stock) = game.stock_forms(newcar::HANDLING).unwrap();
+    let pack = psin_append(&stock, &[fragment]).unwrap();
+    let mut c = Component::new(Format::ViseStream, dir.join("mods").join("stream"), "v");
+    c.staged = Some(StagedCopy {
+        order: 10,
+        files: dir.join("copy"),
+        at: Path::new("mods").join("stream"),
+    });
+    let table = scan::staged::handling(c.staged.as_ref().unwrap());
+    let mut log = Vec::new();
+    assert!(staged_handling(&mut game, &c, &mut log).is_none());
+    host.put(&table, pack);
+    let car = staged_handling(&mut game, &c, &mut log).unwrap();
+    assert_eq!(car.kind, Kind::Unnamed);
+    assert!(matches!(
+        car.shared.as_slice(),
+        [TableRows {
+            rows: RowSet::PsinAppend(_),
+            ..
+        }]
+    ));
+    host.put(&table, b"not a table".as_slice());
+    assert!(staged_handling(&mut game, &c, &mut log).is_none());
+    assert!(log.last().unwrap().contains("left out"), "{log:?}");
 }
