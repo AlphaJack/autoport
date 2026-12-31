@@ -814,13 +814,4 @@ fn collapsed(g: &Geometry) -> GeometryEdit {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn short_uvs_are_centred_by_whole_tiles() {
-        let out = uvs(&[[10.25, -0.5], [11.75, 0.5]], UvForm::Short);
-        assert_eq!(out, [[-0.75, -0.5], [0.75, 0.5]]);
-        assert_eq!(uvs(&[[10.25, 0.0]], UvForm::Float), [[10.25, 0.0]]);
-    }
-}
+mod tests;
