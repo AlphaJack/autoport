@@ -16,6 +16,7 @@ use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
 use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
+use crate::names::{FINAL, JSON, LANG};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
@@ -112,11 +113,6 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Where a vicerpf mod's language archives are, and what ends their names.
-pub const LANG: &str = "data.rpf/data/lang/";
-pub const FINAL: &str = "_final.rpf";
-/// What ends a mod's labels of a text table.
-pub const JSON: &str = ".json";
 /// A vicerpf mod's own description, no file of the game.
 const MOD_JSON: &str = "vicerpf-mod.json";
 /// What starts a vicerpf mod's streamed files (models, and stock files by name).

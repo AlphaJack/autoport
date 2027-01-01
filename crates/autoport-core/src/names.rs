@@ -165,6 +165,13 @@ names! {
     }
 }
 
+/// Where a vicerpf mod's language archives are.
+pub const LANG: &str = "data.rpf/data/lang/";
+/// What ends the name of a vicerpf mod's language archive.
+pub const FINAL: &str = "_final.rpf";
+/// What ends a mod's labels of a text table.
+pub const JSON: &str = ".json";
+
 /// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
 pub const FORGE_MANIFEST: &str = "package.json";
 

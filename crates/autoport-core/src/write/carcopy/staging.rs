@@ -13,6 +13,7 @@ use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, label
 use crate::error;
 use crate::files::Files;
 use crate::ir::{Asset, Car, Named, Patch};
+use crate::names;
 use crate::read::rows;
 use crate::span::Span;
 use crate::text::short_list;
@@ -193,7 +194,7 @@ fn installed(
         for (path, bytes) in *files {
             if path.strip_ext(patch::SUFFIX).is_some() {
                 // read into the cars' rows: `merged.patches`
-            } else if path.starts_with(rows::LANG) {
+            } else if path.starts_with(names::LANG) {
                 // read into the cars' rows: `merged.labels`
                 if rows::text_table(path).is_none() {
                     out.left_out
