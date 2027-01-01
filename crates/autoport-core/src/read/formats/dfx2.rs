@@ -328,4 +328,8 @@ pub fn read(fs: &dyn Files, parts: &[PathBuf]) -> Result<Edits, Error> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: edits builders for the rebuild's tests"
+)]
 pub(crate) mod tests;
