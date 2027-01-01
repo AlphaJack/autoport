@@ -348,7 +348,13 @@ fn car_recipe(
     }
     c.ranges = ranges;
     let rebuilt = out_dir(cache, "rebuilt", c);
-    let rb = crate::write::rebuild::rebuild_patches(host, c, game_dir, game, &rebuilt)?;
+    let rb = crate::write::rebuild::rebuild_patches(
+        host,
+        (&c.path, &c.ranges),
+        game_dir,
+        game,
+        &rebuilt,
+    )?;
     c.notes.extend(rb.skipped);
     for m in stock_models_in(host, &rebuilt) {
         if !c.replaces.contains(&m) {
@@ -538,7 +544,8 @@ fn recipe(
     let list = host.read_string(&chunks.join(vrv1::LIST))?;
     c.ranges = patches_txt::read(host, &chunks, &list).map_err(Error::Patches)?;
     let out = out_dir(cache, "rebuilt", c);
-    let r = crate::write::rebuild::rebuild_patches(host, c, game_dir, game, &out)?;
+    let r =
+        crate::write::rebuild::rebuild_patches(host, (&c.path, &c.ranges), game_dir, game, &out)?;
     c.notes.extend(r.skipped);
     for m in stock_models_in(host, &out) {
         if !c.replaces.contains(&m) {
@@ -564,7 +571,7 @@ fn redirects(
     let out = cache.join("rebuilt").join(format!("{key:016x}"));
     let r = crate::write::rebuild::rebuild_redirects(
         host,
-        c,
+        &c.path,
         (&section.redirects, &section.adds, &files, &edits),
         game_dir,
         game,

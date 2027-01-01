@@ -21,7 +21,7 @@ const SUFFIX: &str = "bin";
 /// What ends the number that starts a copy's folder name (`0010-supercars`).
 const NUMBER_END: char = '-';
 /// The handling table, below the `mods/` mount: its rows go in the shared tables
-/// (`write/copies.rs`), not the file whole.
+/// (`load/copies.rs`), not the file whole.
 pub const HANDLING: [&str; 3] = ["platform", "data", "vehiclehandling.zmt"];
 
 /// A copy found in a pack: its `files/` folder and its number.

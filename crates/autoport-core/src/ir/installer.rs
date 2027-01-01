@@ -2,7 +2,7 @@
 //! vicerpf's `car copy` output, and how. A node of the car IR.
 //!
 //! The reader (`read/formats/vicerpf.rs`) decodes the list and its diffs when scanned; the writer
-//! (`write/copies/sources.rs`) makes each file from the copy's, the game's or its own bytes.
+//! (`load/copies/sources.rs`) makes each file from the copy's, the game's or its own bytes.
 //! Layout: FORMATS.md -> "vicerpf".
 
 use crate::text::SHA_LEN;

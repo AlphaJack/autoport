@@ -5,13 +5,13 @@
 //! (`src/builder/src/main.rs`) does, but for what FORMATS.md -> "`LNcarLoader` (`lncar.json`)" says
 //! is left out.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
 use vicerpf_cars::write::{loose_resource, read_loose};
 
-use super::{Files, R};
-use crate::error;
+use crate::error::{self, FileError};
 use crate::ir::lncar::{FILE, Lncar, Model, Tier};
 use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
@@ -24,6 +24,11 @@ const VEHICLEINFO: &str = "vehicleinfo";
 /// The size words of a loose resource's `RSC8` header (vicerpf-cars `loose_header`).
 const SIZE_WORDS: std::ops::Range<usize> = 8..16;
 
+/// The car copy's files, by path.
+type Files = BTreeMap<String, Vec<u8>>;
+
+type R<T> = Result<T, Error>;
+
 /// Why a model of the manifest can't go over the copy's.
 #[derive(Debug)]
 pub enum Error {
@@ -33,6 +38,10 @@ pub enum Error {
     NoStockModel(Tier),
     /// The model does not fit the header made for it.
     Header { tier: Tier, why: String },
+    /// A model of the add-on does not read.
+    File(FileError),
+    /// The sound does not go in the model definition.
+    Catalogue(catalogue::Error),
 }
 
 impl fmt::Display for Error {
@@ -49,14 +58,23 @@ impl fmt::Display for Error {
                 )
             }
             Self::Header { tier, why } => write!(f, "model `{tier}`: {why}"),
+            Self::File(e) => write!(f, "{e}"),
+            Self::Catalogue(e) => write!(f, "{e}"),
         }
     }
 }
 
 impl std::error::Error for Error {}
 
+impl From<FileError> for Error {
+    fn from(e: FileError) -> Self {
+        Self::File(e)
+    }
+}
+
 /// The catalogue value of the add-on `car`: its sound.
-pub(super) fn catalogue_sets(car: &Lncar) -> Vec<Set> {
+#[must_use]
+pub fn catalogue_sets(car: &Lncar) -> Vec<Set> {
     car.audio_hash()
         .map(|h| Set {
             rows: catalogue::Rows::Model,
@@ -69,7 +87,10 @@ pub(super) fn catalogue_sets(car: &Lncar) -> Vec<Set> {
 
 /// The add-on `car` in `dir` over its car copy's `files`: its models in place of the copy's, and
 /// its sound in the copy's `vehicleinfo`. What is left out goes in `log`.
-pub(super) fn over_copy(
+///
+/// # Errors
+/// A model does not read or takes no header, or the sound does not go in the model definition.
+pub fn over_copy(
     fs: &dyn crate::files::Files,
     dir: &Path,
     car: &Lncar,
@@ -133,15 +154,13 @@ fn same_path(rel: &Path, path: &[String]) -> bool {
 /// A model with no `RSC8` header, `body`, under one made from the copy's model of its tier
 /// (`stock`) with its own sizes: its `virt` and the rest.
 fn headed(stock: Option<&[u8]>, m: &Model, body: &[u8]) -> R<Vec<u8>> {
-    let virt = m.virt.ok_or(super::Error::Lncar(Error::NoVirt(m.tier)))?;
+    let virt = m.virt.ok_or(Error::NoVirt(m.tier))?;
     let words = stock
         .and_then(|s| s.get(SIZE_WORDS))
-        .ok_or(super::Error::Lncar(Error::NoStockModel(m.tier)))?;
-    loose_resource(words, body, Some(virt)).map_err(|e| {
-        super::Error::Lncar(Error::Header {
-            tier: m.tier,
-            why: e.to_string(),
-        })
+        .ok_or(Error::NoStockModel(m.tier))?;
+    loose_resource(words, body, Some(virt)).map_err(|e| Error::Header {
+        tier: m.tier,
+        why: e.to_string(),
     })
 }
 
@@ -150,8 +169,7 @@ fn headed(stock: Option<&[u8]>, m: &Model, body: &[u8]) -> R<Vec<u8>> {
 fn set_audio(record: &mut [u8], hash: u32) -> R<usize> {
     let body = read_loose(record).map_or(record.len(), |(_, b)| b.len());
     let head = record.len() - body;
-    catalogue::set_model_hash(&mut record[head..], AUDIO_FIELD, hash)
-        .map_err(super::Error::Catalogue)
+    catalogue::set_model_hash(&mut record[head..], AUDIO_FIELD, hash).map_err(Error::Catalogue)
 }
 
 #[cfg(test)]

@@ -5,10 +5,11 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, io};
 
+pub use crate::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
+
 use crate::files::Files;
 use crate::text::{HEX, hex_bytes};
 
-pub const LIST: &str = "opensix-lite.txt";
 /// The second form of a pack's list, beside its [`PACK`].
 ///
 /// Seen in the Honda CR-X 0.6 and its author's other mods: [`PACK`] says `format=2` and its `id`;
@@ -33,7 +34,6 @@ const META_SIZE: usize = 8;
 const META_DATA_END: usize = 24;
 const META_TAIL_SIZE: usize = 32;
 const META_HEADER: usize = 0x68;
-pub const HEADER_LEN: usize = 0x40;
 const META_LEN: usize = META_HEADER + HEADER_LEN;
 /// Bytes of an entry's record; longer ones are kept whole.
 const MIN_RECORD: usize = 20;
@@ -42,69 +42,6 @@ const COLUMN_ID: usize = 16;
 const MAX_META: u64 = 4096;
 const MAX_PARTS: usize = 64;
 const MAX_LIST: u64 = 16 << 20;
-
-/// One `redirect <archive id> <record at> <row at|-> <record> <kind> <items|->` line.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Redirect {
-    /// The archive's id (header `+0x10`).
-    pub archive: u64,
-    pub record_at: u32,
-    pub record: Vec<u8>,
-    /// Row offset, kind and chunk items; None for an entry stored without chunks.
-    pub row: Option<(u32, u8, Vec<u8>)>,
-}
-
-/// One `add <archive id> <row kind> <items|-> <column id>=<value> ...` line: a new entry of the
-/// archive, its data appended as the redirected ones' is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Add {
-    pub archive: u64,
-    /// The chunk table's format, 0 for an entry stored without chunks.
-    pub kind: u8,
-    pub items: Vec<u8>,
-    /// Its value of each column it has (`vicerpf_core::rpf::COL_*`), as the table stores it.
-    pub values: Vec<(u64, Vec<u8>)>,
-}
-
-/// One game file the pack appends to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Appended {
-    /// The game file, e.g. `levels.rpf`.
-    pub file: String,
-    /// Its size and first bytes, as the pack was made for.
-    pub size: u64,
-    pub header: [u8; HEADER_LEN],
-    /// Where the appended data starts in it.
-    pub at: u64,
-    /// The appended data, in parts to read one after the other.
-    pub data: Vec<PathBuf>,
-}
-
-/// The lines under one `# pack <name>` comment, or the whole list when it has none.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Section {
-    /// The section's name; for a list without sections, its first comment.
-    pub name: Option<String>,
-    pub redirects: Vec<Redirect>,
-    pub adds: Vec<Add>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Lite {
-    pub sections: Vec<Section>,
-    pub files: Vec<Appended>,
-}
-
-impl Lite {
-    /// The section named `name`, else the first (a list without sections is one, named by its
-    /// first comment).
-    #[must_use]
-    pub fn section(&self, name: &str) -> Option<&Section> {
-        (self.sections.iter())
-            .find(|s| s.name.as_deref() == Some(name))
-            .or_else(|| self.sections.first())
-    }
-}
 
 #[derive(Debug)]
 pub enum Error {

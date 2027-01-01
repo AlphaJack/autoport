@@ -8,6 +8,10 @@ use crate::plan::{At, Plan};
 use crate::read::formats::ctex::game_pools;
 use crate::{hash, read::memo, read::scan, read::unpack};
 
+pub mod copies;
+pub mod from_game;
+pub mod s21cars;
+
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
 ///
 /// A folder or archive with no car files of its own but archives inside (a download folder, a zip
@@ -107,12 +111,10 @@ pub fn rebuild_decoded(
     cache: Cache<'_>,
 ) -> Vec<String> {
     let mut game = None;
-    let mut log = crate::write::from_game::build(host, packs, game_dir, cache);
-    log.extend(crate::write::copies::build(host, packs, game_dir, cache));
-    log.extend(crate::write::s21cars::build(host, packs, game_dir, cache));
-    log.extend(crate::write::from_game::build_car_textures(
-        host, packs, game_dir, cache,
-    ));
+    let mut log = from_game::build(host, packs, game_dir, cache);
+    log.extend(copies::build(host, packs, game_dir, cache));
+    log.extend(s21cars::build(host, packs, game_dir, cache));
+    log.extend(from_game::build_car_textures(host, packs, game_dir, cache));
     for pack in packs.iter_mut() {
         for c in &mut pack.components {
             if c.format != Format::PatchesTxt || !matches!(c.support, Support::Planned(_)) {
@@ -120,7 +122,13 @@ pub fn rebuild_decoded(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
-            match crate::write::rebuild::rebuild_patches(host, c, game_dir, &mut game, &out) {
+            match crate::write::rebuild::rebuild_patches(
+                host,
+                (&c.path, &c.ranges),
+                game_dir,
+                &mut game,
+                &out,
+            ) {
                 Ok(r) => {
                     log.push(format!(
                         "{} / {}: {} resources {}{}",
@@ -139,7 +147,7 @@ pub fn rebuild_decoded(
                         }
                     ));
                     c.notes.extend(r.skipped);
-                    for m in crate::write::from_game::stock_models_in(host, &out) {
+                    for m in from_game::stock_models_in(host, &out) {
                         if !c.replaces.contains(&m) {
                             c.replaces.push(m);
                         }

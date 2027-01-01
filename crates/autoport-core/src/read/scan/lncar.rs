@@ -1,5 +1,5 @@
 //! `LNcarLoader`'s add-ons: `lncar.json` with `baseCar` is a car copy of that stock car with the
-//! models the manifest names, built at start (`write/copies/lncar.rs`).
+//! models the manifest names, built at start (`write/lncar.rs`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

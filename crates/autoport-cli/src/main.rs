@@ -19,13 +19,14 @@ use std::time::Instant;
 use autoport_core::{
     CACHE_DIR,
     cache::Cache,
-    load, load_packs,
+    load::{self, copies},
+    load_packs,
     model::{Pack, Support},
     plan::{self, assets},
     rebuild_decoded, report, session,
     write::apply,
     write::package,
-    write::{copies, overlay, tables},
+    write::{overlay, tables},
 };
 use autoport_io::Disk;
 use clap::{Args, Parser, Subcommand};

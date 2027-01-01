@@ -1,5 +1,5 @@
 //! An `LNcarLoader` add-on's manifest, `lncar.json`, decoded (`read/formats/lncar.rs`);
-//! `write/copies/lncar.rs` puts it over its car copy. `FORMATS.md`, "`LNcarLoader` (`lncar.json`)".
+//! `write/lncar.rs` puts it over its car copy. `FORMATS.md`, "`LNcarLoader` (`lncar.json`)".
 
 use std::fmt;
 

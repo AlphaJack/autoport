@@ -25,6 +25,7 @@ pub mod installer;
 pub mod lamps;
 pub mod lncar;
 mod name;
+pub mod opensix;
 pub mod parts;
 pub mod recipe;
 pub mod runtime;

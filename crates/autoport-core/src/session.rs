@@ -42,7 +42,7 @@ pub struct Session {
     pub catalogue: Option<crate::write::catalogue::Stock>,
     /// The game's tables with every kept new car, and the vehicle model pool raised
     /// (`copies.rs`).
-    pub shared: crate::write::copies::Shared,
+    pub shared: crate::load::copies::Shared,
     /// Where rebuilt files live; game files several packs change are merged under it.
     cache: PathBuf,
     /// The game folder, when known.
@@ -149,19 +149,16 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     let tables = game.map_or_else(tables::Merged::default, |t| {
         tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
-    let mut shared = game.map_or_else(crate::write::copies::Shared::default, |t| {
-        crate::write::copies::shared(host, &kept(&packs, &plan), t, cache)
+    let mut shared = game.map_or_else(crate::load::copies::Shared::default, |t| {
+        crate::load::copies::shared(host, &kept(&packs, &plan), t, cache)
     });
     log.extend(shared.log.iter().cloned());
     log.extend(tables.log);
     shared.serve.extend(tables.serve);
     shared.staged.extend(tables.staged);
     // OpenSix Lite tables named by key, which vise-vfs takes as byte ranges only
-    let (redirected, lines) = crate::write::from_game::redirect_ranges(
-        host,
-        &kept_in_packs(&packs, &plan),
-        &shared.serve,
-    );
+    let (redirected, lines) =
+        crate::load::from_game::redirect_ranges(host, &kept_in_packs(&packs, &plan), &shared.serve);
     log.extend(lines);
     shared.serve.extend(redirected);
     let catalogue = game.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
@@ -351,7 +348,7 @@ impl Session {
         log
     }
 
-    /// The game files rebuilt whole ([`crate::write::copies::Shared::unsigned`]: `common.rpf` with
+    /// The game files rebuilt whole ([`crate::load::copies::Shared::unsigned`]: `common.rpf` with
     /// the s21 cars' tints) staged in place of their stock file's byte ranges when `check` is the
     /// host turning the game's signature check off (`signature.rs`); else left out. A line for the
     /// log when there are any.
@@ -538,7 +535,7 @@ impl Session {
             return Ok(None);
         }
         if let Some(stock) = &mut self.catalogue {
-            crate::write::copies::catalogue_inputs(host, &kept(&self.packs, &self.plan), stock);
+            crate::load::copies::catalogue_inputs(host, &kept(&self.packs, &self.plan), stock);
             stock.covered = self.shared.rows.iter().cloned().collect();
             stock.staged = staged_register(host, &files)?;
         }

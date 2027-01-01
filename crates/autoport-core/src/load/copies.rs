@@ -32,15 +32,15 @@ use crate::write::bikepack;
 use crate::write::carcopy::{self, Game};
 use crate::write::catalogue;
 use crate::write::czft;
+use crate::write::lncar;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::valet;
 use crate::{
-    game, hash, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
+    game, hash, load::s21cars, read::scan, read::unpack, write::gameconfig, write::shared,
 };
 
-pub mod lncar;
 mod sources;
 use sources::{folder_files, mod_files, no_car_mod, read_files, write_files};
 
@@ -151,6 +151,12 @@ impl From<gameconfig::Error> for Error {
 impl From<s21cars::Error> for Error {
     fn from(e: s21cars::Error) -> Self {
         Self::S21(e)
+    }
+}
+
+impl From<lncar::Error> for Error {
+    fn from(e: lncar::Error) -> Self {
+        Self::Lncar(e)
     }
 }
 

@@ -19,8 +19,8 @@ use crate::game::{
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
 use crate::ir::ctex::{self, Pools};
+use crate::ir::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::ir::{Range, dfx2};
-use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::span::Span;
 
 mod edited;
@@ -502,28 +502,29 @@ fn finish(
 
 /// Rebuilds the resources a `patches.txt` component changes into `out` as loose files for vise-vfs.
 ///
-/// They are named by resource (`<name>.<ext>`, `0x<key>.<ext>` when the name is not known). `game`
-/// is opened only when the inputs changed since the last rebuild.
+/// They are named by resource (`<name>.<ext>`, `0x<key>.<ext>` when the name is not known).
+/// `pack` is the component's folder and `ranges` its pieces; `game` is opened only when the inputs
+/// changed since the last rebuild.
 ///
 /// # Errors
 /// A piece does not fall on a chunk of the player's game (another version), the game can't be
 /// read, or nothing could be rebuilt.
 pub fn rebuild_patches(
     host: &dyn Host,
-    c: &crate::model::Component,
+    (pack, ranges): (&Path, &[Range]),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     out: &Path,
 ) -> Result<Rebuilt, RebuildError> {
-    let raw: Vec<&Range> = c.ranges.iter().collect();
-    let inputs = stamp(host, &c.path, &raw, game_dir);
+    let raw: Vec<&Range> = ranges.iter().collect();
+    let inputs = stamp(host, pack, &raw, game_dir);
     if let Some(r) = cached(host, out, &inputs) {
         return Ok(r);
     }
     let game = open_game(host, game_dir, game)?;
     // pieces per resource, in the order the pack lists them
     let mut groups: Vec<(ChunkAt, Vec<(usize, &Range)>)> = Vec::new();
-    for r in &c.ranges {
+    for r in ranges {
         let at = game.chunk_at(&r.file, r.offset)?;
         if u64::from(at.entry.chunks[at.chunk].size) != r.len {
             return Err(RebuildError::ChunkSize {
@@ -712,11 +713,11 @@ pub struct FileEdits {
 /// game's executable, each game file and the data appended to it, and the edits of that data.
 fn redirect_inputs(
     host: &dyn Host,
-    c: &crate::model::Component,
+    pack: &Path,
     (files, edits): (&[AppendedFile], &[FileEdits]),
     game_dir: &Path,
 ) -> String {
-    let mut paths = vec![c.path.join(opensix::LIST), game_dir.join(EXE)];
+    let mut paths = vec![pack.join(opensix::LIST), game_dir.join(EXE)];
     for a in files {
         paths.extend(a.data.iter().cloned());
         paths.extend(find_game_file(host, game_dir, &a.file));
@@ -767,21 +768,21 @@ fn read_entry(
 
 /// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files.
 ///
-/// They are read from the game's files with the pack's data appended, and with the changes of the
-/// edits of that data when the component is a car fix.
+/// They are read from the game's files with the pack's data appended (`pack` is the component's
+/// folder), and with the changes of the edits of that data when the component is a car fix.
 ///
 /// # Errors
 /// A game file is not the one the pack was made for, an entry's archive is not in the game,
 /// an entry does not decode, or the edits are not for that data.
 pub fn rebuild_redirects(
     host: &dyn Host,
-    c: &crate::model::Component,
+    pack: &Path,
     (redirects, adds, files, edits): (&[Redirect], &[Add], &[AppendedFile], &[FileEdits]),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     out: &Path,
 ) -> Result<Rebuilt, RebuildError> {
-    let inputs = redirect_inputs(host, c, (files, edits), game_dir);
+    let inputs = redirect_inputs(host, pack, (files, edits), game_dir);
     if let Some(r) = cached(host, out, &inputs) {
         return whole(r);
     }
@@ -1048,12 +1049,11 @@ mod tests {
             add,
             mut file,
         } = redirected(&host, crate::fixture::CAR);
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let rebuilt = rebuild_redirects(
             &host,
-            &comp,
+            &dir,
             (
                 std::slice::from_ref(&redirect),
                 std::slice::from_ref(&add),
@@ -1077,7 +1077,7 @@ mod tests {
         assert!(matches!(
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (&[redirect], &[], &[file], &[]),
                 &dir,
                 &mut game,
@@ -1132,7 +1132,6 @@ mod tests {
             .map(|c| u64::from(c.stored + c.pad))
             .sum();
         let at = entry.stored - chunked;
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixFix, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let lists = (
@@ -1143,7 +1142,7 @@ mod tests {
         let fixed = edits(at, (first.stored, first.size), first.codec);
         let rebuilt = rebuild_redirects(
             &host,
-            &comp,
+            &dir,
             (lists.0, lists.1, lists.2, &fixed),
             &dir,
             &mut game,
@@ -1160,7 +1159,7 @@ mod tests {
         assert!(matches!(
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (lists.0, lists.1, lists.2, &other),
                 &dir,
                 &mut game,
@@ -1198,13 +1197,12 @@ mod tests {
             (first.stored, first.size),
             first.codec,
         );
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let run = |game: &mut Option<Result<Archives, OpenError>>| {
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (
                     std::slice::from_ref(&redirect),
                     &[],

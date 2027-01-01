@@ -119,10 +119,11 @@ fn an_input_is_the_hosts_files_or_a_slice_of_what_a_load_reads() {
 /// Functions whose input cannot grow in a load, by why.
 const BOUNDED: &[(&str, &[&str])] = &[
     (
-        "one item: the bytes of a range, a file name of the game, the installer tables of a car folder or a list read up to its cap",
+        "one item: the bytes of a range, a file name of the game, the installer tables of a car folder, an add-on's models or a list read up to its cap",
         &[
             "apply::load",
             "czft::tables",
+            "lncar::over_copy",
             "opensix::read_list",
             "opensix::is_lines",
             "game::find_game_file",

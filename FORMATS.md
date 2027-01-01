@@ -649,7 +649,7 @@ tried in the game.
 
 `crates/autoport-core/src/write/s21build.rs` ports s21carloader 1.3's builder (`src/builder/`, MIT,
 THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and shared lists (`vc.rs`).
-`crates/autoport-core/src/write/s21cars.rs` builds every s21 car (folder or DLL) at start into
+`crates/autoport-core/src/load/s21cars.rs` builds every s21 car (folder or DLL) at start into
 `cache/s21/<key>` and stages it like a car copy:
 - grafts with a `like` (models, the car's sheets) as new loose files in `stream/<pack>/addon/`, with
   the `RSC8` header from `virt` and the `like` entry's resource words; sheets get Vehicle Forge's loose
@@ -776,7 +776,7 @@ raises that room as the game starts") and Pack 2 1.5 ("waits for VISE") name tho
   packs' own install does; only installed cars are add-ons and count for the vehicle model pool.
 - `platform/data/vehiclehandling.zmt`: the game's handling table with each car's row appended (the
   PSIN blocks grown at their ends, one array moved), taken as an `S21PSIN1` fragment of rows into
-  the shared tables with the other new cars' (`write/copies.rs`); left out, logged, when it is not
+  the shared tables with the other new cars' (`load/copies.rs`); left out, logged, when it is not
   the game's with rows appended. 1.0.3 shipped it loose (`mods/platform/data/`), which Autoport
   did not read.
 - `audio/config/game_common.dat581.rel`: staged whole in `overrides/` (below). 1.0.3 shipped it

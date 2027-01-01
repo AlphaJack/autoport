@@ -14,16 +14,18 @@ use crate::ir::Format;
 use crate::ir::Renaming;
 use crate::ir::installer::{Installer, Make, Patch, Piece};
 use crate::ir::recipe::Build;
+use crate::load::s21cars;
 use crate::model::{CarCopy, Component, CopySource};
 use crate::read::formats::opensix_pack::{self, Place};
+use crate::read::unpack;
 use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::czft;
+use crate::write::lncar;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
-use crate::{read::unpack, write::s21cars};
 
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
@@ -184,7 +186,7 @@ pub(super) fn mod_files(
         }
         CopySource::Lncar(car) => {
             let mut files = made(game)?;
-            super::lncar::over_copy(game.files(), &c.path, car, &mut files, log)?;
+            lncar::over_copy(game.files(), &c.path, car, &mut files, log)?;
             Ok(files)
         }
         CopySource::Liste(installer) => {
