@@ -32,14 +32,15 @@ use crate::vise::{model_len, short_folder};
 
 /// The first VISE whose vise-vfs reads all Autoport writes.
 ///
-/// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`) and
-/// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686).
+/// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`),
+/// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686),
+/// and their `clone` rows, built from the stock register at each scan (VISE #673, 1.2.6).
 /// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
-pub const MIN_VISE: [u32; 3] = [1, 2, 5];
+pub const MIN_VISE: [u32; 3] = [1, 2, 6];
 
 /// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it is not a semantic version.
 ///
-/// Only the release numbers count: `PengVIn`'s port `1.2.5-pengvin.4` is VISE 1.2.5, though
+/// Only the release numbers count: `PengVIn`'s port `1.2.6-pengvin.1` is VISE 1.2.6, though
 /// semantic versioning orders a pre-release before its release.
 #[must_use]
 pub fn vise_supported(version: &str) -> Option<bool> {

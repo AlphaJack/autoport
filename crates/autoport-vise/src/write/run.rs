@@ -620,7 +620,7 @@ mod tests {
         assert!(log[0].starts_with("Autoport "), "{log:#?}");
         assert!(
             log[0].ends_with(&format!(
-                " started 2026-12-31 09:05:07; VISE 1.2.5 (runner {}); game build unknown",
+                " started 2026-12-31 09:05:07; VISE 1.2.6 (runner {}); game build unknown",
                 runner.display()
             )),
             "{log:#?}"
@@ -634,7 +634,7 @@ mod tests {
             "{log:#?}"
         );
         assert!(
-            !log[1..].iter().any(|l| l.contains("VISE 1.2.5")),
+            !log[1..].iter().any(|l| l.contains("VISE 1.2.6")),
             "{log:#?}"
         );
         text
@@ -648,7 +648,7 @@ mod tests {
         fs::write(runner.join("plugins").join("vise_table_merge.dll"), b"MZ").unwrap();
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.5","features":["packages"]}"#,
+            r#"{"version":"1.2.6","features":["packages"]}"#,
         )
         .unwrap();
         let stream = runner
@@ -703,7 +703,7 @@ mod tests {
         // An older VISE: nothing written there.
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.4","features":["packages"]}"#,
+            r#"{"version":"1.2.5","features":["packages"]}"#,
         )
         .unwrap();
         let lines = run_with_env(&runner, &Process::default(), &none).lines;
