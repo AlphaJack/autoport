@@ -92,9 +92,10 @@ pub const DIFF_COUNT: usize = 24;
 pub const DIFF_RESERVED: usize = 28;
 pub const DIFF_CHANGES: usize = 32;
 
-/// An `S21DIFF1`, decoded (`read/formats/s21.rs` `diff`): changes to the stock entry of `size`
-/// bytes whose FNV-1a 64 is `fnv`. `write/s21build.rs` `apply_diff` applies it, and vise-vfs
-/// takes it as a file ([`Diff::encode`]).
+/// An `S21DIFF1`, decoded: changes to the stock entry of `size` bytes whose FNV-1a 64 is `fnv`.
+///
+/// `read/formats/s21.rs` `diff` decodes it, `write/s21build.rs` `apply_diff` applies it, and
+/// vise-vfs takes it as a file ([`Diff::encode`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diff {
     pub size: u64,
