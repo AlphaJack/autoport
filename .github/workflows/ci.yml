@@ -99,7 +99,7 @@ jobs:
       - name: Build
         run: cargo build --workspace --locked
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-nextest
       # Every member, crates/conventions too: the code conventions, read from the sources.
@@ -140,7 +140,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-acyclic
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-acyclic@0.2.1
       - name: Modules are acyclic
@@ -183,7 +183,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-nextest
       - name: Test
@@ -288,7 +288,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install zizmor
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: zizmor
       - name: Install actionlint
@@ -321,7 +321,7 @@ jobs:
         with:
           save-if: false
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-nextest
       # As the linux job runs the tests: the whole workspace, whose features unify (flate2's backend among them, which
