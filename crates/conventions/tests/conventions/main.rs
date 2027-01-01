@@ -19,6 +19,7 @@ mod duplicates;
 mod errors;
 mod expects;
 mod game;
+mod hooks;
 mod imports;
 mod ir_only;
 mod keywords;
