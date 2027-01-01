@@ -20,6 +20,7 @@ pub mod catalogue;
 pub mod ctex;
 pub mod dfx2;
 pub mod engine;
+pub mod forge_update;
 pub mod glow;
 pub mod installer;
 pub mod lamps;

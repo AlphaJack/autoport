@@ -9,6 +9,7 @@ use crate::read::formats::ctex::game_pools;
 use crate::{hash, read::memo, read::scan, read::unpack};
 
 pub mod copies;
+pub mod forge_update;
 pub mod from_game;
 pub mod s21cars;
 

@@ -4,8 +4,8 @@
 //! - `archive`: the read of a pack archive through the host's files, `unpack::unpack`, with
 //!   `unpack::sniff` and `unpack::entries`
 //! - `packs`: pack folders read (`load::load_packs`, with `scan::scan_with`, which `scan::scan`
-//!   calls) and turned into the car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet
-//!   runtime nodes (`session::valet_runtimes`), the staging of the kept components (their cars'
+//!   calls), package updates paired with their packages (`forge_update::pair`), turned into the
+//!   car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet runtime nodes (`session::valet_runtimes`), the staging of the kept components (their cars'
 //!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), their
 //!   packs' own scripts (`pack_script::carry`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
@@ -65,13 +65,14 @@ fn packs(n: usize) -> Work {
     let host = Memory::new();
     shapes::pack_folders(&host, n);
     Box::new(move || {
-        let packs = phase(|| {
+        let mut packs = phase(|| {
             black_box(load::load_packs(
                 &host,
                 Path::new(shapes::PACKS),
                 Cache(Path::new(shapes::CACHE)),
             ))
         })?;
+        phase(|| load::forge_update::pair(&host, &mut packs))?;
         phase(|| {
             black_box(
                 packs

@@ -16,6 +16,7 @@ mod registry;
 pub mod scripts;
 pub mod staged;
 mod stream;
+mod update;
 mod vicehook;
 mod vicerpf_mods;
 pub mod walk;
@@ -274,6 +275,7 @@ pub fn scan_with(
     if let Some(r) = &prepared {
         r.attach(&mut pack.components, &forge, loose);
     }
+    update::mark(fs, &mut pack.components, &forge);
     refuse_alternatives(fs, &mut pack);
     for c in carloaders {
         read_carloader(fs, &mut pack, &c);

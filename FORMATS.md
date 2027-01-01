@@ -1249,6 +1249,30 @@ the audio metadata is staged whole in `overrides/` (`read/scan/registry.rs`); th
 registry is set aside (the report counts it). The package's other files (`rvr-materials.json`,
 `rvr-collision.json`, the VISE bundle it ships) are not read.
 
+Its update C69 (v1.1, Kagasaki's `installer.py`) is no package of its own: `payload/` holds the
+package's changed files (`rvr-package.ini`, `rvr-materials.json`, the three models in `addon/`),
+`patch/` zlib XOR patches of the prepared install's catalogue and handling per variant, and
+`manifest.json` what it updates. That names the package only by the car's model name (`model`) and
+SHA-256s: of its files (`assets`, each by its path below `package_prefix`: `old`, `new` and the
+`payload` replacing it), of the audio metadata (`audio`, kept) and, per variant (`variants`), of the
+prepared install's files with their patch (`files`: `old`, `new`, `delta`, `delta_sha`, `length`
+once inflated, `new_length`; `installer.py` `patch`: the inflated patch XOR the file, the shorter as
+zeros past its end, cut to `new_length`), with the car's catalogue record before and after
+(`old_report`, `new_report`). No id or version of the package. `payload/` is read as a package (a
+car copy) marked as an update (`read/scan/update.rs`, `read/forge/update.rs`). Once the packs are
+read, each update is paired with the package whose car has its model name and whose files are the
+`old` ones (`load/forge_update.rs`): a model of `addon/` the update replaces is matched by the
+SHA-256 the package's own `rvr-package.ini` lists for it (that file matched first), so its 175 MiB
+are not read at each start; the audio metadata of the variant read is checked, and that variant's
+patches applied and their results checked against `new`. The update's car is set aside and its
+models are read over the package's car (`load/copies/sources.rs`); the package's audio metadata
+stays. An update with no such package in cars/ is refused: it needs C41 in cars/. The patched
+catalogue and handling are left out with the rest of the prepared install, as the car copy builds
+the car's rows: C69's lamp edits there (it adds `brakelight_l`, `brakelight_r`, `drlight_lf` and
+`drlight_rf` to the car's record) reach the game only through its models, and the log says so.
+Carrying them would take the patched tables' rows of the car, read as row changes against C41's
+and set in the copy's rows.
+
 Left out, named in the report: `omitVisuals` (donor attachments, e.g. the roof, taken off the car):
 Vehicle Forge removes them from the copied body part's list of components (`attachment_filters`, in
 its `own_body` path, which clones the donor's body and part rows of the component catalogue); a car

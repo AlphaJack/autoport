@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::ir::engine::EngineSound;
+use crate::ir::forge_update::ForgeUpdate;
 use crate::ir::{ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
@@ -69,6 +70,11 @@ pub struct Component {
     pub forge: Option<ForgeEdits>,
     /// Its car's own recorded engine sound, when the pack ships one (a hazey sound pack).
     pub engine: Option<EngineSound>,
+    /// What a Vehicle Forge package update says of the package it updates, when it is one (the
+    /// Revuelto's C69): paired with that package when loaded (`load/forge_update.rs`).
+    pub update: Option<ForgeUpdate>,
+    /// The folder of the models of the update paired with it, read over its own.
+    pub updated: Option<PathBuf>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -182,6 +188,8 @@ impl Component {
             loose: Vec::new(),
             forge: None,
             engine: None,
+            update: None,
+            updated: None,
         }
     }
 }
