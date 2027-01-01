@@ -175,12 +175,15 @@ fn walk_list() -> Vec<u8> {
 #[test]
 fn walk_entries_are_added_in_key_order() {
     let d = walk_list();
-    let entry = |k: u64| [k.to_le_bytes(), (k + 1).to_le_bytes()].concat();
+    let entry = |key: u64| WalkEntry {
+        key,
+        value: key + 1,
+    };
     assert_eq!(walk_merge(&d, &[entry(30)]).unwrap(), d);
     let m = walk_merge(&d, &[entry(20)]).unwrap();
     // a key given twice goes in once, with the first entry's value
     let mut again = entry(20);
-    again[8] ^= 1;
+    again.value ^= 1;
     assert_eq!(walk_merge(&d, &[entry(20), again, entry(30)]).unwrap(), m);
     let r = rows(&m).unwrap();
     assert_eq!(r.iter().map(|x| x.0).collect::<Vec<_>>(), WALK_TYPES);
@@ -192,5 +195,4 @@ fn walk_entries_are_added_in_key_order() {
     let root = offset(r[1].2).unwrap();
     assert_eq!(usize::from(rd16(&m, root + WALK_COUNT).unwrap()), 3);
     assert_eq!(rd64(&m, root + WALK_REF).unwrap(), 1);
-    assert!(walk_merge(&d, &[vec![0; 8]]).is_err());
 }

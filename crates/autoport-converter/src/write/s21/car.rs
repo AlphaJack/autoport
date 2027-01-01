@@ -523,9 +523,11 @@ pub fn make(
     let mut kinds = vec![PartKind::Models];
     kinds.extend(walk.is_some().then_some(PartKind::Walk));
     kinds.push(PartKind::Tints);
-    for (kind, bytes) in own.parts {
-        files.insert(format!("{name}.s21{kind}"), bytes);
-        kinds.push(kind);
+    for (kind, rows) in own.parts {
+        if let Some(bytes) = rows.s21_part() {
+            files.insert(format!("{name}.s21{kind}"), bytes);
+            kinds.push(kind);
+        }
     }
     files.insert(
         "s21car.json".into(),

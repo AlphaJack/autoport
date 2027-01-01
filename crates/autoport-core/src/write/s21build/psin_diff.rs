@@ -280,7 +280,7 @@ pub fn psin_fragment(table: Against<'_>) -> R<Append> {
         rest: p.rest,
     })?;
     list_check(
-        lists::psin_append(stock, &[f.encode()])? == want,
+        lists::psin_append(stock, std::slice::from_ref(&f))? == want,
         "the pack's table is not the game's with rows appended",
     )?;
     Ok(f)
@@ -424,13 +424,14 @@ fn encode(plan: &Plan) -> R<Append> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::write::s21build::lists::FRAGMENT_MAGIC;
+    use crate::ir::s21::APPEND_MAGIC;
+    use crate::read::formats::s21::append;
     use crate::write::s21build::lists::tests::car_list;
 
     /// A fragment over the made-up car list: an 8-byte part of block 0 pointing at itself, and the
     /// cars' list (block 4 at 64) one item longer.
     fn grown() -> Vec<u8> {
-        let mut f = FRAGMENT_MAGIC.to_vec();
+        let mut f = APPEND_MAGIC.to_vec();
         for v in [1u32, 1, 1, 0, 0, 8] {
             f.extend(v.to_le_bytes());
         }
@@ -446,20 +447,26 @@ mod tests {
     #[test]
     fn a_grown_table_back_to_the_fragment_that_grows_it() {
         let stock = car_list();
-        let pack = lists::psin_append(&stock, &[grown()]).unwrap();
+        let pack = lists::psin_append(&stock, &[append(&grown()).unwrap()]).unwrap();
         let f = psin_fragment(Against {
             stock: &stock,
             pack: &pack,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[f.encode()]).unwrap(), pack);
+        assert_eq!(
+            lists::psin_append(&stock, std::slice::from_ref(&f)).unwrap(),
+            pack
+        );
         assert_eq!(lists::names(&pack).unwrap(), ["fast", "bcps"]);
         let same = psin_fragment(Against {
             stock: &stock,
             pack: &stock,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[same.encode()]).unwrap(), stock);
+        assert_eq!(
+            lists::psin_append(&stock, std::slice::from_ref(&same)).unwrap(),
+            stock
+        );
     }
 
     #[test]
@@ -472,7 +479,7 @@ mod tests {
         s.blocks[2].extend([0u8; 4]);
         let stock = lists::build(&s).unwrap();
         // a car's fragment: an 8-byte part of block 0, the array moved with one item more
-        let mut f = FRAGMENT_MAGIC.to_vec();
+        let mut f = APPEND_MAGIC.to_vec();
         for v in [1u32, 0, 0, 1, 0, 8] {
             f.extend(v.to_le_bytes());
         }
@@ -482,13 +489,16 @@ mod tests {
         }
         f.extend([9u8; 4]);
         f.extend(0u32.to_le_bytes());
-        let pack = lists::psin_append(&stock, &[f]).unwrap();
+        let pack = lists::psin_append(&stock, &[append(&f).unwrap()]).unwrap();
         let back = psin_fragment(Against {
             stock: &stock,
             pack: &pack,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[back.encode()]).unwrap(), pack);
+        assert_eq!(
+            lists::psin_append(&stock, std::slice::from_ref(&back)).unwrap(),
+            pack
+        );
         let mut other = lists::parse(&pack).unwrap();
         other.blocks[3][0] ^= 1;
         let changed = lists::build(&other).unwrap();
@@ -526,7 +536,8 @@ mod tests {
             pack: &pack,
         })
         .unwrap();
-        let got = lists::parse(&lists::psin_append(&stock, &[f.encode()]).unwrap()).unwrap();
+        let got =
+            lists::parse(&lists::psin_append(&stock, std::slice::from_ref(&f)).unwrap()).unwrap();
         // the part first, then the array; the part's reference follows the item
         assert_eq!(&got.blocks[2][8..16], &reference(20).to_le_bytes());
         assert_eq!(&got.blocks[2][20..24], &[9u8; 4]);

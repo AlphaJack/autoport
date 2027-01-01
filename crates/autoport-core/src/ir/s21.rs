@@ -22,8 +22,9 @@ pub struct Parts {
     /// The car's own catalogue records, when it has them; else the writer makes them from the
     /// donor's (the converter's `Identity`).
     pub register: Option<Fragment>,
-    /// Parts by kind, in the car's order.
-    pub parts: Vec<(PartKind, Vec<u8>)>,
+    /// Parts by kind, in the car's order: rows of the kind's list, decoded ([`RowSet::s21_part`]
+    /// encodes one).
+    pub parts: Vec<(PartKind, RowSet)>,
     /// Rows left out, and why.
     pub left: Vec<String>,
 }
@@ -67,24 +68,32 @@ pub fn parts(car: &Car) -> Parts {
     fields("catalogue", &car.catalogue, &mut out.left);
     fields("handling", &car.handling, &mut out.left);
     for t in &car.shared {
-        let bytes = match &t.rows {
-            RowSet::PsinAppend(a) => Some(a.encode()),
-            RowSet::Walk(w) => Some(w.encode().to_vec()),
-            RowSet::Tints(text) => Some(text.as_bytes().to_vec()),
-            RowSet::RigItems(b) => Some(b.clone()),
-            _ => None,
-        };
-        match (s21_kind(&t.table, &t.rows), bytes) {
-            (Some(kind), Some(b)) => out.parts.push((kind, b)),
+        match s21_kind(&t.table, &t.rows) {
+            Some(kind) => out.parts.push((kind, t.rows.clone())),
             // s21carloader puts each car on the content list by its name
-            _ if matches!(t.rows, RowSet::Names(_)) => {}
-            _ => out.left.push(left_out(&Unencoded {
+            None if matches!(t.rows, RowSet::Names(_)) => {}
+            None => out.left.push(left_out(&Unencoded {
                 what: &format!("{:?}", t.table),
                 how: "these rows",
             })),
         }
     }
     out
+}
+
+impl RowSet {
+    /// The rows as an s21 part file (`.s21<kind>`), when they are a part's: an append, a walk
+    /// entry, tint or rig items.
+    #[must_use]
+    pub fn s21_part(&self) -> Option<Vec<u8>> {
+        match self {
+            Self::PsinAppend(a) => Some(a.encode()),
+            Self::Walk(w) => Some(w.encode().to_vec()),
+            Self::Tints(text) => Some(text.as_bytes().to_vec()),
+            Self::RigItems(b) => Some(b.clone()),
+            _ => None,
+        }
+    }
 }
 
 /// What starts an `S21DIFF1` file (`.s21diff`: a stock entry's changes).
@@ -232,8 +241,9 @@ pub const APPEND_MAGIC: &[u8] = b"S21PSIN1";
 /// An `S21PSIN1`, decoded: what a car appends to a `PSIN` list (s21build `psin_append`).
 ///
 /// `read/formats/s21.rs` `append` decodes it, `write/s21build/psin_diff.rs` makes one from a pack's
-/// list, and `write/s21build/lists.rs` applies it ([`Append::encode`]). After the magic come the
-/// counts of the four lists (`u32` each), then each list in turn, every number a `u32`.
+/// list, `write/s21build/lists.rs` applies it, and [`Append::encode`] writes it as a file. After
+/// the magic come the counts of the four lists (`u32` each), then each list in turn, every number
+/// a `u32`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Append {
     /// Bytes put at the end of a block: `{block, length, bytes}`.
@@ -387,7 +397,10 @@ mod tests {
         ];
         let p = parts(&car);
         assert_eq!(p.register, Some(Fragment::default()));
-        assert_eq!(p.parts, [(PartKind::Handling, Append::default().encode())]);
+        assert_eq!(
+            p.parts,
+            [(PartKind::Handling, RowSet::PsinAppend(Append::default()))]
+        );
         assert_eq!(p.left.len(), 2, "{:?}", p.left);
     }
 }

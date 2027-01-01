@@ -17,6 +17,8 @@
 
 use vicerpf_core::hash::joaat;
 
+use crate::ir::s21::{self, Append, Place};
+
 use super::bytes::{
     ALIGN, Error, R, U32, U64, bytes_at, list_check, pad, put, rd32, rd64, rdn, span, u32_of, us,
 };
@@ -53,9 +55,6 @@ const CARS: (usize, usize) = (5, 64);
 const LIGHTS: (usize, usize) = (2, 32);
 const HASHES: (usize, usize) = (1, 8);
 
-/// `S21PSIN1`: magic, block parts, fix-ups, appended arrays, moved arrays (`u32` each), then each.
-pub(super) const FRAGMENT_MAGIC: &[u8] = b"S21PSIN1";
-const FRAGMENT_HEAD: usize = 24;
 /// A moved array's reference (`u64`), count and capacity (`u16`).
 pub(super) const MOVED: usize = U64 + 2 * size_of::<u16>();
 
@@ -259,132 +258,118 @@ struct Items {
     count: usize,
 }
 
-/// A fragment's reader: its bytes and where it is.
-pub(super) struct Reader<'a> {
-    pub(super) f: &'a [u8],
-    pub(super) at: usize,
-}
+/// The lengths of the blocks an append adds to, before it: where its references point from.
+struct Before(Vec<(usize, usize)>);
 
-impl Reader<'_> {
-    pub(super) fn u32(&mut self) -> R<usize> {
-        let v = rdn(self.f, self.at)?;
-        self.at += U32;
-        Ok(v)
-    }
-
-    pub(super) fn words<const N: usize>(&mut self) -> R<[usize; N]> {
-        let mut out = [0; N];
-        for w in &mut out {
-            *w = self.u32()?;
-        }
-        Ok(out)
-    }
-
-    pub(super) fn take(&mut self, n: usize) -> R<Vec<u8>> {
-        let end = self.at.checked_add(n).ok_or(Error::Size)?;
-        let b = span(self.f, self.at..end)
-            .map_err(|_| Error::List("a fragment cut short"))?
-            .to_vec();
-        self.at = end;
-        Ok(b)
-    }
-
-    /// The items, each followed by its fix-ups `{offset, block, offset in it}`.
-    fn fixed_items(&mut self, items: Items, r: &impl Fn(usize, usize) -> R<u64>) -> R<Vec<u8>> {
-        let Items { size, count: n } = items;
-        let len = size.checked_mul(n).ok_or(Error::Size)?;
-        let mut it = self.take(len)?;
-        for i in 0..n {
-            for _ in 0..self.u32()? {
-                let o = self.u32()?;
-                let tb = self.u32()?;
-                let to = self.u32()?;
-                let v = r(tb, to)?;
-                put(&mut it, i * size + o, &v.to_le_bytes())?;
-            }
-        }
-        Ok(it)
+impl Before {
+    /// The reference to `to`, a place in the bytes the append puts at its block's end.
+    fn reference(&self, to: Place) -> R<u64> {
+        let tb = us(to.block)?;
+        let start = (self.0.iter().find(|(b, _)| *b == tb))
+            .ok_or(Error::List("a fix-up to a block not given"))?
+            .1;
+        let block = u64::try_from(tb + 1).map_err(|_| Error::Size)?;
+        let at = start + us(to.at)?;
+        let at = u64::try_from(at).map_err(|_| Error::Size)?;
+        Ok(block | at << REF_SHIFT)
     }
 }
 
-/// A `PSIN` file with `S21PSIN1` fragments added (s21build `psin_append`).
+/// The items' bytes, each item's references fixed up.
+fn fixed_items(items: &s21::Items, before: &Before) -> R<Vec<u8>> {
+    let size = us(items.size)?;
+    let mut it = Vec::with_capacity(size * items.items.len());
+    for item in &items.items {
+        list_check(item.bytes.len() == size, "an item of another size")?;
+        it.extend(&item.bytes);
+    }
+    for (i, item) in items.items.iter().enumerate() {
+        for (o, to) in &item.references {
+            let v = before.reference(*to)?;
+            let at = i * size + us(*o)?;
+            put(&mut it, at, &v.to_le_bytes())?;
+        }
+    }
+    Ok(it)
+}
+
+/// `f`'s block parts put at their blocks' ends, their references fixed up.
+fn add_parts(p: &mut Psin, f: &Append) -> R<Before> {
+    let mut parts: Vec<(usize, Vec<u8>)> = Vec::new();
+    for part in &f.parts {
+        let blk = us(part.block)?;
+        list_check(blk < p.blocks.len(), "a fragment block")?;
+        parts.push((blk, part.bytes.clone()));
+    }
+    let before = Before(
+        (parts.iter())
+            .map(|(b, _)| (*b, p.blocks[*b].len()))
+            .collect(),
+    );
+    for x in &f.fixes {
+        let v = before.reference(x.to)?;
+        let blk = us(x.from.block)?;
+        let z = (parts.iter_mut().find(|z| z.0 == blk))
+            .ok_or(Error::List("a fix-up in a block not given"))?;
+        let at = us(x.from.at)?;
+        put(&mut z.1, at, &v.to_le_bytes())?;
+    }
+    for (blk, z) in &parts {
+        p.blocks[*blk].extend(z);
+    }
+    Ok(before)
+}
+
+/// `f` added to `p`.
+fn append(p: &mut Psin, f: &Append) -> R<()> {
+    let before = add_parts(p, f)?;
+    for a in &f.appended {
+        let it = fixed_items(a, &before)?;
+        let ab = us(a.array.block)?;
+        let ao = us(a.array.at)?;
+        let size = us(a.size)?;
+        let (c, tb, to) = list(p, (ab + 1, ao))?;
+        let block = p.blocks.get_mut(tb).ok_or(Error::List("no such block"))?;
+        list_check(
+            to + c * size == block.len(),
+            "the array is not at its block's end",
+        )?;
+        block.extend(&it);
+        let m = u32_of(c + a.items.len())?;
+        let b = p.blocks.get_mut(ab).ok_or(Error::List("no such block"))?;
+        put(b, ao, &m.to_le_bytes())?;
+        put(b, ao + U32, &m.to_le_bytes())?;
+    }
+    for m in &f.moved {
+        let rb = us(m.items.array.block)?;
+        let ro = us(m.items.array.at)?;
+        let align = us(m.align)?;
+        list_check(
+            rb < p.blocks.len() && ro + MOVED <= p.blocks[rb].len() && align > 0,
+            "a fragment moving an array",
+        )?;
+        let size = us(m.items.size)?;
+        let items = Items {
+            size,
+            count: m.items.items.len(),
+        };
+        let it = fixed_items(&m.items, &before)?;
+        move_array(p, (rb, ro), items, &it, align)?;
+    }
+    Ok(())
+}
+
+/// A `PSIN` file with `S21PSIN1` appends added (s21build `psin_append`).
 ///
-/// Each fragment's block parts go at their blocks' ends, its arrays' items after their arrays
+/// Each append's block parts go at their blocks' ends, its arrays' items after their arrays
 /// (which must end their blocks), and arrays it moves to their block's end with its items.
 ///
 /// # Errors
-/// Not a `PSIN` file, or a fragment that does not fit it.
-pub fn psin_append(data: &[u8], frags: &[Vec<u8>]) -> R<Vec<u8>> {
+/// Not a `PSIN` file, or an append that does not fit it.
+pub fn psin_append(data: &[u8], frags: &[Append]) -> R<Vec<u8>> {
     let mut p = parse(data)?;
     for f in frags {
-        list_check(
-            f.len() >= FRAGMENT_HEAD && f.starts_with(FRAGMENT_MAGIC),
-            "not a PSIN fragment",
-        )?;
-        let mut rd = Reader {
-            f,
-            at: FRAGMENT_MAGIC.len(),
-        };
-        let [nb, nf, na, nm] = rd.words()?;
-        let mut parts: Vec<(usize, Vec<u8>)> = Vec::new();
-        for _ in 0..nb {
-            let blk = rd.u32()?;
-            let n = rd.u32()?;
-            list_check(blk < p.blocks.len(), "a fragment block")?;
-            parts.push((blk, rd.take(n)?));
-        }
-        let base: Vec<(usize, usize)> = parts
-            .iter()
-            .map(|(b, _)| (*b, p.blocks[*b].len()))
-            .collect();
-        let r = |tb: usize, to: usize| -> R<u64> {
-            let start = base
-                .iter()
-                .find(|(b, _)| *b == tb)
-                .ok_or(Error::List("a fix-up to a block not given"))?
-                .1;
-            let block = u64::try_from(tb + 1).map_err(|_| Error::Size)?;
-            let at = u64::try_from(start + to).map_err(|_| Error::Size)?;
-            Ok(block | at << REF_SHIFT)
-        };
-        for _ in 0..nf {
-            let [blk, o, tb, to] = rd.words()?;
-            let v = r(tb, to)?;
-            let z = parts
-                .iter_mut()
-                .find(|x| x.0 == blk)
-                .ok_or(Error::List("a fix-up in a block not given"))?;
-            put(&mut z.1, o, &v.to_le_bytes())?;
-        }
-        for (blk, z) in &parts {
-            p.blocks[*blk].extend(z);
-        }
-        for _ in 0..na {
-            let [ab, ao, size, n] = rd.words()?;
-            let it = rd.fixed_items(Items { size, count: n }, &r)?;
-            let (c, tb, to) = list(&p, (ab + 1, ao))?;
-            let block = p.blocks.get_mut(tb).ok_or(Error::List("no such block"))?;
-            list_check(
-                to + c * size == block.len(),
-                "the array is not at its block's end",
-            )?;
-            block.extend(&it);
-            let m = u32_of(c + n)?;
-            let b = p.blocks.get_mut(ab).ok_or(Error::List("no such block"))?;
-            put(b, ao, &m.to_le_bytes())?;
-            put(b, ao + U32, &m.to_le_bytes())?;
-        }
-        for _ in 0..nm {
-            let [rb, ro, size, n, align] = rd.words()?;
-            list_check(
-                rb < p.blocks.len() && ro + MOVED <= p.blocks[rb].len() && align > 0,
-                "a fragment moving an array",
-            )?;
-            let items = Items { size, count: n };
-            let it = rd.fixed_items(items, &r)?;
-            move_array(&mut p, (rb, ro), items, &it, align)?;
-        }
-        list_check(rd.at == f.len(), "a fragment of the wrong length")?;
+        append(&mut p, f)?;
     }
     build(&p)
 }
@@ -474,10 +459,10 @@ fn last_item_end(d: &[u8]) -> R<usize> {
 ///
 /// # Errors
 /// No item list in `base`.
-pub fn tints_merge(base: &[u8], parts: &[Vec<u8>]) -> R<Vec<u8>> {
+pub fn tints_merge(base: &[u8], parts: &[String]) -> R<Vec<u8>> {
     let z = last_item_end(base)?;
     let mut out = base[..z].to_vec();
-    out.extend(parts.iter().flatten());
+    out.extend(parts.iter().flat_map(|p| p.bytes()));
     out.extend(&base[z..]);
     Ok(out)
 }
