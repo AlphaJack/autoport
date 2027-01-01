@@ -764,7 +764,7 @@ grip); all four catalogues are the same file.
 How the plugin picks (the 1.4.0 loader of Pack 1 1.5 and Pack 2 1.7, the two `.asi` the same
 file, a Rust build, read with objdump, not run): it lists the folders of `mods\gta5cars\` that hold
 a `files` folder (the plugin's loop at RVA `0x3B7C`), sorts their names (only for its log, "packs found in
-mods: …, sets: …"), and keeps (RVA `0x8490`) the one whose name is a 4-character number (the text
+mods: ..., sets: ..."), and keeps (RVA `0x8490`) the one whose name is a 4-character number (the text
 before the first `-` is 4 bytes, read as a `u32`), `-` and a non-empty name, with the highest
 number, of equals the greatest name (a byte compare): `max` over `(number, name)`. Each pack's
 plugin is the same code, so every installed pack's plugin picks the same copy, not its own; its log
