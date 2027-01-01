@@ -1,11 +1,23 @@
-use super::sources::own_model;
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
 use super::*;
 use crate::files::{Files as _, Memory};
-use crate::ir::Renaming;
-use crate::model::CopySource;
-use crate::read::formats::vicerpf;
-use crate::read::rows;
+use crate::game;
+use crate::hash;
+use crate::ir::vise::{self, Located};
+use crate::ir::{RowSet, TableRows};
+use crate::read::copies::{Error as ReadError, cached, folder_files, own_names, set_sheet};
+use crate::read::formats::{s21, vicerpf};
+use crate::read::{rows, scan, unpack};
+use crate::vise::{Staged, changeset::CarFile};
+use crate::write::apply::Serve;
+use crate::write::copies::{ADDON, Files, MOD, STAMP, own_model};
+use crate::write::s21cars::handling_rows;
+use crate::write::shared::{CATALOGUE, LOG, SERVE, UNSIGNED, by_path};
+use crate::write::{bikepack, gameconfig, multivia};
 use std::sync::Arc;
+use vicerpf_cars::newcar;
 
 #[test]
 fn own_files_are_the_models_and_the_texture_dictionary() {
@@ -501,7 +513,7 @@ fn the_shared_tables_cache_reads_back() {
     assert_eq!(out.catalogue, None);
     // the s21 cars' catalogue staged: its decoded copy is wanted too
     host.put(&dir.join(crate::write::package::CATALOGUE), *b"c");
-    assert!(matches!(cached(&host, &dir), Err(Error::Io(_))));
+    assert!(matches!(cached(&host, &dir), Err(ReadError::Io(_))));
     host.put(&dir.join(CATALOGUE), *b"decoded");
     assert_eq!(
         cached(&host, &dir).unwrap().catalogue,
@@ -516,9 +528,12 @@ fn a_damaged_shared_tables_cache_is_refused() {
     let (named, hex) = (PathBuf::from("named"), PathBuf::from("hex"));
     host.put(&named.join(SERVE).join("data.rpf"), *b"z");
     host.put(&hex.join(SERVE).join("data.rpf@zz"), *b"z");
-    assert!(matches!(cached(&host, &named), Err(Error::RangeName)));
-    assert!(matches!(cached(&host, &hex), Err(Error::RangeOffset(_))));
-    assert_eq!(Error::RangeName.to_string(), "bad range name");
+    assert!(matches!(cached(&host, &named), Err(ReadError::RangeName)));
+    assert!(matches!(
+        cached(&host, &hex),
+        Err(ReadError::RangeOffset(_))
+    ));
+    assert_eq!(ReadError::RangeName.to_string(), "bad range name");
 }
 
 /// The vehicle model pool the game in `dir` reads with the byte ranges of `serve` laid over its
@@ -718,7 +733,7 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
         donor: crate::fixture::CAR,
         name: "ownrow",
     };
-    let rows = s21cars::handling_rows(&mut game, renaming, &[]).unwrap();
+    let rows = handling_rows(&mut game, renaming, &[]).unwrap();
     let mut component = Component::new(Format::S21, "p".into(), "P");
     component.adds = vec!["ownrow".into()];
     let mut car = Car::of(&component).remove(0);
@@ -787,7 +802,7 @@ fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
     let host = Memory::new();
     let dir = crate::fixture::game(&host, "copies_staged_handling");
     let mut game = Game::fixture(&host, &dir);
-    let own = s21cars::handling_rows(
+    let own = handling_rows(
         &mut game,
         Renaming {
             donor: crate::fixture::CAR,

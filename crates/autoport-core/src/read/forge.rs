@@ -22,6 +22,7 @@ use json::field;
 pub mod checks;
 pub mod json;
 pub mod labels;
+pub mod package;
 pub mod update;
 
 /// The file of an installed add-on.

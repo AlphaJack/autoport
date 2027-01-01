@@ -29,6 +29,9 @@ use edited::Edited;
 pub use errors::{ChangeError, EditError, RebuildError, RewriteError};
 pub use pieces::PiecesError;
 
+/// The game, opened at most once for the rebuilds of a start.
+pub type OpenGame = Option<Result<Archives, OpenError>>;
+
 impl Archives {
     /// The bytes to lay over `entry`'s stored bytes so the game reads `new` from it: every chunk
     /// whose decoded bytes change, recompressed into its stock room (`rechunk.rs`) and encrypted
