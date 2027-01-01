@@ -6,6 +6,8 @@
 
 use std::collections::BTreeMap;
 
+use vicerpf_cars::newcar::{WHEEL_HEADER, without_items};
+
 use crate::error::HandlingError;
 use crate::ir::{ForgeEdits, WheelHeader};
 use crate::names::FORGE_MANIFEST;
@@ -40,8 +42,7 @@ pub fn apply(files: &mut BTreeMap<String, Vec<u8>>, edits: &ForgeEdits) -> Resul
     set_handling(files, &edits.handling).map_err(Error::Handling)?;
     if edits.wheel_header == WheelHeader::Off {
         for (_, bytes) in files.iter_mut().filter(|(at, _)| at.ends_with(CLASS_FILE)) {
-            *bytes = vicerpf_cars::newcar::without_items(bytes, vicerpf_cars::newcar::WHEEL_HEADER)
-                .map_err(Error::Class)?;
+            *bytes = without_items(bytes, WHEEL_HEADER).map_err(Error::Class)?;
         }
     }
     let Some(texts) = &edits.texts else {

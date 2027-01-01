@@ -156,13 +156,13 @@ fn names_of(manifest: &Manifest, key: ForgeKey) -> Result<Vec<String>, Error> {
     if v.is_null() {
         return Ok(Vec::new());
     }
-    let names: Vec<String> = v
+    let names: Vec<&str> = v
         .as_array()
-        .and_then(|a| a.iter().map(|n| n.as_str().map(str::to_owned)).collect())
+        .and_then(|a| a.iter().map(Json::as_str).collect())
         .ok_or(Error::Edit(key))?;
-    let once: std::collections::BTreeSet<&String> = names.iter().collect();
+    let once: std::collections::BTreeSet<&str> = names.iter().copied().collect();
     if once.len() == names.len() {
-        Ok(names)
+        Ok(names.into_iter().map(String::from).collect())
     } else {
         Err(Error::Edit(key))
     }
