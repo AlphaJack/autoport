@@ -9,7 +9,8 @@
 //! the caller refuses the car or writes it without them.
 //!
 //! An `S21DIFF1` ([`Diff`]) is the decoded change of a stock entry these rows may hold, an
-//! `S21REG01` ([`Fragment`]) the decoded records a car adds to the game's register.
+//! `S21REG01` ([`Fragment`]) the decoded records a car adds to the game's register, an `S21PSIN1`
+//! ([`Append`]) the decoded rows a car appends to a `PSIN` list.
 
 use super::parts::s21_kind;
 use super::{Base, Car, RowSet, Rows};
@@ -67,11 +68,12 @@ pub fn parts(car: &Car) -> Parts {
     fields("handling", &car.handling, &mut out.left);
     for t in &car.shared {
         let bytes = match &t.rows {
-            RowSet::PsinAppend(b) | RowSet::Merged(b) => Some(b),
+            RowSet::PsinAppend(a) => Some(a.encode()),
+            RowSet::Merged(b) => Some(b.clone()),
             _ => None,
         };
         match (s21_kind(&t.table, &t.rows), bytes) {
-            (Some(kind), Some(b)) => out.parts.push((kind, b.clone())),
+            (Some(kind), Some(b)) => out.parts.push((kind, b)),
             // s21carloader puts each car on the content list by its name
             _ if matches!(t.rows, RowSet::Names(_)) => {}
             _ => out.left.push(left_out(&Unencoded {
@@ -177,15 +179,14 @@ impl Fragment {
     /// The `S21REG01` file.
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
-        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes();
         let mut out = FRAGMENT_MAGIC.to_vec();
         for n in [self.blocks.len(), self.records.len(), self.fixes.len()] {
-            out.extend(count(n));
+            out.extend(le32(n));
         }
         out.resize(FRAGMENT_HEAD, 0);
         for b in &self.blocks {
             out.extend(b.kind.to_le_bytes());
-            out.extend(count(b.bytes.len()));
+            out.extend(le32(b.bytes.len()));
             out.extend(&b.bytes);
             // padded by its own length, not to the fragment's alignment
             let padded = b.bytes.len().next_multiple_of(FRAGMENT_ALIGN);
@@ -194,6 +195,131 @@ impl Fragment {
         for p in self.records.iter().chain(&self.fixes) {
             out.extend(p.block.to_le_bytes());
             out.extend(p.at.to_le_bytes());
+        }
+        out
+    }
+}
+
+/// What starts an `S21PSIN1` file (`.s21models`, `.s21rims`, `.s21handling`: rows appended to a
+/// `PSIN` list).
+pub const APPEND_MAGIC: &[u8] = b"S21PSIN1";
+
+/// An `S21PSIN1`, decoded: what a car appends to a `PSIN` list (s21build `psin_append`).
+///
+/// `read/formats/s21.rs` `append` decodes it, `write/s21build/psin_diff.rs` makes one from a pack's
+/// list, and `write/s21build/lists.rs` applies it ([`Append::encode`]). After the magic come the
+/// counts of the four lists (`u32` each), then each list in turn, every number a `u32`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Append {
+    /// Bytes put at the end of a block: `{block, length, bytes}`.
+    pub parts: Vec<Part>,
+    /// References in those bytes: `{block, offset, target block, target offset}`.
+    pub fixes: Vec<Reference>,
+    /// Items after an array that ends its block: `{block, offset of the array, item size, count,
+    /// items}`.
+    pub appended: Vec<Items>,
+    /// Arrays moved to their block's end with items after them: as `appended`, then the alignment.
+    pub moved: Vec<Moved>,
+}
+
+/// Bytes an [`Append`] puts at the end of `block`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Part {
+    pub block: u32,
+    pub bytes: Vec<u8>,
+}
+
+/// A reference at `from`, to `to` (a block's bytes after its stock ones).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reference {
+    pub from: Place,
+    pub to: Place,
+}
+
+/// Items of `size` bytes for the array at `array`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Items {
+    pub array: Place,
+    pub size: u32,
+    /// Each `size` bytes, all of them first, then each item's references.
+    pub items: Vec<Item>,
+}
+
+/// An item and its references: `{count, {offset in the item, target block, target offset}...}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Item {
+    pub bytes: Vec<u8>,
+    /// Offsets in the item, and their targets.
+    pub references: Vec<(u32, Place)>,
+}
+
+/// An array moved to the end of its block, aligned to `align`, with items after it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Moved {
+    pub items: Items,
+    pub align: u32,
+}
+
+/// `n` as the little-endian `u32` the s21 files count in (saturated).
+#[must_use]
+pub fn le32(n: usize) -> [u8; size_of::<u32>()] {
+    u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes()
+}
+
+impl Items {
+    fn encode(&self, out: &mut Vec<u8>) {
+        for w in [self.array.block, self.array.at, self.size] {
+            out.extend(w.to_le_bytes());
+        }
+        out.extend(le32(self.items.len()));
+    }
+
+    fn encode_items(&self, out: &mut Vec<u8>) {
+        for i in &self.items {
+            out.extend(&i.bytes);
+        }
+        for i in &self.items {
+            out.extend(le32(i.references.len()));
+            for (at, to) in &i.references {
+                for w in [*at, to.block, to.at] {
+                    out.extend(w.to_le_bytes());
+                }
+            }
+        }
+    }
+}
+
+impl Append {
+    /// The `S21PSIN1` file.
+    #[must_use]
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = APPEND_MAGIC.to_vec();
+        for n in [
+            self.parts.len(),
+            self.fixes.len(),
+            self.appended.len(),
+            self.moved.len(),
+        ] {
+            out.extend(le32(n));
+        }
+        for p in &self.parts {
+            out.extend(p.block.to_le_bytes());
+            out.extend(le32(p.bytes.len()));
+            out.extend(&p.bytes);
+        }
+        for r in &self.fixes {
+            for w in [r.from.block, r.from.at, r.to.block, r.to.at] {
+                out.extend(w.to_le_bytes());
+            }
+        }
+        for x in &self.appended {
+            x.encode(&mut out);
+            x.encode_items(&mut out);
+        }
+        for m in &self.moved {
+            m.items.encode(&mut out);
+            out.extend(m.align.to_le_bytes());
+            m.items.encode_items(&mut out);
         }
         out
     }
@@ -223,7 +349,7 @@ mod tests {
         car.shared = vec![
             TableRows {
                 table: TableId::Handling,
-                rows: RowSet::PsinAppend(vec![2]),
+                rows: RowSet::PsinAppend(Append::default()),
             },
             TableRows {
                 table: TableId::Content,
@@ -236,7 +362,7 @@ mod tests {
         ];
         let p = parts(&car);
         assert_eq!(p.register, Some(Fragment::default()));
-        assert_eq!(p.parts, [(PartKind::Handling, vec![2])]);
+        assert_eq!(p.parts, [(PartKind::Handling, Append::default().encode())]);
         assert_eq!(p.left.len(), 2, "{:?}", p.left);
     }
 }
