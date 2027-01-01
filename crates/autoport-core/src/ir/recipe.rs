@@ -17,9 +17,10 @@ pub const TRI: usize = 3;
 /// A SHA-256 digest.
 pub type Sha = [u8; SHA_LEN];
 
-/// A recipe as a car copy is built from it (`CopySource::Recipe`, decoded when scanned): the stock
-/// cars its sources are `car copy` outputs of, the game's entries it takes as they are, and every
-/// file it makes.
+/// A recipe as a car copy is built from it (`CopySource::Recipe`, decoded when scanned).
+///
+/// The stock cars its sources are `car copy` outputs of, the game's entries it takes as they are,
+/// and every file it makes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Build {
     pub donors: Vec<String>,
