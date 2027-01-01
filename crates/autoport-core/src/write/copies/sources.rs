@@ -12,6 +12,7 @@ use crate::error;
 use crate::files::Op;
 use crate::ir::Format;
 use crate::model::{CarCopy, Component, CopySource};
+use crate::read::formats::mvp1;
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
@@ -311,7 +312,8 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
         )?;
         sources.insert(part.path.clone(), game.archives().read_entry(a, &e)?);
     }
-    let mut files = multivia::build(&bytes, &sources).map_err(Error::Multivia)?;
+    let decoded = mvp1::decode(&bytes)?;
+    let mut files = multivia::build(&decoded, &sources).map_err(Error::Multivia)?;
     files.remove(multivia::MANIFEST);
     Ok(files)
 }

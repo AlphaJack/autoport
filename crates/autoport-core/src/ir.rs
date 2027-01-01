@@ -21,6 +21,7 @@ pub mod glow;
 pub mod lamps;
 mod name;
 pub mod parts;
+pub mod recipe;
 pub mod runtime;
 pub mod s21;
 mod source;
