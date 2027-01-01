@@ -18,6 +18,7 @@ use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use semver::Version;
 use vicerpf_cars::write::{loose_resource, read_loose};
 
 use crate::files::{Changes, Files, Host, Op};
@@ -36,22 +37,14 @@ use crate::vise::{model_len, short_folder};
 /// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
 pub const MIN_VISE: [u32; 3] = [1, 2, 5];
 
-/// The three numbers VISE `version` starts with (`1.2.5`, or `1.2.5-pengvin.1` for `PengVIn`'s port).
-fn release(version: &str) -> Option<[u32; 3]> {
-    let core = version.split(['-', '+']).next()?;
-    let mut parts = core.split('.').map(|p| p.parse::<u32>().ok());
-    let mut v = MIN_VISE.map(|_| 0);
-    for x in &mut v {
-        *x = parts.next().flatten()?;
-    }
-    Some(v)
-}
-
-/// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it does not start with three
-/// numbers.
+/// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it is not a semantic version.
+///
+/// Only the release numbers count: `PengVIn`'s port `1.2.5-pengvin.4` is VISE 1.2.5, though
+/// semantic versioning orders a pre-release before its release.
 #[must_use]
 pub fn vise_supported(version: &str) -> Option<bool> {
-    Some(release(version)? >= MIN_VISE)
+    let v = Version::parse(version).ok()?;
+    Some([v.major, v.minor, v.patch] >= MIN_VISE.map(u64::from))
 }
 /// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
 /// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
