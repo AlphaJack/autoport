@@ -189,7 +189,7 @@ pub fn whole_file(rel: &str) -> Option<&str> {
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", crate::read::memo::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", crate::files::file_stamps(fs, paths))
 }
 
 fn game_paths(game_dir: &Path) -> Vec<PathBuf> {
@@ -587,7 +587,7 @@ fn shared_inputs(
         stamp(fs, &game_paths(game_dir)),
         added.join(" ")
     );
-    inputs.push_str(&crate::read::memo::file_stamps(
+    inputs.push_str(&crate::files::file_stamps(
         fs,
         s21cars::game_files().map(|f| game_dir.join(f)),
     ));
@@ -596,7 +596,7 @@ fn shared_inputs(
     }
     inputs.push_str(&s21cars::stamps(fs, s21));
     let handling = (staged.iter()).filter_map(|c| c.staged.as_ref().map(scan::staged::handling));
-    inputs.push_str(&crate::read::memo::file_stamps(fs, handling));
+    inputs.push_str(&crate::files::file_stamps(fs, handling));
     inputs
 }
 

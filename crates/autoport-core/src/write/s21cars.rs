@@ -19,6 +19,7 @@ use crate::cache::Cache;
 use crate::error::HandlingError;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op, Shared as FilesOf};
+use crate::game;
 use crate::hash::name_hash;
 use crate::ir::Format;
 use crate::ir::Renaming;
@@ -38,7 +39,6 @@ use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
-use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
 
@@ -467,7 +467,7 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", memo::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", crate::files::file_stamps(fs, paths))
 }
 
 /// The game files a car reads: the executable and every file its grafts name.

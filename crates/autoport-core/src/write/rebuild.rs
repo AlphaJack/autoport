@@ -182,7 +182,7 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String
     format!(
         "{}\n{}",
         crate::write::overlay::NOTES,
-        crate::read::memo::file_stamps(fs, paths)
+        crate::files::file_stamps(fs, paths)
     )
 }
 
@@ -731,7 +731,7 @@ fn redirect_inputs(
     paths.extend(edits.iter().flat_map(|e| e.parts.iter().cloned()));
     format!(
         "{REDIRECTS_VERSION}\n{}",
-        crate::read::memo::file_stamps(host, paths)
+        crate::files::file_stamps(host, paths)
     )
 }
 

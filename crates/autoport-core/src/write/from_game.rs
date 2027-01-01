@@ -133,7 +133,7 @@ const POOLS: &str = "data/ttdb/vehicles";
 
 /// Sizes and times of `paths`: the same means the same output.
 fn stamp(fs: &dyn Files, paths: &[PathBuf]) -> String {
-    crate::read::memo::file_stamps(fs, paths)
+    crate::files::file_stamps(fs, paths)
 }
 
 fn fresh(fs: &dyn Files, out: &Path, inputs: &str) -> bool {

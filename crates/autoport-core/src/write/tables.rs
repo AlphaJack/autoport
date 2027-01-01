@@ -192,7 +192,7 @@ fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: 
     }
     paths.sort();
     paths.dedup();
-    text + &crate::read::memo::file_stamps(fs, paths)
+    text + &crate::files::file_stamps(fs, paths)
 }
 
 /// The tables merged now, written into `dir`, and the ranges to take out of the cars.

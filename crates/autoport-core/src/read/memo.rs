@@ -19,27 +19,6 @@ pub struct Verified {
     seen: BTreeSet<String>,
 }
 
-/// One line per path: the path, its size and when it last changed (0 for a file that cannot be
-/// read). The same lines mean the same files.
-#[must_use]
-pub fn file_stamps<P: AsRef<Path>>(fs: &dyn Files, paths: impl IntoIterator<Item = P>) -> String {
-    use std::fmt::Write as _;
-    let mut out = String::new();
-    for p in paths {
-        let p = p.as_ref();
-        let m = fs.meta(p).ok();
-        writeln!(
-            out,
-            "{}\t{}\t{}",
-            p.display(),
-            m.map_or(0, |m| m.len),
-            m.map_or(0, |m| m.modified_nanos())
-        )
-        .ok();
-    }
-    out
-}
-
 /// `f`'s key: its path, size and time; none when the host gives no time.
 fn key(f: &Path, m: Meta) -> Option<String> {
     let ns = m.modified?.as_nanos();
