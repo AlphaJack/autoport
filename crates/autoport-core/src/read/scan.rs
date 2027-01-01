@@ -215,6 +215,7 @@ pub fn scan_with(
             (patches_txt::LIST, _) => read_patches(fs, &mut pack, f),
             (car_json::FILE, _) if is_car_recipe(f) => read_car_recipe(fs, &mut pack, f),
             (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
+            (opensix::LINES, _) if opensix::is_lines(fs, f) => read_opensix(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
