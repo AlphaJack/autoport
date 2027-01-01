@@ -3,9 +3,10 @@
 use std::num::TryFromIntError;
 use std::{fmt, io};
 
+use super::pieces::PiecesError;
 use crate::error::FileError;
 use crate::game::{Error, OpenError};
-use crate::read::formats::{ctex, patches_txt};
+use crate::read::formats::ctex;
 use crate::write::{apply, rechunk};
 
 /// Why [`crate::game::Archives::rewrite_entry`] gives no patches.
@@ -199,7 +200,7 @@ pub enum RebuildError {
     /// A resource's pieces don't go back into it.
     Pieces {
         name: String,
-        error: patches_txt::Error,
+        error: PiecesError,
     },
     /// A patched entry does not decode.
     Patched {

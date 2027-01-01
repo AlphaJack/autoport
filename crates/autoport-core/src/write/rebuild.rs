@@ -25,6 +25,7 @@ use crate::span::Span;
 
 mod edited;
 mod errors;
+mod pieces;
 use edited::Edited;
 pub use errors::{ChangeError, EditError, RebuildError, RewriteError};
 
@@ -568,10 +569,11 @@ pub fn rebuild_patches(
             .map(|((k, _), d)| (*k, &d[..]))
             .collect();
         let stock = game.read(at)?;
-        let decoded = crate::read::formats::patches_txt::put_chunks(&stock, &at.sizes(), &pieces)
-            .map_err(|error| RebuildError::Pieces {
-            name: name.clone(),
-            error,
+        let decoded = pieces::put_chunks(&stock, &at.sizes(), &pieces).map_err(|error| {
+            RebuildError::Pieces {
+                name: name.clone(),
+                error,
+            }
         })?;
         write_entry(host, game, out, (at.archive, e), &name, &decoded, &mut done)?;
     }
