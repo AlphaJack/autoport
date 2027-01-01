@@ -261,6 +261,22 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
+    let rows = count(Skipped::PackageRows);
+    if rows > 0 {
+        writeln!(
+            s,
+            "  {rows} file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet"
+        )
+        .ok();
+    }
+    let assets = count(Skipped::PackageAssets);
+    if assets > 0 {
+        writeln!(
+            s,
+            "  {assets} file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run"
+        )
+        .ok();
+    }
     let prepared = count(Skipped::Prepared);
     if prepared > 0 {
         writeln!(

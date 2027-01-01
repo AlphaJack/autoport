@@ -19,6 +19,7 @@ mod stream;
 mod update;
 mod vicehook;
 mod vicerpf_mods;
+mod vise_package;
 pub mod walk;
 
 use crate::files::{Files, files_under};
@@ -136,6 +137,7 @@ pub fn scan_with(
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
+    let packages = vise_package::dirs(&files);
     // The `patches.txt` of a car recipe list files it builds: read once they are built.
     let recipe_lists: BTreeSet<PathBuf> = files
         .iter()
@@ -167,6 +169,9 @@ pub fn scan_with(
     let mut stream_roots = forge.clone();
     let mut carloaders = BTreeSet::new();
     for f in &files {
+        if vise_package::owns(&packages, f) {
+            continue;
+        }
         match prepared.as_ref().and_then(|r| r.place(f)) {
             Some(registry::Place::Loose(at)) => {
                 let len = fs.meta(f).map_or(0, |m| m.len);
@@ -265,7 +270,12 @@ pub fn scan_with(
     for c in carloaders {
         read_carloader(fs, &mut pack, &c);
     }
-    read_loose(fs, &mut pack, &files, &s21_dirs);
+    let unowned: Vec<PathBuf> = (files.iter())
+        .filter(|f| !vise_package::owns(&packages, f))
+        .cloned()
+        .collect();
+    read_loose(fs, &mut pack, &unowned, &s21_dirs);
+    vise_package::read(fs, &mut pack, &packages);
     read_before_after(fs, &mut pack, &files, &scripts);
     vicehook::read_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);

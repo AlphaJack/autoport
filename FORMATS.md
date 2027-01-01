@@ -829,6 +829,30 @@ A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its co
 `ZoomStream.dll`, `plugins/`): those are loaders the pack bundles, never used; its `mods/stream` and
 `mods/textures` load as any other.
 
+#### VISE packages in a pack (`packages/<id>/`)
+
+A folder with a `vise.mod.json` (VISE `docs/modding-guide.md`), as car packs ship for
+[Hazey Car Loader 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0), which copies the
+files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for its `scripts/` and
+`plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest). Its folders:
+- `stream/`: vise-vfs files, read as any `stream/` folder (above); `textures/`: its `.dgtex`, as
+  [loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
+- `scripts/` and `plugins/`: set aside, as Hazey's loader leaves them and as any VISE package's
+  are (only flat `scripts/*.luau` of no package run from Autoport's package); `assets/`, which only
+  those scripts load, with them (logged).
+- `ranges/ranges.json` (`vise.byte_ranges.v1`, `read/formats/byte_ranges.rs`): byte ranges, served
+  as a range pack's ([`ranges/ranges.json`](#the-vise-package-autoport-writes), its `expect` or
+  `expect_sha256` checked against the game). A manifest vise-vfs rejects (it does not parse, a key it
+  does not know, a path it does not take) is left out whole, a range it skips (data file missing,
+  empty or past 64 MiB, `expect` not as long as the data) alone; logged.
+- `overrides/<mount>/<path>`: whole game files, staged at the same place in Autoport's package.
+- `patches/` (`.vpatch.json`, `preset.json`): staged whole in `patches/<pack>/`, where vise-vfs reads
+  them (to four folders deep) as from the pack's own package; their `priority` and `id` order them.
+- `tables/` (`tables.json`: rows vise-vfs merges into the shared tables) and `entries/`
+  (`entries.json`: stock entries under new keys): left out, logged. Autoport hands vise-vfs one
+  `tables/tables.json` of its own, so a package's rows would have to go through its shared tables
+  (their register fragment, `S21PSIN1` parts and `S21DIFF1` diffs are the s21 formats it reads).
+
 ### Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)
 
 Seen in the Mercedes A45 S (its page links Vehicle Forge) and the Ford Mustang GT3, both by kiki:
@@ -1113,8 +1137,9 @@ vehicles of the model than the player's, or a VISE without its Luau plugin.
 <data>/vise/packages/autoport/textures/<pack>/...  their .dgtex files
 <data>/vise/packages/autoport/overrides/common/sdk_addons/<file>   add-on sets, second link (below)
 <data>/vise/packages/autoport/overrides/audio/config/<file>        audio metadata (above)
-<data>/vise/packages/autoport/overrides/<mount>/<path>              whole game files ([ViceHook](#vicehook-package-vicemodjson))
+<data>/vise/packages/autoport/overrides/<mount>/<path>              whole game files ([ViceHook](#vicehook-package-vicemodjson), [VISE packages](#vise-packages-in-a-pack-packagesid))
 <data>/vise/packages/autoport/patches/vehicles.vpatch.json         their changeset declarations
+<data>/vise/packages/autoport/patches/<pack>/...                   the patches of a pack's VISE package (above)
 <data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
 <data>/vise/packages/autoport/tables/tables.json                   rows of the tables new cars share (below)
 <data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)

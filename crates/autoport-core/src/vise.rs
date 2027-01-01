@@ -36,6 +36,9 @@ pub fn valid(id: &str) -> bool {
 
 /// Where rebuilt files for vise-vfs's loose mount go, in a rebuilt folder and in the package.
 pub const OVERRIDES: &str = "overrides";
+/// The package folder of vise-vfs's patches (`.vpatch.json`, `preset.json`), read to a depth of
+/// four folders below it.
+pub const PATCHES: &str = "patches";
 
 /// The kinds of file [`model_len`] groups by model: models, their textures and sidecars.
 const MODEL_KINDS: [&str; 8] = ["zft", "ztd", "zdr", "zdd", "zbft", "dgtex", NEEDS, LIKE];

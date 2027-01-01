@@ -915,3 +915,64 @@ fn a_forge_package_with_its_prepared_audio() {
         "{staged:?}"
     );
 }
+
+/// A VISE package in a pack (`packages/<id>/`): its `stream/` and `.dgtex` are read as anywhere, its
+/// byte ranges, whole game files and patches are one component; its rows and its scripts' assets
+/// are set aside, its script and plugin as any package's.
+#[test]
+fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let pkg = dir.join("packages").join("vp");
+    host.put(
+        &pkg.join("vise.mod.json"),
+        r#"{"schema":"vise.mod.v1","id":"vp"}"#,
+    );
+    host.put(&pkg.join("stream").join("furia_hi.zft"), b"RSC8b...");
+    host.put(&pkg.join("textures").join("furia.dgtex"), b"DGTX");
+    let ranges = pkg.join("ranges");
+    host.put(
+        &ranges.join("ranges.json"),
+        r#"{"schema":"vise.byte_ranges.v1","ranges":[{"file":"levels.rpf","offset":16,"data":"a.dat"}]}"#,
+    );
+    host.put(&ranges.join("a.dat"), b"MVP1");
+    let version = pkg
+        .join("overrides")
+        .join("common")
+        .join("data")
+        .join("version.txt");
+    host.put(&version, "1");
+    host.put(&pkg.join("patches").join("a.vpatch.json"), "{}");
+    let table = pkg.join("tables").join("tables.json");
+    host.put(&table, "{}");
+    let icon = pkg.join("assets").join("icon.png");
+    host.put(&icon, b"PNG");
+    let script = pkg.join("scripts").join("main.luau");
+    host.put(&script, "-- entry\n");
+    let plugin = pkg.join("plugins").join("vp.asi");
+    host.put(&plugin, b"MZ");
+    let pack = scan(&host, "p", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let of = |f: Format| pack.components.iter().filter(move |c| c.format == f);
+    assert_eq!(of(Format::ViseStream).count(), 1, "{:?}", pack.components);
+    assert_eq!(of(Format::ViseTextures).count(), 1, "{:?}", pack.components);
+    let [c] = of(Format::VisePackage).collect::<Vec<_>>()[..] else {
+        panic!("{:?}", pack.components);
+    };
+    assert_eq!(c.label, "vp");
+    assert_eq!(
+        (c.ranges.len(), c.ranges[0].offset, c.ranges[0].len),
+        (1, 16, 4)
+    );
+    assert_eq!(c.ranges[0].data.path, ranges.join("a.dat"));
+    assert_eq!(c.loose.len(), 1);
+    assert_eq!(
+        (c.loose[0].path.as_path(), c.loose[0].at.join("/")),
+        (version.as_path(), "common/data/version.txt".to_owned())
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    assert_eq!(why(&table), Some(&Skipped::PackageRows));
+    assert_eq!(why(&icon), Some(&Skipped::PackageAssets));
+    assert_eq!(why(&script), Some(&Skipped::Luau));
+    assert_eq!(why(&plugin), Some(&Skipped::WindowsPlugin));
+}
