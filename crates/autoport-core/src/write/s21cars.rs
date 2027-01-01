@@ -848,7 +848,7 @@ pub fn handling_rows(game: &mut Game, car: Renaming<'_>, fields: &[HandlingField
         table: TableId::at(newcar::HANDLING),
         rows: RowSet::XmlPatch(String::from_utf8_lossy(&patch).into_owned()),
     };
-    let installed = carcopy::install(game, &[], &[row], Vec::new())?;
+    let installed = carcopy::install(game, &[], &[vec![row]], Vec::new())?;
     let key = SHARED
         .iter()
         .find(|s| s.kind == PartKind::Handling)

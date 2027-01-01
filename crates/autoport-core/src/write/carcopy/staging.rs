@@ -62,7 +62,7 @@ pub enum Virt {
     Given(u64),
 }
 
-/// Puts `cars` in the game with their decoded `rows`.
+/// Puts `cars` in the game with their decoded `rows`, each car's own.
 ///
 /// Each car is a [`copy`](super::copy), or a vicerpf mod's own files in the same layout. Their
 /// `rows` are applied to the game's tables, in order, then `edits`, and every file is named for
@@ -73,14 +73,16 @@ pub enum Virt {
 pub fn install(
     game: &mut Game,
     cars: &[&BTreeMap<String, Vec<u8>>],
-    rows: &[TableRows],
+    rows: &[Vec<TableRows>],
     edits: Vec<Edit>,
 ) -> R<Install> {
     let mut merged = Merged {
         edits,
         ..Merged::default()
     };
-    merged.add(rows);
+    for r in rows {
+        merged.add(r);
+    }
     installed(game, cars, Tables::Changed, merged)
 }
 
