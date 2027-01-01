@@ -65,8 +65,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)).
 [^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
     ([details](#oasis-vicar)).
-[^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes and textures its
-    models name beyond the stock car's are left out ([details](#lncarloader-lncarjson)).
+[^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes are left out
+    ([details](#lncarloader-lncarjson)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
     too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
 [^dfx2]: The fixed cars load, built over the data of the pack the fix is for, which has to be in
@@ -725,7 +725,7 @@ rename it. Made into a car copy of `baseCar` named `name` ([below](#new-cars-vic
 | `baseCar` | register, five `packs.rpf` sheets, walk and tints rows cloned from it | `car copy`: its records, content list and handling rows, labels, and catalogue rows cloned from it |
 | `audio` | `joaat(audio)` (default `baseCar`) as `audioNameHash` (`e59aa857` +0x0fc) | the same, by the field's name, in the catalogue row and the copy's `vehicleinfo`; `""` keeps the stock car's; the game looks the sound up by the model's name, so `audio` is also set in its memory ([Engine sound](#engine-sound-of-new-cars)) |
 | `models.hi`, `.mid`, `.low` | a path, or `{ "path", "virt" }` | over the copy's `<car>_hi.zft`, `_mid`, `<car>.zft`; with its `RSC8` header as it is, else under the copy's model's header with its own sizes (`virt`) |
-| (models' textures) | the model's external texture names plus the stock model's list | the stock model's list only (`.like`); logged |
+| (models' textures) | the model's external texture keys plus the stock model's list, as the new entries' list | the stock model's list (`.like`), and the keys of the textures of the game the models' shaders name outside their own dictionary (`inspect_zft`, read from each model's virtual block) in a `.needs` sidecar beside each model: vise-vfs holds those while the model is loaded |
 | `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` (`full`: each tier's; else `_hi` and the low one) | left out (logged): a car copy adds none |
 | `modelsPart`, `modelsDonor` | an `S21PSIN1` models list part, renamed | left out (logged): the copy's models list names its models |
 | `patches` | `.s21patch` files for the plugin | left out (logged) |

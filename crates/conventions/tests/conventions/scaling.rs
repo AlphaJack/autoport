@@ -124,6 +124,7 @@ const BOUNDED: &[(&str, &[&str])] = &[
             "apply::load",
             "czft::tables",
             "lncar::over_copy",
+            "lncar::model_textures",
             "opensix::read_list",
             "opensix::is_lines",
             "game::find_game_file",

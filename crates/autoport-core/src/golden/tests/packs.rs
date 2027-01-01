@@ -34,6 +34,22 @@ pub(super) fn resource(body: &[u8]) -> Vec<u8> {
     b
 }
 
+/// A loose model whose shader names a texture of its own (`hi`, by name) and one of the game's
+/// (`vehshare_badge`): its virtual block as LNbuild walks it.
+fn textured(own: &[u8]) -> Vec<u8> {
+    let block = crate::read::formats::lncar::tests::block(
+        crate::hash::name_hash(&String::from_utf8_lossy(own)),
+        crate::hash::name_hash("vehshare_badge"),
+    );
+    let virt = u32::try_from(block.len()).unwrap() | (SYS & 0xF);
+    let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
+    b.extend(virt.to_le_bytes());
+    b.extend(GFX.to_le_bytes());
+    b.extend(block);
+    b.resize(b.len() + BLOCKS / 2, 0);
+    b
+}
+
 /// `files` (path in the folder, bytes) in `dir`.
 pub(super) fn put_all(host: &Memory, dir: &Path, files: &[(&str, Vec<u8>)]) {
     for (rel, bytes) in files {
@@ -223,7 +239,7 @@ pub(super) fn lncar(host: &Memory, _game: &Path) {
             "rtMode": "full", "models": {"hi": "mycar_hi.zft",
             "mid": {"path": "m/mid.zft", "virt": 16}, "low": {"path": "mycar.zft", "virt": 16}}}"#,
     );
-    host.put(&dir.join("mycar_hi.zft"), resource(b"hi"));
+    host.put(&dir.join("mycar_hi.zft"), textured(b"hi"));
     host.put(&dir.join("m").join("mid.zft"), [2u8; 48]);
     host.put(&dir.join("mycar.zft"), [3u8; 32]);
 }

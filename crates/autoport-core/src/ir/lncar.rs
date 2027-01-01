@@ -2,6 +2,7 @@
 //! `write/lncar.rs` puts it over its car copy. `FORMATS.md`, "`LNcarLoader` (`lncar.json`)".
 
 use std::fmt;
+use std::path::{Path, PathBuf};
 
 use vicerpf_core::hash::joaat;
 
@@ -58,6 +59,32 @@ pub struct Model {
     pub path: Vec<String>,
     /// Bytes of its virtual block, for a model with no `RSC8` header.
     pub virt: Option<u64>,
+}
+
+impl Model {
+    /// Where it is among `files`, the files under the car's folder `dir` (its path in any case),
+    /// else its path in `dir` as the manifest spells it.
+    #[must_use]
+    pub fn file(&self, dir: &Path, files: &[PathBuf]) -> PathBuf {
+        files
+            .iter()
+            .find(|f| f.strip_prefix(dir).is_ok_and(|rel| self.is_at(rel)))
+            .cloned()
+            .unwrap_or_else(|| self.path.iter().fold(dir.to_path_buf(), |p, c| p.join(c)))
+    }
+
+    /// Whether `rel`, a path in the car's folder, is its path, any case.
+    fn is_at(&self, rel: &Path) -> bool {
+        let parts: Vec<String> = rel
+            .iter()
+            .map(|c| c.to_string_lossy().into_owned())
+            .collect();
+        parts.len() == self.path.len()
+            && parts
+                .iter()
+                .zip(&self.path)
+                .all(|(a, b)| a.eq_ignore_ascii_case(b))
+    }
 }
 
 /// An `lncar.json`.
