@@ -288,6 +288,9 @@ fn a_forge_add_on_s_handling_overrides() {
         manifest.to_string(),
     );
     let mut c = Component::new(Format::ViseStream, car, "forgecar");
+    // decoded when scanned
+    let manifest = crate::read::forge::Manifest::from(manifest);
+    c.forge = Some(crate::read::forge::edits(&manifest).unwrap());
     let copy = CarCopy {
         name: "forgecar".into(),
         shown: "forgecar".into(),
