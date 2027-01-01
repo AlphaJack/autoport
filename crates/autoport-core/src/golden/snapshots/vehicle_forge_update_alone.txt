@@ -1,0 +1,34 @@
+# start 1
+## log
+[warn +0.00s] c69 ucar: not built; an update: it needs the package of ucar it updates in cars/, with the files its manifest.json names
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == c69
+[info +0.00s]   [vise-vfs files] ucar -> skipped: an update: it needs the package of ucar it updates in cars/, with the files its manifest.json names
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
+[info +0.00s] package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[warn +0.00s] c69 ucar: not built; an update: it needs the package of ucar it updates in cars/, with the files its manifest.json names
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == c69
+[info +0.00s]   [vise-vfs files] ucar -> skipped: an update: it needs the package of ucar it updates in cars/, with the files its manifest.json names
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
+[info +0.00s] package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
