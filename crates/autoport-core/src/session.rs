@@ -419,7 +419,7 @@ impl Session {
             .collect();
         let chosen = self.donors(host);
         let donors: Vec<Donor<'_>> = (chosen.iter())
-            .map(|(model, c)| Donor {
+            .map(|(_, model, c)| Donor {
                 model,
                 donor: &c.donor,
             })
@@ -553,35 +553,33 @@ impl Session {
     }
 
     /// The engine sound each new model of what loaded takes, by its model's name hash, for the
-    /// hosts' hook (`crate::sound`), and a line for each. Its donor, in the order of
+    /// hosts' hook (`crate::sound`), with a row for each (`crate::log`). Its donor, in the order of
     /// [`crate::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
     /// stock car it is made from or like, or its catalogue rows' donor ([`Session::write_package`]
     /// fills those first). A model whose engine sound the package's `game_common.dat581.rel`
     /// holds is left out of the hook: it plays by its name with VISE alone.
     #[must_use]
-    pub fn sounds(&self, fs: &dyn Files) -> (crate::sound::Table, Vec<String>) {
+    pub fn sounds(&self, fs: &dyn Files) -> crate::sound::Table {
         let cars = self.donors(fs);
         let file = crate::audio::FILE;
         let in_file = |id: &str| self.sounded.contains(&id.to_ascii_lowercase());
-        let lines = (cars.iter())
-            .map(|(id, c)| {
-                let line = c.line(id);
-                if in_file(id.as_str()) {
-                    format!("{line}, from {file}")
-                } else {
-                    line
-                }
-            })
-            .collect();
-        let hooked = cars.iter().filter(|(id, _)| !in_file(id.as_str()));
-        let table = crate::sound::Table::new(hooked.map(|(m, c)| (m.as_str(), c.donor.as_str())));
-        (table, lines)
+        for (at, id, c) in &cars {
+            let _pack = crate::log::pack(&self.packs[at.pack].id).entered();
+            let _car = crate::log::car(self.component(*at).format, id).entered();
+            if in_file(id.as_str()) {
+                tracing::info!("{c}, from {file}");
+            } else {
+                tracing::info!("{c}");
+            }
+        }
+        let hooked = cars.iter().filter(|(_, id, _)| !in_file(id.as_str()));
+        crate::sound::Table::new(hooked.map(|(_, m, c)| (m.as_str(), c.donor.as_str())))
     }
 
     /// Each new model of what loaded, in load order, once, and the stock car whose engine sound
     /// it takes, in the order of [`crate::sound::By`].
-    fn donors(&self, fs: &dyn Files) -> Vec<(String, crate::sound::Choice)> {
-        let mut cars: Vec<(String, crate::sound::Choice)> = Vec::new();
+    fn donors(&self, fs: &dyn Files) -> Vec<(At, String, crate::sound::Choice)> {
+        let mut cars: Vec<(At, String, crate::sound::Choice)> = Vec::new();
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
@@ -593,7 +591,7 @@ impl Session {
                     continue;
                 };
                 let id = car.id.as_str();
-                if id.starts_with("0x") || cars.iter().any(|(m, _)| m == id) {
+                if id.starts_with("0x") || cars.iter().any(|(_, m, _)| m == id) {
                     continue;
                 }
                 let made = donor.as_deref().or(c.like.as_deref());
@@ -603,7 +601,7 @@ impl Session {
                     donor: made.or_else(|| catalogue?.get(id).map(String::as_str)),
                 };
                 if let Some(choice) = sources.choose() {
-                    cars.push((id.to_owned(), choice));
+                    cars.push((at, id.to_owned(), choice));
                 }
             }
         }

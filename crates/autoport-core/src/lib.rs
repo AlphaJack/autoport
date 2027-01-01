@@ -22,6 +22,7 @@ mod golden;
 pub mod hash;
 pub mod ir;
 pub mod load;
+pub mod log;
 pub mod model;
 pub mod names;
 pub mod plan;

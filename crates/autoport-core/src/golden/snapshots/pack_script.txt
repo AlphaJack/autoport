@@ -1,15 +1,15 @@
 # start 1
 ## log
-Autoport: 1 pack(s)
-== dash
-  [vise-vfs files] dash -> loads
-      replaces: akane
-      handed to VISE as files by name (needs VISE)
-  Windows plugins, not loaded: dash.asi
-  1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
-dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
-replaced akane by dash
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == dash
+[info +0.00s]   [vise-vfs files] dash -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   Windows plugins, not loaded: dash.asi
+[info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
+[info +0.00s] replaced akane by dash
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -57,16 +57,16 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
-Autoport: 1 pack(s)
-== dash
-  [vise-vfs files] dash -> loads
-      replaces: akane
-      handed to VISE as files by name (needs VISE)
-  Windows plugins, not loaded: dash.asi
-  1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
-replaced akane by dash
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == dash
+[info +0.00s]   [vise-vfs files] dash -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   Windows plugins, not loaded: dash.asi
+[info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
+[info +0.00s] replaced akane by dash
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

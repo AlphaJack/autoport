@@ -129,7 +129,7 @@ const BOUNDED: &[(&str, &[&str])] = &[
     ),
     (
         "hands changes to the host as they are, with no walk of its own",
-        &["files::apply", "files::write"],
+        &["files::apply", "files::write", "log::rotate"],
     ),
 ];
 

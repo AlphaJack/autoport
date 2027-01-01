@@ -23,6 +23,8 @@ pub const LEGACY_FOLDER: &str = "VehicleSDKStudio";
 pub const WRITTEN: &str = "addons-written.txt";
 /// The most rows the menu keeps.
 pub const MAX_ROWS: usize = 256;
+/// What the list's rows are about (`crate::log`).
+pub const SCOPE: &str = "add-on list";
 /// The longest shown name the menu takes, in bytes.
 pub const MAX_NAME: usize = 400;
 
@@ -108,24 +110,13 @@ pub struct Updated {
 }
 
 impl Updated {
-    /// A line for the log, and a warning for each id left out.
-    #[must_use]
-    pub fn report(&self) -> (String, Vec<String>) {
-        let line = format!(
-            "VISE add-on list {}: {} of ours",
-            self.list.display(),
-            self.ours
-        );
-        let warnings = self
-            .left_out
-            .iter()
-            .map(|id| {
-                format!(
-                    "{id}: not put in VISE's add-on list (ids are [a-z0-9_], at most {MAX_ROWS} rows)"
-                )
-            })
-            .collect();
-        (line, warnings)
+    /// Its row, and a warning for each id left out (`crate::log`).
+    pub fn log(&self) {
+        tracing::info!(scope = SCOPE, file = %self.list.display(), "{} of ours", self.ours);
+        let reason = format!("ids are [a-z0-9_], at most {MAX_ROWS} rows");
+        for id in &self.left_out {
+            tracing::warn!(scope = SCOPE, reason = reason.as_str(), "{id}: not put in");
+        }
     }
 }
 

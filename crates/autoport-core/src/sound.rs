@@ -277,11 +277,10 @@ pub struct Choice {
     pub donor: String,
 }
 
-impl Choice {
-    /// The log line of the choice for the new model `id`.
-    #[must_use]
-    pub fn line(&self, id: &str) -> String {
-        format!("{id}: engine sound of {} ({})", self.donor, self.by)
+/// The row of the choice, in its car's span (`crate::log`).
+impl fmt::Display for Choice {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "engine sound of {} ({})", self.donor, self.by)
     }
 }
 
@@ -506,10 +505,7 @@ mod tests {
         };
         assert_eq!(donor.choose().unwrap().donor, "futo");
         assert_eq!(Sources::default().choose(), None);
-        assert_eq!(
-            choice.line("g468"),
-            "g468: engine sound of jugular (its own)"
-        );
+        assert_eq!(choice.to_string(), "engine sound of jugular (its own)");
     }
 
     /// The hook writes the donor's id for our models only, and only where none is set; the

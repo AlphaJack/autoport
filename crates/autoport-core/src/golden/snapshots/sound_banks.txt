@@ -1,14 +1,14 @@
 # start 1
 ## log
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== streetfighter
-  [byte-range .dat] engine.dat -> loads
-      1 ranges, 0.0 MiB
-      1 ranges of audio.rpf (file named by the installer script)
-  1 installer file(s), never run
-package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == streetfighter
+[info +0.00s]   [byte-range .dat] engine.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -47,15 +47,15 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== streetfighter
-  [byte-range .dat] engine.dat -> loads
-      1 ranges, 0.0 MiB
-      1 ranges of audio.rpf (file named by the installer script)
-  1 installer file(s), never run
-package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == streetfighter
+[info +0.00s]   [byte-range .dat] engine.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

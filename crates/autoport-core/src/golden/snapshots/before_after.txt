@@ -1,13 +1,13 @@
 # start 1
 ## log
-m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== m1000rr
-  [before/after blocks] luzes -> loads
-      1 ranges, 0.0 MiB
-      1 blocks of levels.rpf, each checked against the stock bytes it ships
-  1 installer file(s), never run
-package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == m1000rr
+[info +0.00s]   [before/after blocks] luzes -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 blocks of levels.rpf, each checked against the stock bytes it ships
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -46,14 +46,14 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
-m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== m1000rr
-  [before/after blocks] luzes -> loads
-      1 ranges, 0.0 MiB
-      1 blocks of levels.rpf, each checked against the stock bytes it ships
-  1 installer file(s), never run
-package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] m1000rr / luzes: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == m1000rr
+[info +0.00s]   [before/after blocks] luzes -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 blocks of levels.rpf, each checked against the stock bytes it ships
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

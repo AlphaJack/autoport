@@ -1,19 +1,19 @@
 # start 1
 ## log
-Autoport: 2 pack(s)
-== celta
-  [vise-vfs files] celta -> loads
-      replaces: akane
-      handed to VISE as files by name (needs VISE)
-== laferrari
-  [loose models] modelos -> loads
-      replaces: akane_wing
-      handed to VISE as files by name (needs VISE)
-  [vise-textures] textures -> loads
-      1 .dgtex texture file(s), handed to vise-textures (needs VISE)
-package: 5 files in 1 packages; unchanged false, disabled false, linked 5, copied 0
-replaced akane by celta
-replaced akane_wing by laferrari
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == celta
+[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s] == laferrari
+[info +0.00s]   [loose models] modelos -> loads
+[info +0.00s]       replaces: akane_wing
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   [vise-textures] textures -> loads
+[info +0.00s]       1 .dgtex texture file(s), handed to vise-textures (needs VISE)
+[info +0.00s] package: 5 files in 1 packages; unchanged false, disabled false, linked 5, copied 0
+[info +0.00s] replaced akane by celta
+[info +0.00s] replaced akane_wing by laferrari
 ## package
 packages/autoport/.autoport-stamp
     {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -55,20 +55,20 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 }
 # start 2
 ## log
-Autoport: 2 pack(s)
-== celta
-  [vise-vfs files] celta -> loads
-      replaces: akane
-      handed to VISE as files by name (needs VISE)
-== laferrari
-  [loose models] modelos -> loads
-      replaces: akane_wing
-      handed to VISE as files by name (needs VISE)
-  [vise-textures] textures -> loads
-      1 .dgtex texture file(s), handed to vise-textures (needs VISE)
-package: 5 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-replaced akane by celta
-replaced akane_wing by laferrari
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == celta
+[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s] == laferrari
+[info +0.00s]   [loose models] modelos -> loads
+[info +0.00s]       replaces: akane_wing
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   [vise-textures] textures -> loads
+[info +0.00s]       1 .dgtex texture file(s), handed to vise-textures (needs VISE)
+[info +0.00s] package: 5 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] replaced akane by celta
+[info +0.00s] replaced akane_wing by laferrari
 ## package
 packages/autoport/.autoport-stamp
     {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

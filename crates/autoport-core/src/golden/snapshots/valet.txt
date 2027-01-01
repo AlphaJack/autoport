@@ -1,29 +1,29 @@
 # start 1
 ## log
-valet / bcps: s21 car: 3 files
-bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
-bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
-bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
-shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
-data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-Autoport: 1 pack(s)
-== valet
-  [s21 add-on] bcps -> loads
-      adds: bcps
-      shared lists: dials, vehicleinfo
-      3 grafts (0 models), donor entries cloned from the stock game
-package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
-game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
-bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on bcps shown None of valet
-bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
+[info +0.00s] valet / bcps: s21 car: 3 files
+[info +0.00s] bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
+[info +0.00s] bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
+[info +0.00s] bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
+[info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
+[info +0.00s] data.rpf/eefb18218a97912c: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == valet
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       shared lists: dials, vehicleinfo
+[info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s] package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
+[info +0.00s] game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
+[info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on bcps shown None of valet
+[info +0.00s] valet [s21carloader] bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -117,31 +117,31 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 }
 # start 2
 ## log
-valet / bcps: s21 car built earlier (3 files)
-bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
-bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
-bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
-shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
-data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-new cars' shared tables made earlier
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-Autoport: 1 pack(s)
-== valet
-  [s21 add-on] bcps -> loads
-      adds: bcps
-      shared lists: dials, vehicleinfo
-      3 grafts (0 models), donor entries cloned from the stock game
-package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
-bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on bcps shown None of valet
-bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
+[info +0.00s] valet / bcps: s21 car built earlier (3 files)
+[info +0.00s] bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
+[info +0.00s] bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
+[info +0.00s] bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
+[info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] valet.ini [roof]: left out; data/gameconfig: no pool f9e0c186 row
+[info +0.00s] data.rpf/eefb18218a97912c: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == valet
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       shared lists: dials, vehicleinfo
+[info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s] package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
+[info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on bcps shown None of valet
+[info +0.00s] valet [s21carloader] bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

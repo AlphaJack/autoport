@@ -137,7 +137,7 @@ impl Autoport {
         reason = "the host: this mod's data folder"
     )]
     fn start(host: Host) -> Result<Self, InitError> {
-        let clock = Started::now(Local::now());
+        let clock = Started::shared(Local::now());
         let data = PathBuf::from(host.data_dir());
         let game = PathBuf::from(host.title_dir());
         if data.as_os_str().is_empty() || game.as_os_str().is_empty() {

@@ -1,18 +1,18 @@
 # start 1
 ## log
-levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
-Autoport: 2 pack(s)
-== table-one
-  [byte-range .dat] car.dat -> loads
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      credits
-== table-two
-  [byte-range .dat] car.dat -> loads
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      credits
-package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == table-one
+[info +0.00s]   [byte-range .dat] car.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       credits
+[info +0.00s] == table-two
+[info +0.00s]   [byte-range .dat] car.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       credits
+[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -53,20 +53,20 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
-levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
-tables shared by cars merged earlier
-Autoport: 2 pack(s)
-== table-one
-  [byte-range .dat] car.dat -> loads
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      credits
-== table-two
-  [byte-range .dat] car.dat -> loads
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      credits
-package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+[info +0.00s] tables shared by cars merged earlier
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == table-one
+[info +0.00s]   [byte-range .dat] car.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       credits
+[info +0.00s] == table-two
+[info +0.00s]   [byte-range .dat] car.dat -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       credits
+[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
