@@ -23,6 +23,7 @@ use autoport_vise::entry::{self, Early};
 use autoport_vise::write::run::{self, Layout, Local, Process, Started, Vise};
 use pengvin_mod::events::{EVENT_EXCLUDE_SELF, Events};
 use pengvin_mod::{Host, LogLevel, NativeMod, Utf8, declare_mod};
+use toml_edit::DocumentMut;
 
 /// The port's events: it reads `packages/` again on [`RESCAN`] (payload ignored), takes a plugin
 /// on [`REGISTER`], and says [`READY`] when it starts after this mod.
@@ -71,12 +72,19 @@ unsafe extern "C" fn on_ready(_user: usize, _name: Utf8, _payload: Utf8) {
     std::panic::catch_unwind(emit_registration).ok();
 }
 
-/// `version = "..."` of a `mod.toml`.
-fn mod_version(toml: &str) -> Option<&str> {
-    toml.lines().find_map(|l| {
-        let (k, v) = l.split_once('=')?;
-        (k.trim() == "version").then(|| v.trim().trim_matches('"'))
-    })
+autoport_core::names! {
+    /// A key of VISE's `mod.toml`.
+    ModTomlKey {
+        Version = "version",
+    }
+}
+
+/// The top-level `version` string of a `mod.toml`; `None` when it is not TOML or has none.
+fn mod_version(toml: &str) -> Option<String> {
+    let doc = toml.parse::<DocumentMut>().ok()?;
+    doc.get(ModTomlKey::Version.as_str())?
+        .as_str()
+        .map(str::to_owned)
 }
 
 /// Where the launch reads and writes: this mod's data folder, and VISE's (`.pengvin/data/vise/`)
@@ -90,7 +98,7 @@ fn layout(host: Host, data: &Path) -> Layout {
     let version = Path::new(host.mod_dir())
         .parent()
         .and_then(|mods| fs::read_to_string(mods.join("vise").join("mod.toml")).ok())
-        .and_then(|t| mod_version(&t).map(str::to_owned));
+        .and_then(|t| mod_version(&t));
     Layout {
         data: data.to_path_buf(),
         packages: vise.join("packages"),
@@ -213,8 +221,26 @@ mod tests {
         assert!(v["init"].as_str().unwrap().starts_with("0x"));
         assert_eq!(v["shutdown"], "0x0");
         assert_eq!(
-            mod_version("name = \"VISE\"\nversion = \"1.2.0\"\n"),
+            mod_version("name = \"VISE\"\nversion = \"1.2.0\"\n").as_deref(),
             Some("1.2.0")
         );
+    }
+
+    #[test]
+    fn the_mod_version_is_the_top_level_toml_string() {
+        assert_eq!(
+            mod_version("version = \"1.2\" # note\n").as_deref(),
+            Some("1.2")
+        );
+        assert_eq!(mod_version("[x]\nversion = \"9\"\n[y]\n").as_deref(), None);
+        assert_eq!(
+            mod_version("name = \"VISE\"\n[x]\nversion = \"9\"\n").as_deref(),
+            None
+        );
+        assert_eq!(
+            mod_version("abi = \"1.8\"\n\nversion = '1.2.5-pengvin.4'\n").as_deref(),
+            Some("1.2.5-pengvin.4")
+        );
+        assert_eq!(mod_version("version = \"1.2\n").as_deref(), None);
     }
 }
