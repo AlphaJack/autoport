@@ -182,9 +182,9 @@ pub(super) fn mod_files(
             };
             opensix_files(game.files(), place, files)
         }
-        CopySource::Lncar => {
+        CopySource::Lncar(car) => {
             let mut files = made(game)?;
-            super::lncar::over_copy(game.files(), &c.path, copy, &mut files, log)?;
+            super::lncar::over_copy(game.files(), &c.path, car, &mut files, log)?;
             Ok(files)
         }
         CopySource::Liste(installer) => {

@@ -40,7 +40,7 @@ use crate::{
     game, hash, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
 };
 
-mod lncar;
+pub mod lncar;
 mod sources;
 use sources::{folder_files, mod_files, no_car_mod, read_files, write_files};
 
@@ -59,7 +59,7 @@ pub enum Error {
     Czft(czft::Error),
     Multivia(multivia::Error),
     OpenSix(opensix_pack::Error),
-    Lncar(crate::read::formats::lncar::Error),
+    Lncar(lncar::Error),
     Catalogue(catalogue::Error),
     Rows(rows::Error),
     File(FileError),
@@ -808,7 +808,10 @@ fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car
         .and_then(|m| crate::read::forge::catalogue(&m).ok());
     car.catalogue.fields = sets.unwrap_or_default();
     if c.format == Format::Lncar {
-        car.catalogue.fields = lncar::catalogue_sets(fs, &c.path);
+        car.catalogue.fields = match c.copy.as_ref().map(|k| &k.source) {
+            Some(CopySource::Lncar(manifest)) => lncar::catalogue_sets(manifest),
+            _ => Vec::new(),
+        };
     }
     Ok(car)
 }

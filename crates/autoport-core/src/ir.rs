@@ -23,6 +23,7 @@ pub mod engine;
 pub mod glow;
 pub mod installer;
 pub mod lamps;
+pub mod lncar;
 mod name;
 pub mod parts;
 pub mod recipe;

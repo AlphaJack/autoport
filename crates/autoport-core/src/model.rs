@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::ir::engine::EngineSound;
-use crate::ir::{ForgeEdits, Format, Range, installer, recipe};
+use crate::ir::{ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
 
@@ -149,8 +149,9 @@ pub enum CopySource {
     /// An `OpenSix` vehicle pack's models: the component's file, or its entry of this path when the
     /// file is a package (`.o6mod`).
     OpenSix(Option<String>),
-    /// An `lncar.json` (the component's folder holds it): the models it names over the copy's.
-    Lncar,
+    /// An `lncar.json` (the component's folder holds it), decoded: the models it names over the
+    /// copy's.
+    Lncar(Arc<lncar::Lncar>),
 }
 
 impl Component {
