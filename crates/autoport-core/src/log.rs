@@ -96,7 +96,9 @@ pub const fn format_name(format: Format) -> &'static str {
         Format::S21 => "s21carloader",
         Format::S21Shared => "s21 shared lists",
         Format::S21Grafts => "s21 shared grafts",
-        Format::ViseStream | Format::LooseModels | Format::ViseTextures => "vise-vfs files",
+        Format::ViseStream | Format::LooseModels | Format::ViseTextures | Format::VisePackage => {
+            "vise-vfs files"
+        }
         Format::CzftReplace | Format::CzftAddon => "Czft",
         Format::Vicerpf => "vicerpf",
         Format::VehicleForge => "Vehicle Forge project",
@@ -459,6 +461,7 @@ mod tests {
             Format::OpenSixVehicle,
             Format::Lncar,
             Format::MountedFiles,
+            Format::VisePackage,
         ];
         for f in all {
             let row = format!("| [{} (", format_name(f));

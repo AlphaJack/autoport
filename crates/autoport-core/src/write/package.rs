@@ -131,7 +131,7 @@ fn is_asset(rel: &str) -> bool {
 /// The unit kept or left out whole: an add-on car of a pack's `stream/.../addon/` folder (its
 /// files share the start of its name, [`car_len`]), or a model of its other folders with its
 /// levels of detail and sidecars ([`model_len`]), so a pack of many cars can spread over
-/// packages; the rest of a pack's folder under `stream/` or `textures/`; all of `ranges/` and of
+/// packages; the rest of a pack's folder under `stream/`, `textures/` or `patches/`; all of `ranges/` and of
 /// `tables/` (their manifests name their data files); else the file.
 fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
@@ -157,8 +157,10 @@ fn unit(rel: &str) -> &str {
     {
         return &rel[..dir.len() + 1 + n];
     }
+    // a pack's patches are one folder: a preset names its patch files beside it
+    let patches = top.eq_ignore_ascii_case(crate::vise::PATCHES);
     match rest.split_once('/') {
-        Some((folder, _)) if streamed => &rel[..=top.len() + folder.len()],
+        Some((folder, _)) if streamed || patches => &rel[..=top.len() + folder.len()],
         _ => rel,
     }
 }

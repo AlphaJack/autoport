@@ -24,7 +24,7 @@ const GFX: u32 = 0x12;
 const BLOCKS: usize = 32;
 
 /// A loose resource of `body` (zero-filled to its two blocks), as vise-vfs takes it.
-fn resource(body: &[u8]) -> Vec<u8> {
+pub(super) fn resource(body: &[u8]) -> Vec<u8> {
     assert!(body.len() <= BLOCKS);
     let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
     b.extend(SYS.to_le_bytes());
@@ -35,7 +35,7 @@ fn resource(body: &[u8]) -> Vec<u8> {
 }
 
 /// `files` (path in the folder, bytes) in `dir`.
-fn put_all(host: &Memory, dir: &Path, files: &[(&str, Vec<u8>)]) {
+pub(super) fn put_all(host: &Memory, dir: &Path, files: &[(&str, Vec<u8>)]) {
     for (rel, bytes) in files {
         host.put(&dir.join(rel), bytes.clone());
     }

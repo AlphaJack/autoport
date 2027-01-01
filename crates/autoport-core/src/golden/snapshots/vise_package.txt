@@ -1,0 +1,158 @@
+# start 1
+## log
+[info +0.00s] vise-package / VP Car: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vise-package
+[info +0.00s]   [vise-vfs files] vp -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   [VISE package] VP Car -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       its VISE package's 1 byte range(s) of game files, 1 whole game file(s) at their <mount>:/<path>, 2 file(s) of its patches, handed to VISE in Autoport's package
+[info +0.00s]   Windows plugins, not loaded: vp.asi
+[info +0.00s]   2 file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet
+[info +0.00s]   1 file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] replaced akane by vise-package
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	35083df0e3546afde53841db7bebab37947d35a7b18a5076e7dcfd517d13a34b
+    ranges/8941bdd3c0f6558d.bin	22	0
+    ranges/ranges.json	260	0
+    stream/vise_package_4f7687f2/akane_hi.zft	48	0
+    patches/vise_package_4f7687f2/tune/handling.vpatch.json	88	0
+    patches/vise_package_4f7687f2/tune/preset.json	31	0
+    overrides/common/data/version.txt	2	0
+packages/autoport/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
+packages/autoport/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
+    {
+      "mod": "vp",
+      "ops": [],
+      "schema": "vise.xml_patch.v1",
+      "target": "common:/data/handling.meta"
+    }
+packages/autoport/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
+    {
+      "schema": "vise.xml_preset.v1"
+    }
+packages/autoport/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
+packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8941bdd3c0f6558d.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3308 35083df0e3546afde53841db7bebab37947d35a7b18a5076e7dcfd517d13a34b
+packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
+packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "vp",
+      "model": "akane",
+      "pack": "vise-package",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] vise-package / VP Car: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vise-package
+[info +0.00s]   [vise-vfs files] vp -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s]   [VISE package] VP Car -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       its VISE package's 1 byte range(s) of game files, 1 whole game file(s) at their <mount>:/<path>, 2 file(s) of its patches, handed to VISE in Autoport's package
+[info +0.00s]   Windows plugins, not loaded: vp.asi
+[info +0.00s]   2 file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet
+[info +0.00s]   1 file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] replaced akane by vise-package
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	35083df0e3546afde53841db7bebab37947d35a7b18a5076e7dcfd517d13a34b
+    ranges/8941bdd3c0f6558d.bin	22	0
+    ranges/ranges.json	260	0
+    stream/vise_package_4f7687f2/akane_hi.zft	48	0
+    patches/vise_package_4f7687f2/tune/handling.vpatch.json	88	0
+    patches/vise_package_4f7687f2/tune/preset.json	31	0
+    overrides/common/data/version.txt	2	0
+packages/autoport/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
+packages/autoport/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
+    {
+      "mod": "vp",
+      "ops": [],
+      "schema": "vise.xml_patch.v1",
+      "target": "common:/data/handling.meta"
+    }
+packages/autoport/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
+    {
+      "schema": "vise.xml_preset.v1"
+    }
+packages/autoport/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
+packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8941bdd3c0f6558d.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3308 35083df0e3546afde53841db7bebab37947d35a7b18a5076e7dcfd517d13a34b
+packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
+packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "vp",
+      "model": "akane",
+      "pack": "vise-package",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

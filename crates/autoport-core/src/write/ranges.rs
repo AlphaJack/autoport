@@ -22,7 +22,7 @@ use crate::write::apply::Serve;
 pub const DIR: &str = "ranges";
 /// Its manifest.
 pub const MANIFEST: &str = "ranges.json";
-const SCHEMA: &str = "vise.byte_ranges.v1";
+pub const SCHEMA: &str = "vise.byte_ranges.v1";
 /// vise-vfs's largest data file of one range.
 pub const MAX_DATA: usize = 64 << MIB_SHIFT;
 /// vise-vfs's budget of range data, all packages together: ranges past it are skipped.

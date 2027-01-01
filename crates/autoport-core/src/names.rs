@@ -357,6 +357,22 @@ names! {
 }
 
 names! {
+    /// A key of a VISE package's `ranges/ranges.json` (`vise.byte_ranges.v1`), or of one of its
+    /// ranges.
+    pub ByteRangesKey {
+        Schema = "schema",
+        Description = "description",
+        Ranges = "ranges",
+        File = "file",
+        Offset = "offset",
+        Data = "data",
+        Expect = "expect",
+        ExpectSha256 = "expect_sha256",
+        Note = "note",
+    }
+}
+
+names! {
     /// A key of a VISE package's `vise.mod.json`.
     pub(crate) ViseModKey {
         Schema = "schema",

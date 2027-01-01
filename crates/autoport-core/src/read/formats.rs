@@ -1,3 +1,4 @@
+pub mod byte_ranges;
 pub mod car_json;
 pub mod ctex;
 pub mod dfx2;

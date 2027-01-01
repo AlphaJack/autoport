@@ -13,7 +13,7 @@ pub const SCRIPTS: &str = "scripts";
 /// The folder below it that holds their modules.
 pub const LIB: &str = "lib";
 /// A VISE package's manifest: a `scripts/` folder beside it is that package's own.
-const MANIFEST: &str = "vise.mod.json";
+pub(super) const MANIFEST: &str = "vise.mod.json";
 /// How a folder of the pack that the player may pick starts (`optional-spawner/`): its scripts
 /// are not run for them.
 const OPTIONAL: &str = "optional";

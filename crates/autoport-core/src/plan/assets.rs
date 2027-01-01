@@ -11,7 +11,7 @@ use crate::model::{Component, Pack, Skipped, StagedCopy, Support};
 use crate::plan::Plan;
 use crate::read::scan::{self, scripts, staged};
 use crate::vise::changeset::{ARCHETYPES, prop_kind};
-use crate::vise::{OVERRIDES, model_len, short_folder};
+use crate::vise::{OVERRIDES, PATCHES, model_len, short_folder};
 
 /// The kept components' cars ([`Plan::cars`]), in priority order.
 ///
@@ -156,6 +156,8 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         Format::CzftReplace => scan::carloader_serves(rel) && !scan::names_part(rel, "new"),
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => rel.parent() == Some(Path::new("")) && scan::is_resource(fs, f),
+        // A VISE package's patches (its `stream/` and `textures/` are components of their own).
+        Format::VisePackage => is_top(rel, PATCHES),
         Format::ViseTextures => {
             rel.parent() == Some(Path::new(""))
                 && rel
@@ -176,6 +178,9 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         let rel = parts(rel);
         let name = if c.built.is_some() && rel.first().is_some_and(|t| t == OVERRIDES) {
             rel.join("/")
+        } else if c.format == Format::VisePackage {
+            // in a folder of their own below the package's, as vise-vfs reads them to a depth
+            format!("{PATCHES}/{folder}/{}", rel[1..].join("/"))
         } else {
             // vise-textures reads `textures/`, vise-vfs `stream/`
             let top = if c.format == Format::ViseTextures
@@ -235,6 +240,13 @@ fn loose_assets(c: &Component) -> impl Iterator<Item = Named> + '_ {
     })
 }
 
+/// Whether the first folder of `rel` is `top`, in any case.
+fn is_top(rel: &Path, top: &str) -> bool {
+    rel.components()
+        .next()
+        .is_some_and(|c| c.as_os_str().eq_ignore_ascii_case(top))
+}
+
 /// Whether `rel`, a path below the `mods/` mount, is the handling table ([`staged::HANDLING`]).
 fn is_handling(rel: &[String]) -> bool {
     rel.len() == staged::HANDLING.len()
@@ -257,6 +269,7 @@ pub fn stages(c: &Component) -> bool {
                     | Format::LooseModels
                     | Format::ViseTextures
                     | Format::MountedFiles
+                    | Format::VisePackage
             ))
 }
 

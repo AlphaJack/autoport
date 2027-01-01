@@ -228,6 +228,11 @@ pub enum Skipped {
     /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or
     /// `data/.vise_cache/`, or in a folder named `patches` or `.disabled`.
     MountedFile,
+    /// A file of a VISE package's `tables/` or `entries/` (a pack's `packages/<id>/`): rows vise-vfs
+    /// merges into the shared tables, and stock entries it serves under new keys.
+    PackageRows,
+    /// A file of a VISE package's `assets/`, which only its own scripts load.
+    PackageAssets,
     /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder
     /// (`registry/<variant>/mods/`): the catalogue and handling with the car's rows, which Autoport
     /// builds itself, or another variant's copy.
