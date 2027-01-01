@@ -17,7 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::bytes::{
-    ALIGN, Error, R, U32, U64, bytes_at, pad, put, put16, put32, put64, rdn, span, u16_at, u32_at,
+    ALIGN, Error, R, U32, U64, bytes_at, pad, put16, put32, put64, rdn, span, u16_at, u32_at,
     u32_of, u64_at, us,
 };
 use crate::ir::s21::{Block, Fragment, Place, WALK_ENTRY, WalkEntry};
@@ -231,7 +231,9 @@ fn register(d: &[u8]) -> R<Register> {
         .get(block)
         .ok_or(Error::Register("a reference to no block"))?;
     let at = offset(row.2)? + at;
-    let list = (0..n).map(|i| u64_at(d, at + U64 * i)).collect::<R<_>>()?;
+    let list = (0..n)
+        .map(|i| u64_at(d, at + U64 * i).map_err(Error::from))
+        .collect::<R<_>>()?;
     Ok(Register { rows, root, list })
 }
 

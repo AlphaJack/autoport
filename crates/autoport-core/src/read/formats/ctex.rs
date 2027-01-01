@@ -77,9 +77,12 @@ pub fn read(d: &[u8]) -> Result<Vec<Texture>, Error> {
         let n = u32_at(d, at + TEX_PIECES)? as usize;
         let len = u32_at(d, at + TEX_BYTES)? as usize;
         let list = at + TEX_HEAD;
-        let data_at = n.checked_mul(PIECE).and_then(|l| l.checked_add(list))?;
-        let end = data_at.checked_add(len)?;
-        let data = d.get(data_at..end)?.to_vec();
+        let data_at = n
+            .checked_mul(PIECE)
+            .and_then(|l| l.checked_add(list))
+            .ok_or(Error::NotCtex)?;
+        let end = data_at.checked_add(len).ok_or(Error::NotCtex)?;
+        let data = d.get(data_at..end).ok_or(Error::NotCtex)?.to_vec();
         let mut pieces = Vec::new();
         for i in 0..n {
             let p = list + i * PIECE;

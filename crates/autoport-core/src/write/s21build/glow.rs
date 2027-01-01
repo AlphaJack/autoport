@@ -96,6 +96,13 @@ impl From<Bytes> for Refused {
     }
 }
 
+/// A word past the fragment's end, as the fragment's reader says it.
+impl From<crate::le::Short> for Refused {
+    fn from(e: crate::le::Short) -> Self {
+        Self::Fragment(e.into())
+    }
+}
+
 /// Where the model item is: its part and offset, and its points' and groups' fix-ups.
 #[derive(Debug, Clone, Copy)]
 struct Item {
