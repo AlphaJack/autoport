@@ -90,9 +90,9 @@ fn fragments_add_records_into_the_stock_blocks() {
     assert_eq!(fills, [0x11, 0x22, 0x33, 0x44]);
     // the schemas moved with their field pointers
     assert_eq!(schemas(&merged).unwrap(), schemas(&stock).unwrap());
-    // a record of no block
+    // a fix-up outside the fragment
     let mut lost = fragment(0x55);
-    lost.blocks.clear();
+    lost.fixes.push(Place { block: 5, at: 0 });
     assert!(matches!(merge(&stock, &[lost]), Err(Error::Register(_))));
 }
 

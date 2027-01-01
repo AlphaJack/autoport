@@ -656,7 +656,7 @@ fn stock_makes_a_fragment() {
     let built = stock.fragment(&["mycar".into(), "nodonor".into()]);
     assert_eq!(built.added, ["mycar"]);
     assert_eq!(built.refused.len(), 1);
-    assert!(!built.file.unwrap().records.is_empty());
+    assert_ne!(built.file.unwrap().records, []);
 }
 
 /// A donor with two groups (a police and a civilian look): the one whose family is whole, its own.
