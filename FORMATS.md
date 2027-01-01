@@ -55,7 +55,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 ## Notes
 
-[^s21]: The car loads. Wheels that the pack adds as brand-new game entries need a newer VISE, and the
+[^s21]: The car loads. Wheels that the pack adds as brand-new game entries load by key (VISE
+    [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1), not yet checked in the game; the
     tint list needs the game's signature check off, which the plugin does at start until VISE
     [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
 [^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
@@ -88,8 +89,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     not yet tried in the game) and the engine sound it asks for
     ([Engine sound](#engine-sound-of-new-cars)); its dents
     and kept parts are applied, approximately, by a script of the package: one dent scale for the
-    whole car, and all its pieces kept on, not only the joints named (VISE 1.2.5 answers the dent
-    scale with `not_supported`, so dents stay the game's until VISE offers it). Its lamps get a
+    whole car, and all its pieces kept on, not only the joints named (VISE answers the dent scale
+    with `not_supported` on 1.0.2.1, so dents stay the game's until VISE offers it). Its lamps get a
     light preset of the car's own, an add-on archetype file VISE loads ([details](#lamps-valet_lightstxt);
     not yet tried in the game). Its own catalogue item, mod shop parts and moving spoiler need
     Valet's own code in the game and are left out, each named in the log ([details](#valet-valetini)).
@@ -276,8 +277,8 @@ as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bi
 `BA180AFB232D1B4B` the 20-byte resource record, its data appended as the redirects' is,
 `97C27D974803FFEC` and `D07A10F04686160D` lists in the stock table). The 157-car pack's 402 are `.zdr`
 (type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
-game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: they
-need a VISE with add-by-key (VISE #608, PR #613; logged).
+game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: VISE
+registers them by key (add-by-key, VISE #608, PR #613, in VISE since 1.2.1).
 
 ### OpenSix Lite car fix (`edits-*.bin`)
 
@@ -624,10 +625,12 @@ car's model), and with VISE alone:
   three rows: `(2 x ends + middle) / 3` (Valet's sample, 0.4 and 0.8: 0.53), at least 0.001 (VISE
   takes 0 as no scale of the script's). The front, rear and doors then dent alike, and only new
   dents are scaled, where Valet scales the whole offset. A car whose shares are not from 0 to 1, or
-  both 1, is left as the game has it, as Valet does. VISE 1.2.5 (and its `main` at `83b36ec`)
-  offers the function but answers every call `not_supported` (no verified way from a vehicle to its
-  deformation data in 1.0.2.1, `core/src/vehicle_durability.cpp`): the script logs that once, and
-  the dents stay the game's until a VISE does it;
+  both 1, is left as the game has it, as Valet does. VISE 1.2.5, 1.2.6 and its `main` offer the
+  function but answer every call `not_supported` (no verified way from a vehicle to its deformation
+  data in 1.0.2.1, `core/src/vehicle_durability.cpp`), which VISE now documents
+  ([#778](https://github.com/letilav0/VISE/issues/778), `401d4174`: "until the vehicle-to-metal
+  offset is verified and linked"): the script logs that once, and the dents stay the game's until a
+  VISE does it;
 - `[keep]`: `VISE::_SET_ENTITY_CAN_BREAK(vehicle, false)` (VISE 0.9.0, 1.0.2.1 only), which keeps
   every breakable piece of the vehicle and of the parts fitted to it on: the whole car, not only
   the joints `[keep]` names, and not a part fitted after the vehicle was handled (VISE
@@ -704,8 +707,8 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   205's 1 `needs` are keys of `data/ttdb/vehicles/` pools (checked on 1.0.2.1).
 
 On Linux this goes through PengVIn's port of VISE. New entries known only by key, as the Golf GTI's
-and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>` and need a VISE with add-by-key
-(VISE #608, PR #613; logged). A car whose `.dll` switch is renamed `.disabled` is off.
+and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>`, which VISE registers by key
+(add-by-key, VISE #608, PR #613, in VISE since 1.2.1). A car whose `.dll` switch is renamed `.disabled` is off.
 
 ### LNcarLoader (`lncar.json`)
 
