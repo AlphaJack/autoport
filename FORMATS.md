@@ -1682,7 +1682,12 @@ cleared), so the copy's is used; `index/` is VISE's lists, which the package wri
 `_handlinginfo.zmt` (optional) is read as the car's own handling row (`read/rows.rs`) and left out of
 the package, which logs it: OASIS's own registration refuses a car with one
 (`GarageRegistration.cs`, `Check`: it registers with the donor's handling), and with no pack found its
-content is unchecked. Its editable project, `.oasis`, is a 3D source: recognised, not loaded.
+content is unchecked. It holds no handling values: it is Phoenix's `handlinginfo` (17,840 bytes after
+the head) with its one entry moved to the car's key (`src/handling/03-input.js` `createBinding`;
+`inspectBinding` checks the rest against a fixed digest). The car's values (five) go in a
+`vehiclehandling.zmt` OASIS writes apart (`src/compiler/80-build.js`, `V.handling.create`), which a
+`.viCAR` cannot hold (`Validate` refuses an entry it does not list), so there is no row of the
+car's own to set in the copy's. Its editable project, `.oasis`, is a 3D source: recognised, not loaded.
 Also left out: `bindings/lamps.zmt`, which OASIS keeps as compiler evidence, never as a loose file
 (`src/features/03-export.js`), and the badges. The two `.dgtex` are new textures (key at +16) that only
 OASIS's own VISE plugin asks the game for, wired by the `.vibadge` table it reads from
