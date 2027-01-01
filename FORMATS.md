@@ -757,14 +757,25 @@ The V Cars packs 1.3 (Pack 1, 2, 3 and the Vigilante) keep their cars in `mods/s
 but stage the files the packs share in a copy each: `mods/gta5cars/<NNNN-pack>/files/<path>.bin`
 (`files/` standing for the pack's root), which the pack's own plugin (`plugins/gta5cars-<pack>.asi`,
 not run) puts in place at start. The copy is read in place of those files: of the kept packs'
-copies, the one with the highest `NNNN` (0010 for Pack 1, Pack 2 and the Vigilante, 0015 for Pack
-3), the first of equals. Its folder ships no source and its strings do not say how the plugin
-chooses, so the highest number is a guess. The packs' copies differ only in the handling table
-(Pack 3's has one more row change, the BR8's grip); all four catalogues are the same file.
+copies, the one the plugin picks (0010 for Pack 1, Pack 2 and the Vigilante, 0015 for Pack 3).
+The packs' copies differ only in the handling table (Pack 3's has one more row change, the BR8's
+grip); all four catalogues are the same file.
+
+How the plugin picks (the 1.4.0 loader of Pack 1 1.5 and Pack 2 1.7, the two `.asi` the same
+file, a Rust build, read with objdump, not run): it lists the folders of `mods\gta5cars\` that hold
+a `files` folder (the plugin's loop at RVA `0x3B7C`), sorts their names (only for its log, "packs found in
+mods: ..., sets: ..."), and keeps (RVA `0x8490`) the one whose name is a 4-character number (the text
+before the first `-` is 4 bytes, read as a `u32`), `-` and a non-empty name, with the highest
+number, of equals the greatest name (a byte compare): `max` over `(number, name)`. Each pack's
+plugin is the same code, so every installed pack's plugin picks the same copy, not its own; its log
+says "using <folder>: copied <n> files" or "already in place". Autoport picks as this plugin does
+(`StagedCopy::chosen`, `read/scan/staged.rs`): of the 1.3 packs the Vigilante's `0010-vigilante`
+over `0010-pack1` and `0010-pack2` (Pack 3's `0015-pack3` over all); the 1.3 plugins themselves
+were not at hand to check that they pick the same way.
 
 Pack 1 1.5 and Pack 2 1.7 keep that layout, the same folders and the same staged files; only the
-copies' numbers changed: `0018-supercars` and `0020-pack2` (their 1.3 was `0010-*`). Each newer
-release has a higher number so far, so the highest `NNNN` is the newest copy of the kept packs.
+copies' numbers changed: `0018-supercars` and `0020-pack2` (their 1.3 was `0010-*`), so with both
+installed Pack 2's copy is used.
 Their handling tables (3,932,704 bytes) and audio metadata are the same file; their catalogues
 differ (46,858,256 and 46,989,328 bytes; 1.3's 45,285,392), as do their `gta5cars_parts.luau`
 (Pack 2 1.6 gave the Glendale and the 9F their parts). Both plugins are now the 1.4.0 loader
