@@ -66,14 +66,10 @@ pub(super) fn mod_files(
             Ok(files)
         }
         CopySource::ZipModels => {
-            let files = made(game)?;
+            let mut files = made(game)?;
             let (own, manifest) = read::zip_files(game.files(), c, copy, &files)?;
-            Ok(write::over_bikepack(
-                files,
-                own,
-                manifest.as_deref(),
-                &copy.name,
-            )?)
+            write::over_bikepack(&mut files, own, manifest.as_deref(), &copy.name)?;
+            Ok(files)
         }
         CopySource::Recipe(recipe) => Ok(write::recipe_files(game, recipe, car)?),
         CopySource::OpenSix(item) => {

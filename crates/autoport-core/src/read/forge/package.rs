@@ -1,6 +1,7 @@
-//! A Vehicle Forge package read against the manifest of an update of it (`ir::forge_update`): its
-//! files, by the SHA-256 the manifest names (`old`), and its prepared install, the update's XOR
-//! patches of the variant Autoport reads applied and checked against the manifest's `new`.
+//! A Vehicle Forge package read against the manifest of an update of it (`ir::forge_update`).
+//!
+//! Its files, by the SHA-256 the manifest names (`old`), and its prepared install, the update's
+//! XOR patches of the variant Autoport reads applied and checked against the manifest's `new`.
 //! `load/forge_update.rs` pairs the update with the package that passes. FORMATS.md -> "Vehicle
 //! Forge".
 

@@ -109,9 +109,10 @@ pub fn own_model(of: CarFile<'_>) -> Option<String> {
         .then_some(name)
 }
 
-/// Where a car copy of `car` has the data file `file` names (`<file>.zmt` as a `.bikepack` names it,
-/// `<car>_<file>.zmt` as Vehicle Forge does, any case), when the copy has it: the pack's own goes
-/// there in its place.
+/// Where a car copy of `car` has the data file `file` names, when the copy has it.
+///
+/// `<file>.zmt` as a `.bikepack` names it, `<car>_<file>.zmt` as Vehicle Forge does, any case: the
+/// pack's own goes there in its place.
 #[must_use]
 pub fn own_record(of: CarFile<'_>, files: &Files) -> Option<String> {
     let CarFile { car, file } = of;
@@ -148,18 +149,13 @@ pub enum Records {
 ///
 /// # Errors
 /// The manifest's handling or shape does not go in.
-pub fn over_bikepack(
-    mut files: Files,
-    own: Vec<(String, Vec<u8>)>,
-    manifest: Option<&[u8]>,
-    car: &str,
-) -> R<Files> {
+pub fn over_bikepack(files: &mut Files, own: Files, manifest: Option<&[u8]>, car: &str) -> R<()> {
     files.extend(own);
     if let Some(m) = manifest {
-        bikepack::handling(&mut files, m).map_err(Error::Bikepack)?;
-        bikepack::shape(&mut files, car, m).map_err(Error::Bikepack)?;
+        bikepack::handling(files, m).map_err(Error::Bikepack)?;
+        bikepack::shape(files, car, m).map_err(Error::Bikepack)?;
     }
-    Ok(files)
+    Ok(())
 }
 
 /// A Czft add-on's own catalogue records, from the installer's table `pack` over the game's, into

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::files::{Files as _, Memory};
+use crate::game;
 use crate::hash;
 use crate::ir::vise::{self, Located};
 use crate::ir::{RowSet, TableRows};

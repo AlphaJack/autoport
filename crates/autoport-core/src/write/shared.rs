@@ -273,10 +273,7 @@ fn register_edit(frags: Vec<Fragment>) -> Edit {
             file: PACKS.to_owned(),
             archive: SHEETS,
             key: REGISTER,
-            path: Some(format!(
-                "{SHEETS_PATH}/{}.zmt",
-                crate::write::catalogue::NAME
-            )),
+            path: Some(format!("{SHEETS_PATH}/{}.zmt", catalogue::NAME)),
         },
         virt: Virt::All,
         apply: Box::new(move |b: &[u8]| register::merge(b, &frags)),
@@ -444,10 +441,11 @@ pub struct Room {
     pub roofs: bool,
 }
 
-/// The shared files by their path in the package, and the game entries they change: `cars` (the
-/// s21 cars', a pack's staged handling rows, the car copies', in that order) merged into the
-/// game's tables, those vise-vfs merges handed to it, and the vehicle model pool raised for the
-/// `room` they need. Lines for the log.
+/// The shared files by their path in the package, and the game entries they change.
+///
+/// `cars` (the s21 cars', a pack's staged handling rows, the car copies', in that order) merged
+/// into the game's tables, those vise-vfs merges handed to it, and the vehicle model pool raised
+/// for the `room` they need. Lines for the log.
 ///
 /// # Errors
 /// The tables or the pool can't be changed.
@@ -501,9 +499,10 @@ pub fn tables(
     Ok((files, changed))
 }
 
-/// The rows of the handling table in the copy of a pack's shared files its plugin puts in place
-/// (`pack`: the V Cars packs', the game's with every car of the packs appended), as the `S21PSIN1`
-/// fragment that appends them.
+/// The handling rows of a pack's copy of the game's handling list, as an `S21PSIN1` fragment.
+///
+/// The copy (`pack`) is the one its plugin puts in place: the V Cars packs', the game's with every
+/// car of the packs appended; the fragment appends those rows.
 ///
 /// # Errors
 /// The game's handling list does not read, or `pack` is not it with rows appended.
@@ -544,8 +543,9 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
     handed
 }
 
-/// The tables staged by their path under the package's `overrides/`, but for those vise-vfs merges:
-/// it serves its merged table at the same path (`handling`: `platform/data/vehiclehandling.zmt`,
+/// The tables staged by their path under the package's `overrides/`, but for those vise-vfs merges.
+///
+/// It serves its merged table at the same path (`handling`: `platform/data/vehiclehandling.zmt`,
 /// from `mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE 1.2.5, #686), so a
 /// whole copy there is not shipped.
 ///
@@ -615,10 +615,11 @@ pub fn catalogue_of(changed: &[Changed]) -> Option<Vec<u8>> {
         .map(|(_, _, b)| b.clone())
 }
 
-/// `changed` as byte ranges into `out` (vise-vfs `ranges/`, over the stock bytes: no game file is
-/// staged whole with them), or a log line why not. Returns the game files, up to [`WHOLE_MAX`],
-/// with an entry that does not fit its room rebuilt whole with all of theirs, by their path in the
-/// package ([`Shared::unsigned`]).
+/// `changed` as byte ranges into `out`, or a log line why not.
+///
+/// The ranges go to vise-vfs `ranges/`, over the stock bytes: no game file is staged whole with
+/// them. Returns the game files, up to [`WHOLE_MAX`], with an entry that does not fit its room
+/// rebuilt whole with all of theirs, by their path in the package ([`Shared::unsigned`]).
 pub fn ranges(game: &Game, game_dir: &Path, changed: Vec<Changed>, out: &mut Shared) -> Files {
     // each top-level archive's changes, and whether one of them does not fit its room
     let mut by_archive = ByArchive::new();
@@ -699,7 +700,6 @@ fn rebuilt(game: &Game, game_dir: &Path, by_archive: ByArchive, log: &mut Vec<St
 }
 
 /// `files` written under `root`, by their path in it.
-#[must_use]
 pub fn write_files<'a>(root: &'a Path, files: &'a Files) -> impl Iterator<Item = Op> + 'a {
     files.iter().map(|(rel, bytes)| Op::Write {
         at: root.join(rel),

@@ -1,7 +1,8 @@
-//! s21carloader cars' own files, decoded: a car's `s21car.json` (or its DLL's) and the files it
-//! names, its `S21PTCH1` texture patches checked against the game's bytes, and what a build of it
-//! left in the cache. `write/s21cars.rs` builds the cars from them; `load/s21cars.rs` runs both.
-//! FORMATS.md -> "s21carloader car".
+//! s21carloader cars' own files, decoded.
+//!
+//! A car's `s21car.json` (or its DLL's) and the files it names, its `S21PTCH1` texture patches
+//! checked against the game's bytes, and what a build of it left in the cache. `write/s21cars.rs`
+//! builds the cars from them; `load/s21cars.rs` runs both. FORMATS.md -> "s21carloader car".
 
 use std::path::{Path, PathBuf};
 

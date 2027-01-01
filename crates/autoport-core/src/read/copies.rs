@@ -1,8 +1,10 @@
-//! New cars' own files, read: what a car copy is made from (a mod folder, a pack's models and
-//! records, a zipped bike pack, an `OpenSix` vehicle pack's models, a set's own sheet), the stamp of
-//! those inputs, and what a build of it, or of the new cars' shared tables, left in the cache, as
-//! a car of the IR. `write/copies.rs` and `write/shared.rs` make them; `load/copies.rs` runs both.
-//! FORMATS.md -> "New cars (vicerpf's car copy)".
+//! New cars' own files, read.
+//!
+//! What a car copy is made from (a mod folder, a pack's models and records, a zipped bike pack, an
+//! `OpenSix` vehicle pack's models, a set's own sheet), the stamp of those inputs, and what a build
+//! of it, or of the new cars' shared tables, left in the cache, as a car of the IR.
+//! `write/copies.rs` and `write/shared.rs` make them; `load/copies.rs` runs both. FORMATS.md ->
+//! "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
 use std::io::{self, Read as _};
@@ -163,8 +165,8 @@ pub(crate) fn zip_files(
     c: &Component,
     copy: &CarCopy,
     files: &Placed,
-) -> R<(Vec<(String, Vec<u8>)>, Option<Vec<u8>>)> {
-    let mut own = Vec::new();
+) -> R<(Placed, Option<Vec<u8>>)> {
+    let mut own = Placed::new();
     let mut manifest = None;
     unpack::zip_entries(fs, &c.path, |name, is_dir, r| {
         let file = name.rsplit('/').next().unwrap_or(name);
@@ -184,7 +186,9 @@ pub(crate) fn zip_files(
                 source,
             })?;
         match at {
-            Some(at) => own.push((at, b)),
+            Some(at) => {
+                own.insert(at, b);
+            }
             None => manifest = Some(b),
         }
         Ok::<_, Error>(true)

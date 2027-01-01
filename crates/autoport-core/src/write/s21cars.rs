@@ -243,9 +243,11 @@ fn donor_tree(game: &Game, (a, e): (usize, &Entry), bytes: &[u8]) -> R<bool> {
     Ok(e.ty == Some(RAY_TRACING) && game.archives().read_entry(a, e)? == bytes)
 }
 
-/// The car's new entries as loose files ([`Addons`]), from its grafts' `files` (in their order,
-/// `None` for those not taken: `read::s21cars::graft_files`); with [`Over::Loose`], its stock
-/// entries replaced whole instead, each made like itself.
+/// The car's new entries as loose files ([`Addons`]).
+///
+/// From its grafts' `files` (in their order, `None` for those not taken:
+/// `read::s21cars::graft_files`); with [`Over::Loose`], its stock entries replaced whole instead,
+/// each made like itself.
 ///
 /// A new model names its donor in a `.like` sidecar ([`Like`]); named, the donor's texture list
 /// comes with it, so only the graft's own `needs` go in [`Addons::requests`].

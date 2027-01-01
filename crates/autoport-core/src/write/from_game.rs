@@ -1,5 +1,6 @@
-//! What a pack only describes, built from the player's own game files, into the cache: a car
-//! recipe's files with what it left out, the stamp of a build's inputs, and Czft's `.ctex`
+//! What a pack only describes, built from the player's own game files, into the cache.
+//!
+//! A car recipe's files with what it left out, the stamp of a build's inputs, and Czft's `.ctex`
 //! textures (decoded by `read/from_game.rs`) converted to vise-textures' `.dgtex` with the game's
 //! texture pools. `load/from_game.rs` runs both.
 
