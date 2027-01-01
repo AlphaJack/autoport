@@ -16,7 +16,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::name_hash as h64;
-use crate::ir::s21::{Block, Fragment, Place};
+use crate::ir::s21::{Block as FragmentBlock, Fragment, Place};
 use crate::span::Span;
 use vicerpf_core::hash::joaat as h32;
 
@@ -904,7 +904,7 @@ impl<'a> Piece<'a> {
             records: self.recs.iter().map(place).collect(),
             fixes: self.fix.iter().map(place).collect(),
             blocks: (self.types.into_iter().zip(self.data))
-                .map(|(kind, bytes)| Block { kind, bytes })
+                .map(|(kind, bytes)| FragmentBlock { kind, bytes })
                 .collect(),
         }
     }
