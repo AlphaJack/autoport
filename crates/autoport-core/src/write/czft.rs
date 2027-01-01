@@ -21,15 +21,13 @@ use vicerpf_core::hash::{joaat, name64};
 use crate::ir::Renaming;
 use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
-use crate::names::{MetaTag, PatchKey};
+pub use crate::names::CZFT_CATALOGUE as CATALOGUE;
+use crate::names::{CZFT_HANDLING as HANDLING, MetaTag, PatchKey};
 use crate::write::bikepack;
 use crate::write::register::{self, Reg};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::table_diff::{self, Change, List, Step, Versions};
 
-/// The installer's handling table and vehicle catalogue, next to the car's folder.
-pub const HANDLING: &str = "vehiclehandling.zmt";
-pub const CATALOGUE: &str = "merged.zmt";
 /// The class file, for messages.
 const CLASS: &str = "the class file";
 /// The class item fields that are set: the lamp points and the box (`bikepack.rs`).

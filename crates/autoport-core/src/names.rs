@@ -173,6 +173,10 @@ pub const FINAL: &str = "_final.rpf";
 /// What ends a mod's labels of a text table.
 pub const JSON: &str = ".json";
 
+/// A Czft add-on's installer's handling table and vehicle catalogue, next to the car's folder.
+pub const CZFT_HANDLING: &str = "vehiclehandling.zmt";
+pub const CZFT_CATALOGUE: &str = "merged.zmt";
+
 /// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
 pub const FORGE_MANIFEST: &str = "package.json";
 
