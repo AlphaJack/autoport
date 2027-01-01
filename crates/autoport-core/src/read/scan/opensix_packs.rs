@@ -64,6 +64,13 @@ pub(super) fn read_vehicle(fs: &dyn Files, pack: &mut Pack, place: Place<'_>) {
         v.donor,
         v.bodies.len()
     ));
+    if !v.carried.is_empty() {
+        c.notes.push(format!(
+            "in the copy's class file: what the pack sets in {} ({})",
+            opensix_pack::MANIFEST,
+            v.carried.join(", ")
+        ));
+    }
     if !v.left_out.is_empty() {
         c.notes.push(format!(
             "left out: what the pack sets in {} ({})",

@@ -78,7 +78,8 @@ pub(super) fn mod_files(
                 file: &c.path,
                 item: item.as_deref(),
             };
-            files.extend(read::opensix_models(game.files(), place)?);
+            let (models, shape) = read::opensix_models(game.files(), place)?;
+            write::over_opensix(&mut files, models, &shape, &copy.name)?;
             Ok(files)
         }
         CopySource::Lncar(manifest) => {

@@ -228,12 +228,15 @@ pub(super) fn lncar(host: &Memory, _game: &Path) {
     host.put(&dir.join("mycar.zft"), [3u8; 32]);
 }
 
-/// An `OpenSix` package holding a vehicle pack of `fast`.
+/// An `OpenSix` package holding a vehicle pack of `fast`, with lamp moves and wheel sizes for its
+/// class file (the test donor's has no lamp groups or wheel rows, so the log says none matched).
 pub(super) fn opensix_package(host: &Memory, _game: &Path) {
     let body: Vec<u8> = (0..32).collect();
     let manifest = format!(
         r#"{{"version": 1, "name": "mine", "donor": "{car}", "displayName": "Mine",
-            "makeName": "Make", "paints": {{"1": 2}}, "entries": [
+            "makeName": "Make", "paints": {{"1": 2}}, "ownWheels": true, "size": 1.5,
+            "shift": [0, 0.5, 0], "lampMoves": {{"headlight_l": [0, 0.1, 0]}},
+            "wheelSizes": {{"wheel_lf": [0.29, 0.1]}}, "entries": [
             {{"entry": "{car}", "file": "a.bin", "flags": 77309411350, "kind": 3}},
             {{"entry": "{car}_hi", "file": "b.bin", "flags": 77309411350, "kind": 3}}]}}"#,
         car = fixture::CAR
