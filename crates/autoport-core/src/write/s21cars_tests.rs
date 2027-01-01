@@ -38,7 +38,10 @@ pub(crate) fn write_car(host: &Memory, dir: &Path, dials: &[u8]) {
     );
     host.put(&dir.join("vehicleinfo.s21diff"), info);
     host.put(&dir.join("dials.s21diff"), diff(fixture::DIALS, 0, dials));
-    host.put(&dir.join("bcps.s21reg"), register::tests::fragment(0x55));
+    host.put(
+        &dir.join("bcps.s21reg"),
+        register::tests::fragment(0x55).encode(),
+    );
 }
 
 fn component(format: Format, path: PathBuf, label: &str) -> Component {

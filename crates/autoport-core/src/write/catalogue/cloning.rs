@@ -15,6 +15,7 @@ use super::{
     Readback, Rows, Table, U32, U64,
 };
 use crate::hash::name_hash;
+use crate::ir::s21::{Block, Fragment, Place};
 
 /// What the 1 MiB limit of a pool counts: the pool grown in place, or only its new bytes (a
 /// register fragment's block, which vise-vfs lays beside the stock one when both do not fit).
@@ -355,13 +356,6 @@ fn additions(
     Ok((adds, refs))
 }
 
-/// `S21REG01`: magic, then the block, record and fix-up counts (`u32` at 8, 12, 16); from 24 each
-/// block `{type: u32, length: u32, bytes padded to 16}`, then records and fix-ups, `{u32, u32}`
-/// each (`s21build/register.rs`, vise-vfs `table_merge.hpp`).
-const FRAGMENT_MAGIC: &[u8] = b"S21REG01";
-
-const FRAGMENT_HEAD: usize = 24;
-
 /// Each of `addons`' rows as a register fragment (`S21REG01`) over `stock`, for vise-vfs to merge.
 ///
 /// One block per pool that takes new rows, holding them; a record for each row the
@@ -373,7 +367,7 @@ const FRAGMENT_HEAD: usize = 24;
 /// # Errors
 /// As [`extend`], but for room: the table is not one the writer understands, a name is invalid
 /// or taken, a donor is missing or not laid out as expected, or a block would pass 1 MiB.
-pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
+pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Fragment> {
     let t = Table::parse(stock)?;
     let area = t.area()?;
     let (adds, refs) = additions(&t, &area, addons, Room::Added)?;
@@ -404,28 +398,26 @@ pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
         put64(&mut blocks[block], at, moved);
         fixes.push((block, at));
     }
-    let records = refs
-        .iter()
-        .map(|&value| local(value))
-        .collect::<R<Vec<_>>>()?;
     let word = |v: usize| u32::try_from(v).map_err(|_| Error::TooManyRows);
-    let mut out = FRAGMENT_MAGIC.to_vec();
-    for count in [blocks.len(), records.len(), fixes.len()] {
-        out.extend(word(count)?.to_le_bytes());
-    }
-    out.resize(FRAGMENT_HEAD, 0);
-    for (&pool, data) in pools.iter().zip(&blocks) {
-        out.extend(t.blocks[pool].tag.to_le_bytes());
-        out.extend(word(data.len())?.to_le_bytes());
-        out.extend(data);
-        // padded by its own length, not to the fragment's alignment
-        out.resize(out.len() + align16(data.len()) - data.len(), 0);
-    }
-    for (block, at) in records.into_iter().chain(fixes) {
-        out.extend(word(block)?.to_le_bytes());
-        out.extend(word(at)?.to_le_bytes());
-    }
-    Ok(out)
+    let place = |(block, at): (usize, usize)| -> R<Place> {
+        let block = word(block)?;
+        Ok(Place {
+            block,
+            at: word(at)?,
+        })
+    };
+    let records = refs.iter().map(|&value| local(value).and_then(place));
+    let records = records.collect::<R<Vec<_>>>()?;
+    let fixes = fixes.into_iter().map(place).collect::<R<Vec<_>>>()?;
+    let blocks = pools.iter().zip(blocks).map(|(&pool, bytes)| Block {
+        kind: t.blocks[pool].tag,
+        bytes,
+    });
+    Ok(Fragment {
+        blocks: blocks.collect(),
+        records,
+        fixes,
+    })
 }
 
 /// The table with each pool of `area` holding its bytes and its additions: packed in address

@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 
 use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
+use crate::ir::s21::Fragment;
 use crate::ir::{Car, RowSet, TableId};
 use crate::names::PartKind;
 use crate::write::carcopy::{Apply, Edit, Merged, Target, Virt};
@@ -90,7 +91,7 @@ type Whole = BTreeMap<(String, u64, u64), (RowSet, String)>;
 /// What the cars give the shared tables, gathered.
 #[derive(Default)]
 struct Given {
-    frags: Vec<Vec<u8>>,
+    frags: Vec<Fragment>,
     names: Vec<String>,
     parts: BTreeMap<PartKind, Vec<RowSet>>,
     whole: Whole,
@@ -103,8 +104,7 @@ impl Given {
         if let Some(g) = &car.glow {
             log.push(format!("{}: {}", car.id, with_glow(g, &mut own.parts)));
         }
-        self.frags
-            .extend(own.register.as_ref().map(crate::ir::s21::Fragment::encode));
+        self.frags.extend(own.register);
         for (kind, b) in own.parts {
             let l = self.parts.entry(kind).or_default();
             if !l.contains(&b) {
@@ -248,7 +248,7 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
 
 /// The edit adding `frags` (`S21REG01` fragments, priority order) to the game's register.
 #[must_use]
-fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
+fn register_edit(frags: Vec<Fragment>) -> Edit {
     Edit {
         at: Target {
             file: PACKS.to_owned(),

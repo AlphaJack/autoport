@@ -20,7 +20,7 @@ use crate::error::{self, FileError};
 use crate::files::{Host, Op, Shared as FilesOf};
 use crate::hash::name_hash;
 use crate::ir::Format;
-use crate::ir::s21::DIFF_MAGIC;
+use crate::ir::s21::{DIFF_MAGIC, Fragment};
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Pack, Support};
 use crate::names::PartKind;
@@ -827,7 +827,8 @@ fn record_names(game: &mut Game, car: &s21::Car, src: &Source) -> R<Vec<u32>> {
     let Some(r) = &car.register else {
         return Ok(Vec::new());
     };
-    let fragment = src.read(r)?;
+    let file = src.read(r)?;
+    let fragment = s21::fragment(&file)?;
     fragment_names(game, &fragment)
 }
 
@@ -883,7 +884,7 @@ pub fn stock_register(game: &mut Game) -> R<Vec<u8>> {
 ///
 /// # Errors
 /// The game's register or the fragment does not read.
-pub fn fragment_names(game: &mut Game, fragment: &[u8]) -> R<Vec<u32>> {
+pub fn fragment_names(game: &mut Game, fragment: &Fragment) -> R<Vec<u32>> {
     let stock = stock_register(game)?;
     let schemas = register::schemas(&stock)?;
     Ok(register::record_names(&schemas, fragment)?)

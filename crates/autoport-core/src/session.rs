@@ -9,9 +9,11 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Cache;
 use crate::files::{Files, Host};
-use crate::ir::{Car, Kind, Range};
+use crate::ir::s21::Fragment;
+use crate::ir::{Car, Kind, Range, vise};
 use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
+use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
 use crate::write::entries;
@@ -136,6 +138,22 @@ fn catalogue(
     });
     read.map_err(|e| log.push(format!("vehicle catalogue: {e}")))
         .ok()
+}
+
+/// The cars' register fragment staged among `files` (`tables/register.s21reg`), decoded, for the
+/// package to add the add-ons' rows to; `None` when none is staged.
+///
+/// # Errors
+/// It does not read, or is not an `S21REG01` file (a damaged cache: Autoport wrote it).
+fn staged_register(fs: &dyn Files, files: &[Staged]) -> io::Result<Option<Fragment>> {
+    let at = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
+    let Some(f) = files.iter().find(|f| f.rel == at) else {
+        return Ok(None);
+    };
+    let file = fs.read(&f.src)?;
+    let fragment =
+        s21::fragment(&file).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    Ok(Some(fragment))
 }
 
 impl Session {
@@ -413,6 +431,7 @@ impl Session {
         if let Some(stock) = &mut self.catalogue {
             crate::write::copies::catalogue_inputs(host, &self.packs, &self.plan, stock);
             stock.covered = self.shared.rows.iter().cloned().collect();
+            stock.staged = staged_register(host, &files)?;
         }
         let staged: Vec<At> = self
             .plan

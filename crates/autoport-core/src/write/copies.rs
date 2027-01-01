@@ -20,7 +20,6 @@ use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op};
 use crate::ir::Format;
-use crate::ir::s21::Fragment;
 use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
@@ -891,11 +890,10 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
         let one = if frags.is_empty() {
             Ok(None)
         } else {
-            let frags: Vec<Vec<u8>> = frags.iter().map(Fragment::encode).collect();
             crate::write::s21build::register::combine(&frags).map(Some)
         };
         match one {
-            Ok(fragment) => handed.hand_register(fragment),
+            Ok(fragment) => handed.hand_register(fragment.as_ref()),
             Err(e) => log.push(format!(
                 "shared tables: register not merged by vise-vfs; {e}"
             )),

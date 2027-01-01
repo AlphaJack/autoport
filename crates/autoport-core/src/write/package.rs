@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use vicerpf_cars::write::{loose_resource, read_loose};
 
 use crate::files::{Changes, Files, Host, Op};
+use crate::ir::s21::Fragment;
 use crate::ir::{Asset, Car, vise};
 use crate::names::ViseModKey;
 use crate::write::spawn_menu;
@@ -861,31 +862,37 @@ fn staged_bytes(
         .map_err(RegisterError::Read)
 }
 
-/// The register fragment staged among `files` (the cars' records) with `fragments` (the add-ons'
-/// rows) after it, and the manifest naming it (a new one when none is staged).
+/// The register fragment staged among `files` (the cars' records, `staged`, decoded) with
+/// `fragments` (the add-ons' rows) after it, and the manifest naming it (a new one when none is
+/// staged).
 fn register_writes(
     host: &dyn Files,
     files: &[Staged],
-    fragments: Vec<Vec<u8>>,
+    staged: Option<&Fragment>,
+    fragments: Vec<Fragment>,
 ) -> Result<Writes, RegisterError> {
     let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
     let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
-    let fragments: Vec<Vec<u8>> = staged_bytes(host, files, &data)?
-        .into_iter()
-        .chain(fragments)
-        .collect();
+    let fragments: Vec<Fragment> = staged.cloned().into_iter().chain(fragments).collect();
     let one =
         crate::write::s21build::register::combine(&fragments).map_err(RegisterError::Fragment)?;
     let manifest = staged_bytes(host, files, &at)?;
     let json = vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?;
-    Ok(vec![(data, one), (at, json)])
+    Ok(vec![(data, one.encode()), (at, json)])
+}
+
+/// The register fragments merged over a catalogue a pack ships ([`over_changed`]): the cars' one
+/// staged (decoded), and the add-ons' rows after it.
+struct Registers<'a> {
+    staged: Option<&'a Fragment>,
+    fragments: Vec<Fragment>,
 }
 
 /// The vehicle catalogues packs ship whole among the staged files, as their own rows.
 #[derive(Debug, Default)]
 struct OwnRows {
     /// The `S21REG01` pieces of their own records, each once.
-    pieces: Vec<Vec<u8>>,
+    pieces: Vec<Fragment>,
     /// The folders (paths in the package) of those that gave rows: their add-ons need no donor.
     folders: Vec<String>,
     /// Those taken as rows, no longer staged whole.
@@ -902,7 +909,7 @@ struct OwnRows {
 #[derive(Debug)]
 struct Changing {
     file: Staged,
-    piece: Option<Vec<u8>>,
+    piece: Option<Fragment>,
 }
 
 impl OwnRows {
@@ -1006,12 +1013,11 @@ fn over_changed(
     host: &dyn Files,
     files: &[Staged],
     base: Changing,
-    fragments: Vec<Vec<u8>>,
+    fragments: Registers<'_>,
     own: &mut OwnRows,
 ) -> Result<Writes, RegisterError> {
-    let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
-    let all: Vec<Vec<u8>> = staged_bytes(host, files, &data)?
-        .into_iter()
+    let Registers { staged, fragments } = fragments;
+    let all: Vec<Fragment> = (staged.cloned().into_iter())
         .chain(fragments.iter().cloned())
         .collect();
     if all.is_empty() {
@@ -1031,8 +1037,8 @@ fn over_changed(
             own.log.push(format!(
                 "{rel}: vise-vfs's merged register replaces it; the register not built over it: {e}"
             ));
-            let fragments: Vec<Vec<u8>> = fragments.into_iter().chain(base.piece).collect();
-            register_writes(host, files, fragments)
+            let fragments: Vec<Fragment> = fragments.into_iter().chain(base.piece).collect();
+            register_writes(host, files, staged, fragments)
         }
     }
 }
@@ -1043,7 +1049,7 @@ fn built_over(
     host: &dyn Files,
     files: &[Staged],
     base: &Staged,
-    fragments: &[Vec<u8>],
+    fragments: &[Fragment],
 ) -> Result<(Writes, Vec<String>), RegisterError> {
     let file = host.read(&base.src).map_err(RegisterError::Read)?;
     let (virt, body) = read_loose(&file).map_err(RegisterError::Loose)?;
@@ -1076,7 +1082,7 @@ struct Rows {
     /// The files written for them.
     writes: Writes,
     /// The add-ons that went in, and those refused with why.
-    built: crate::write::catalogue::Built,
+    built: crate::write::catalogue::Built<()>,
     /// The catalogues packs ship whole, taken as their rows ([`own_rows`]).
     own: OwnRows,
 }
@@ -1098,23 +1104,29 @@ fn rows(
     };
     let (covered, rest): (Vec<String>, Vec<String>) =
         vehicles.iter().cloned().partition(|v| own.covers(files, v));
-    let mut built = if whole {
-        stock.build(&rest)
+    let (mut built, writes) = if whole {
+        let (file, built) = stock.build(&rest).split();
+        (
+            built,
+            file.map(|file| Ok(vec![(CATALOGUE.to_owned(), file)])),
+        )
     } else {
-        stock.fragment(&rest)
-    };
-    let file = built.file.take();
-    let writes = if whole {
-        file.map(|file| Ok(vec![(CATALOGUE.to_owned(), file)]))
-    } else {
-        let fragments: Vec<Vec<u8>> = std::mem::take(&mut own.pieces)
+        let (file, built) = stock.fragment(&rest).split();
+        let fragments: Vec<Fragment> = std::mem::take(&mut own.pieces)
             .into_iter()
             .chain(file)
             .collect();
-        match own.changes.take() {
-            Some(base) => Some(over_changed(host, files, base, fragments, &mut own)),
-            None => (!fragments.is_empty()).then(|| register_writes(host, files, fragments)),
-        }
+        let staged = stock.staged.as_ref();
+        let writes = match own.changes.take() {
+            Some(base) => {
+                let fragments = Registers { staged, fragments };
+                Some(over_changed(host, files, base, fragments, &mut own))
+            }
+            None => {
+                (!fragments.is_empty()).then(|| register_writes(host, files, staged, fragments))
+            }
+        };
+        (built, writes)
     };
     built.added.extend(covered);
     let writes = match writes {
