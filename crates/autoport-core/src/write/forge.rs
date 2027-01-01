@@ -63,7 +63,7 @@ mod tests {
         let mut files = BTreeMap::new();
         let edits = |m: &[u8]| read::edits(&Manifest::read(m).unwrap());
         let none = edits(br#"{"modelId":"x"}"#).unwrap();
-        assert!(none.handling.is_empty());
+        assert_eq!(none.texts, None);
         apply(&mut files, &none).unwrap();
         let other = br#"{"handlingOverrides":{"fTopSpeed":1.0}}"#;
         assert!(matches!(edits(other), Err(read::Error::Field(_))));
