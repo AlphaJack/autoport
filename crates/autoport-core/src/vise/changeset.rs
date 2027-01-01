@@ -6,7 +6,7 @@
 //! ([`TARGET`]) through a vise-vfs `.vpatch.json` ([`PATCH`]), and those paths are served with a
 //! second link of every file of the set under [`SDK_DIR`] (vise-vfs Layer 1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::names::XmlPatchKey;
@@ -247,11 +247,36 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
     out
 }
 
+/// An archetype file's extension: it makes models of its own.
+pub(crate) const ARCHETYPES: &str = "ztyp";
+/// A prop's files: an archetype file, and the drawables its models are (`.zdr`), as VISE's
+/// custom props ship them.
+const PROP_KINDS: [&str; 2] = [ARCHETYPES, "zdr"];
+
+/// The `addon` folders among `files` that hold an archetype file: their `.ztyp` and `.zdr` files
+/// are props (models of their own, such as the dashboard parts a pack's script places), no
+/// vehicle's.
+fn prop_dirs(files: &[Staged]) -> BTreeSet<&Path> {
+    files
+        .iter()
+        .map(|f| Path::new(&f.rel))
+        .filter(|rel| in_addon(rel) && prop_kind(rel) == Some(ARCHETYPES))
+        .filter_map(Path::parent)
+        .collect()
+}
+
+/// `rel`'s extension when it is one of a prop's files ([`PROP_KINDS`]), lowercase.
+pub(crate) fn prop_kind(rel: &Path) -> Option<&'static str> {
+    let e = rel.extension()?;
+    PROP_KINDS.into_iter().find(|k| e.eq_ignore_ascii_case(k))
+}
+
 /// The add-on sets among `files` (those in a folder named `addon`), and the names of the files
-/// there that belong to none.
+/// there that belong to none (props beside them aside, [`prop_dirs`]).
 fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
     let mut sets = Sets::new();
     let mut loose = Vec::new();
+    let props = prop_dirs(files);
     for f in files {
         let rel = Path::new(&f.rel);
         if !in_addon(rel) {
@@ -266,6 +291,10 @@ fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
             .extension()
             .is_some_and(|e| e == crate::vise::NEEDS || e == crate::vise::LIKE)
         {
+            continue;
+        }
+        // a prop beside its archetype file
+        if prop_kind(rel).is_some() && rel.parent().is_some_and(|d| props.contains(d)) {
             continue;
         }
         match vehicle_of(&lower) {
@@ -457,6 +486,22 @@ mod tests {
             ]
         );
         assert_eq!(declare(&files[..4], "autoport").parts_line(), None);
+    }
+
+    /// A `.ztyp` and the `.zdr`s beside it are props: no vehicle, and nothing left out.
+    #[test]
+    fn props_beside_a_set_are_no_vehicle() {
+        let mut files = set("stream/k", "kcar", false);
+        files.push(staged("stream/k/addon/dash.ztyp"));
+        files.push(staged("stream/k/addon/dash_needle.zdr"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, ["kcar"]);
+        assert!(d.refused.is_empty(), "{:?}", d.refused);
+        files.retain(|f| !f.rel.ends_with(".ztyp"));
+        assert_eq!(
+            declare(&files, "autoport").refused,
+            ["dash_needle.zdr: not part of an add-on vehicle set"]
+        );
     }
 
     #[test]

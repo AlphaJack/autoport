@@ -14,6 +14,7 @@ pub mod metadata;
 pub mod multivia;
 pub mod oasis;
 pub mod overlay;
+pub mod pack_script;
 pub mod package;
 pub mod ranges;
 pub mod rebuild;

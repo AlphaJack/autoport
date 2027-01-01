@@ -12,6 +12,7 @@ mod names;
 mod opensix_packs;
 pub mod recipe;
 mod registry;
+pub mod scripts;
 pub mod staged;
 mod stream;
 mod vicehook;
@@ -232,6 +233,9 @@ pub fn scan_with(
             }
             (_, "ps1" | "py" | "cmd" | "bat" | "exe" | "sh") => {
                 skip(&mut pack, f, Skipped::Installer);
+            }
+            (_, "luau") if scripts::is_pack_script(fs, f, &pack) => {
+                skip(&mut pack, f, Skipped::PackScript);
             }
             (_, "luau") => skip(&mut pack, f, Skipped::Luau),
             (_, "lua") => skip(&mut pack, f, Skipped::Lua),

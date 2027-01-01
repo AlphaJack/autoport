@@ -1,20 +1,25 @@
 //! The cars the writers take ([`cars`]): each kept component's cars of the plan, with the files of
 //! the component the package stages as their assets.
 
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 use crate::files::{Files, files_under};
+use crate::ir::script::PackScript;
 use crate::ir::{Asset, Car, Format, Named};
-use crate::model::{Component, Pack, StagedCopy, Support};
+use crate::model::{Component, Pack, Skipped, StagedCopy, Support};
 use crate::plan::Plan;
-use crate::read::scan::{self, staged};
+use crate::read::scan::{self, scripts, staged};
+use crate::vise::changeset::{ARCHETYPES, prop_kind};
 use crate::vise::{OVERRIDES, model_len, short_folder};
 
 /// The kept components' cars ([`Plan::cars`]), in priority order, each with the files of its
-/// component the package stages (`assets`; none when it [`stages`] nothing).
+/// component the package stages (`assets`; none when it [`stages`] nothing). The first of a pack
+/// has its pack's scripts ([`script`]).
 #[must_use]
 pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     let mut out = Vec::new();
+    let mut scripted = BTreeSet::new();
     let kept = (plan.kept.iter()).filter_map(|at| packs.get(at.pack)?.components.get(at.component));
     let chosen = StagedCopy::chosen(kept.filter(|c| stages(c)));
     for &at in &plan.kept {
@@ -45,10 +50,87 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
                     .is_none_or(|n| !dropped.iter().any(|m| m.eq_ignore_ascii_case(&name[..n])))
             });
         }
-        out.extend(plan.cars(at).iter().cloned().map(|mut car| {
-            car.assets.clone_from(&files);
-            car
-        }));
+        let mut cars: Vec<Car> = (plan.cars(at).iter().cloned())
+            .map(|mut car| {
+                car.assets.clone_from(&files);
+                car
+            })
+            .collect();
+        if let Some(first) = cars.first_mut()
+            && scripted.insert(at.pack)
+        {
+            first.script = script(fs, pack);
+        }
+        out.extend(cars);
+    }
+    out
+}
+
+/// A file of `fs` at `path`, whole, by `name`.
+fn whole(fs: &dyn Files, name: String, path: PathBuf) -> Named {
+    let len = fs.meta(&path).map_or(0, |m| m.len);
+    Named {
+        name,
+        asset: Asset::File {
+            path,
+            offset: 0,
+            len,
+        },
+    }
+}
+
+/// `pack`'s scripts of VISE's flat layout ([`Skipped::PackScript`]), the files below their folder
+/// that they load ([`scripts::is_loaded`], by that path, but its `lib/`), and the props beside its
+/// loose add-on sets ([`props`]); `None` when it has no such script.
+fn script(fs: &dyn Files, pack: &Pack) -> Option<PackScript> {
+    let found: Vec<&Path> = (pack.skipped.iter())
+        .filter(|s| s.why == Skipped::PackScript)
+        .map(|s| s.path.as_path())
+        .collect();
+    let dirs: BTreeSet<&Path> = found.iter().filter_map(|f| f.parent()).collect();
+    let mut assets = Vec::new();
+    for dir in dirs {
+        for f in files_under(fs, dir) {
+            let Ok(rel) = f.strip_prefix(dir) else {
+                continue;
+            };
+            let below: Vec<String> = rel.components().map(scan::part_name).collect();
+            let in_lib = below.len() > 1 && below[0].eq_ignore_ascii_case(scripts::LIB);
+            if !in_lib && scripts::is_loaded(&f) {
+                assets.push(whole(fs, below.join("/"), f));
+            }
+        }
+    }
+    let own: Vec<Named> = (found.iter())
+        .map(|f| whole(fs, scripts::name_of(f), f.to_path_buf()))
+        .collect();
+    (!own.is_empty()).then(|| PackScript {
+        folder: short_folder(&pack.id),
+        scripts: own,
+        assets,
+        props: props(fs, pack),
+    })
+}
+
+/// The props beside `pack`'s loose add-on sets (car copies of a `stream` folder): in a set's
+/// folder that holds an archetype file, its `.ztyp` and `.zdr` files, which no car streams (the
+/// copy takes only the set's own, `read/scan/stream.rs`).
+fn props(fs: &dyn Files, pack: &Pack) -> Vec<Named> {
+    let mut out = Vec::new();
+    let sets =
+        (pack.components.iter()).filter(|c| c.copy.is_some() && c.format == Format::ViseStream);
+    let dirs: BTreeSet<&Path> = sets.map(|c| c.path.as_path()).collect();
+    for dir in dirs {
+        let beside: Vec<PathBuf> = (files_under(fs, dir).into_iter())
+            .filter(|f| f.parent() == Some(dir) && prop_kind(f).is_some())
+            .collect();
+        if beside.iter().any(|f| prop_kind(f) == Some(ARCHETYPES)) {
+            out.extend(
+                beside
+                    .into_iter()
+                    .map(|f| whole(fs, scripts::name_of(&f), f)),
+            );
+        }
     }
     out
 }
@@ -103,15 +185,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
             };
             format!("{top}/{folder}/{}", rel.join("/"))
         };
-        let len = fs.meta(&f).map_or(0, |m| m.len);
-        out.push(Named {
-            name,
-            asset: Asset::File {
-                path: f,
-                offset: 0,
-                len,
-            },
-        });
+        out.push(whole(fs, name, f));
     }
     out
 }
@@ -139,15 +213,7 @@ fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -
             None if is_handling(&rel) => continue,
             None => format!("{OVERRIDES}/{}", rel.join("/")),
         };
-        let len = fs.meta(&f).map_or(0, |m| m.len);
-        out.push(Named {
-            name,
-            asset: Asset::File {
-                path: f,
-                offset: 0,
-                len,
-            },
-        });
+        out.push(whole(fs, name, f));
     }
     out
 }
@@ -187,4 +253,43 @@ pub fn stages(c: &Component) -> bool {
                     | Format::LooseModels
                     | Format::ViseTextures
             ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::files::Memory;
+
+    /// A loose add-on set with its pack's script (the Mustang GT3's layout): the script, the
+    /// files below its folder it loads (not its `lib/`, not a picture) and the props beside the
+    /// set, by their names.
+    #[test]
+    fn a_pack_s_script_with_its_sounds_and_props() {
+        let host = Memory::new();
+        let root = Path::new("p");
+        let addon = root.join("mods").join("stream").join("addon");
+        for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+            host.put(&addon.join(format!("kiki_a{s}")), b"RSC8....".as_slice());
+        }
+        host.put(&addon.join("mtdb.ztyp"), b"RSC8....".as_slice());
+        host.put(&addon.join("mtdb_needle.zdr"), b"RSC8....".as_slice());
+        let scripts = root.join("scripts");
+        host.put(&scripts.join("kiki_a.luau"), "--!nocheck\n");
+        let sounds = scripts.join("sounds");
+        host.put(&sounds.join("a").join("idle.wav"), b"RIFF".as_slice());
+        host.put(&sounds.join("kiki").join("a.png"), b"PNG".as_slice());
+        host.put(&scripts.join("lib").join("x.wav"), b"RIFF".as_slice());
+        host.put(&root.join("plugins").join("kiki_a.asi"), b"MZ".as_slice());
+        let pack = scan::scan(&host, "kiki", root);
+        let node = script(&host, &pack).unwrap();
+        let names = |n: &[Named]| n.iter().map(|n| n.name.clone()).collect::<Vec<_>>();
+        assert_eq!(node.folder, short_folder("kiki"));
+        assert_eq!(names(&node.scripts), ["kiki_a.luau"]);
+        assert_eq!(names(&node.assets), ["sounds/a/idle.wav"]);
+        assert_eq!(names(&node.props), ["mtdb.ztyp", "mtdb_needle.zdr"]);
+
+        let bare = Memory::new();
+        bare.put(&addon.join("kiki_a.zft"), b"RSC8....".as_slice());
+        assert_eq!(script(&bare, &scan::scan(&bare, "kiki", root)), None);
+    }
 }

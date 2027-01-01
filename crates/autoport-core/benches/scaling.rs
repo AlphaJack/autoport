@@ -6,7 +6,8 @@
 //! - `packs`: pack folders read (`load::load_packs`, with `scan::scan_with`, which `scan::scan`
 //!   calls) and turned into the car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet
 //!   runtime nodes (`valet::runtimes`), the staging of the kept components (their cars'
-//!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), the VISE package written
+//!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), their
+//!   packs' own scripts (`pack_script::carry`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
 //!   and `changeset::declare` for its add-ons), `cars-metadata.json` (`metadata::render`) and the report (`report::render`)
 //! - `ranges`: the plan of packs that change ranges of the game, some of them the same
@@ -32,7 +33,7 @@ use autoport_core::load;
 use autoport_core::plan::{self, assets};
 use autoport_core::read::unpack;
 use autoport_core::report;
-use autoport_core::write::{metadata, package, runtime, tables, valet};
+use autoport_core::write::{metadata, pack_script, package, runtime, tables, valet};
 use bench_support::{ExitCode, Phased, Work, callgrind, phase};
 
 /// The smallest input: small, so each function is judged on its own cost, which shows a quadratic
@@ -84,6 +85,7 @@ fn packs(n: usize) -> Work {
         let cars = phase(|| black_box(assets::cars(&host, &packs, &plan)))?;
         let files = phase(|| black_box(package::stage(&cars)))?;
         phase(|| black_box(runtime::script(&cars)))?;
+        phase(|| black_box(pack_script::carry(&host, &cars)))?;
         let packages = Path::new(shapes::PACKAGES);
         phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;
         phase(|| black_box(metadata::render(&plan.listed(&plan.kept))))?;
@@ -119,7 +121,16 @@ const PATHS: &[Phased] = &[
     Phased {
         name: "packs",
         phases: &[
-            "read", "ir", "plan", "runtime", "stage", "cars", "script", "write", "metadata",
+            "read",
+            "ir",
+            "plan",
+            "runtime",
+            "stage",
+            "cars",
+            "script",
+            "pack-scripts",
+            "write",
+            "metadata",
             "report",
         ],
         prepare: packs,

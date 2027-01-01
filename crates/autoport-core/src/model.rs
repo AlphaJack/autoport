@@ -186,6 +186,9 @@ pub enum Skipped {
     WindowsPlugin,
     /// A Luau script: runs under VISE when the user installs it there.
     Luau,
+    /// A Luau script of VISE's flat layout, `scripts/<name>.luau`: the VISE package runs it with
+    /// its pack's car (`ir::script`).
+    PackScript,
     /// A `.lua` script: for another runtime (`FiveM`, `AmericasM`); VISE's script loader takes only
     /// `.luau` (vise-menu `is_valid_luau_filename`).
     Lua,

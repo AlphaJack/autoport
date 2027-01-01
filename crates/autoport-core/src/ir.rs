@@ -24,6 +24,7 @@ pub mod parts;
 pub mod recipe;
 pub mod runtime;
 pub mod s21;
+pub mod script;
 mod source;
 pub mod vise;
 
@@ -126,6 +127,8 @@ pub struct Car {
     pub runtime: Option<runtime::Runtime>,
     /// Points of light it adds to its lamps, which the s21 writer puts in its model item.
     pub glow: Option<glow::Glow>,
+    /// Its pack's own VISE scripts, which the package runs: on the pack's first kept car.
+    pub script: Option<script::PackScript>,
     pub from: Origin,
 }
 
@@ -366,6 +369,7 @@ impl Car {
             audio: None,
             runtime: None,
             glow: None,
+            script: None,
             from,
         }
     }

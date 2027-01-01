@@ -229,4 +229,12 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
+    let carried = count(Skipped::PackScript);
+    if carried > 0 {
+        writeln!(
+            s,
+            "  {carried} VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car"
+        )
+        .ok();
+    }
 }
