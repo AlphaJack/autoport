@@ -19,7 +19,8 @@ use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
-/// Its register as the catalogue's own rows (its paths renamed after it), its name on the content list
+/// Its register as the catalogue's own rows (its paths renamed after it; one that does not decode
+/// left out, for the log), its name on the content list
 /// unless it says `"content": false`, its parts by table. Part kinds s21 does not know are left
 /// out, for the log; grafts are entries, not rows.
 ///
@@ -31,10 +32,14 @@ pub fn s21<E>(
     mut read: impl FnMut(&str) -> Result<Vec<u8>, E>,
 ) -> Result<Vec<String>, E> {
     let name = s.name.to_ascii_lowercase();
+    let mut left = Vec::new();
     if let Some(r) = &s.register {
         let mut f = read(r)?;
         rename_paths(&mut f, &name);
-        car.catalogue = Rows::from(Base::Given(RowSet::Register(f)));
+        match s21::fragment(&f) {
+            Ok(f) => car.catalogue = Rows::from(Base::Given(RowSet::Register(f))),
+            Err(e) => left.push(format!("{name}: {r}: {e}, left out")),
+        }
     }
     if s.content {
         car.shared.push(TableRows {
@@ -42,7 +47,6 @@ pub fn s21<E>(
             rows: RowSet::Names(vec![name.clone()]),
         });
     }
-    let mut left = Vec::new();
     for p in &s.parts {
         car.shared.push(p.kind.rows(read(&p.path)?));
     }
@@ -218,7 +222,7 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 mod tests {
     use super::*;
     use crate::ir::Format;
-    use crate::ir::s21::{Change, Diff};
+    use crate::ir::s21::{Block, Change, Diff, Fragment, Place};
     use crate::ir::{Kind, parts::s21_kind};
     use crate::model::Component;
     use crate::names::PartKind;
@@ -244,12 +248,24 @@ mod tests {
         .unwrap();
         let mut car = add_on();
         assert_eq!(car.kind, Kind::AddOn { donor: None });
-        let left = s21(&mut car, &s, |p| Ok::<_, ()>(p.as_bytes().to_vec())).unwrap();
+        let fragment = Fragment {
+            blocks: vec![Block {
+                kind: 1,
+                bytes: vec![2, 3],
+            }],
+            records: vec![Place { block: 0, at: 0 }],
+            fixes: Vec::new(),
+        };
+        let read = |p: &str| {
+            Ok::<_, ()>(if p == "car.s21reg" {
+                fragment.encode()
+            } else {
+                p.as_bytes().to_vec()
+            })
+        };
+        let left = s21(&mut car, &s, read).unwrap();
         assert_eq!(left.len(), 1);
-        assert_eq!(
-            car.catalogue.base,
-            Base::Given(RowSet::Register(b"car.s21reg".to_vec()))
-        );
+        assert_eq!(car.catalogue.base, Base::Given(RowSet::Register(fragment)));
         let kinds: Vec<Option<PartKind>> = car
             .shared
             .iter()

@@ -103,7 +103,8 @@ impl Given {
         if let Some(g) = &car.glow {
             log.push(format!("{}: {}", car.id, with_glow(g, &mut own.parts)));
         }
-        self.frags.extend(own.register);
+        self.frags
+            .extend(own.register.as_ref().map(crate::ir::s21::Fragment::encode));
         for (kind, b) in own.parts {
             let l = self.parts.entry(kind).or_default();
             if !l.contains(&b) {

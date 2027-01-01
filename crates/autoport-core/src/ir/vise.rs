@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 
 use vicerpf_cars::newcar;
 
+use super::s21::Fragment;
 use super::{Base, Car, RowSet, TableId, TableRows};
 use crate::names::PartKind;
 use crate::text::{dot_or_empty, lower_alnum, short_list};
@@ -136,7 +137,7 @@ pub struct Tables {
     pub left: Vec<String>,
     /// The cars' register fragments (`S21REG01`), when vise-vfs may merge the register: nothing
     /// else changes it. [`Tables::hand_register`] hands it over.
-    pub register: Option<Vec<Vec<u8>>>,
+    pub register: Option<Vec<Fragment>>,
     /// The keys of the entries vise-vfs merges.
     keys: Vec<u64>,
     /// The tables left to Autoport and why, before [`tables`] makes them [`Self::left`].
@@ -255,7 +256,7 @@ struct Given {
     names: Vec<String>,
     items: BTreeMap<PartKind, Vec<Vec<u8>>>,
     /// The cars' register fragments.
-    frags: Vec<Vec<u8>>,
+    frags: Vec<Fragment>,
     /// Entries replaced whole or by a diff: the first car's rows of each.
     entries: BTreeMap<(String, u64, u64), RowSet>,
     /// The file names of the tables changed by their path (lowercase).
@@ -682,7 +683,7 @@ mod tests {
     #[test]
     fn tables_changed_otherwise_stay_with_autoport() {
         let mut a = car("one");
-        a.catalogue.base = Base::Given(RowSet::Register(vec![1]));
+        a.catalogue.base = Base::Given(RowSet::Register(Fragment::default()));
         a.shared = vec![
             PartKind::Handling.rows(vec![1]),
             PartKind::Tints.rows(vec![2]),
@@ -735,7 +736,7 @@ mod tests {
         assert!(t.left[2].ends_with(PATCHED.0), "{}", t.left[2]);
         assert!(t.left[4].ends_with("its type is not known"));
         // nothing else changes the register: its fragments may go to vise-vfs
-        assert_eq!(t.register, Some(vec![vec![1]]));
+        assert_eq!(t.register, Some(vec![Fragment::default()]));
     }
 
     #[test]

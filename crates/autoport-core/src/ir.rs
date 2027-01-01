@@ -305,8 +305,8 @@ impl TableRows {
 pub enum RowSet {
     /// Names added to a list (`vehiclecontent`: `s21build::lists::merge`).
     Names(Vec<String>),
-    /// An `S21REG01` fragment (`s21build::register::merge`).
-    Register(Vec<u8>),
+    /// An `S21REG01` fragment, decoded (`s21build::register::merge`).
+    Register(s21::Fragment),
     /// An `S21PSIN1` append (`s21build::lists::psin_append`).
     PsinAppend(Vec<u8>),
     /// A vicerpf `*.patch.json` (`patch::apply_text`).
