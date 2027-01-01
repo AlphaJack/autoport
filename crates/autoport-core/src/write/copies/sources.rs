@@ -206,7 +206,7 @@ fn opensix_files(fs: &dyn crate::files::Files, place: Place<'_>, mut files: File
 fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> R<Vec<String>> {
     let car = copy.name.as_str();
     let mut log = Vec::new();
-    let tables = czft::tables(game.files(), dir);
+    let tables = crate::read::czft::tables(game.files(), dir);
     let read = |game: &Game, t: &Path| game.files().read(t).map_err(error::at(t));
     if let Some(t) = &tables.catalogue {
         let pack = read(&*game, t)?;

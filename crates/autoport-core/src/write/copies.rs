@@ -223,7 +223,7 @@ pub fn build(
                 vec![c.path.clone()]
             });
             if c.format == Format::CzftAddon {
-                paths.extend(czft::tables(host, &c.path).paths());
+                paths.extend(crate::read::czft::tables(host, &c.path).paths());
             }
             let inputs = stamp(host, &paths);
             if host

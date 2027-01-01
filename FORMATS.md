@@ -1386,7 +1386,7 @@ points), its box and car item the donor's. Otherwise only the lamp points and th
 `.bikepack`'s, and the other fields stay the donor's (logged by hash). The copy's items list the car's
 three models already (car copy). `merged.zmt` (the vehicle catalogue, a loose
 resource) gives the car's catalogue records: those the game's catalogue lacks by structure and name
-(`read/register.rs`), copied out as an `S21REG01` piece and merged into the catalogue after the s21
+(`write/register.rs`), copied out as an `S21REG01` piece and merged into the catalogue after the s21
 cars' records, in place of rows cloned from the donor's; records of the game's it changes are left
 out and logged. The Fusion's adds 197 records of 18 structures (its group, 8 appearances, 12 presets,
 its model and what they point to) and changes none; merged into the local game's, the

@@ -5,7 +5,7 @@
 pub mod car;
 pub mod donors;
 pub mod model;
-pub use autoport_core::read::register;
+pub use autoport_core::write::register;
 pub mod sheet;
 pub mod switch;
 mod words;

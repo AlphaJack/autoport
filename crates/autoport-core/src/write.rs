@@ -21,6 +21,7 @@ pub mod package;
 pub mod ranges;
 pub mod rebuild;
 pub mod rechunk;
+pub mod register;
 pub mod runtime;
 pub mod s21build;
 pub mod s21cars;
