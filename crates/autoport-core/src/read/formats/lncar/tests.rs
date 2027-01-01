@@ -86,7 +86,7 @@ fn switches_follow_the_loader() {
     assert!(s.on("c") && !s.on("B"));
 }
 
-/// A model's virtual block as LNbuild walks it: one shader of two textures, one of its own
+/// A model's virtual block as `LNbuild` walks it: one shader of two textures, one of its own
 /// dictionary (`own`) and one of the game's (`external`), each naming its key.
 pub(crate) fn block(own: u64, external: u64) -> Vec<u8> {
     let mut b = vec![0u8; 0x1A0];

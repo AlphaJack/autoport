@@ -68,14 +68,14 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
 }
 
 /// A loose resource's header: its magic, and where its virtual block's size word is (the size
-/// in all but its low 4 bits, LNbuild's `inspect_zft`).
+/// in all but its low 4 bits, `LNbuild`'s `inspect_zft`).
 const RSC8: &[u8] = b"RSC8";
 const HEADER: usize = 16;
 const VIRT_WORD: usize = 8;
 const VERSION_BITS: u32 = 0xF;
 
 /// The textures of the game `car`'s models in `dir` name outside their own dictionaries, each
-/// once (LNbuild's `needs`; the stock car's list comes with `.like`). Only each model's virtual
+/// once (`LNbuild`'s `needs`; the stock car's list comes with `.like`). Only each model's virtual
 /// block is read; a model that does not read names none here (the car copy then refuses it).
 fn model_textures(fs: &dyn Files, dir: &Path, car: &Lncar) -> Vec<u64> {
     let own = crate::files::files_under(fs, dir);

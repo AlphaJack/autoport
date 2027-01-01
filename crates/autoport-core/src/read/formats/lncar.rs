@@ -163,7 +163,7 @@ const VIRTUAL: u64 = 5;
 const SECTION_SHIFT: u32 = 28;
 const SECTION_OFFSET: u64 = 0x0FFF_FFFF;
 const POINTER: usize = size_of::<u64>();
-/// Where LNbuild's `inspect_zft` walks: the fragment's drawable, its shader group; the group's
+/// Where `LNbuild`'s `inspect_zft` walks: the fragment's drawable, its shader group; the group's
 /// texture dictionary (its texture array and count, the whole of it), shader array and count (to
 /// its end); a shader's texture slots and info (its slot count at +1); a texture's reference,
 /// and the reference's key (to its end).
@@ -183,9 +183,10 @@ const TEXTURE_REF: usize = 48;
 const REF_KEY: usize = 8;
 const REF_END: usize = 16;
 
-/// The 64-bit keys of the textures the shaders of `block`, a model's virtual block, name outside
-/// its own texture dictionary, each once, in order: the textures it needs from the game
-/// (LNbuild's `needs`, `src/builder/src/clone.rs` `inspect_zft`). What does not read is skipped.
+/// The textures of the game a model's shaders name: their 64-bit keys, each once, in order.
+///
+/// `block` is the model's virtual block; a texture of its own dictionary is not one (`LNbuild`'s
+/// `needs`, `src/builder/src/clone.rs` `inspect_zft`). What does not read is skipped.
 #[must_use]
 pub fn external_textures(block: &[u8]) -> Vec<u64> {
     let ptr = |at: usize| -> Option<usize> {

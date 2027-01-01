@@ -35,7 +35,7 @@ pub(super) fn resource(body: &[u8]) -> Vec<u8> {
 }
 
 /// A loose model whose shader names a texture of its own (`hi`, by name) and one of the game's
-/// (`vehshare_badge`): its virtual block as LNbuild walks it.
+/// (`vehshare_badge`): its virtual block as `LNbuild` walks it.
 fn textured(own: &[u8]) -> Vec<u8> {
     let block = crate::read::formats::lncar::tests::block(
         crate::hash::name_hash(&String::from_utf8_lossy(own)),
