@@ -25,8 +25,7 @@ pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     }
     let read = fs.read(f).map_err(ReadError::Io).and_then(|b| {
         let listed = vicerpf::build_recipe(&b).map_err(ReadError::Vicerpf)?;
-        let recipe = mvp1::decode(&b).map_err(ReadError::Vicerpf)?;
-        Ok((listed, recipe))
+        Ok((listed, mvp1::decode(&b)))
     });
     let (r, recipe) = match read {
         Ok(read) => read,
@@ -40,8 +39,8 @@ pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         r.donors.join(" and ")
     ));
     let shown = f.parent().and_then(|d| installer_shown(fs, d));
-    c.support = match (r.car(), r.donors.first()) {
-        (Some(car), Some(donor)) => {
+    c.support = match (r.car(), r.donors.first(), recipe) {
+        (Some(car), Some(donor), Ok(recipe)) => {
             c.copy = Some(CarCopy {
                 shown: shown.unwrap_or_else(|| car.clone()),
                 name: car,
@@ -54,6 +53,8 @@ pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             });
             Support::Planned(COPY)
         }
+        // its body lists its files but does not read whole
+        (Some(_), Some(_), Err(e)) => Support::Refused(e.into()),
         _ => Support::Refused(Refusal::NoRecipeCar),
     };
     pack.components.push(c);
