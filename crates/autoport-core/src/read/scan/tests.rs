@@ -975,6 +975,8 @@ fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
     assert_eq!(why(&icon), Some(&Skipped::PackageAssets));
     assert_eq!(why(&script), Some(&Skipped::Luau));
     assert_eq!(why(&plugin), Some(&Skipped::WindowsPlugin));
+}
+
 /// The textures of the game an `LNcarLoader` car's models name besides their own: held with
 /// `.needs`, read from a headerless model's virtual block by its `virt`, its path in any case.
 #[test]
