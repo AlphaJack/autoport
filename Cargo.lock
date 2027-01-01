@@ -118,6 +118,7 @@ dependencies = [
  "bytes",
  "flate2",
  "hex",
+ "memchr",
  "rar-reader",
  "rawzip",
  "roxmltree",
