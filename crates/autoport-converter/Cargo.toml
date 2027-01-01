@@ -17,8 +17,7 @@ autoport-core = { path = "../autoport-core" }
 bytes.workspace = true
 # OpenRage (MIT): V models read, VI resources read and edited in place. Git only, pinned
 # to the revision Vehicle Forge builds its texture helper with.
-# back to ragetools/openrage once ragetools/openrage#202 merges
-or-io = { git = "https://github.com/AlphaJack/openrage", rev = "da4eaa8bbc94f16e2da62811b31eb03a9f135c6e", default-features = false, features = ["gta5", "gen9", "gta6", "authoring"] }
+or-io = { git = "https://github.com/ragetools/openrage", rev = "962646e897ef98b13d6fe47bf36a5f0612888f34", default-features = false, features = ["gta5", "gen9", "gta6", "authoring"] }
 
 # `fit::place::Mode` as a choice of the command line.
 clap = { version = "4.6.10", features = ["derive"], optional = true }
