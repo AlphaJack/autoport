@@ -195,7 +195,8 @@ fn array(t: &Table<'_>, row: &[u8], at: usize, of: Of) -> R<Array> {
             start: 0,
         });
     }
-    let (pool, start) = t.address(u64_at(row, at + ARRAY_REF)?, of.stride * cap)?;
+    let r = u64_at(row, at + ARRAY_REF)?;
+    let (pool, start) = t.address(r, of.stride * cap)?;
     if t.blocks[pool].tag != of.tag || count > cap {
         return Err(Error::NotKeyList);
     }
