@@ -9,7 +9,8 @@
 //! fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
 //! when it takes every row Autoport puts in that table, so the two never both change one entry;
 //! the register's fragment is made by the caller ([`Tables::hand_register`]), with the add-ons'
-//! catalogue rows added by the package (`catalogue.rs`). Autoport stages the others whole, as
+//! catalogue rows added by the package (`catalogue.rs`): as [`CloneRow`]s vise-vfs builds from the
+//! stock register (VISE 1.2.6), else in the fragment. Autoport stages the others whole, as
 //! before:
 //! - the tints, which vise-vfs does not serve
 //! - a table that a vicerpf patch or an entry replaced by its path changes too: Autoport applies
@@ -52,6 +53,79 @@ pub const REGISTER_DATA: &str = "register.s21reg";
 const REGISTER_KEY: &str = "register";
 /// The tints, which vise-vfs does not serve.
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
+/// The manifest's key of the rows vise-vfs copies from stock vehicles at each scan (VISE #673,
+/// 1.2.6), and the table of those Autoport writes.
+const CLONE_KEY: &str = "clone";
+const CLONE_TABLE: &str = "register";
+/// vise-vfs's longest model name in a clone (`from`, `as`).
+const CLONE_NAME: usize = 15;
+/// vise-vfs's most fields one clone sets.
+pub const CLONE_SETS: usize = 64;
+/// vise-vfs's longest name a clone sets (a field, or a value given by name).
+pub const CLONE_SET_NAME: usize = 255;
+/// vise-vfs's most clones in one manifest.
+pub const MAX_CLONES: usize = MAX_ITEMS;
+
+/// A value a clone sets in a field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CloneValue {
+    /// An enum entry's name, or a key: a name (its joaat) or `0x` and 8 hex digits.
+    Name(String),
+    Number(i32),
+    /// Red, green and blue of a colour.
+    Rgb([u8; 3]),
+}
+
+/// A `clone` row of the register: the stock vehicle `from`'s rows under the name `to`.
+///
+/// vise-vfs copies them (its group, the appearances and presets of its family, its model) at each
+/// scan from the player's own register, where Autoport would ship a register fragment of them
+/// (`plugins/vise-vfs/README.md`, "Clones").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CloneRow {
+    pub from: String,
+    pub to: String,
+    /// Fields by the register's own names, set on the copied appearances and model wherever they
+    /// have them.
+    pub set: Vec<(String, CloneValue)>,
+    /// The sheets the new model names as its own (`<to>_<sheet>`) in place of the donor's
+    /// (`vehicleinfostr`, `hullinfo`, `handlinginfo`); with `handlinginfo`, its handling id too.
+    pub sheets: Vec<&'static str>,
+}
+
+/// Whether vise-vfs takes `name` as a clone's model name: 1 to 15 lowercase letters, digits or `_`.
+#[must_use]
+pub fn clone_name(name: &str) -> bool {
+    name.len() <= CLONE_NAME && crate::vise::valid(name)
+}
+
+impl CloneRow {
+    fn json(&self) -> serde_json::Value {
+        let mut row = serde_json::Map::new();
+        row.insert("table".to_owned(), CLONE_TABLE.into());
+        row.insert("from".to_owned(), self.from.clone().into());
+        row.insert("as".to_owned(), self.to.clone().into());
+        if !self.set.is_empty() {
+            let set: serde_json::Map<String, serde_json::Value> = self
+                .set
+                .iter()
+                .map(|(field, value)| {
+                    let value = match value {
+                        CloneValue::Name(n) => n.clone().into(),
+                        CloneValue::Number(n) => (*n).into(),
+                        CloneValue::Rgb(rgb) => serde_json::json!(rgb),
+                    };
+                    (field.clone(), value)
+                })
+                .collect();
+            row.insert("set".to_owned(), set.into());
+        }
+        if !self.sheets.is_empty() {
+            row.insert("sheets".to_owned(), serde_json::json!(self.sheets));
+        }
+        serde_json::Value::Object(row)
+    }
+}
 
 /// The rows a table vise-vfs merges takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -205,20 +279,37 @@ fn new_manifest() -> serde_json::Map<String, serde_json::Value> {
     json
 }
 
+/// The manifest `manifest` as a JSON object (none: a new one); `None` when it is no JSON object.
+fn object_or_new(manifest: Option<&[u8]>) -> Option<serde_json::Map<String, serde_json::Value>> {
+    match manifest {
+        Some(b) => match serde_json::from_slice(b).ok()? {
+            serde_json::Value::Object(object) => Some(object),
+            _ => None,
+        },
+        None => Some(new_manifest()),
+    }
+}
+
 /// The manifest `manifest` (none: a new one) naming [`REGISTER_DATA`] as the register fragment;
 /// none when `manifest` is no JSON object.
 #[must_use]
 pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
-    let mut json = match manifest {
-        Some(b) => {
-            let serde_json::Value::Object(object) = serde_json::from_slice(b).ok()? else {
-                return None;
-            };
-            object
-        }
-        None => new_manifest(),
-    };
+    let mut json = object_or_new(manifest)?;
     json.insert(REGISTER_KEY.to_owned(), REGISTER_DATA.into());
+    Some(serde_json::Value::Object(json).to_string().into_bytes())
+}
+
+/// The manifest `manifest` (none: a new one) with `clones` as its `clone` rows; none when
+/// `manifest` is no JSON object.
+#[must_use]
+pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<Vec<u8>> {
+    let mut json = object_or_new(manifest)?;
+    if clones.is_empty() {
+        json.remove(CLONE_KEY);
+    } else {
+        let rows: Vec<serde_json::Value> = clones.iter().map(CloneRow::json).collect();
+        json.insert(CLONE_KEY.to_owned(), rows.into());
+    }
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
@@ -226,11 +317,9 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
 /// vise-vfs to merge, or it is no JSON object: vise-vfs refuses either.
 #[must_use]
 pub fn without_register(manifest: &[u8]) -> Option<Vec<u8>> {
-    let serde_json::Value::Object(mut json) = serde_json::from_slice(manifest).ok()? else {
-        return None;
-    };
+    let mut json = object_or_new(Some(manifest))?;
     json.remove(REGISTER_KEY);
-    [VEHICLES, "parts", "diffs"]
+    [VEHICLES, "parts", "diffs", CLONE_KEY]
         .iter()
         .any(|k| json.contains_key(*k))
         .then(|| serde_json::Value::Object(json).to_string().into_bytes())
@@ -899,5 +988,48 @@ mod tests {
         let alone = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg"}"#;
         assert_eq!(without_register(alone), None);
         assert_eq!(without_register(b"[]"), None);
+        let cloned = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","clone":[]}"#;
+        assert!(without_register(cloned).is_some());
+    }
+
+    /// Clone rows as VISE 1.2.6's README writes them; none leave the manifest without `clone`.
+    #[test]
+    fn clone_rows_in_the_manifest() {
+        let row = CloneRow {
+            from: "akane".into(),
+            to: "mycar".into(),
+            set: vec![
+                ("vehicleClass".into(), CloneValue::Name("VC_SPORT".into())),
+                ("paint".into(), CloneValue::Rgb([200, 30, 30])),
+                ("year".into(), CloneValue::Number(-1)),
+                (
+                    "audioNameHash".into(),
+                    CloneValue::Name("0x0000abcd".into()),
+                ),
+            ],
+            sheets: vec!["vehicleinfostr", "handlinginfo"],
+        };
+        let json: serde_json::Value =
+            serde_json::from_slice(&with_clones(None, &[row]).unwrap()).unwrap();
+        assert_eq!(json["schema"], SCHEMA);
+        assert_eq!(
+            json["clone"],
+            serde_json::json!([{
+                "table": "register", "from": "akane", "as": "mycar",
+                "set": {
+                    "vehicleClass": "VC_SPORT", "paint": [200, 30, 30], "year": -1,
+                    "audioNameHash": "0x0000abcd"
+                },
+                "sheets": ["vehicleinfostr", "handlinginfo"]
+            }])
+        );
+        let staged = br#"{"schema":"vise.table_merge.v1","vehicles":["a"],"clone":[]}"#;
+        let json: serde_json::Value =
+            serde_json::from_slice(&with_clones(Some(staged), &[]).unwrap()).unwrap();
+        assert_eq!(json.get(CLONE_KEY), None);
+        assert_eq!(json["vehicles"], serde_json::json!(["a"]));
+        assert_eq!(with_clones(Some(b"[]"), &[]), None);
+        assert!(clone_name("my_car2") && clone_name("a23456789012345"));
+        assert!(!clone_name("") && !clone_name("a234567890123456") && !clone_name("MyCar"));
     }
 }

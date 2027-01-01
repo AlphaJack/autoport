@@ -1214,6 +1214,12 @@ Runner Bundle ships it): without that helper vise-vfs skips the table merge (`pl
   registers `addon/0x<key>` files). A donor named by name carries its list, so the s21 graft's
   `.needs` then holds only its own `needs`; one named by key keeps the donor's list in `.needs` too.
 
+No `entries/entries.json` (`vise.stock_entries.v1`, VISE 1.2.6): a car copy's models are its donor's
+bytes when the pack has none of its own, but vise-vfs serves an entry of that list as a new asset
+from `mods/.vise_cache/entries/addon/`, where no `.like` names its donor, so the model would load
+without the donor's texture list; and the copy's sheets (`vehicleinfostr`, `hullinfo`,
+`handlinginfo`, `lights`) carry the car's own name, so they are not the stock entries' bytes.
+
 `<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
 bytes). How it is written and swapped in: `crates/autoport-core/src/write/package.rs`.
 A pack's own `.ztyp`/`.zcd` (VIda-R34's, the R8's) are registered only by a VISE whose vise-vfs has
@@ -1434,6 +1440,29 @@ go in an `S21REG01` fragment instead (`catalogue::fragment`), one block per pool
 new models as records, and a fixup for each reference to a new row. vise-vfs appends the blocks
 after the register's and relocates the fixups, so the limit is 1 MiB per block and per record list.
 
+Clones (VISE #673, 1.2.6): when vise-vfs takes the register, an add-on whose rows VISE's own clone
+gives as the fragment has them is written as a `clone` row of `tables/tables.json` instead
+(`catalogue/clones.rs`): `{"table": "register", "from": "<donor>", "as": "<car>", "set": {...},
+"sheets": ["vehicleinfostr"]}`, with `"handlinginfo"` too for a car with a handling row of its own,
+and its values in `set` by field name (an enum entry's name, a whole number, `[red, green, blue]`,
+a key as `0x` and 8 hex digits). vise-vfs builds the rows from the player's own register (with the
+packages' diffs) at each scan, after the package's own `register` fragment, so the package ships no
+rows made from the game. VISE's clone is a port of the same cloning (same rows, same new keys
+`joaat("<car>_<donor key>")`, same sheet and handling links); Autoport still builds the fragment
+first, to check that the add-on clones (and log why not), then leaves the cloned ones out of it.
+Kept in the fragment, with a log line each (`<car>: catalogue rows in the register fragment; not a
+vise-vfs clone: ...`):
+- a Vehicle Forge car with its own body (`own_body`): a clone copies the donor's body rows as they are
+- a value taken from another stock model's row (Vehicle Forge's seat layout): a clone sets only
+  values given in the manifest
+- a value in a field that both the model and the appearance rows have, or in a field the clone
+  writes itself: a clone sets a field on both, and refuses those
+- a car or donor name of more than 15 characters, or other than lowercase letters, digits and `_`;
+  more than 64 values; past 256 clones
+- every add-on when the register is built whole over a catalogue a pack ships that changes the
+  game's records (below), or staged whole (`stream/_shared/`): vise-vfs's merged register would
+  replace that copy
+
 ### Czft (`.zft`, `.ctex`)
 
 Seen in the Charger and the Bugatti's `.ctex`. `mods/carloader/<model>[_hi|_mid].zft`, `<model>.ctex`.
@@ -1637,7 +1666,9 @@ Delivery, all in the package:
   its merged table over a package's whole copy, so a table goes there only when vise-vfs takes every
   row Autoport puts in it, and it is then left out of `stream/_shared/`. The register goes there as
   one `S21REG01` fragment (`register.s21reg`): the s21 cars' fragments, then the add-ons' and car
-  copies' catalogue rows ([room](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
+  copies' catalogue rows ([room](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)), but for
+  those vise-vfs clones from the stock register itself, which are `clone` rows of the manifest
+  (VISE 1.2.6; [clones](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
   whole as before: the register when a graft or a patch by path changes it (the add-ons' rows are
   then built over that copy, in its room), the tints (vise-vfs does not
   serve them), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
