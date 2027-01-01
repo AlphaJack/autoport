@@ -35,7 +35,7 @@ const SEPARATOR: char = '/';
 pub enum Error {
     Json(serde_json::Error),
     /// A key it needs is missing or not of its kind.
-    Missing(Key),
+    Missing(&'static str),
     /// A path outside the package's folder, or with an empty, `.` or `..` part.
     Path(String),
     /// The patch's SHA-256 is not the one the manifest records.
@@ -85,7 +85,7 @@ impl std::error::Error for Error {}
 
 /// The object under `k` of `v`.
 fn object(v: &Json, k: Key) -> Result<&Map<String, Json>, Error> {
-    v[k.as_str()].as_object().ok_or(Error::Missing(k))
+    v[k.as_str()].as_object().ok_or(Error::Missing(k.as_str()))
 }
 
 /// The SHA-256 under `k` of `v`, in hex.
@@ -93,11 +93,11 @@ fn sha(v: &Json, k: Key) -> Result<Sha, Error> {
     v[k.as_str()]
         .as_str()
         .and_then(hex32)
-        .ok_or(Error::Missing(k))
+        .ok_or(Error::Missing(k.as_str()))
 }
 
 fn number(v: &Json, k: Key) -> Result<u64, Error> {
-    v[k.as_str()].as_u64().ok_or(Error::Missing(k))
+    v[k.as_str()].as_u64().ok_or(Error::Missing(k.as_str()))
 }
 
 /// The parts of the manifest's path `rel`, none empty, `.` or `..`.
@@ -114,7 +114,7 @@ fn parts(rel: &str) -> Result<Vec<String>, Error> {
 fn path(v: &Json, k: Key) -> Result<Vec<String>, Error> {
     v[k.as_str()]
         .as_str()
-        .ok_or(Error::Missing(k))
+        .ok_or(Error::Missing(k.as_str()))
         .and_then(parts)
 }
 
@@ -154,8 +154,7 @@ fn variant(model: &str, name: &str, v: &Json) -> Result<Variant, Error> {
     let lamps = |k: Key| -> BTreeSet<String> {
         v[k.as_str()][Key::Records.as_str()][model][Key::LampPositions.as_str()]
             .as_object()
-            .map(|m| m.keys().cloned().collect())
-            .unwrap_or_default()
+            .map_or_default(|m| m.keys().cloned().collect())
     };
     let old = lamps(Key::OldReport);
     let lamps_added = (lamps(Key::NewReport).into_iter())
@@ -175,10 +174,10 @@ fn variant(model: &str, name: &str, v: &Json) -> Result<Variant, Error> {
 pub fn read(text: &str, dir: &Path) -> Result<ForgeUpdate, Error> {
     let v: Json = serde_json::from_str(text).map_err(Error::Json)?;
     let model = (v[Key::Model.as_str()].as_str())
-        .ok_or(Error::Missing(Key::Model))?
+        .ok_or(Error::Missing(Key::Model.as_str()))?
         .to_ascii_lowercase();
-    let prefix =
-        (v[Key::PackagePrefix.as_str()].as_str()).ok_or(Error::Missing(Key::PackagePrefix))?;
+    let prefix = (v[Key::PackagePrefix.as_str()].as_str())
+        .ok_or(Error::Missing(Key::PackagePrefix.as_str()))?;
     let assets = (object(&v, Key::Assets)?.iter())
         .map(|(rel, a)| asset(prefix, rel, a))
         .collect::<Result<_, _>>()?;

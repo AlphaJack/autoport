@@ -17,7 +17,7 @@ fn put(host: &Memory, dir: &Path, files: &[(PathBuf, Vec<u8>)]) {
 }
 
 /// The packs `base` (when given) and `update` of `s`, scanned.
-fn packs(host: &Memory, s: &Sample, base: Option<&str>) -> Vec<Pack> {
+fn scanned(host: &Memory, s: &Sample, base: Option<&str>) -> Vec<Pack> {
     let mut out = Vec::new();
     if let Some(id) = base {
         put(host, Path::new(id), &s.base);
@@ -41,7 +41,7 @@ fn update_of(packs: &[Pack]) -> &Component {
 fn an_update_goes_over_its_package() {
     let host = Memory::new();
     let s = sample("rcar", model);
-    let mut packs = packs(&host, &s, Some("c41"));
+    let mut packs = scanned(&host, &s, Some("c41"));
     assert!(update_of(&packs).update.is_some());
     assert!(packs[0].components[0].update.is_none());
     pair(&host, &mut packs);
@@ -70,7 +70,7 @@ fn an_update_goes_over_its_package() {
 fn an_update_alone_needs_its_package() {
     let host = Memory::new();
     let car = KNOWN[0].0;
-    let mut packs = packs(&host, &sample(car, model), None);
+    let mut packs = scanned(&host, &sample(car, model), None);
     pair(&host, &mut packs);
     let Support::Refused(Refusal::NoUpdateBase(needs)) = &update_of(&packs).support else {
         panic!("{:?}", update_of(&packs).support)
@@ -114,7 +114,7 @@ fn an_update_checks_its_package() {
         let host = Memory::new();
         let mut s = sample("rcar", model);
         change(&mut s);
-        let mut packs = packs(&host, &s, Some("c41"));
+        let mut packs = scanned(&host, &s, Some("c41"));
         pair(&host, &mut packs);
         assert!(matches!(
             update_of(&packs).support,
@@ -136,7 +136,7 @@ fn listed_models_are_matched_by_their_listing() {
         .find(|(p, _)| p.ends_with("rcar.zft"))
         .unwrap();
     low.1 = model("another low model");
-    let mut packs = packs(&host, &s, Some("c41"));
+    let mut packs = scanned(&host, &s, Some("c41"));
     pair(&host, &mut packs);
     assert_eq!(
         update_of(&packs).support,
@@ -151,7 +151,7 @@ fn listed_models_are_matched_by_their_listing() {
         .unwrap();
     hi.1 = model("another hi model");
     let host = Memory::new();
-    let mut packs = packs(&host, &s, Some("c41"));
+    let mut packs = scanned(&host, &s, Some("c41"));
     pair(&host, &mut packs);
     assert!(matches!(
         update_of(&packs).support,

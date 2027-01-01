@@ -1,5 +1,6 @@
-//! A Vehicle Forge package update, decoded from its `manifest.json` (`read/forge/update.rs`): Kagasaki's
-//! Lamborghini Revuelto C69, which updates the installed C41 add-on in place. It names the package it
+//! A Vehicle Forge package update, decoded from its `manifest.json` (`read/forge/update.rs`).
+//!
+//! Kagasaki's Lamborghini Revuelto C69 updates the installed C41 add-on in place. It names the package it
 //! updates only by the car's model name and the SHA-256 of that package's files; `load/forge_update.rs`
 //! pairs it with that package and reads its models over the package's. `FORMATS.md`, "Vehicle Forge".
 

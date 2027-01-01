@@ -1,5 +1,7 @@
-//! Vehicle Forge package updates (the Lamborghini Revuelto's C69, `ir::forge_update`), each paired
-//! with the package it updates (C41) among the packs: the one whose car has the update's model name
+//! Vehicle Forge package updates (the Lamborghini Revuelto's C69, `ir::forge_update`) paired with
+//! the packages they update.
+//!
+//! An update's package (C41) is the one among the packs whose car has the update's model name
 //! and whose files are those the update's manifest names by SHA-256 (`old`). The update's own car
 //! is set aside; its models are read over the package's car (`copies/sources.rs`).
 //!
