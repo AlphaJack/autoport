@@ -28,6 +28,7 @@ mod errors;
 mod pieces;
 use edited::Edited;
 pub use errors::{ChangeError, EditError, RebuildError, RewriteError};
+pub use pieces::PiecesError;
 
 impl Archives {
     /// The bytes to lay over `entry`'s stored bytes so the game reads `new` from it: every chunk

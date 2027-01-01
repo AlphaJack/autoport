@@ -148,9 +148,11 @@ struct Taken {
     writer: String,
 }
 
-/// Merges the tables the kept components `sharing` change (in load order, each with a range of
-/// a table, [`crate::ir::Range::table`]); their ranges of them are taken out of their cars
-/// ([`crate::ir::Car::raw`]), and the merged tables are in the result.
+/// Merges the tables the kept components `sharing` change.
+///
+/// They come in load order, each with a range of a table ([`crate::ir::Range::table`]); their
+/// ranges of them are taken out of their cars ([`crate::ir::Car::raw`]), and the merged tables
+/// are in the result.
 ///
 /// Made again only when a car sharing a table, its files or the game's change (`cache/_tables`).
 pub fn merge(

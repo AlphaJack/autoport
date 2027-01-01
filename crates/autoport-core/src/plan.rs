@@ -159,8 +159,7 @@ impl Plan {
         ats.iter()
             .map(|at| {
                 all.remove(&(at.pack, at.component))
-                    .map(Vec::as_mut_slice)
-                    .unwrap_or_default()
+                    .map_or_default(Vec::as_mut_slice)
             })
             .collect()
     }

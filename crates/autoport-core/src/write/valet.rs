@@ -468,8 +468,8 @@ mod tests {
     use vicerpf_core::hash::joaat;
 
     use super::*;
-    use crate::model::Pack;
     use crate::ir::s21::{Block, Fragment};
+    use crate::model::Pack;
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
     const TABLE: &str = r#"<Root><_0x311423E5><Item type="_0x69D5BF05"><_0x0B939623 hex="1">8877665544332211</_0x0B939623><_0x784A4453>28</_0x784A4453></Item></_0x311423E5></Root>"#;

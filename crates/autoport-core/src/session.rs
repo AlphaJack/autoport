@@ -74,7 +74,8 @@ struct Staging {
 
 /// The kept components whose cars change a table (none built from the game's files), in load
 /// order, as the table merge takes them ([`tables::merge`]).
-pub(crate) fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> {
+#[must_use]
+pub fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> {
     let sharing: Vec<At> = (plan.kept.iter().copied())
         .filter(|&at| {
             packs[at.pack].components[at.component].built.is_none() && plan.raw(at).any(|r| r.table)
@@ -93,7 +94,9 @@ pub(crate) fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Share
         .collect()
 }
 
-/// Gives the kept s21 cars of `packs` with a `valet.ini` that asks for dents or kept parts their
+/// Gives the kept s21 cars their Valet runtime nodes.
+///
+/// Those of `packs` with a `valet.ini` that asks for dents or kept parts get their
 /// [`crate::ir::runtime::Runtime`] node, on the first car of each such component in `plan`. Lines
 /// for the log, each `<car>: valet.ini ...`.
 pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
@@ -121,7 +124,8 @@ fn kept_in_packs<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<(&'p str, &'p Compon
 }
 
 /// The kept components of `plan`, in load order.
-fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
+#[must_use]
+pub fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
     (plan.kept.iter())
         .map(|at| &packs[at.pack].components[at.component])
         .collect()

@@ -39,7 +39,7 @@ impl std::error::Error for PiecesError {}
 ///
 /// # Errors
 /// The sizes do not add up, or a piece is not its chunk's size.
-pub fn put_chunks(
+pub(super) fn put_chunks(
     stock: &[u8],
     sizes: &[u32],
     pieces: &[(usize, &[u8])],

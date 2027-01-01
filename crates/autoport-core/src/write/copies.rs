@@ -470,9 +470,10 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
     (added, cars)
 }
 
-/// Puts the kept car-copy components in the game's tables together, and raises the vehicle model
-/// pool to the stock size plus every model the `kept` components (load order) add. Written to
-/// `cache/carcopy/shared`.
+/// Puts the kept car-copy components in the game's tables together.
+///
+/// Raises the vehicle model pool to the stock size plus every model the `kept` components (load
+/// order) add. Written to `cache/carcopy/shared`.
 #[must_use]
 pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
     let mut out = Shared::default();

@@ -1,6 +1,8 @@
-//! DFX2 edits, decoded (`read/formats/dfx2.rs`): how an `OpenSix` Lite pack's car fix changes the
-//! data the pack appends to a game file, block by block (`carfix.c`). `write/rebuild/edited.rs`
-//! applies them. Layout: `FORMATS.md`, "`OpenSix` Lite car fix".
+//! DFX2 edits, decoded (`read/formats/dfx2.rs`).
+//!
+//! How an `OpenSix` Lite pack's car fix changes the data the pack appends to a game file, block by
+//! block (`carfix.c`); `write/rebuild/edited.rs` applies them. Layout: `FORMATS.md`, "`OpenSix`
+//! Lite car fix".
 
 use std::collections::BTreeMap;
 
