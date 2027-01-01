@@ -281,19 +281,22 @@ fn new_manifest() -> serde_json::Map<String, serde_json::Value> {
     json
 }
 
+/// The manifest `manifest` as a JSON object (none: a new one); `None` when it is no JSON object.
+fn object_or_new(manifest: Option<&[u8]>) -> Option<serde_json::Map<String, serde_json::Value>> {
+    match manifest {
+        Some(b) => match serde_json::from_slice(b).ok()? {
+            serde_json::Value::Object(object) => Some(object),
+            _ => None,
+        },
+        None => Some(new_manifest()),
+    }
+}
+
 /// The manifest `manifest` (none: a new one) naming [`REGISTER_DATA`] as the register fragment;
 /// none when `manifest` is no JSON object.
 #[must_use]
 pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
-    let mut json = match manifest {
-        Some(b) => {
-            let serde_json::Value::Object(object) = serde_json::from_slice(b).ok()? else {
-                return None;
-            };
-            object
-        }
-        None => new_manifest(),
-    };
+    let mut json = object_or_new(manifest)?;
     json.insert(REGISTER_KEY.to_owned(), REGISTER_DATA.into());
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
@@ -302,15 +305,7 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
 /// `manifest` is no JSON object.
 #[must_use]
 pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<Vec<u8>> {
-    let mut json = match manifest {
-        Some(b) => {
-            let serde_json::Value::Object(object) = serde_json::from_slice(b).ok()? else {
-                return None;
-            };
-            object
-        }
-        None => new_manifest(),
-    };
+    let mut json = object_or_new(manifest)?;
     if clones.is_empty() {
         json.remove(CLONE_KEY);
     } else {
@@ -324,9 +319,7 @@ pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<Vec<u
 /// vise-vfs to merge, or it is no JSON object: vise-vfs refuses either.
 #[must_use]
 pub fn without_register(manifest: &[u8]) -> Option<Vec<u8>> {
-    let serde_json::Value::Object(mut json) = serde_json::from_slice(manifest).ok()? else {
-        return None;
-    };
+    let mut json = object_or_new(Some(manifest))?;
     json.remove(REGISTER_KEY);
     [VEHICLES, "parts", "diffs", CLONE_KEY]
         .iter()
