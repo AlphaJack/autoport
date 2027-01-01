@@ -860,8 +860,7 @@ mod tests {
         let rows = [
             vicerpf_rows(&a.files).unwrap(),
             vicerpf_rows(&b.files).unwrap(),
-        ]
-        .concat();
+        ];
         let i = install(&mut game, &[&a.files, &b.files], &rows, Vec::new()).unwrap();
         let names = |lang: &str| {
             let t = &i.overrides[&format!("platform/data/lang/{lang}_final.rpf/global.zmt")];
@@ -1031,7 +1030,7 @@ mod tests {
             Some("Alpha Test"),
         )
         .unwrap();
-        let rows = vicerpf_rows(&p.files).unwrap();
+        let rows = [vicerpf_rows(&p.files).unwrap()];
         let i = install(&mut game, &[&p.files], &rows, Vec::new()).unwrap();
         // the fixture's donor has these two files of its own (no `OTHER_FILES`)
         for f in ["vehicleinfo", "vehicleclass"] {
