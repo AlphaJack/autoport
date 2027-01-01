@@ -1459,7 +1459,8 @@ path + SHA-256), `ops: i32` x 9 bytes (`i8` source or -1 for new bytes, `i32` of
 new bytes (`i32` length + bytes). Kind 1: a model from one source, with float transforms and its
 engine's triangles re-indexed. Every source is a file of `vicerpf car copy esskey multivia` or
 `car copy sanchez multivia` output. The result is a vicerpf mod adding `multivia`
-(`crates/autoport-core/src/write/multivia.rs`); `--shown` of its `install.ps1` is the shown name.
+(`crates/autoport-core/src/read/formats/mvp1.rs` decodes it, `crates/autoport-core/src/write/multivia.rs`
+builds from it); `--shown` of its `install.ps1` is the shown name.
 The recipe's own SHA-256 checks pass for all 20 files on 1.0.2.1 (dry run).
 2.0.0 (`package.ps1`) also builds from six of the game's part models as they are (the Mammoth parts
 are laid out like them), which its installer extracts with `vicerpf extract`: its sources
