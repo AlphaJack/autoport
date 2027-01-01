@@ -6,7 +6,6 @@
 //! is left out.
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::Path;
 
 use vicerpf_cars::write::{loose_resource, read_loose};
@@ -30,46 +29,23 @@ type Files = BTreeMap<String, Vec<u8>>;
 type R<T> = Result<T, Error>;
 
 /// Why a model of the manifest can't go over the copy's.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// A model with no `RSC8` header and no `virt` to make one.
+    #[error("{FILE}: model `{0}`: no RSC8 header and no `virt`; the loader needs one of them", FILE = FILE)]
     NoVirt(Tier),
     /// The car copy has no model of this tier to take the header of.
+    #[error("model `{0}`: the car copy has none to take the header of")]
     NoStockModel(Tier),
     /// The model does not fit the header made for it.
+    #[error("model `{tier}`: {why}")]
     Header { tier: Tier, why: String },
     /// A model of the add-on does not read.
-    File(FileError),
+    #[error("{0}")]
+    File(#[from] FileError),
     /// The sound does not go in the model definition.
-    Catalogue(catalogue::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoVirt(t) => write!(
-                f,
-                "{FILE}: model `{t}`: no RSC8 header and no `virt`; the loader needs one of them"
-            ),
-            Self::NoStockModel(t) => {
-                write!(
-                    f,
-                    "model `{t}`: the car copy has none to take the header of"
-                )
-            }
-            Self::Header { tier, why } => write!(f, "model `{tier}`: {why}"),
-            Self::File(e) => write!(f, "{e}"),
-            Self::Catalogue(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<FileError> for Error {
-    fn from(e: FileError) -> Self {
-        Self::File(e)
-    }
+    #[error("{0}")]
+    Catalogue(#[source] catalogue::Error),
 }
 
 /// The catalogue value of the add-on `car`: its sound.

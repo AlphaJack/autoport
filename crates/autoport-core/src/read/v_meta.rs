@@ -94,15 +94,19 @@ const NOTHING: &str = "nothing of the car's in it";
 /// What of `carvariations.meta`'s item names the car's light set and siren set in `carcols.meta`.
 const LIGHT_IDS: [MetaTag; 2] = [MetaTag::LightSettings, MetaTag::SirenSettings];
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
-    Xml(MetaFile, xml::Error),
+    #[error("{0}: {1}")]
+    Xml(MetaFile, #[source] xml::Error),
     /// A file, by its path, is not UTF-8.
+    #[error("{0}: not UTF-8")]
     NotText(String),
     /// `handling.meta` has several records and nothing says which is the car's.
+    #[error("{}: records {} and no {} naming the car's", MetaFile::Handling, .0.join(", "), MetaFile::Vehicles)]
     Which(Vec<String>),
     /// A value is not a number.
+    #[error("{}: {0} {1:?} is not a number", MetaFile::Handling)]
     Value(HandlingName, String),
 }
 
@@ -224,27 +228,6 @@ fn metadata<'t>(
     }
     Ok(handling_id)
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Xml(n, e) => write!(f, "{n}: {e}"),
-            Self::NotText(n) => write!(f, "{n}: not UTF-8"),
-            Self::Which(names) => write!(
-                f,
-                "{}: records {} and no {} naming the car's",
-                MetaFile::Handling,
-                names.join(", "),
-                MetaFile::Vehicles
-            ),
-            Self::Value(field, v) => {
-                write!(f, "{}: {field} {v:?} is not a number", MetaFile::Handling)
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// The metadata file a path names by its base name, any case (`data/Handling.meta` -> `Handling`). An
 /// archive's entry is named `<archive>:<entry>` (`dlc.rpf:handling.meta`).

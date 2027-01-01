@@ -8,35 +8,21 @@
 //! `data/<mount>/<path>`, with `data/stream/<name>` for streamed files by name. Layout:
 //! `FORMATS.md`, "ViceHook package".
 
-use std::fmt;
-
 use crate::names::ViceModKey;
 
 /// Why a `vicemod.json` does not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// It is not JSON.
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
     /// It lacks one of the keys the installer requires, or its value is empty.
+    #[error("vicemod.json has no {}", .0.as_str())]
     Missing(ViceModKey),
     /// Its `id` has characters the installer refuses (letters, digits, `-` and `_` only).
+    #[error("vicemod.json: id {0} has characters other than letters, digits, - and _")]
     Id(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{e}"),
-            Self::Missing(k) => write!(f, "vicemod.json has no {}", k.as_str()),
-            Self::Id(id) => write!(
-                f,
-                "vicemod.json: id {id} has characters other than letters, digits, - and _"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// `vicemod.json`: what the installer requires of it.
 #[derive(Debug, Clone, PartialEq, Eq)]

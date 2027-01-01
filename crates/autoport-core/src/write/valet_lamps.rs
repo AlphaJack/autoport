@@ -19,8 +19,6 @@
 //! <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and VISE's `scripts/stream-prop/map_types.py`
 //! (`make`, `_grow_block`).
 
-use std::fmt;
-
 use vicerpf_core::hash::joaat;
 
 use crate::hash::name_hash;
@@ -99,85 +97,55 @@ const LAMP_ROW: Spec = Spec {
 const NEAR: f32 = 0.0002;
 
 /// Why the lamps are not put in.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// No `0DRP` at +0x10.
+    #[error("not a PSO resource (no 0DRP at +0x10)")]
     NotPso,
-    PastEnd {
-        at: usize,
-    },
+    #[error("a word at 0x{at:x} is past the end")]
+    PastEnd { at: usize },
+    #[error("pointer 0x{0:x} is not into the virtual section")]
     NotVirtual(u64),
+    #[error("an offset is too large for the resource")]
     TooLarge,
+    #[error("its schema has no type {0:08x}")]
     NoType(u32),
+    #[error("its schema has type {0:08x} twice")]
     TypeTwice(u32),
+    #[error("a {what} is {size} bytes, not {want}")]
     RowSize {
         what: &'static str,
         size: usize,
         want: usize,
     },
-    Field {
-        what: &'static str,
-        offset: usize,
-    },
+    #[error("a {what} has not the field expected at +0x{offset:x}")]
+    Field { what: &'static str, offset: usize },
+    #[error("reference {0:x} names no pool")]
     NotAPool(u64),
+    #[error("reference {0:x} is past its pool")]
     PastPool(u64),
     /// A reference into a pool of another type than the one it should name.
-    WrongPool {
-        r: u64,
-        tag: u32,
-    },
+    #[error("reference {r:x} is into a pool of {tag:08x}")]
+    WrongPool { r: u64, tag: u32 },
+    #[error("a pool of {0}s is not whole rows")]
     NotWholeRows(&'static str),
     /// An array whose two count words differ.
-    Counts {
-        at: usize,
-    },
+    #[error("the array at 0x{at:x} has two counts")]
+    Counts { at: usize },
     /// No pool of this type to add rows to.
+    #[error("no pool of {0}s")]
     NoPool(&'static str),
+    #[error("no preset {0:016x} among the game's")]
     NoPreset(u64),
     /// The preset has no light extension, or more than one.
+    #[error("preset {0:016x} has not one light extension")]
     NoLights(u64),
-    NoGroup {
-        preset: u64,
-        group: u32,
-    },
+    #[error("preset {preset:016x} has no group {group:08x}")]
+    NoGroup { preset: u64, group: u32 },
     /// Two groups of the car's preset would have the same key.
+    #[error("two groups would have the key {0:08x}")]
     KeyTwice(u32),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotPso => f.write_str("not a PSO resource (no 0DRP at +0x10)"),
-            Self::PastEnd { at } => write!(f, "a word at 0x{at:x} is past the end"),
-            Self::NotVirtual(p) => write!(f, "pointer 0x{p:x} is not into the virtual section"),
-            Self::TooLarge => f.write_str("an offset is too large for the resource"),
-            Self::NoType(t) => write!(f, "its schema has no type {t:08x}"),
-            Self::TypeTwice(t) => write!(f, "its schema has type {t:08x} twice"),
-            Self::RowSize { what, size, want } => {
-                write!(f, "a {what} is {size} bytes, not {want}")
-            }
-            Self::Field { what, offset } => {
-                write!(f, "a {what} has not the field expected at +0x{offset:x}")
-            }
-            Self::NotAPool(r) => write!(f, "reference {r:x} names no pool"),
-            Self::PastPool(r) => write!(f, "reference {r:x} is past its pool"),
-            Self::WrongPool { r, tag } => {
-                write!(f, "reference {r:x} is into a pool of {tag:08x}")
-            }
-            Self::NotWholeRows(what) => write!(f, "a pool of {what}s is not whole rows"),
-            Self::Counts { at } => write!(f, "the array at 0x{at:x} has two counts"),
-            Self::NoPool(what) => write!(f, "no pool of {what}s"),
-            Self::NoPreset(p) => write!(f, "no preset {p:016x} among the game's"),
-            Self::NoLights(p) => write!(f, "preset {p:016x} has not one light extension"),
-            Self::NoGroup { preset, group } => {
-                write!(f, "preset {preset:016x} has no group {group:08x}")
-            }
-            Self::KeyTwice(k) => write!(f, "two groups would have the key {k:08x}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<le::Short> for Error {
     fn from(e: le::Short) -> Self {

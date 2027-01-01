@@ -112,24 +112,15 @@ fn loose_body(file: &[u8]) -> (Bytes, u64) {
 }
 
 /// Why a vicerpf mod's files are not rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// A patch, by its path, is not UTF-8.
+    #[error("{0}: not UTF-8")]
     NotText(String),
     /// A text table's labels, by its path, do not read.
+    #[error("{path}: {why}")]
     Labels { path: String, why: String },
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotText(path) => write!(f, "{path}: not UTF-8"),
-            Self::Labels { path, why } => write!(f, "{path}: {why}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A vicerpf mod's own description, no file of the game.
 const MOD_JSON: &str = "vicerpf-mod.json";

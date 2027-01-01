@@ -4,7 +4,6 @@
 //! Layout and checks: `FORMATS.md`, "Car recipe (`installer/car.json`)". Pure: the caller reads the
 //! game's pieces and the pack's patches, and writes what is built.
 
-use std::fmt;
 use std::io::Read as _;
 
 use base64::Engine as _;
@@ -50,38 +49,26 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{FILE}: {0}", FILE = FILE)]
+    Json(#[source] serde_json::Error),
     /// A key the recipe needs is missing or of another type (`tables[2].sha`).
+    #[error("{FILE}: {0} missing or not of its type", FILE = FILE)]
     Key(String),
     /// A piece, a part or a table is larger than [`MAX_FILE`].
+    #[error("{0}: too big")]
     TooBig(String),
     /// A deflated piece or a patch does not inflate.
+    #[error("{0}: does not inflate")]
     Inflate(String),
     /// The game's bytes are not the ones the recipe was made for (another game version).
+    #[error("{0}: the game's bytes are not the ones the recipe was made for; another game version")]
     NotStock(String),
     /// A patch of `installer/parts` is damaged, or its result is not the part the recipe names.
+    #[error("{0}: damaged patch; download the pack again")]
     Patch(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{FILE}: {e}"),
-            Self::Key(at) => write!(f, "{FILE}: {at} missing or not of its type"),
-            Self::TooBig(what) => write!(f, "{what}: too big"),
-            Self::Inflate(what) => write!(f, "{what}: does not inflate"),
-            Self::NotStock(what) => write!(
-                f,
-                "{what}: the game's bytes are not the ones the recipe was made for; another game version"
-            ),
-            Self::Patch(what) => write!(f, "{what}: damaged patch; download the pack again"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// How a piece of a game archive is stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

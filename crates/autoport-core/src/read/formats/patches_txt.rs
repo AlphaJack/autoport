@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use crate::files::Files;
-use std::{fmt, io};
+use std::io;
 
 use crate::ir::{DataRef, Range};
 use crate::text;
@@ -16,29 +16,26 @@ use crate::text;
 /// The list's file name.
 pub const LIST: &str = "patches.txt";
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// A line has not 4 tab-separated columns.
-    Columns {
-        line: usize,
-    },
-    Offset {
-        line: usize,
-    },
-    Size {
-        line: usize,
-    },
+    #[error("line {line}: expected 4 tab-separated columns")]
+    Columns { line: usize },
+    #[error("line {line}: bad offset")]
+    Offset { line: usize },
+    #[error("line {line}: bad size")]
+    Size { line: usize },
     /// A listed file leaves the pack's folder.
-    UnsafeName {
-        line: usize,
-        file: String,
-    },
+    #[error("line {line}: unsafe file name {file}")]
+    UnsafeName { line: usize, file: String },
+    #[error("line {line}: {rel}: {source}")]
     File {
         line: usize,
         rel: String,
         source: io::Error,
     },
     /// A listed file has another size.
+    #[error("line {line}: {rel} is {have} bytes, listed as {size}")]
     FileSize {
         line: usize,
         rel: String,
@@ -46,26 +43,6 @@ pub enum Error {
         size: u64,
     },
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Columns { line } => write!(f, "line {line}: expected 4 tab-separated columns"),
-            Self::Offset { line } => write!(f, "line {line}: bad offset"),
-            Self::Size { line } => write!(f, "line {line}: bad size"),
-            Self::UnsafeName { line, file } => write!(f, "line {line}: unsafe file name {file}"),
-            Self::File { line, rel, source } => write!(f, "line {line}: {rel}: {source}"),
-            Self::FileSize {
-                line,
-                rel,
-                have,
-                size,
-            } => write!(f, "line {line}: {rel} is {have} bytes, listed as {size}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Ranges of a `patches.txt` in `dir`; each listed file must exist with the listed size.
 ///

@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 use std::io::{self, Read};
+use std::mem;
 use std::path::Path;
-use std::{fmt, mem};
 
 use serde_json::Value as Json;
 
@@ -49,84 +49,45 @@ const LEFT_OUT: [Key; 10] = [
     Key::SeatMove,
 ];
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Zip(unpack::Error),
-    Read(io::Error),
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Zip(#[from] unpack::Error),
+    #[error("{0}")]
+    Read(#[source] io::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
     /// A package of a newer format, whose items may mean something else.
+    #[error("{PACKAGE}: package format {0}; Autoport reads format {FORMAT}", PACKAGE = PACKAGE, FORMAT = FORMAT)]
     Format(u64),
     /// A package with no vehicle item: the types of its items.
+    #[error("{PACKAGE}: no vehicle; its items ({}) are not loaded", .0.join(", "), PACKAGE = PACKAGE)]
     NoVehicles(Vec<String>),
     /// A zip without the manifest or the file it names.
+    #[error("{0}: not in the pack")]
     Missing(String),
     /// A pack or manifest larger than any real one.
+    #[error("{0}: too big")]
     TooBig(String),
     /// A name or donor that is not lower case letters, digits and `_`.
+    #[error("{MANIFEST}: `{0}` is not a model name (lower case letters, digits and `_`)", MANIFEST = MANIFEST)]
     Name(String),
     /// A pack with no entries.
+    #[error("{MANIFEST}: no models", MANIFEST = MANIFEST)]
     NoEntries,
     /// An entry of another kind than a model.
-    Kind {
-        entry: String,
-        kind: u64,
-    },
+    #[error("{MANIFEST}: {entry} is of kind {kind}, not a model ({MODEL_KIND})", MANIFEST = MANIFEST, MODEL_KIND = MODEL_KIND)]
+    Kind { entry: String, kind: u64 },
     /// An entry that is not one of the donor's models.
-    NotDonors {
-        entry: String,
-        donor: String,
-    },
+    #[error("{MANIFEST}: {entry} is none of the models of {donor} (`{donor}`, `_hi`, `_mid`)", MANIFEST = MANIFEST)]
+    NotDonors { entry: String, donor: String },
     /// A body not the size its flags give.
+    #[error("{file}: {have} bytes, not the {size} its flags give")]
     Size {
         file: String,
         have: usize,
         size: u64,
     },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Zip(e) => write!(f, "{e}"),
-            Self::Read(e) => write!(f, "{e}"),
-            Self::Json(e) => write!(f, "{e}"),
-            Self::Format(n) => write!(
-                f,
-                "{PACKAGE}: package format {n}; Autoport reads format {FORMAT}"
-            ),
-            Self::NoVehicles(types) => write!(
-                f,
-                "{PACKAGE}: no vehicle; its items ({}) are not loaded",
-                types.join(", ")
-            ),
-            Self::Missing(name) => write!(f, "{name}: not in the pack"),
-            Self::TooBig(name) => write!(f, "{name}: too big"),
-            Self::Name(name) => write!(
-                f,
-                "{MANIFEST}: `{name}` is not a model name (lower case letters, digits and `_`)"
-            ),
-            Self::NoEntries => write!(f, "{MANIFEST}: no models"),
-            Self::Kind { entry, kind } => write!(
-                f,
-                "{MANIFEST}: {entry} is of kind {kind}, not a model ({MODEL_KIND})"
-            ),
-            Self::NotDonors { entry, donor } => write!(
-                f,
-                "{MANIFEST}: {entry} is none of the models of {donor} (`{donor}`, `_hi`, `_mid`)"
-            ),
-            Self::Size { file, have, size } => {
-                write!(f, "{file}: {have} bytes, not the {size} its flags give")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<unpack::Error> for Error {
-    fn from(e: unpack::Error) -> Self {
-        Self::Zip(e)
-    }
 }
 
 /// What a package holds.

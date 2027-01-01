@@ -4,7 +4,6 @@
 //! Layouts: `FORMATS.md`, "vicerpf" and "Multivia recipe".
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::io::Read;
 
 use crate::ir::installer::{File, Installer, Make, Patch, Piece};
@@ -13,47 +12,33 @@ use crate::names::VicerpfKey;
 use crate::text::{self, SHA_LEN};
 
 /// Why a vicerpf mod's files, an installer's `liste.txt` and diffs, or an `MVP1` recipe do not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// `vicerpf-mod.json` is not JSON.
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
     /// `vicerpf-mod.json` has no `name`.
+    #[error("vicerpf-mod.json has no name")]
     NoName,
     /// A `liste.txt` line (from 1) does not parse.
+    #[error("liste.txt line {line}: not `kind|path|size|sha256|sha256|entry`")]
     ListeLine { line: usize },
     /// A `liste.txt` path leaves the mod folder.
+    #[error("liste.txt line {line}: unsafe path {path}")]
     ListePath { line: usize, path: String },
     /// A diff reaches outside itself or its result.
+    #[error("damaged diff")]
     Diff,
     /// A `liste.txt` line names an entry `modifs.zip` lacks.
+    #[error("{path}: no {entry} in modifs.zip")]
     NoEntry { path: String, entry: String },
     /// Not `MVP1`, or its body is damaged.
+    #[error("damaged MVP1 recipe")]
     Recipe,
     /// A recipe's path leaves the mod folder.
+    #[error("unsafe path {0}")]
     RecipePath(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{e}"),
-            Self::NoName => f.write_str("vicerpf-mod.json has no name"),
-            Self::ListeLine { line } => write!(
-                f,
-                "liste.txt line {line}: not `kind|path|size|sha256|sha256|entry`"
-            ),
-            Self::ListePath { line, path } => {
-                write!(f, "liste.txt line {line}: unsafe path {path}")
-            }
-            Self::Diff => f.write_str("damaged diff"),
-            Self::NoEntry { path, entry } => write!(f, "{path}: no {entry} in modifs.zip"),
-            Self::Recipe => f.write_str("damaged MVP1 recipe"),
-            Self::RecipePath(path) => write!(f, "unsafe path {path}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A car a vicerpf mod adds.
 #[derive(Debug, Clone, PartialEq, Eq)]

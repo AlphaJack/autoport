@@ -8,7 +8,6 @@
 //! raises the vehicle model pool. FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::io;
 use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
@@ -46,131 +45,70 @@ use sources::{folder_files, mod_files, no_car_mod, read_files, write_files};
 
 type R<T> = Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Car(carcopy::Error),
-    Archives(game::Error),
-    Unpack(unpack::Error),
-    Pool(gameconfig::Error),
-    S21(s21cars::Error),
-    Oasis(oasis::Error),
-    Bikepack(bikepack::Error),
-    ForgeEdits(crate::write::forge::Error),
-    Czft(czft::Error),
-    Multivia(multivia::Error),
-    OpenSix(opensix_pack::Error),
-    Lncar(lncar::Error),
-    Catalogue(catalogue::Error),
-    Rows(rows::Error),
-    File(FileError),
+    #[error("{0}")]
+    Car(#[from] carcopy::Error),
+    #[error("{0}")]
+    Archives(#[from] game::Error),
+    #[error("{0}")]
+    Unpack(#[from] unpack::Error),
+    #[error("{0}")]
+    Pool(#[from] gameconfig::Error),
+    #[error("{0}")]
+    S21(#[from] s21cars::Error),
+    #[error("{0}")]
+    Oasis(#[source] oasis::Error),
+    #[error("{0}")]
+    Bikepack(#[source] bikepack::Error),
+    #[error("{0}")]
+    ForgeEdits(#[source] crate::write::forge::Error),
+    #[error("{0}")]
+    Czft(#[source] czft::Error),
+    #[error("{0}")]
+    Multivia(#[source] multivia::Error),
+    #[error("{0}")]
+    OpenSix(#[source] opensix_pack::Error),
+    #[error("{0}")]
+    Lncar(#[from] lncar::Error),
+    #[error("{0}")]
+    Catalogue(#[source] catalogue::Error),
+    #[error("{0}")]
+    Rows(#[source] rows::Error),
+    #[error("{0}")]
+    File(#[from] FileError),
     /// A file of the cache can't be read or written.
-    Io(io::Error),
+    #[error("{0}")]
+    Io(#[from] io::Error),
     /// The component names no donor car.
+    #[error("no donor")]
     NoDonor,
     /// A `modifs.zip` entry can't be read.
-    ZipEntry {
-        name: String,
-        source: io::Error,
-    },
+    #[error("{name}: {source}")]
+    ZipEntry { name: String, source: io::Error },
     /// A `liste.txt` diff reaches outside its source.
+    #[error("a diff reaches outside its source")]
     Diff,
     /// `car copy` did not make a file the list names.
+    #[error("{0}: car copy did not make it")]
     NotMade(String),
     /// `car copy` made other bytes than the list's diff is for.
+    #[error("{0}: car copy made other bytes")]
     OtherBytes(String),
     /// Neither form of the game's entry is the one the list's diff is for.
+    #[error("{0}: not the game's bytes the diff is for")]
     NotGameBytes(String),
     /// A file made is not the one the list names.
+    #[error("{0}: made other bytes than the pack lists")]
     NotListed(String),
     /// A cached range's name is not `<file>@<offset>`.
+    #[error("bad range name")]
     RangeName,
     /// A cached range's offset is not hex.
-    RangeOffset(ParseIntError),
+    #[error("{0}")]
+    RangeOffset(#[source] ParseIntError),
 }
 
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Car(e) => write!(f, "{e}"),
-            Self::Archives(e) => write!(f, "{e}"),
-            Self::Unpack(e) => write!(f, "{e}"),
-            Self::Pool(e) => write!(f, "{e}"),
-            Self::S21(e) => write!(f, "{e}"),
-            Self::Oasis(e) => write!(f, "{e}"),
-            Self::Bikepack(e) => write!(f, "{e}"),
-            Self::ForgeEdits(e) => write!(f, "{e}"),
-            Self::Czft(e) => write!(f, "{e}"),
-            Self::Multivia(e) => write!(f, "{e}"),
-            Self::OpenSix(e) => write!(f, "{e}"),
-            Self::Lncar(e) => write!(f, "{e}"),
-            Self::Catalogue(e) => write!(f, "{e}"),
-            Self::Rows(e) => write!(f, "{e}"),
-            Self::File(e) => write!(f, "{e}"),
-            Self::Io(e) => write!(f, "{e}"),
-            Self::NoDonor => f.write_str("no donor"),
-            Self::ZipEntry { name, source } => write!(f, "{name}: {source}"),
-            Self::Diff => f.write_str("a diff reaches outside its source"),
-            Self::NotMade(path) => write!(f, "{path}: car copy did not make it"),
-            Self::OtherBytes(path) => write!(f, "{path}: car copy made other bytes"),
-            Self::NotGameBytes(path) => {
-                write!(f, "{path}: not the game's bytes the diff is for")
-            }
-            Self::NotListed(path) => write!(f, "{path}: made other bytes than the pack lists"),
-            Self::RangeName => f.write_str("bad range name"),
-            Self::RangeOffset(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<carcopy::Error> for Error {
-    fn from(e: carcopy::Error) -> Self {
-        Self::Car(e)
-    }
-}
-
-impl From<game::Error> for Error {
-    fn from(e: game::Error) -> Self {
-        Self::Archives(e)
-    }
-}
-
-impl From<unpack::Error> for Error {
-    fn from(e: unpack::Error) -> Self {
-        Self::Unpack(e)
-    }
-}
-
-impl From<gameconfig::Error> for Error {
-    fn from(e: gameconfig::Error) -> Self {
-        Self::Pool(e)
-    }
-}
-
-impl From<s21cars::Error> for Error {
-    fn from(e: s21cars::Error) -> Self {
-        Self::S21(e)
-    }
-}
-
-impl From<lncar::Error> for Error {
-    fn from(e: lncar::Error) -> Self {
-        Self::Lncar(e)
-    }
-}
-
-impl From<FileError> for Error {
-    fn from(e: FileError) -> Self {
-        Self::File(e)
-    }
-}
-
-impl From<io::Error> for Error {
-    fn from(e: io::Error) -> Self {
-        Self::Io(e)
-    }
-}
 type Files = BTreeMap<String, Vec<u8>>;
 
 const STAMP: &str = ".inputs";

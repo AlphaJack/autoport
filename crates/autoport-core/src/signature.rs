@@ -9,8 +9,6 @@
 //! files that need it ([`crate::session::Session::unsigned`]). The hosts read and write the
 //! memory; this module finds the place.
 
-use std::fmt;
-
 use crate::foreign::{self, Held};
 use crate::le;
 
@@ -41,39 +39,30 @@ const COFF: usize = 20;
 const SECTION: usize = 40;
 
 /// Why the check is left on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// The image's headers do not read as a PE image's.
+    #[error("the game image's headers do not read")]
     Headers,
     /// The check's bytes are in the image this many times, not once.
+    #[error("found {0} times in the game, left alone")]
     Found(usize),
     /// The image's bytes at this RVA can't be read.
+    #[error("the game image at +0x{0:x} can't be read")]
     Unread(usize),
     /// The host refused to write the bytes.
+    #[error("{0} failed")]
     Refused(&'static str),
     /// The host gave no game image.
+    #[error("the host gave no game image")]
     NoImage,
     /// Another mod patches the place, or will at boot: left to it.
+    #[error("another mod patches it; left to that mod")]
     Taken,
     /// Another mod's patch is over the place, read: left to it.
+    #[error("another mod patches it: {0}; left to that mod")]
     Held(Held),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Headers => f.write_str("the game image's headers do not read"),
-            Self::Found(n) => write!(f, "found {n} times in the game, left alone"),
-            Self::Unread(rva) => write!(f, "the game image at +0x{rva:x} can't be read"),
-            Self::Refused(how) => write!(f, "{how} failed"),
-            Self::NoImage => f.write_str("the host gave no game image"),
-            Self::Taken => f.write_str("another mod patches it; left to that mod"),
-            Self::Held(h) => write!(f, "another mod patches it: {h}; left to that mod"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A section of the image: where it starts (RVA) and its size in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

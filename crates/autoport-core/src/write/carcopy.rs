@@ -7,7 +7,6 @@
 //! the files for the VISE package. Layout and delivery: FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use vicerpf_cars::newcar::{self, Donor, Package};
 use vicerpf_cars::write::loose_resource;
@@ -30,124 +29,76 @@ pub use staging::{Apply, Edit, Keyed, Target, Virt, addons, install, install_mer
 
 type R<T> = Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Open(OpenError),
-    Archives(game::Error),
+    #[error("{0}")]
+    Open(#[from] OpenError),
+    #[error("{0}")]
+    Archives(#[from] game::Error),
     /// vicerpf can't read, copy or patch a table.
-    Vicerpf(anyhow::Error),
-    Dir(FileError),
+    #[error("{0:#}")]
+    Vicerpf(#[from] anyhow::Error),
+    #[error("{0}")]
+    Dir(#[source] FileError),
     /// The game has no nested archive of that name.
+    #[error("the game has no {0}.rpf")]
     NoNested(String),
+    #[error("the vehicle metadata has no vehiclecontent.zmt")]
     NoContent,
     /// `name` is not one of the game's `cars` cars.
-    NotStock {
-        name: String,
-        cars: usize,
-    },
+    #[error("{name} is not one of the game's {cars} cars")]
+    NotStock { name: String, cars: usize },
     /// The donor has no `vehicleinfo` of its own.
+    #[error("{0} has no file of its own to copy")]
     NoOwnFile(String),
     /// A model of the donor is not beside its class file.
+    #[error("no {0}.zft beside its class file")]
     NoModel(String),
+    #[error("data.rpf has no vehiclehandling.zmt")]
     NoHandling,
+    #[error("the English text archive has no global table")]
     NoTextTable,
     /// The new name is a stock car's.
+    #[error("the game has a car named {0}")]
     CarTaken(String),
     /// The new name is a model's in `file`.
-    ModelTaken {
-        name: String,
-        file: String,
-    },
+    #[error("the game has a model named {name} ({file})")]
+    ModelTaken { name: String, file: String },
     /// The new name is taken in a metadata table.
+    #[error("{archive}/{table:016x}: {why}")]
     Taken {
         archive: String,
         table: u64,
         why: String,
     },
     /// The new name's text label is taken.
+    #[error("the game's text table already has the label {0}")]
     LabelTaken(String),
     /// A mod path names no archive.
+    #[error("{0}: no archive")]
     NoArchive(String),
     /// An archive has no entries of its own.
+    #[error("{0} has no entries")]
     NoEntries(String),
     /// A mod path or file name has no extension.
+    #[error("{0}: no extension")]
     NoExtension(String),
     /// The game has no entry by that path or name.
+    #[error("the game has no {0}")]
     NoEntry(String),
     /// A raw resource's pointer, at `at` in its virtual block, points past the end of its block.
-    StrayPointer {
-        at: usize,
-        target: u64,
-    },
+    #[error("the pointer at 0x{at:x} (0x{target:x}) is past the end of its block")]
+    StrayPointer { at: usize, target: u64 },
     /// A raw resource's part lies across two of the game's memory blocks (vicerpf's `cut`).
+    #[error("{0}")]
     Cut(String),
     /// An s21 car's change of a shared table does not apply.
+    #[error("{path}: {error}")]
     S21 {
         path: String,
+        #[source]
         error: crate::write::s21build::Error,
     },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Open(e) => write!(f, "{e}"),
-            Self::Archives(e) => write!(f, "{e}"),
-            Self::Vicerpf(e) => write!(f, "{e:#}"),
-            Self::Dir(e) => write!(f, "{e}"),
-            Self::NoNested(nested) => write!(f, "the game has no {nested}.rpf"),
-            Self::NoContent => f.write_str("the vehicle metadata has no vehiclecontent.zmt"),
-            Self::NotStock { name, cars } => {
-                write!(f, "{name} is not one of the game's {cars} cars")
-            }
-            Self::NoOwnFile(name) => write!(f, "{name} has no file of its own to copy"),
-            Self::NoModel(model) => write!(f, "no {model}.zft beside its class file"),
-            Self::NoHandling => f.write_str("data.rpf has no vehiclehandling.zmt"),
-            Self::NoTextTable => f.write_str("the English text archive has no global table"),
-            Self::CarTaken(name) => write!(f, "the game has a car named {name}"),
-            Self::ModelTaken { name, file } => {
-                write!(f, "the game has a model named {name} ({file})")
-            }
-            Self::Taken {
-                archive,
-                table,
-                why,
-            } => write!(f, "{archive}/{table:016x}: {why}"),
-            Self::LabelTaken(label) => {
-                write!(f, "the game's text table already has the label {label}")
-            }
-            Self::NoArchive(path) => write!(f, "{path}: no archive"),
-            Self::NoEntries(file) => write!(f, "{file} has no entries"),
-            Self::NoExtension(path) => write!(f, "{path}: no extension"),
-            Self::NoEntry(path) => write!(f, "the game has no {path}"),
-            Self::StrayPointer { at, target } => write!(
-                f,
-                "the pointer at 0x{at:x} (0x{target:x}) is past the end of its block"
-            ),
-            Self::Cut(why) => f.write_str(why),
-            Self::S21 { path, error } => write!(f, "{path}: {error}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<OpenError> for Error {
-    fn from(e: OpenError) -> Self {
-        Self::Open(e)
-    }
-}
-
-impl From<game::Error> for Error {
-    fn from(e: game::Error) -> Self {
-        Self::Archives(e)
-    }
-}
-
-impl From<anyhow::Error> for Error {
-    fn from(e: anyhow::Error) -> Self {
-        Self::Vicerpf(e)
-    }
 }
 
 /// The nested archive with every car's records, as `packs.rpf` names it.

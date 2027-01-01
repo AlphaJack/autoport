@@ -12,7 +12,6 @@
 //! car's register is, in place of rows cloned from the donor. FORMATS.md -> "Czft (`car.txt`)".
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 use vicerpf_cars::write::read_loose;
@@ -38,45 +37,30 @@ const TYPE: &str = "_0x";
 /// A list's item, as vicerpf writes it.
 const ITEM: &str = MetaTag::Item.as_str();
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Vicerpf(anyhow::Error),
-    Diff(table_diff::Error),
-    Json(serde_json::Error),
+    #[error("{0:#}")]
+    Vicerpf(#[source] anyhow::Error),
+    #[error("{0}")]
+    Diff(#[from] table_diff::Error),
+    #[error("the copy's handling patch: {0}")]
+    Json(#[source] serde_json::Error),
+    #[error("the copy has no handling patch")]
     NoPatch,
     /// A record type is not `_0x` and 8 hex digits.
+    #[error("{HANDLING}: record type {0}", HANDLING = HANDLING)]
     Type(String),
+    #[error("the copy has no class file")]
     NoClass,
     /// The catalogue does not read as a register.
-    Register(register::Error),
+    #[error("vehicle catalogue: {0}")]
+    Register(#[source] register::Error),
     /// The catalogue resource ends before its virtual section does.
+    #[error("vehicle catalogue: a resource cut short")]
     CutShort,
     /// The handling table is not the game's with rows appended.
-    S21(crate::write::s21build::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Vicerpf(e) => write!(f, "{e:#}"),
-            Self::Diff(e) => write!(f, "{e}"),
-            Self::Json(e) => write!(f, "the copy's handling patch: {e}"),
-            Self::NoPatch => f.write_str("the copy has no handling patch"),
-            Self::Type(t) => write!(f, "{HANDLING}: record type {t}"),
-            Self::NoClass => f.write_str("the copy has no class file"),
-            Self::Register(e) => write!(f, "vehicle catalogue: {e}"),
-            Self::CutShort => write!(f, "vehicle catalogue: a resource cut short"),
-            Self::S21(e) => write!(f, "{HANDLING}: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<table_diff::Error> for Error {
-    fn from(e: table_diff::Error) -> Self {
-        Self::Diff(e)
-    }
+    #[error("{HANDLING}: {0}", HANDLING = HANDLING)]
+    S21(#[source] crate::write::s21build::Error),
 }
 
 /// A name's hash as vicerpf shows a field of text.

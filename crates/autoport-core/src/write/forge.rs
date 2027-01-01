@@ -5,31 +5,21 @@
 //! `edits` reads the manifest).
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use crate::error::HandlingError;
 use crate::ir::ForgeEdits;
 use crate::names::FORGE_MANIFEST;
 use crate::write::bikepack::set_handling;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// The fields don't go in the copy's handling record.
-    Handling(HandlingError),
+    #[error("{FORGE_MANIFEST}: handlingOverrides: {0}", FORGE_MANIFEST = FORGE_MANIFEST)]
+    Handling(#[source] HandlingError),
     /// The copy's labels don't read.
-    Json(serde_json::Error),
+    #[error("{FORGE_MANIFEST}: {0}", FORGE_MANIFEST = FORGE_MANIFEST)]
+    Json(#[source] serde_json::Error),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Handling(e) => write!(f, "{FORGE_MANIFEST}: handlingOverrides: {e}"),
-            Self::Json(e) => write!(f, "{FORGE_MANIFEST}: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// `edits` put in the copy's files: the handling values in its handling patch, the names in its
 /// American English labels, which stand for every language's.

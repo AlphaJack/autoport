@@ -10,7 +10,6 @@
 //! they are kept by those names only, and set as a `.bikepack`'s handling values are.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use serde_json::Value as Json;
 
@@ -27,29 +26,17 @@ pub mod labels;
 /// The file of an installed add-on.
 pub use crate::names::FORGE_MANIFEST as MANIFEST;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{MANIFEST}: {0}", MANIFEST = MANIFEST)]
+    Json(#[source] serde_json::Error),
     /// A field Vehicle Forge's `FIELDS` doesn't have, or a value that is not a number.
+    #[error("{MANIFEST}: handlingOverrides {0}: not a field Vehicle Forge sets, or not a number", MANIFEST = MANIFEST)]
     Field(String),
     /// A catalogue edit of a value Vehicle Forge does not write.
+    #[error("{MANIFEST}: {0}: not a value Vehicle Forge writes", MANIFEST = MANIFEST)]
     Edit(ForgeKey),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{MANIFEST}: {e}"),
-            Self::Field(k) => write!(
-                f,
-                "{MANIFEST}: handlingOverrides {k}: not a field Vehicle Forge sets, or not a number"
-            ),
-            Self::Edit(k) => write!(f, "{MANIFEST}: {k}: not a value Vehicle Forge writes"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A `package.json`, read once: its values by key, and the keys no [`ForgeKey`] names.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

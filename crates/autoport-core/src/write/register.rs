@@ -23,79 +23,58 @@ use crate::span::Span;
 use vicerpf_core::hash::joaat as h32;
 
 /// Why a register does not read, or a car can't be made from the donor's.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
     /// A game file ends before the bytes read.
+    #[error("a game file is cut short")]
     CutShort,
     /// A list of a kind of value not known (its kind).
+    #[error("a register list of an unknown kind ({0:x})")]
     ListKind(u32),
+    #[error("a register's text has no end")]
     TextEnd,
+    #[error("a register is too short")]
     TooShort,
+    #[error("a register has no root")]
     NoRoot,
     /// A pointer that is not into the register's blocks.
+    #[error("a register is not laid out as expected")]
     Unlaid,
+    #[error("a register points outside itself")]
     Outside,
     /// No structure of this name hash.
+    #[error("a register has no structure {0:08x}")]
     NoStructure(u32),
+    #[error("a register structure runs past its end")]
     StructurePastEnd,
+    #[error("a register list without its element's kind")]
     ListElement,
+    #[error("a register list runs past its end")]
     ListPastEnd,
+    #[error("a register piece runs past the register")]
     PiecePastEnd,
+    #[error("a register list in a block of another kind")]
     ListInOtherBlock,
     /// The donor's vehicleinfo has no car record.
+    #[error("the donor's vehicleinfo has no car in it")]
     NoCar,
     /// A record of the donor is named as the donor.
+    #[error("a record of the donor has the donor's own name: pick another donor")]
     DonorNamed,
     /// The new car's name is a record name of the game already.
+    #[error("the name {0} is already used in the game: pick another")]
     NameUsed(String),
+    #[error("the new name is longer than the donor's")]
     NameTooLong,
     /// The donor's car record does not load this file of its own.
+    #[error("the donor's record does not load its own {0}: pick another donor")]
     NotLoaded(&'static str),
+    #[error("a record of the new car still has the game's name")]
     GameName,
+    #[error("a record the new car shares with the donor was changed")]
     SharedChanged,
 }
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::CutShort => f.write_str("a game file is cut short"),
-            Self::ListKind(k) => write!(f, "a register list of an unknown kind ({k:x})"),
-            Self::TextEnd => f.write_str("a register's text has no end"),
-            Self::TooShort => f.write_str("a register is too short"),
-            Self::NoRoot => f.write_str("a register has no root"),
-            Self::Unlaid => f.write_str("a register is not laid out as expected"),
-            Self::Outside => f.write_str("a register points outside itself"),
-            Self::NoStructure(t) => write!(f, "a register has no structure {t:08x}"),
-            Self::StructurePastEnd => f.write_str("a register structure runs past its end"),
-            Self::ListElement => f.write_str("a register list without its element's kind"),
-            Self::ListPastEnd => f.write_str("a register list runs past its end"),
-            Self::PiecePastEnd => f.write_str("a register piece runs past the register"),
-            Self::ListInOtherBlock => f.write_str("a register list in a block of another kind"),
-            Self::NoCar => f.write_str("the donor's vehicleinfo has no car in it"),
-            Self::DonorNamed => {
-                f.write_str("a record of the donor has the donor's own name: pick another donor")
-            }
-            Self::NameUsed(name) => {
-                write!(
-                    f,
-                    "the name {name} is already used in the game: pick another"
-                )
-            }
-            Self::NameTooLong => f.write_str("the new name is longer than the donor's"),
-            Self::NotLoaded(k) => write!(
-                f,
-                "the donor's record does not load its own {k}: pick another donor"
-            ),
-            Self::GameName => f.write_str("a record of the new car still has the game's name"),
-            Self::SharedChanged => {
-                f.write_str("a record the new car shares with the donor was changed")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<le::Short> for Error {
     fn from(_: le::Short) -> Self {

@@ -8,7 +8,6 @@
 //! FORMATS.md -> "s21carloader car". The combining logic is s21build's (`s21build.rs`).
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar;
@@ -42,86 +41,42 @@ use crate::write::valet_lamps::{self, Presets, Request};
 
 type R<T> = Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Car(carcopy::Error),
-    Archives(game::Error),
-    S21(s21build::Error),
-    Read(s21::Error),
-    File(FileError),
+    #[error("{0}")]
+    Car(#[from] carcopy::Error),
+    #[error("{0}")]
+    Archives(#[from] game::Error),
+    #[error("{0}")]
+    S21(#[from] s21build::Error),
+    #[error("{0}")]
+    Read(#[from] s21::Error),
+    #[error("{0}")]
+    File(#[from] FileError),
     /// A key of `s21car.json` is not hex.
+    #[error("{0:?} is not a hex key")]
     Hex(String),
     /// A file the car names is not one of its own (outside its folder, or not in its DLL).
+    #[error("{0}: not a file of the car")]
     NotInCar(String),
     /// An `S21DIFF1` graft names no stock entry it changes.
+    #[error("{0}: a change file without the entry it changes")]
     NoStock(String),
     /// A graft's type is not one the game's index stores.
+    #[error("type {0} out of range")]
     Type(u32),
     /// A texture patch's game file is not the one it was made for.
+    #[error("{0} does not hold the bytes the texture patch was made for (another game version?)")]
     PatchStock(String),
     /// The car's handling values do not go in its row.
-    Handling(HandlingError),
+    #[error("the car's handling row: {0}")]
+    Handling(#[source] HandlingError),
     /// The game's handling list did not change with the car's row in it.
+    #[error("the game's handling list did not take the car's row")]
     NoHandlingRow,
     /// The game's light presets are not laid out as the car's own preset needs.
-    Lamps(valet_lamps::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Car(e) => write!(f, "{e}"),
-            Self::Archives(e) => write!(f, "{e}"),
-            Self::S21(e) => write!(f, "{e}"),
-            Self::Read(e) => write!(f, "{e}"),
-            Self::File(e) => write!(f, "{e}"),
-            Self::Hex(v) => write!(f, "{v:?} is not a hex key"),
-            Self::NotInCar(p) => write!(f, "{p}: not a file of the car"),
-            Self::NoStock(p) => write!(f, "{p}: a change file without the entry it changes"),
-            Self::Type(t) => write!(f, "type {t} out of range"),
-            Self::PatchStock(file) => write!(
-                f,
-                "{file} does not hold the bytes the texture patch was made for (another game version?)"
-            ),
-            Self::Handling(e) => write!(f, "the car's handling row: {e}"),
-            Self::NoHandlingRow => {
-                f.write_str("the game's handling list did not take the car's row")
-            }
-            Self::Lamps(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<carcopy::Error> for Error {
-    fn from(e: carcopy::Error) -> Self {
-        Self::Car(e)
-    }
-}
-
-impl From<game::Error> for Error {
-    fn from(e: game::Error) -> Self {
-        Self::Archives(e)
-    }
-}
-
-impl From<s21build::Error> for Error {
-    fn from(e: s21build::Error) -> Self {
-        Self::S21(e)
-    }
-}
-
-impl From<s21::Error> for Error {
-    fn from(e: s21::Error) -> Self {
-        Self::Read(e)
-    }
-}
-
-impl From<FileError> for Error {
-    fn from(e: FileError) -> Self {
-        Self::File(e)
-    }
+    #[error("{0}")]
+    Lamps(#[source] valet_lamps::Error),
 }
 
 /// Bumped when the output for the same inputs changes.

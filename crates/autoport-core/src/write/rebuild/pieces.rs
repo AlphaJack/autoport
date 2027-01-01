@@ -1,38 +1,23 @@
 //! A resource's pack pieces put back into its stock data, chunk by chunk (a `patches.txt` pack's
 //! decoded chunks, `read/formats/patches_txt.rs`).
 
-use std::fmt;
-
 /// Why a resource's pieces don't go back into it.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum PiecesError {
     /// The stock data is not as long as its chunks.
+    #[error("stock data is {stock} bytes, its chunks {chunks}")]
     StockSize { stock: usize, chunks: u64 },
     /// A piece names a chunk the resource does not have.
+    #[error("no chunk {0}")]
     NoChunk(usize),
     /// A piece is not its chunk's size.
+    #[error("chunk {chunk} is {size} bytes, the pack's {piece}")]
     ChunkSize {
         chunk: usize,
         size: u32,
         piece: usize,
     },
 }
-
-impl fmt::Display for PiecesError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::StockSize { stock, chunks } => {
-                write!(f, "stock data is {stock} bytes, its chunks {chunks}")
-            }
-            Self::NoChunk(k) => write!(f, "no chunk {k}"),
-            Self::ChunkSize { chunk, size, piece } => {
-                write!(f, "chunk {chunk} is {size} bytes, the pack's {piece}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for PiecesError {}
 
 /// The decoded `stock` data of a resource whose chunks have `sizes`, with `pieces` (chunk index,
 /// decoded bytes) in place of those chunks.

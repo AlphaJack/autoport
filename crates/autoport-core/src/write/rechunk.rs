@@ -3,51 +3,33 @@
 //! Each changed chunk is recompressed into its stock stored + pad bytes, so the archive's index
 //! stays as it is. FORMATS.md -> "Whole tables as byte ranges".
 
-use std::fmt;
 use std::io::{self, Write as _};
 use std::num::NonZeroU64;
 
 type R<T> = Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// The stream is longer than its room.
+    #[error("{len} bytes do not fit in {size}")]
     TooLong { len: usize, size: usize },
     /// No mix of empty blocks fills the gap.
+    #[error("a gap of {0} bytes can't be filled with empty blocks")]
     Gap(usize),
     /// The compressor failed.
-    Compress(io::Error),
+    #[error("{0}")]
+    Compress(#[source] io::Error),
     /// Not even zopfli's stream fits.
+    #[error("{len} bytes recompress to {zopfli} (zopfli), room is {stored} + {pad}: {error}")]
     NoRoom {
         len: usize,
         zopfli: usize,
         stored: usize,
         pad: usize,
+        #[source]
         error: Box<Self>,
     },
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::TooLong { len, size } => write!(f, "{len} bytes do not fit in {size}"),
-            Self::Gap(gap) => write!(f, "a gap of {gap} bytes can't be filled with empty blocks"),
-            Self::Compress(e) => write!(f, "{e}"),
-            Self::NoRoom {
-                len,
-                zopfli,
-                stored,
-                pad,
-                error,
-            } => write!(
-                f,
-                "{len} bytes recompress to {zopfli} (zopfli), room is {stored} + {pad}: {error}"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Zopfli passes for a chunk that zlib's best level does not fit.
 const ZOPFLI_PASSES: u64 = 15;
