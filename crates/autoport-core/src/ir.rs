@@ -36,6 +36,17 @@ pub type HandlingField = HandlingValue;
 /// A field of a new car's catalogue rows, by its name in the table's own schema.
 pub type CatalogueField = catalogue::Set;
 
+/// A Vehicle Forge installed add-on's own edits of its car copy, decoded from its `package.json`
+/// (`read/forge.rs` `edits`); `write/forge.rs` puts them in the copy.
+#[derive(Debug, Clone, Default)]
+pub struct ForgeEdits {
+    /// Its `handlingOverrides`, as fields of the handling records.
+    pub handling: Vec<HandlingField>,
+    /// Its names for the text tables, by label key, none empty; `None` when it names none (no
+    /// label version).
+    pub texts: Option<Vec<(String, String)>>,
+}
+
 /// Handling fields by name (Vehicle Forge's, `compiler/handling_catalog.py` `FIELDS`, and those
 /// vicerpf's `gta5 handling` carries over, `src/gta5.rs`) -> (record type, the field's path in it,
 /// as `.bikepack` handling keys). Each place is a field of the game's handling schema, found once

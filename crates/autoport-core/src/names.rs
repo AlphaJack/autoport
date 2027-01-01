@@ -165,6 +165,9 @@ names! {
     }
 }
 
+/// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
+pub const FORGE_MANIFEST: &str = "package.json";
+
 names! {
     /// A key of an add-on's `package.json` as Vehicle Forge installs it (`research/startup_package.py` `build`), or of
     /// one of its objects.

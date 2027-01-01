@@ -164,8 +164,8 @@ pub(super) fn mod_files(
             if records && game.files().is_file(&manifest) {
                 let m = game.files().read(&manifest).map_err(error::at(&manifest))?;
                 let m = crate::read::forge::Manifest::read(&m).map_err(Error::Forge)?;
-                crate::write::forge::handling(&mut files, &m).map_err(Error::Forge)?;
-                crate::write::forge::texts(&mut files, &m).map_err(Error::Forge)?;
+                let edits = crate::read::forge::edits(&m).map_err(Error::Forge)?;
+                crate::write::forge::apply(&mut files, &edits).map_err(Error::ForgeEdits)?;
             }
             if c.format == Format::CzftAddon {
                 log.extend(czft_rows(game, &mut files, &c.path, copy)?);
