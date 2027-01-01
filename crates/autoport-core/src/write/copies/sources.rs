@@ -11,6 +11,7 @@ use super::{Error, Files, PIECE, R, RECORDS};
 use crate::error;
 use crate::files::Op;
 use crate::ir::Format;
+use crate::ir::recipe::Build;
 use crate::model::{CarCopy, Component, CopySource};
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
