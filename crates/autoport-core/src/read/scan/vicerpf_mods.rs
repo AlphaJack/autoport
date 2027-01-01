@@ -4,14 +4,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::Path;
+use std::sync::Arc;
 
 use super::names::{ext, folder_label, model_stem, stock_or_part};
 use super::walk::ancestor_named;
 use super::{COPY, ReadError};
 use crate::files::{Files, Located as _, files_under};
 use crate::ir::Format;
+use crate::ir::recipe::Build;
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
-use crate::read::formats::vicerpf;
+use crate::read::formats::{mvp1, vicerpf};
 
 /// Largest file read whole to sniff a build recipe.
 const MAX_BUILD_RECIPE: u64 = 64 << 20;
@@ -21,12 +23,13 @@ pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     if fs.meta(f).map_or(true, |m| m.len > MAX_BUILD_RECIPE) {
         return pack.errors.push(PackError::TooBig(f.to_path_buf()));
     }
-    let read = fs
-        .read(f)
-        .map_err(ReadError::Io)
-        .and_then(|b| vicerpf::build_recipe(&b).map_err(ReadError::Vicerpf));
-    let r = match read {
-        Ok(r) => r,
+    let read = fs.read(f).map_err(ReadError::Io).and_then(|b| {
+        let listed = vicerpf::build_recipe(&b).map_err(ReadError::Vicerpf)?;
+        let recipe = mvp1::decode(&b).map_err(ReadError::Vicerpf)?;
+        Ok((listed, recipe))
+    });
+    let (r, recipe) = match read {
+        Ok(read) => read,
         Err(e) => return pack.errors.push(PackError::unread(f, e)),
     };
     let mut c = Component::new(Format::BuildRecipe, f.to_path_buf(), folder_label(pack, f));
@@ -43,7 +46,11 @@ pub(super) fn read_build_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
                 shown: shown.unwrap_or_else(|| car.clone()),
                 name: car,
                 donor: Some(donor.clone()),
-                source: CopySource::Recipe,
+                source: CopySource::Recipe(Arc::new(Build {
+                    donors: r.donors.clone(),
+                    stock: r.stock.clone(),
+                    recipe,
+                })),
             });
             Support::Planned(COPY)
         }

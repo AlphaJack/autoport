@@ -17,6 +17,27 @@ pub const TRI: usize = 3;
 /// A SHA-256 digest.
 pub type Sha = [u8; SHA_LEN];
 
+/// A recipe as a car copy is built from it (`CopySource::Recipe`, decoded when scanned): the stock
+/// cars its sources are `car copy` outputs of, the game's entries it takes as they are, and every
+/// file it makes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Build {
+    pub donors: Vec<String>,
+    pub stock: Vec<StockPart>,
+    pub recipe: Recipe,
+}
+
+/// A game entry an `MVP1` recipe builds from as it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StockPart {
+    /// Its path among the recipe's sources.
+    pub path: String,
+    /// The game file (`levels.rpf`), its nested archive's key and the entry's key.
+    pub file: String,
+    pub archive: u64,
+    pub key: u64,
+}
+
 /// Every file the recipe makes, in its order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Recipe {

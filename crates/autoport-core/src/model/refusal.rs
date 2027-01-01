@@ -154,6 +154,8 @@ pub enum ForgeFault {
     NotModelId(String),
     /// Its component catalog does not read.
     Catalogue(Failure),
+    /// Its handling overrides or its names do not read (`read/forge.rs` `edits`).
+    Edits(Failure),
     /// One of Vehicle Forge's own checks (`read::forge::checks`).
     Check(ForgeCheck),
     /// A file whose SHA-256 is not the one `package.json` lists for it.
@@ -164,7 +166,7 @@ impl fmt::Display for ForgeFault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotModelId(name) => write!(f, "{name}: not a model id"),
-            Self::Catalogue(e) => write!(f, "{e}"),
+            Self::Catalogue(e) | Self::Edits(e) => write!(f, "{e}"),
             Self::Check(why) => write!(f, "Vehicle Forge would refuse it: {why}"),
             Self::NotListed(file) => write!(f, "{file}: not the file package.json lists"),
         }

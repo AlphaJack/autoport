@@ -236,6 +236,10 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     if let Err(e) = crate::read::forge::catalogue(&doc) {
         why.push(ForgeFault::Catalogue(e.into()));
     }
+    match crate::read::forge::edits(&doc) {
+        Ok(edits) => c.forge = Some(edits),
+        Err(e) => why.push(ForgeFault::Edits(e.into())),
+    }
     why.extend(
         crate::read::forge::checks::package(&doc)
             .into_iter()
