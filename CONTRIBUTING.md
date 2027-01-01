@@ -12,7 +12,7 @@
 
 - If you know exactly where a problem is, or have a feature suggestion in mind, small focused PRs are welcome!
 - The game of a PR must be a [conventional commit](https://www.conventionalcommits.org/): `type(scope): subject`.
-  Types are `feat`, `fix`, `perf`, `refactor`, `docs`, `test` and `chore`. Scopes are `core`, `cli`, `pengvin` and `vise`.
+  Types are `feat`, `fix`, `perf`, `refactor`, `docs`, `test` and `chore`. Scopes are `core`, `cli`, `converter`, `pengvin` and `vise`.
   The subject starts with a lowercase imperative verb, for example `feat(core): load rar archives`.
 - Only `feat`, `fix` and `perf` will appear in the changelog.
 - A breaking change gets `!` after the type or scope, and the PR body must contain "BREAKING CHANGE:" followed by what the user should do to migrate.

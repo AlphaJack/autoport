@@ -28,6 +28,7 @@ jobs:
           scopes: |
             core
             cli
+            converter
             pengvin
             vise
           subjectPattern: ^(?!(?:a|an|the|this|that|each|every|all|no|one)\s)(?![a-z]{3,}ing\s)[a-z]+\s.+$
