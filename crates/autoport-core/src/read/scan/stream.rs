@@ -61,6 +61,7 @@ pub(super) fn read_loose(
         }
         let Some(dir) = f.parent() else { continue };
         match ext(f).as_str() {
+            "dgtex" if super::independent::is_badge(fs, f) => {}
             "dgtex" => *textures.entry(dir.to_path_buf()).or_default() += 1,
             "zft" if is_resource(fs, f) => {
                 if let Some(m) = model_stem(f).filter(|m| stock_or_part(m)) {

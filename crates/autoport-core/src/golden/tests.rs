@@ -82,6 +82,7 @@ golden! {
     s21_ray_tracing: S21, s21::ray_tracing;
     s21_audio_graft: S21, s21::audio_graft;
     hazey_sound: S21, s21::hazey_sound;
+    oasis_independent: S21, s21::independent;
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
     lncar: Cars, packs::lncar;

@@ -55,6 +55,10 @@ pub enum Format {
     OasisAddon,
     /// a PROJECT OASIS project (`.oasis`: `project.json` and `source.glb`), a 3D source.
     OasisProject,
+    /// A PROJECT OASIS independent install (`mods/stream/vi-workshop-independent/`): new cars with
+    /// no donor, their models and startup records in `addon/`, and the game's tables they grow
+    /// shipped whole beside them.
+    OasisIndependent,
     /// VI-VehicleMods' car patch (`.vmpatch`, `VIMODPT1`): byte ranges of the PS5 game's archive.
     VmPatch,
     /// A car recipe (`installer/car.json`): tables and stream parts built from the game at start.
@@ -92,6 +96,7 @@ impl fmt::Display for Format {
             Self::OpenSixFix => "OpenSix Lite car fix",
             Self::OasisAddon => "OASIS add-on",
             Self::OasisProject => "OASIS project",
+            Self::OasisIndependent => "OASIS independent install",
             Self::VmPatch => "VI-VehicleMods car patch",
             Self::CarRecipe => "car.json recipe",
             Self::OpenSixVehicle => "OpenSix vehicle pack",

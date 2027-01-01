@@ -154,6 +154,11 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         Format::ViseStream => !scan::is_v_resource(fs, f),
         // Czft's loader serves its folder's models and other game files by name, but `new/`
         Format::CzftReplace => scan::carloader_serves(rel) && !scan::names_part(rel, "new"),
+        // OASIS's independent cars: their own files; the tables beside them go in as their rows
+        // (`load/independent.rs`)
+        Format::OasisIndependent => rel
+            .parent()
+            .is_some_and(|p| p.as_os_str().eq_ignore_ascii_case(scan::independent::ADDON)),
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => rel.parent() == Some(Path::new("")) && scan::is_resource(fs, f),
         Format::ViseTextures => {

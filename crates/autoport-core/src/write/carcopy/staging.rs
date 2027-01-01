@@ -49,7 +49,8 @@ pub struct Target {
     pub archive: u64,
     pub key: u64,
     /// Its path as a vicerpf mod names it (`data.rpf/data/vehiclehandling.zmt`), when its name is
-    /// known; else `0x<key>` names it.
+    /// known; else `0x<key>` names it. `stream/<name>` names the table by its file name alone, in
+    /// whichever archive of the game holds it (a class sheet): `file` and `archive` are not read.
     pub path: Option<String>,
 }
 
@@ -516,14 +517,24 @@ impl Game {
     /// Applies `e` to its entry in `stock` (read from the game the first time).
     fn edit(&mut self, stock: &mut BTreeMap<String, Stock>, e: Edit) -> R<()> {
         let t = &e.at;
-        let (archive, entry) = self.keyed(
-            Keyed {
-                file: &t.file,
-                archive: t.archive,
-                key: t.key,
-            },
-            None,
-        )?;
+        let (archive, entry) = match t
+            .path
+            .as_deref()
+            .and_then(|p| p.strip_prefix(names::STREAM))
+        {
+            Some(name) => {
+                let s = self.streamed(name)?;
+                (s.archive, s.entry)
+            }
+            None => self.keyed(
+                Keyed {
+                    file: &t.file,
+                    archive: t.archive,
+                    key: t.key,
+                },
+                None,
+            )?,
+        };
         let archives = &self.archives;
         let same = |s: &Stock| {
             s.archive == archive && s.entry.name == entry.name && s.entry.ty == entry.ty

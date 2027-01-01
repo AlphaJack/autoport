@@ -38,7 +38,8 @@ use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::valet;
 use crate::{
-    game, hash, load::s21cars, read::scan, read::unpack, write::gameconfig, write::shared,
+    game, hash, load::independent, load::s21cars, read::scan, read::unpack, write::gameconfig,
+    write::shared,
 };
 
 mod sources;
@@ -482,6 +483,11 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
             .copied()
             .filter(|c| s21cars::is_s21(c))
             .collect(),
+        independent: kept
+            .iter()
+            .copied()
+            .filter(|c| c.format == Format::OasisIndependent && c.support == Support::Ready)
+            .collect(),
     };
     (added, cars)
 }
@@ -568,12 +574,13 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
 }
 
 /// The kept components with new cars: car copies (and packs of models with no car mod), s21
-/// cars, and the one whose pack's plugin's copy of its shared files is used
-/// ([`StagedCopy::chosen`]).
+/// cars, the one whose pack's plugin's copy of its shared files is used
+/// ([`StagedCopy::chosen`]), and OASIS's independent cars.
 struct NewCars<'a> {
     copies: Vec<&'a Component>,
     s21: Vec<&'a Component>,
     staged: Option<&'a Component>,
+    independent: Vec<&'a Component>,
 }
 
 /// What [`shared`] is made from, to tell whether its cache is current.
@@ -587,6 +594,7 @@ fn shared_inputs(
         copies,
         s21,
         staged,
+        independent,
     } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -603,6 +611,13 @@ fn shared_inputs(
     inputs.push_str(&s21cars::stamps(fs, s21));
     let handling = (staged.iter()).filter_map(|c| c.staged.as_ref().map(scan::staged::handling));
     inputs.push_str(&crate::files::file_stamps(fs, handling));
+    // an independent car's tables and record, and the plugin that gives it its layout
+    let own = (independent.iter()).flat_map(|c| {
+        let mut paths = crate::files::files_under(fs, &c.path);
+        paths.extend(scan::independent::boot_plugin(fs, c));
+        paths
+    });
+    inputs.push_str(&crate::files::file_stamps(fs, own));
     inputs
 }
 
@@ -945,10 +960,23 @@ fn tables(
         copies,
         s21,
         staged,
+        independent: oasis,
     } = new;
     let mut files = BTreeMap::new();
     let mut cars = s21cars::cars(game, s21, log)?;
     cars.extend(staged.and_then(|c| staged_handling(game, c, log)));
+    for c in oasis {
+        let Some(car) = independent::car(game, c) else {
+            continue;
+        };
+        if let Some((name, b)) = independent::record(game.files(), c, &car) {
+            files.insert(
+                format!("stream/{FOLDER}/{}/{name}", scan::independent::ADDON),
+                b,
+            );
+        }
+        cars.push(car);
+    }
     // car copies after the s21 cars
     let mut own = 0;
     for c in copies {

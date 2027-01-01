@@ -1,13 +1,14 @@
 //! A field of the model definitions in a resource of the catalogue's schema other than the
 //! catalogue: a car's own `vehicleinfo` record, which holds its model definition too.
 
+use vicerpf_cars::write::read_loose;
+
 use super::words::{section_at, u16_at, u32_at, usize_at};
 use super::{
     DIR_ENTRY, DIR_POINTER, DIR_SIZE, DIRECTORY_AT, Error, FIELD, FIELD_OFFSET, FIELD_TYPE, MAGIC,
-    MAGIC_AT, MODEL, POOLS_AT, R, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
-    SCHEMA_ROWS_AT, SCHEMA_SIZE, T_HASH, U32,
+    MAGIC_AT, MODEL, POOLS_AT, R, Rows, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
+    SCHEMA_ROWS_AT, SCHEMA_SIZE, Set, T_HASH, U32, Value, field_hash,
 };
-use crate::hash::joaat_exact;
 
 /// Sets the 32-bit key field `field` (by its name in the resource's own schema) of every model
 /// definition in `pso`, a decoded PSO resource. The number of rows set.
@@ -16,6 +17,58 @@ use crate::hash::joaat_exact;
 /// `pso` is not a PSO resource, its schema has no such field of model definitions, or a pool
 /// runs past its end.
 pub fn set_model_hash(pso: &mut [u8], field: &str, value: u32) -> R<usize> {
+    let rows = model_rows(pso, field)?;
+    for &at in &rows {
+        // in the row, so in the pool: checked by `model_rows`
+        u32_at(pso, at)?;
+        pso[at..at + U32].copy_from_slice(&value.to_le_bytes());
+    }
+    Ok(rows.len())
+}
+
+/// The 32-bit key field `field` of each model definition in `record`, a car's own record (a loose
+/// resource).
+///
+/// # Errors
+/// As [`set_model_hash`].
+pub fn own_hashes(record: &[u8], field: &str) -> R<Vec<u32>> {
+    let pso = &record[head(record)..];
+    let rows = model_rows(pso, field)?;
+    rows.into_iter().map(|at| u32_at(pso, at)).collect()
+}
+
+/// Where the decoded body of `record`, a loose resource, starts: after its head, or at 0 when it
+/// has none.
+fn head(record: &[u8]) -> usize {
+    let body = read_loose(record).map_or(record.len(), |(_, b)| b.len());
+    record.len().saturating_sub(body)
+}
+
+/// A car's own record `record` (a loose resource, the model definition's) with the model-row
+/// `sets`, each a 32-bit key by its field's name in the record's own schema.
+///
+/// # Errors
+/// The record is no PSO resource or has no model definition, a field is not in its schema, or a
+/// set is not a key of a model row.
+pub fn set_own(record: &[u8], sets: &[Set]) -> R<Vec<u8>> {
+    let at = head(record);
+    let mut out = record.to_vec();
+    for s in sets {
+        let (Rows::Model, Value::Hash(key)) = (s.rows, &s.value) else {
+            return Err(Error::FieldKind {
+                what: MODEL.what,
+                field: s.field.clone(),
+            });
+        };
+        if set_model_hash(&mut out[at..], &s.field, *key)? == 0 {
+            return Err(Error::NoneOf(MODEL.what.to_owned()));
+        }
+    }
+    Ok(out)
+}
+
+/// Where the 32-bit key field `field` of each model definition of `pso` is.
+fn model_rows(pso: &[u8], field: &str) -> R<Vec<usize>> {
     if pso.get(MAGIC_AT..MAGIC_AT + MAGIC.len()) != Some(MAGIC) {
         return Err(Error::NotPso);
     }
@@ -34,19 +87,14 @@ pub fn set_model_hash(pso: &mut [u8], field: &str, value: u32) -> R<usize> {
         }
         rows.extend((start..start + len).step_by(size).map(|r| r + offset));
     }
-    for &at in &rows {
-        // in the row, so in the pool: checked above
-        u32_at(pso, at)?;
-        pso[at..at + U32].copy_from_slice(&value.to_le_bytes());
-    }
-    Ok(rows.len())
+    Ok(rows)
 }
 
 /// The row size of model definitions in `b`'s schema, and the offset of their 32-bit key field
 /// named `field`.
 fn model_field(b: &[u8], field: &str) -> R<(usize, usize)> {
     let start = section_at(b, SCHEMA_AT)?;
-    let name = joaat_exact(field);
+    let name = field_hash(field);
     for j in 0..usize::from(u16_at(b, SCHEMA_ROWS_AT)?) {
         let row = start + SCHEMA_ROW * j;
         if u32_at(b, row)? != MODEL.tag {

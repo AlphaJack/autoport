@@ -261,6 +261,8 @@ struct Given {
     entries: BTreeMap<(String, u64, u64), RowSet>,
     /// The file names of the tables changed by their path (lowercase).
     paths: Vec<String>,
+    /// Whether a car appends rows to the content list's other lists, of which vise-vfs takes none.
+    appended: bool,
 }
 
 impl Given {
@@ -285,6 +287,7 @@ impl Given {
                         }
                     }
                 }
+                (TableId::Content, RowSet::PsinAppend(_)) => self.appended = true,
                 (
                     TableId::Entry { file, archive, key },
                     rows @ (RowSet::Whole { .. } | RowSet::Diff { .. }),
@@ -300,7 +303,9 @@ impl Given {
 
     /// Why vise-vfs may not merge table `t`, when something else changes it.
     fn changed_otherwise(&self, t: &Table) -> Option<Why> {
-        if self.entries.keys().any(|(_, _, key)| *key == t.key) {
+        if t.takes == Takes::Names && self.appended {
+            Some(APPENDED)
+        } else if self.entries.keys().any(|(_, _, key)| *key == t.key) {
             Some(GRAFTED)
         } else if self.paths.iter().any(|p| may_be(p, t.key, t.file())) {
             Some(PATCHED)
@@ -316,6 +321,8 @@ struct Why(&'static str);
 
 const PATCHED: Why = Why("a vicerpf patch or an entry replaced by its path may change it");
 const GRAFTED: Why = Why("an s21 graft replaces its entry");
+const APPENDED: Why =
+    Why("a car appends rows to its other lists, and vise-vfs takes car names only");
 const TOO_MANY: Why = Why("past vise-vfs's 256 items");
 const TOO_BIG: Why = Why("a file past vise-vfs's 64 MiB");
 
@@ -621,6 +628,30 @@ mod tests {
 
     fn no_type(_: Located<'_>) -> Option<String> {
         None
+    }
+
+    /// A car that appends rows to the car list's other lists (an OASIS independent car's startup
+    /// records) keeps the list with Autoport: vise-vfs takes car names only. Its handling rows go.
+    #[test]
+    fn a_car_list_with_appended_rows_stays_with_autoport() {
+        let mut a = car("one");
+        a.shared = vec![rows(TableId::Content, RowSet::Names(vec!["one".into()]))];
+        let mut b = car("wrx");
+        b.shared = vec![
+            rows(TableId::Content, RowSet::PsinAppend(Append::default())),
+            part(PartKind::Handling, vec![1]),
+        ];
+        let t = tables(&[a, b], &mut no_type);
+        assert!(!t.serves(CONTENT_FILE));
+        assert!(t.merged.contains(&"handling".to_owned()), "{:?}", t.merged);
+        assert!(
+            t.left
+                .iter()
+                .any(|l| l.contains(VEHICLES) && l.contains(APPENDED.0)),
+            "{:?}",
+            t.left
+        );
+        assert!(manifest(&t).get(VEHICLES).is_none());
     }
 
     #[test]

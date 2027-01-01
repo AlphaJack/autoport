@@ -220,3 +220,52 @@ pub(super) fn hazey_sound(host: &Memory, _game: &Path) {
     host.put(&sound.join("sound.json"), r#"{"schema":1,"volume":0.8}"#);
     host.put(&sound.join("plugins").join("Gear.asi"), b"MZ".as_slice());
 }
+
+/// PROJECT OASIS's independent install of a new car with no donor (`vi_wrx`): its models and own
+/// record in `addon/`, the game's car list with a row appended as OASIS appends its startup
+/// records' names, a class sheet the test game has not, its badges, its boot plugin and its script.
+pub(super) fn independent(host: &Memory, _game: &Path) {
+    use crate::read::scan::independent::{ADDON, BADGE_TABLE, BOOT_PLUGINS, FOLDER, record_name};
+    use crate::write::s21build::lists::{psin_append, tests::car_list};
+    let root = cars().join("wrx").join("files");
+    let mods = root.join("mods");
+    let dir = mods.join("stream").join(FOLDER);
+    let addon = dir.join(ADDON);
+    for s in ["", "_hi", "_mid"] {
+        host.put(
+            &addon.join(format!("vi_wrx{s}.zft")),
+            format!("RSC8 vi_wrx{s}"),
+        );
+    }
+    host.put(
+        &addon.join(record_name("vi_wrx")),
+        crate::write::catalogue::tests::synthetic(0),
+    );
+    host.put(
+        &addon.join("vsfswk0n1.zmt"),
+        b"RSC8 its vehicleinfostr".as_slice(),
+    );
+    let content = psin_append(&car_list(), &[crate::write::shared::tests::one_more()]).unwrap();
+    host.put(&dir.join("vehiclecontent.zmt"), content);
+    host.put(&dir.join("vehicles_cars_coupe.zmt"), car_list());
+    host.put(
+        &mods.join("VIWorkshop").join("addons.tsv"),
+        b"vi_wrx\t977cf7f786198579\tWRX 2005\n".as_slice(),
+    );
+    let badges = mods.join("textures").join("VI-Workshop");
+    host.put(
+        &badges.join(format!("vi_wrx.{BADGE_TABLE}")),
+        b"badges".as_slice(),
+    );
+    for key in ["ffffdb3db88137b9", "ffffef0ab7c5d4f5"] {
+        host.put(&badges.join(format!("{key}.dgtex")), [7u8; 64].as_slice());
+    }
+    host.put(
+        &root.join("plugins").join(BOOT_PLUGINS[0]),
+        b"MZ".as_slice(),
+    );
+    host.put(
+        &root.join("scripts").join("vi_wrx.luau"),
+        b"local car = vise.mm3_64(\"vi_wrx\")\n".as_slice(),
+    );
+}
