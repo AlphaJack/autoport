@@ -13,7 +13,7 @@ pub const LIST: &str = "opensix-lite.txt";
 ///
 /// Seen in the Honda CR-X 0.6 and its author's other mods: [`PACK`] says `format=2` and its `id`;
 /// each line of this one is `<game file>\t<tag>\t<line of the list>`, for every install (tag
-/// [`ALWAYS`]) or for one set of the author's mods ([`fits`]). The mod's own installer (`Mod.ps1`,
+/// `*`) or for one set of the author's mods (`@<mods>:<installed>`). The mod's own installer (`Mod.ps1`,
 /// `Select-Lines`) writes the lines that count into an `opensix-lite.txt`.
 pub const LINES: &str = "lines.txt";
 /// What a pack of the second form says of itself: `key=value` lines.
@@ -290,21 +290,25 @@ pub fn is_lines(fs: &dyn Files, f: &Path) -> bool {
             .is_ok_and(|b| pack_of(&String::from_utf8_lossy(&b)).is_some())
 }
 
+/// A mod's `id` in a [`PACK`] and in the tags of [`LINES`].
+#[derive(Clone, Copy)]
+struct ModId<'a>(&'a str);
+
 /// Whether the line tagged `tag` counts for the mod `id` alone.
 ///
 /// [`ALWAYS`], or `@<mods>:<installed>` where `<mods>` (`,` between) names `id` and `<installed>`
 /// (`+` between) is `id` only (`Mod.ps1`, `Select-Lines`, with `id` the one mod there).
-fn fits(tag: &str, id: &str) -> Option<bool> {
+fn fits(tag: &str, id: ModId<'_>) -> Option<bool> {
     if tag == ALWAYS {
         return Some(true);
     }
     let (mods, installed) = tag.strip_prefix(TAG_START)?.split_once(':')?;
-    Some(mods.split(',').any(|m| m == id) && installed == id)
+    Some(mods.split(',').any(|m| m == id.0) && installed == id.0)
 }
 
 /// The lines of the [`LINES`] list `text` that count for the mod `id` alone, as `opensix-lite.txt`
 /// holds them.
-fn lines_for(text: &str, id: &str) -> Result<String, Error> {
+fn lines_for(text: &str, id: ModId<'_>) -> Result<String, Error> {
     let mut out = String::new();
     for (n, raw) in text.lines().enumerate() {
         if raw.trim().is_empty() {
@@ -333,7 +337,7 @@ fn list_text(fs: &dyn Files, dir: &Path) -> Result<(String, &'static str, Option
         && let Some((id, shown)) = pack_of(&text(PACK)?)
     {
         let lines = text(LINES)?;
-        return Ok((lines_for(&lines, &id)?, LINES, shown));
+        return Ok((lines_for(&lines, ModId(&id))?, LINES, shown));
     }
     Ok((text(LIST)?, LIST, None))
 }
