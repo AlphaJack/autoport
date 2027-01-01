@@ -208,6 +208,12 @@ both the S65's and the M5 E39's changes, so both load. Autoport makes that block
 752,328 bytes. The loader also lets six table offsets in `levels.rpf` (its "light dots") go when another
 mod changed them.
 
+Hazey Car Loader 2.0 (2027-01-01, `RandomNoob402/Hazey-Car-Loader-2.0` `215a711` and its Python edition
+`33daa86`) reads the same `car.dat`, with its backup in `Hazey Car Loader data/` of the game folder, and
+the same `shared.dat`; its car packs (`RandomNoob402/cars` `8184144`) are the same files as before. A
+`SOUND/` folder next to `files/` is the car's own engine sound
+([Own engine sound](#own-engine-sound-hazeys-sound)), for the replaced car.
+
 ### OpenSix Lite (`opensix-lite.txt`)
 
 Seen in the Honda CR-X SiR and the 157-car pack (Politohh/gta6-real-vehicles-pack). An installer appends
@@ -428,7 +434,9 @@ A car is `mods/<car>/s21car.json`:
     Autoport sets it the same way ([Engine sound](#engine-sound-of-new-cars)), as it does for
     LNcarLoader's `"audio"`; `"title"` and `"model"` are its menu name and model key for that
     plugin. Both files are a loader the pack bundles, not used; a sound plugin
-    (`.asi`) and Luau scripts beside them are set aside too.
+    (`.asi`) and Luau scripts beside them are set aside too. A car's own recorded engine sound
+    (`SOUND/` next to `mods/`, or `mods/<car>/hazey-sound/`) plays through VISE
+    ([Own engine sound](#own-engine-sound-hazeys-sound)).
 
 #### s21 shared lists (`.s21diff`)
 
@@ -1000,6 +1008,55 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 - The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
   version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
 
+### Own engine sound (hazey's `SOUND/`)
+
+Hazey Car Loader 2.0 ("HAZEY AUDIO | SCHEMA 1", its `SOUND.txt` and `code/app/sound.ps1`) plays a car's
+own recorded engine over the game's. It loads no new pack format: standalone cars are s21 cars
+([above](#s21carloader-s21carjson); its hazeybuild 3 leaves out one car that does not read or clashes
+with another and builds the rest), replacements are [AUTOPAK1](#autopak1-cardat), [range `.dat`](#kagasaki-byte-ranges-dat) and
+[`.antes`](#beforeafter-blocks-antes) packs, and VISE cars are [`stream/`](#vise-vfs-files-stream-dgtex) files;
+what it adds is the sound pack (`read/formats/hazey_sound.rs`, `read/scan/hazey_sound.rs`).
+
+- **Where**: `SOUND/` (any case) next to `mods/` of a pack holding one s21 car, else
+  `mods/<car>/hazey-sound/`; `SOUND/` next to the `files/` of a `car.dat`. Below it, the one folder
+  holding `idle.wav` (at any depth: the S65 3.1's `SOUND/scripts/s65w222_v12/`); two such folders:
+  left out.
+- **Files**, beside `idle.wav`: the loops `idle`, `low`, `mid`, `high` (all four needed); the gear
+  shifts `dsg1`, `dsg2`, `down1`, `down2` (none, the `dsg` pair, or all four); the effects `pop1` to
+  `pop3`, `turbo` (after a pull, when the throttle lifts) and `start` (entering at rest). Each
+  `.wav` at most 24 MiB. Other files there (the pack's own `.luau` and `.asi`, a preview `.wav`) are
+  not read.
+- **`rpm.txt`**, beside the loops: five increasing RPM values of three to five digits up to 25000,
+  `810,2250,4100,6100,6900`: the RPM each loop was recorded at, then the reference RPM. None:
+  `850,2100,3500,5300,5550`.
+- **`sound.json`**, beside the loops or at the top of `SOUND/` (one of them, at most 8 KiB):
+  `schema` (1), `rpm` (the same five values, over `rpm.txt`), `volume` (over 0, at most 1; none:
+  0.70), `model` (16 hex digits, the replaced car's model: it must be the `car.dat`'s car, and names
+  it when the `car.dat` names none); other keys are left alone.
+- **Model**: an s21 car's `model` in `s21car.json` (hazey's cars), else its name's key; a
+  replacement's replaced car's key (`name_hash` of its spawn name, as 2.0's table of its nine cars).
+- **WAV**: made mono, 48 kHz, 16-bit PCM (`crate::wav`, after 2.0's `ToWave`): PCM of 8 to 32 bits or
+  32-bit float, 1 to 8 channels, 8 to 192 kHz; a loop past 20 seconds is left out, an effect past
+  four seconds is cut with a 10 ms fade. MP3 and OGG are not taken.
+- **Scripts in it**: the pack's own Luau (the S65's `SOUND/scripts/S65W222_V12.luau`) is data to 2.0,
+  which never runs it; Autoport does not run it from the package either (as it does other packs'
+  [flat scripts](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)), so the sound plays once.
+
+2.0 copies the files into VISE's shared `scripts/hazey_audio/<model>/` and writes
+`scripts/HazeyAudio.luau`, which registers each model with VISE's audio library
+(`Audio.register_model_engine`, `near` 2 m, `far` 55 m) and plays the effects with
+`vise.audio.play` (its `effects.luau`); its own `HazeyGear.asi` reads the player's gear in the
+game's memory and plays the shifts. Autoport writes the same as the VISE package
+(`write/engine_sound.rs`): the files in `assets/engine/<model>/`, and the module
+`scripts/lib/autoport_engine.luau`, which the entry requires, with the same calls by `@/assets/...`
+paths. It needs VISE's `vise.audio.engine_bind` (in VISE 1.2.5) and no hook. Each model's first car
+in load order plays; its files and the packs' own scripts with theirs stay within 24 MiB (VISE skips
+a package whose files outside its asset folders pass 32 MiB); a car past that is left out, logged. Left out, logged: the gear shift
+sounds, as VISE gives a script no vehicle's gear (a `vise.vehicle` gear read, or a gear change
+event, would let the module play them). The game's own sound of the car stays as it was (an
+add-on's donor's, [above](#engine-sound-of-new-cars)), heard where VISE's audio does not play: other
+vehicles of the model than the player's, or a VISE without its Luau plugin.
+
 ### V car mods' metadata (`autoport convert`)
 
 `handling.meta`, `vehicles.meta`, `carvariations.meta` and `carcols.meta` next to the model or in its
@@ -1040,6 +1097,8 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 <data>/vise/packages/autoport/scripts/lib/autoport_packs.luau       the packs' own scripts' view of VISE ([loose sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt))
 <data>/vise/packages/autoport/scripts/lib/autoport_pack_<folder>_<n>.luau   a pack's own script
 <data>/vise/packages/autoport/assets/<folder>/...                   the files it loads (sounds)
+<data>/vise/packages/autoport/scripts/lib/autoport_engine.luau      cars' own engine sound ([hazey's `SOUND/`](#own-engine-sound-hazeys-sound))
+<data>/vise/packages/autoport/assets/engine/<model>/<clip>.wav      its WAVs
 ```
 
 A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped

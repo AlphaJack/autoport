@@ -1,0 +1,122 @@
+# start 1
+## log
+autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== autopak
+  [AUTOPAK car.dat] Fast GT -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      in place of the Fast
+      needs levels.rpf of 20944 bytes
+      engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
+  1 installer file(s), never run
+package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
+replaced fast by autopak
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	062254ac0c8d30b235e2fd5634e3fa75663ad993180b74b9e46e5ef9bd0eb0f9
+    ranges/765c715def3d85d1.bin	22	0
+    ranges/ranges.json	260	0
+    assets/engine/8FBA3A05FB2E622E/high.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/low.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
+    scripts/lib/autoport_engine.luau	8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "765c715def3d85d1.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_engine.luau 5003 8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+packages/autoport/scripts/main.luau 3330 062254ac0c8d30b235e2fd5634e3fa75663ad993180b74b9e46e5ef9bd0eb0f9
+packages/autoport/vise.mod.json 188 f7572bfa134bdc3f726d6e70da37f212215b02a635afff3902ec89f8a8cf11e0
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== autopak
+  [AUTOPAK car.dat] Fast GT -> loads
+      replaces: fast
+      1 ranges, 0.0 MiB
+      in place of the Fast
+      needs levels.rpf of 20944 bytes
+      engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
+  1 installer file(s), never run
+package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
+replaced fast by autopak
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	062254ac0c8d30b235e2fd5634e3fa75663ad993180b74b9e46e5ef9bd0eb0f9
+    ranges/765c715def3d85d1.bin	22	0
+    ranges/ranges.json	260	0
+    assets/engine/8FBA3A05FB2E622E/high.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/low.wav	108	0
+    assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
+    scripts/lib/autoport_engine.luau	8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "765c715def3d85d1.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_engine.luau 5003 8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+packages/autoport/scripts/main.luau 3330 062254ac0c8d30b235e2fd5634e3fa75663ad993180b74b9e46e5ef9bd0eb0f9
+packages/autoport/vise.mod.json 188 f7572bfa134bdc3f726d6e70da37f212215b02a635afff3902ec89f8a8cf11e0
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}

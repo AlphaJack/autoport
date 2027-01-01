@@ -7,6 +7,7 @@ use std::{fmt, io};
 
 mod deltas;
 mod generators;
+mod hazey_sound;
 mod lncar;
 mod names;
 mod opensix_packs;
@@ -139,7 +140,7 @@ pub fn scan_with(
     };
     let s21_dirs: BTreeSet<PathBuf> = files
         .iter()
-        .filter(|f| lower_name(f) == "s21car.json")
+        .filter(|f| lower_name(f) == s21::FILE)
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
@@ -280,6 +281,7 @@ pub fn scan_with(
     read_before_after(fs, &mut pack, &files, &scripts);
     vicehook::set_aside_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
+    hazey_sound::attach(fs, &mut pack, &files);
     if pack.components.is_empty() && pack.errors.is_empty() {
         pack.errors.push(PackError::NoLayout);
     }
@@ -327,7 +329,7 @@ fn is_switch(fs: &dyn Files, f: &Path, s21_dirs: &BTreeSet<PathBuf>) -> bool {
 }
 
 fn read_s21(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
-    let text = match fs.read_string(&dir.join("s21car.json")) {
+    let text = match fs.read_string(&dir.join(s21::FILE)) {
         Ok(t) => t,
         Err(e) => return pack.errors.push(PackError::unread(dir, e)),
     };

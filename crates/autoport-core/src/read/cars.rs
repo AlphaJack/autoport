@@ -78,6 +78,7 @@ impl Car {
             needs: c.requests.clone(),
             records: c.records.clone(),
             sound: c.sound.as_deref().map(ModelName::new),
+            engine: c.engine.clone(),
             handling: Rows::from(Base::Stock),
             catalogue: Rows::from(Base::Stock),
             ..Self::new(id, kind, Origin::of(c))

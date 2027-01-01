@@ -79,6 +79,7 @@ golden! {
     valet: S21, s21::valet;
     s21_ray_tracing: S21, s21::ray_tracing;
     s21_audio_graft: S21, s21::audio_graft;
+    hazey_sound: S21, s21::hazey_sound;
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
     lncar: Cars, packs::lncar;
@@ -103,6 +104,7 @@ golden! {
     recognised_not_loaded: Cars, packs::recognised;
     kagasaki: Cars, ranges::kagasaki;
     autopak: Cars, ranges::autopak;
+    hazey_sound_replace: Cars, ranges::hazey_sound_replace;
     xor_delta: Cars, ranges::xor_delta;
     before_after: Cars, ranges::before_after;
     patches_txt: Cars, ranges::patches_txt;

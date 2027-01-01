@@ -33,6 +33,7 @@ pub mod sound;
 pub mod span;
 pub mod text;
 pub mod vise;
+pub mod wav;
 pub mod write;
 pub mod xml;
 

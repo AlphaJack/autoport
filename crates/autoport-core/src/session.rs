@@ -16,6 +16,7 @@ use crate::plan::{self, At, Plan};
 use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
+use crate::write::engine_sound;
 use crate::write::entries;
 use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
@@ -65,6 +66,8 @@ struct Staging {
     folded: Folded,
     /// The packs' own scripts, their files staged ([`pack_script::carry`]).
     packs: Carried,
+    /// The module playing the cars' own engine sound, when one has it.
+    engine: Option<runtime::Script>,
 }
 
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
@@ -110,13 +113,28 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     }
 }
 
-/// The package's Luau: the menu as its entry, which first requires the cars' runtime module when
-/// there is one, then runs the packs' own scripts when there are any.
-fn luau(menu: &str, module: Option<runtime::Script>, packs: Carried) -> package::Luau {
+/// Files Autoport makes for the package (`made`, by their place in it), kept in the cache folder
+/// `dir` and staged in `files` ([`package::made`]).
+fn stage_made(
+    host: &dyn Host,
+    made: &std::collections::BTreeMap<String, Vec<u8>>,
+    dir: &Path,
+    files: &mut Vec<Staged>,
+) -> io::Result<()> {
+    let (changes, staged) = package::made(host, made, dir);
+    host.apply(&changes)?;
+    files.extend(staged);
+    Ok(())
+}
+
+/// The package's Luau: the menu as its entry, which first requires the cars' modules there are
+/// (`modules`, each by its path in the package), then runs the packs' own scripts when there are
+/// any.
+fn luau(menu: &str, modules: Vec<(&str, runtime::Script)>, packs: Carried) -> package::Luau {
     let mut out = package::Luau::default();
-    if let Some(r) = module {
-        out.entry.push_str(&r.require);
-        out.modules.push((runtime::PATH.to_owned(), r.text));
+    for (path, m) in modules {
+        out.entry.push_str(&m.require);
+        out.modules.push((path.to_owned(), m.text));
     }
     out.entry.push_str(&packs.require);
     out.modules.extend(packs.modules);
@@ -320,9 +338,12 @@ impl Session {
         };
         let mut files = package::stage(&cars);
         let sidecars = package::needs(&cars, &files);
-        let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
-        host.apply(&changes)?;
-        files.extend(staged);
+        stage_made(
+            host,
+            &sidecars,
+            &self.cache.join(package::NEEDS),
+            &mut files,
+        )?;
         log.extend(crate::write::overlay::merge(
             host,
             &cars,
@@ -330,8 +351,22 @@ impl Session {
             &self.cache.join(crate::write::overlay::MERGED),
         ));
         let mut packs = pack_script::carry(host, &cars);
+        let taken: u64 = (packs.files.iter())
+            .map(|f| host.meta(&f.src).map_or(0, |m| m.len))
+            .chain(
+                packs
+                    .modules
+                    .iter()
+                    .map(|(_, t)| u64::try_from(t.len()).unwrap_or(u64::MAX)),
+            )
+            .sum();
         files.append(&mut packs.files);
         log.append(&mut packs.log);
+        let engines =
+            engine_sound::engines(host, &cars, engine_sound::BUDGET.saturating_sub(taken));
+        log.extend(engines.log);
+        let cache = self.cache.join(engine_sound::CACHE);
+        stage_made(host, &engines.files, &cache, &mut files)?;
         files.extend(self.shared.staged.iter().cloned());
         let own: BTreeSet<&str> = self.shared.staged.iter().map(|s| s.rel.as_str()).collect();
         let one = entries::one_each(files, &own);
@@ -343,6 +378,7 @@ impl Session {
             sounds,
             folded,
             packs,
+            engine: engines.script,
         })
     }
 
@@ -431,6 +467,7 @@ impl Session {
             sounds,
             folded,
             packs,
+            engine,
         } = self.stage_files(host)?;
         if files.is_empty() && !host.exists(&packages.join(package::ID)) {
             return Ok(None);
@@ -456,7 +493,15 @@ impl Session {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
-        let script = luau(&menu, runtime::script(&cars), packs);
+        let modules = [
+            (runtime::PATH, runtime::script(&cars)),
+            (engine_sound::PATH, engine),
+        ];
+        let modules = modules
+            .into_iter()
+            .filter_map(|(path, m)| Some((path, m?)))
+            .collect();
+        let script = luau(&menu, modules, packs);
         match package::write(
             host,
             packages,

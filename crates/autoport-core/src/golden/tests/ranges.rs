@@ -409,3 +409,20 @@ fn sound_bank(host: &Memory, game: &Path, flip: (usize, u8)) {
     host.put(&pack.join("engine.dat"), dat[12..].to_vec());
     host.put(&pack.join("install.ps1"), "Write-Patch engine.dat audio\n");
 }
+
+/// hazey's `AUTOPAK1` replacement with its sound pack (Hazey Car Loader 2.0): `SOUND/` next to
+/// `files/`, one folder down, no `rpm.txt` (the default RPM values), for the replaced `fast`.
+pub(super) fn hazey_sound_replace(host: &Memory, game: &Path) {
+    autopak(host, game);
+    let set = cars()
+        .join("autopak")
+        .join("SOUND")
+        .join("scripts")
+        .join("fast_v8");
+    for n in ["idle", "low", "mid", "high"] {
+        host.put(
+            &set.join(format!("{n}.wav")),
+            super::s21::wav(1, 48_000, 32),
+        );
+    }
+}

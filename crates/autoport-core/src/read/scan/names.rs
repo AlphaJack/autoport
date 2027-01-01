@@ -11,6 +11,11 @@ pub(super) fn lower_name(p: &Path) -> String {
         .map_or_default(|n| n.to_string_lossy().to_lowercase())
 }
 
+/// Whether `f` is the file `name` (lowercase) in the folder `dir`.
+pub(super) fn named_in(f: &Path, dir: &Path, name: &str) -> bool {
+    f.parent() == Some(dir) && lower_name(f) == name
+}
+
 pub(super) fn ext(p: &Path) -> String {
     p.extension()
         .map_or_default(|e| e.to_string_lossy().to_lowercase())
