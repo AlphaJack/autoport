@@ -13,6 +13,7 @@ use crate::ir::s21::{
     FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
     WalkEntry,
 };
+pub use crate::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
@@ -76,28 +77,6 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Car {
-    pub name: String,
-    pub grafts: Vec<Graft>,
-    pub parts: Vec<Part>,
-    /// The kinds of the parts s21 does not know, as the file spells them: left out.
-    pub unknown_parts: Vec<String>,
-    pub register: Option<String>,
-    /// `S21PTCH1` texture patches (file names).
-    pub patches: Vec<String>,
-    /// Whether the car goes on the game's car list (`vehiclecontent`): hazey's cars say
-    /// `"content": false`, having no sheets of their own there (hazeybuild `main.rs`).
-    pub content: bool,
-    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
-    /// dials (`data/dials`) at start, its donor's row under the car's model key, as a shared graft
-    /// of its own; Autoport adds the same row (`write/valet.rs`).
-    pub live_dials: bool,
-    /// The stock car whose engine sound it takes (`crate::sound`): `"sound"` (hazey's cars, for
-    /// `hazeyloader.dll`) or `"audio"` (`LNcarLoader`'s `LNbuild`).
-    pub sound: Option<String>,
-}
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -417,33 +396,6 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
         return Err(Error::Patch("trailing bytes".into()));
     }
     Ok(Patch { file, size, parts })
-}
-
-/// The resource type of a model (`.zft`).
-pub const MODEL_TYPE: u32 = 3;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Graft {
-    pub file: String,
-    pub archive: Option<String>,
-    pub name: String,
-    /// Resource type; absent for an entry that replaces one already in the archive.
-    pub ty: Option<u32>,
-    pub like: Option<String>,
-    pub path: String,
-    /// For an `S21DIFF1` file: the entry it changes, when not the one in `like`.
-    pub from: Option<String>,
-    pub from_archive: Option<String>,
-    /// Bytes of a resource's virtual block (0: not a resource).
-    pub virt: u64,
-    /// Names (64-bit keys, hex) of textures the entry needs besides its donor's.
-    pub needs: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Part {
-    pub kind: PartKind,
-    pub path: String,
 }
 
 fn text(v: &Value, key: S21Key, at: &str) -> Result<String, Error> {

@@ -56,10 +56,6 @@ const NOT_YET: &[(&str, &[&str])] = &[
         "crates/autoport-core/src/write/s21cars.rs",
         &["model", "read"],
     ),
-    (
-        "crates/autoport-core/src/write/valet.rs",
-        &["model", "read"],
-    ),
 ];
 
 /// The modules of the crate a source names: `crate::<module>` in its paths, uses and macro bodies.

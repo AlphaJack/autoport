@@ -29,8 +29,10 @@ pub mod parts;
 pub mod recipe;
 pub mod runtime;
 pub mod s21;
+pub mod s21car;
 pub mod script;
 mod source;
+pub mod valet;
 pub mod vise;
 
 pub use name::{ModelName, Renaming};

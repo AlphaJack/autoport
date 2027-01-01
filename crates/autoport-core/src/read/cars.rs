@@ -3,11 +3,55 @@
 
 use vicerpf_core::hash::joaat;
 
-use crate::ir::{Base, Car, Kind, ModelName, Origin, Rows};
+use std::path::{Path, PathBuf};
+
+use crate::files::Files;
+use crate::ir::valet::{Ask, Error as ValetError, FILE as VALET, Found, GLOW};
+use crate::ir::{Base, Car, Format, Kind, ModelName, Origin, Rows};
 use crate::model::Component;
+use crate::read::formats::valet;
 
 /// What vicerpf's `car copy` names after the new car besides the car: its kit and its text code.
 const COPY_NAMES: [&str; 2] = ["_kit", "_name"];
+
+/// What ends a player's file beside the car's switch, `<car>.ini`.
+const INI: &str = ".ini";
+
+/// The file of `dir` named `name` in any case.
+fn named(fs: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
+    fs.list(dir).ok()?.into_iter().find(|p| {
+        p.file_name()
+            .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(name))
+    })
+}
+
+/// The `valet.ini` of the s21 car `c` (a folder: Valet reads none from a DLL), with the player's
+/// `<car>.ini` beside the car's folder, and its `valet_glow.txt`, decoded; `None` when it has none,
+/// an error when it names no car.
+pub(crate) fn valet_of(fs: &dyn Files, c: &Component) -> Option<Result<Found, ValetError>> {
+    if c.format != Format::S21 {
+        return None;
+    }
+    let dir = c.path.as_path();
+    let text = fs.read_string(&named(fs, dir, VALET)?).ok()?;
+    let players = dir.parent().zip(dir.file_name()).and_then(|(up, car)| {
+        let file = named(fs, up, &format!("{}{INI}", car.to_string_lossy()))?;
+        fs.read_string(&file).ok()
+    });
+    Some(valet::read(&text, players.as_deref()).map(|v| {
+        let glow = named(fs, dir, GLOW).and_then(|p| fs.read_string(&p).ok());
+        Found {
+            glow: glow.map(|t| valet::glow(&t, v.code)),
+            valet: v,
+        }
+    }))
+}
+
+/// Whether one of the s21 cars `s21` asks for room for more convertible roofs.
+pub(crate) fn valet_roofs(fs: &dyn Files, s21: &[&Component]) -> bool {
+    s21.iter()
+        .any(|c| matches!(valet_of(fs, c), Some(Ok(f)) if f.valet.wants(Ask::Roof)))
+}
 
 impl Car {
     /// The cars of a component, as far as its load plan says: who they are, which rows they start
@@ -196,5 +240,26 @@ mod tests {
         });
         let [car] = <[Car; 1]>::try_from(Car::of(&c)).unwrap();
         assert_eq!(car.records, [7, joaat("mine_kit"), joaat("mine_name")]);
+    }
+
+    #[test]
+    fn finds_the_file_in_any_case_with_the_player_s_beside_it() {
+        let host = crate::files::Memory::new();
+        let dir = Path::new("mods").join("mycar");
+        host.put(
+            &dir.join("Valet.INI"),
+            b"[car]\ncode=5\n[gauges]\non=1\n[car]\ndonor=6".to_vec(),
+        );
+        host.put(
+            &Path::new("mods").join("MyCar.ini"),
+            b"[gauges]\non=0".to_vec(),
+        );
+        let c = Component::new(Format::S21, dir, "mycar");
+        let f = valet_of(&host, &c).unwrap().unwrap();
+        assert_eq!((f.valet.code, f.glow), (5, None));
+        assert!(!f.valet.wants(Ask::Gauges));
+        let dll = Component::new(Format::S21Dll, "x.dll".into(), "x");
+        assert!(valet_of(&host, &dll).is_none());
+        assert!(!valet_roofs(&host, &[&c]));
     }
 }

@@ -13,6 +13,7 @@ use crate::ir::s21::Fragment;
 use crate::ir::{Car, Kind, Range, vise};
 use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
+use crate::read::cars::valet_of;
 use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
@@ -103,7 +104,7 @@ pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<St
     let mut log = Vec::new();
     for at in plan.kept.clone() {
         let c = &packs[at.pack].components[at.component];
-        let Some(Ok(found)) = valet::find(fs, c) else {
+        let Some(Ok(found)) = valet_of(fs, c) else {
             continue;
         };
         if let Some(car) = plan.cars_mut(at).first_mut() {
@@ -647,7 +648,7 @@ impl Session {
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
-            let valet = valet::find(fs, c)
+            let valet = valet_of(fs, c)
                 .and_then(Result::ok)
                 .and_then(|f| f.valet.sound);
             for car in self.plan.cars(at) {

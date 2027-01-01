@@ -9,6 +9,5 @@ pub mod memo;
 pub mod register;
 pub mod rows;
 pub mod scan;
-pub mod table_diff;
 pub mod unpack;
 pub mod v_meta;

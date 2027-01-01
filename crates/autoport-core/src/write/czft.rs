@@ -25,9 +25,9 @@ use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
 use crate::names::{MetaTag, PatchKey};
 use crate::read::register::{self, Reg};
-use crate::read::table_diff::{self, Change, List, Step, Versions};
 use crate::write::bikepack;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
+use crate::write::table_diff::{self, Change, List, Step, Versions};
 
 /// The installer's handling table and vehicle catalogue, next to the car's folder.
 const HANDLING: &str = "vehiclehandling.zmt";

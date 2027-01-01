@@ -947,7 +947,13 @@ fn read_car(
     let name = s.name.to_ascii_lowercase();
     let mut car = Car::added(&name, c);
     log.extend(rows::s21(&mut car, &s, |p| src.read(p))?);
-    log.extend(crate::write::valet::with_car(game, &mut car, &s, c));
+    let found = crate::read::cars::valet_of(game.files(), c);
+    log.extend(crate::write::valet::with_car(
+        game,
+        &mut car,
+        &s,
+        found.as_ref(),
+    ));
     for g in s.grafts.iter().filter(|g| g.like.is_none()) {
         let over = overrides
             .iter()

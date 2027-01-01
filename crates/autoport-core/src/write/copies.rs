@@ -971,7 +971,7 @@ fn tables(
         files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
-    let roofs = valet::roofs(game.files(), s21);
+    let roofs = crate::read::cars::valet_roofs(game.files(), s21);
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;
         if added > 0 {

@@ -26,24 +26,21 @@
 //! <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
 use std::fmt;
-use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar;
 
-use crate::files::Files;
 use crate::game;
 use crate::hash::name_hash;
-use crate::ir::Format;
+use crate::ir::glow::Glow;
 use crate::ir::runtime::{Keep, Runtime};
+use crate::ir::s21car::{self as s21, MODEL_TYPE};
+use crate::ir::valet::{self, Ask, FILE, Found, GLOW, Item, Shares, Valet};
 use crate::ir::{Base, Car, RowSet, TableId, TableRows};
-use crate::model::Component;
 use crate::names::PatchKey;
-use crate::read::formats::s21;
-use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, Shares, Valet};
-use crate::read::table_diff::{self, List};
 use crate::text::hex64;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::gameconfig::{self, Pool};
+use crate::write::table_diff::{self, List};
 use crate::xml::{self, element};
 
 /// The live displays' table: an entry of `data.rpf` known by key, its root's list of rows, and
@@ -60,8 +57,6 @@ const MODEL_FILE: &str = ".zft";
 /// The text table and language whose labels stand for every language's.
 const TEXTS: &str = "global";
 const ENGLISH: &str = "american";
-/// What ends a player's file beside the car's switch, `<car>.ini`.
-const INI: &str = ".ini";
 /// Valet's rows of soft-body corners along the car (`dents.h` `dn_share`): about 2.4, 1.5 and 0.5 m
 /// from the middle, the outer two taking the share of the ends and the inner one the middle's. One
 /// dent scale for the car is their mean.
@@ -98,46 +93,6 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
-
-/// A `valet.ini` read, and whether Valet's `valet_glow.txt` is beside it.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Found {
-    pub valet: Valet,
-    /// The text of `valet_glow.txt`, when it is there.
-    pub glow: Option<String>,
-}
-
-/// The file of `dir` named `name` in any case.
-fn named(fs: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
-    fs.list(dir).ok()?.into_iter().find(|p| {
-        p.file_name()
-            .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(name))
-    })
-}
-
-/// The `valet.ini` of the s21 car `c` (a folder: Valet reads none from a DLL), with the player's
-/// `<car>.ini` beside the car's folder; `None` when it has none, an error when it names no car.
-pub(crate) fn find(fs: &dyn Files, c: &Component) -> Option<Result<Found, valet::Error>> {
-    if c.format != Format::S21 {
-        return None;
-    }
-    let dir = c.path.as_path();
-    let text = fs.read_string(&named(fs, dir, FILE)?).ok()?;
-    let players = dir.parent().zip(dir.file_name()).and_then(|(up, car)| {
-        let file = named(fs, up, &format!("{}{INI}", car.to_string_lossy()))?;
-        fs.read_string(&file).ok()
-    });
-    Some(valet::read(&text, players.as_deref()).map(|valet| Found {
-        valet,
-        glow: named(fs, dir, GLOW).and_then(|p| fs.read_string(&p).ok()),
-    }))
-}
-
-/// Whether one of the s21 cars `s21` asks for room for more convertible roofs.
-pub(crate) fn roofs(fs: &dyn Files, s21: &[&Component]) -> bool {
-    s21.iter()
-        .any(|c| matches!(find(fs, c), Some(Ok(f)) if f.valet.wants(Ask::Roof)))
-}
 
 /// The convertible roofs' pool of `data/gameconfig` (`table`) raised for Valet's `[roof]`, for the
 /// log.
@@ -254,7 +209,7 @@ fn model_codes(s: &s21::Car) -> Option<Codes> {
     let g = s
         .grafts
         .iter()
-        .find(|g| g.ty == Some(s21::MODEL_TYPE) && g.path.eq_ignore_ascii_case(&file))?;
+        .find(|g| g.ty == Some(MODEL_TYPE) && g.path.eq_ignore_ascii_case(&file))?;
     let like = g.like.as_deref()?;
     Some(Codes {
         car: hex64(&g.name)?,
@@ -313,18 +268,16 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
     out
 }
 
-/// `valet_glow.txt` (`text`, beside the car whose model is `model`) as the car's
-/// [`Glow`](crate::ir::glow::Glow) node;
-/// the log line.
-fn glow(car: &mut Car, text: &str, model: u64) -> String {
-    match valet::glow(text, model) {
+/// `valet_glow.txt`, `decoded` for the car's model, as the car's [`Glow`] node; the log line.
+fn glow(car: &mut Car, decoded: &Result<Glow, valet::Error>) -> String {
+    match decoded {
         Ok(g) => {
             let line = format!(
                 "{GLOW}: {} points of light for {} lamps, into the car's model item",
                 g.points.len(),
                 g.bars.len()
             );
-            car.glow = Some(g);
+            car.glow = Some(g.clone());
             line
         }
         Err(e) => e.to_string(),
@@ -401,16 +354,21 @@ pub fn put_runtime(car: &mut Car, v: &Valet) -> Vec<String> {
 /// Puts what the `valet.ini` of the s21 car `s` (component `c`) asks that is data in `car`'s rows,
 /// as [`add`], and the row of the live displays its `"live_dials"` asks for. Lines for the log;
 /// none without either.
-pub fn with_car(game: &mut Game, car: &mut Car, s: &s21::Car, c: &Component) -> Vec<String> {
+pub fn with_car(
+    game: &mut Game,
+    car: &mut Car,
+    s: &s21::Car,
+    found: Option<&Result<Found, valet::Error>>,
+) -> Vec<String> {
     let own = OwnDials(s.grafts.iter().any(|g| {
         g.like.is_none()
             && g.file.eq_ignore_ascii_case(DIALS_FILE)
             && u64::from_str_radix(&g.name, crate::text::HEX).is_ok_and(|k| k == DIALS)
     }));
-    let (mut lines, by_valet) = match find(game.files(), c) {
+    let (mut lines, by_valet) = match found {
         None => (Vec::new(), false),
         Some(Err(e)) => (vec![format!("{}: {e}", car.id)], false),
-        Some(Ok(f)) => (add(game, car, &f, own), f.valet.wants(Ask::Gauges)),
+        Some(Ok(f)) => (add(game, car, f, own), f.valet.wants(Ask::Gauges)),
     };
     if s.live_dials {
         let line = if by_valet {
@@ -452,8 +410,8 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
             gameconfig::NAME
         ));
     }
-    if let Some(text) = &found.glow {
-        lines.push(glow(car, text, v.code));
+    if let Some(decoded) = &found.glow {
+        lines.push(glow(car, decoded));
     }
     lines.extend(left_out(car, found));
     let id = car.id.clone();
@@ -467,9 +425,13 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
 mod tests {
     use vicerpf_core::hash::joaat;
 
+    use std::path::{Path, PathBuf};
+
     use super::*;
+    use crate::ir::Format;
     use crate::ir::s21::{Block, Fragment};
-    use crate::model::Pack;
+    use crate::model::{Component, Pack};
+    use crate::read::formats::{s21 as s21_json, valet as valet_ini};
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
     const TABLE: &str = r#"<Root><_0x311423E5><Item type="_0x69D5BF05"><_0x0B939623 hex="1">8877665544332211</_0x0B939623><_0x784A4453>28</_0x784A4453></Item></_0x311423E5></Root>"#;
@@ -504,7 +466,7 @@ mod tests {
     /// them; its level-of-detail models and other grafts do not.
     #[test]
     fn live_dials_take_the_main_model_and_its_donor() {
-        let car = s21::read(
+        let car = s21_json::read(
             r#"{"name":"golg4","live_dials":"yes","grafts":[
             {"file":"levels.rpf","name":"6ebfc6829638ca78","ty":3,"like":"52508ebc70cd3f15","path":"golg4_hi.zft"},
             {"file":"packs.rpf","name":"1a8db524424f5b02","ty":11,"like":"2af21e4cc3c2cdea","path":"golg4.zft"},
@@ -526,7 +488,7 @@ mod tests {
         .unwrap()
         .unwrap();
         assert!(patch.contains(&shown(codes.car)), "{patch}");
-        let no_like = s21::read(
+        let no_like = s21_json::read(
             r#"{"name":"c","grafts":[{"file":"levels.rpf","name":"01","ty":3,"path":"c.zft"}]}"#,
         )
         .unwrap();
@@ -537,14 +499,14 @@ mod tests {
     fn valet_glow_gives_the_car_its_node_or_says_why_not() {
         let c = Component::new(Format::S21, "car".into(), "Car");
         let mut car = Car::added("car", &c);
-        let line = glow(&mut car, "bar 1f 0 1\npoint 1 2 3 4\n", 9);
+        let line = glow(&mut car, &valet_ini::glow("bar 1f 0 1\npoint 1 2 3 4\n", 9));
         assert!(line.contains("1 points of light for 1 lamps"), "{line}");
         let node = car.glow.take().unwrap();
         assert_eq!(
             (node.model, node.points.len(), node.bars[0].lamp),
             (9, 1, 0x1f)
         );
-        let line = glow(&mut car, "bar 1f 0 2\npoint 1 2 3 4\n", 9);
+        let line = glow(&mut car, &valet_ini::glow("bar 1f 0 2\npoint 1 2 3 4\n", 9));
         assert!(
             car.glow.is_none() && line.contains("1f names points"),
             "{line}"
@@ -576,7 +538,7 @@ mod tests {
         let ini = "[car]\ncode=1\n[sound]\nlike=schafters\n[item]\nid=my_item\nkit=1\ncopy=2\n\
                    [part1]\nid=hood\npart=1\ncopy=2\n[spoiler]\nparent=3\n[dents]\nprint=1\n[keep]\nprint=1";
         let found = Found {
-            valet: valet::read(ini, None).unwrap(),
+            valet: valet_ini::read(ini, None).unwrap(),
             glow: None,
         };
         let lines = left_out(&car, &found);
@@ -593,25 +555,25 @@ mod tests {
             "[car]\ncode={code:016x}\n[dents]\nprint=66f3e931\nends=0.4\nmiddle=0.8\n\
              [keep]\nprint=66f3e931\njoints=5 17"
         );
-        let (node, lines) = runtime("sl63", &valet::read(&ini, None).unwrap());
+        let (node, lines) = runtime("sl63", &valet_ini::read(&ini, None).unwrap());
         let node = node.unwrap();
         assert_eq!(node.model, code);
         assert!((node.dents.unwrap() - 0.533).abs() < 0.001, "{node:?}");
         assert_eq!(node.keep, Keep::All);
         assert_eq!(lines.len(), 2, "{lines:?}");
         assert!(lines[0].contains("0.53") && lines[1].contains("[5, 17]"));
-        let (other, lines) = runtime("other", &valet::read(&ini, None).unwrap());
+        let (other, lines) = runtime("other", &valet_ini::read(&ini, None).unwrap());
         assert!(
             other.is_some() && lines[2].contains("is not the name code"),
             "{lines:?}"
         );
         let (empty, lines) = runtime(
             "sl63",
-            &valet::read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap(),
+            &valet_ini::read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap(),
         );
         assert!(empty.is_none() && lines.is_empty());
         let over = "[car]\ncode=1\n[dents]\nprint=1\nends=2\nmiddle=0.5";
-        let (alone, lines) = runtime("c", &valet::read(over, None).unwrap());
+        let (alone, lines) = runtime("c", &valet_ini::read(over, None).unwrap());
         assert!(
             alone.is_none() && lines[0].contains("left alone"),
             "{lines:?}"
@@ -641,26 +603,5 @@ mod tests {
         assert_eq!((node.model, node.dents, node.keep), (1, None, Keep::All));
         assert_eq!(log.len(), 2, "{log:?}");
         assert!(log[0].starts_with("sl63: valet.ini [keep]"), "{log:?}");
-    }
-
-    #[test]
-    fn finds_the_file_in_any_case_with_the_player_s_beside_it() {
-        let host = crate::files::Memory::new();
-        let dir = Path::new("mods").join("mycar");
-        host.put(
-            &dir.join("Valet.INI"),
-            b"[car]\ncode=5\n[gauges]\non=1\n[car]\ndonor=6".to_vec(),
-        );
-        host.put(
-            &Path::new("mods").join("MyCar.ini"),
-            b"[gauges]\non=0".to_vec(),
-        );
-        let c = Component::new(Format::S21, dir, "mycar");
-        let f = find(&host, &c).unwrap().unwrap();
-        assert_eq!((f.valet.code, f.glow), (5, None));
-        assert!(!f.valet.wants(Ask::Gauges));
-        let dll = Component::new(Format::S21Dll, "x.dll".into(), "x");
-        assert!(find(&host, &dll).is_none());
-        assert!(!roofs(&host, &[&c]));
     }
 }
