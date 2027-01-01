@@ -108,7 +108,7 @@ pub(crate) fn hex64(s: &str) -> Option<u64> {
 }
 
 /// The 32-bit hash written in hex in `s`.
-pub(crate) fn hex32(s: &str) -> Option<u32> {
+pub(crate) fn hex_u32(s: &str) -> Option<u32> {
     u32::from_str_radix(s, HEX).ok()
 }
 

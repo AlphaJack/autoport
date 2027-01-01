@@ -131,6 +131,6 @@ const HASH_DIGITS: usize = 8;
 pub(super) fn field_hash(name: &str) -> u32 {
     name.strip_prefix(HASHED)
         .filter(|d| d.len() == HASH_DIGITS && d.bytes().all(|b| b.is_ascii_hexdigit()))
-        .and_then(crate::text::hex32)
+        .and_then(crate::text::hex_u32)
         .unwrap_or_else(|| joaat_exact(name))
 }
