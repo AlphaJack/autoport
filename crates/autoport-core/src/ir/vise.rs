@@ -473,7 +473,7 @@ fn diff(
 ) {
     let (file, archive, key) = (at.0.as_str(), at.1, at.2);
     let what = format!("{file}/0x{key:016x}");
-    let RowSet::Diff { bytes, virt: 0 } = rows else {
+    let RowSet::Diff { diff, virt: 0 } = rows else {
         let why = if matches!(rows, RowSet::Diff { .. }) {
             Why("its diff changes the entry's virtual size")
         } else {
@@ -482,6 +482,7 @@ fn diff(
         out.held.push((what, why));
         return;
     };
+    let bytes = diff.encode();
     let shared = TABLES.iter().any(|table| table.key == key) || [REGISTER, TINTS].contains(&key);
     let why = if shared {
         Some(Why("a shared table's entry"))
@@ -520,7 +521,7 @@ fn diff(
         );
     }
     manifest.diffs.push(entry);
-    out.files.insert(format!("{DIR}/{data}"), bytes.to_vec());
+    out.files.insert(format!("{DIR}/{data}"), bytes);
     out.keys.push(key);
     out.merged.push(what);
 }
@@ -559,7 +560,21 @@ pub fn unplaced(car: &Car) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ir::s21::{Change, Diff};
     use crate::ir::{Format, Kind, Origin};
+
+    /// An `S21DIFF1` putting `n` at the start of a stock entry of one byte.
+    fn one_byte(n: u8) -> Diff {
+        Diff {
+            size: 1,
+            fnv: 0,
+            reserved: 0,
+            changes: vec![Change {
+                at: 0,
+                bytes: vec![n],
+            }],
+        }
+    }
 
     /// Where the tests' cars are read from: an s21 component.
     fn from() -> Origin {
@@ -602,7 +617,7 @@ mod tests {
                     key: 0xcd,
                 },
                 RowSet::Diff {
-                    bytes: vec![3].into(),
+                    diff: one_byte(3),
                     virt: 0,
                 },
             ),
@@ -653,7 +668,10 @@ mod tests {
         );
         assert!(m.get("register").is_none());
         assert_eq!(t.files["tables/parts/models-1.bin"], [4]);
-        assert_eq!(t.files["tables/diffs/0-00000000000000cd.s21diff"], [3]);
+        assert_eq!(
+            t.files["tables/diffs/0-00000000000000cd.s21diff"],
+            one_byte(3).encode()
+        );
         assert!(t.serves("vehiclecontent.zmt"));
         assert!(t.serves("0x92769C3150AB96C9.zmt"));
         assert!(t.serves("0x00000000000000cd.zmt"));
@@ -691,7 +709,7 @@ mod tests {
                     key: 2,
                 },
                 RowSet::Diff {
-                    bytes: vec![1].into(),
+                    diff: one_byte(1),
                     virt: 0,
                 },
             ),

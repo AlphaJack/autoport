@@ -20,6 +20,7 @@ use crate::error::{self, FileError};
 use crate::files::{Host, Op, Shared as FilesOf};
 use crate::hash::name_hash;
 use crate::ir::Format;
+use crate::ir::s21::DIFF_MAGIC;
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Pack, Support};
 use crate::names::PartKind;
@@ -33,7 +34,7 @@ use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Edit, Game, Keyed};
 use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
-use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
+use crate::write::s21build::{self, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
 use crate::{game, read::memo};
@@ -248,7 +249,8 @@ fn graft_bytes(game: &mut Game, g: &Graft, file: Vec<u8>) -> R<Vec<u8>> {
         None,
     )?;
     let stock = game.archives().read_entry(a, &e)?;
-    Ok(S21Diff(&file).apply(&stock)?)
+    let diff = s21::diff(&file)?;
+    Ok(s21build::apply_diff(&diff, &stock)?)
 }
 
 /// A new entry as a loose file: a resource under the `RSC8` header of its donor's size words with
@@ -958,7 +960,7 @@ fn read_car(
                 virt: g.virt,
             }
         } else {
-            rows::s21_whole(file, g.virt)
+            rows::s21_whole(file, g.virt)?
         };
         car.shared.push(TableRows {
             table: TableId::Entry {

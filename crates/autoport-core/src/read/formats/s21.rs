@@ -7,6 +7,7 @@ use std::fmt;
 
 use serde_json::Value;
 
+use crate::ir::s21::{Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED, DIFF_SIZE, Diff};
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
@@ -35,6 +36,8 @@ pub enum Error {
     Patch(String),
     /// The DLL's record of `s21car.json` does not read.
     RecordCut,
+    /// An `S21DIFF1` file is not one, or is cut short or of the wrong length.
+    Diff(&'static str),
     NoTable,
 }
 
@@ -49,6 +52,7 @@ impl fmt::Display for Error {
             Self::NotPe => f.write_str("not a 64-bit PE image"),
             Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
             Self::RecordCut => f.write_str("the s21car.json record is cut off"),
+            Self::Diff(why) => f.write_str(why),
             Self::NoTable => f.write_str("no s21 file table"),
         }
     }
@@ -100,8 +104,7 @@ pub struct Patch {
 }
 
 pub const PATCH_MAGIC: &[u8] = b"S21PTCH1";
-/// What starts an `S21DIFF1` file (`.s21diff`: a stock entry's changes).
-pub const DIFF_MAGIC: &[u8] = b"S21DIFF1";
+pub use crate::ir::s21::DIFF_MAGIC;
 const U32: usize = size_of::<u32>();
 /// `S21PTCH1` header fields (layout: `FORMATS.md`).
 const PATCH_PARTS: usize = 12;
@@ -112,6 +115,50 @@ const PATCH_PATH: usize = 28;
 const PART_STARTS: usize = 24;
 const PART_FNV: usize = 32;
 const PART_HEAD: usize = 40;
+
+/// Decodes an `S21DIFF1` file (`.s21diff`, layout: [`crate::ir::s21::Diff`]).
+///
+/// # Errors
+/// Not an `S21DIFF1` file, a change past its end, or of the wrong length.
+pub fn diff(d: &[u8]) -> Result<Diff, Error> {
+    if !d.starts_with(DIFF_MAGIC) {
+        return Err(Error::Diff("not an S21DIFF1 file"));
+    }
+    let wrong = || Error::Diff("S21DIFF1 of the wrong length");
+    let outside = || Error::Diff("a change outside");
+    let bytes = |at: usize, n: usize| d.get(at..at.checked_add(n)?);
+    let u32_at =
+        |at: usize| -> Option<u32> { Some(u32::from_le_bytes(bytes(at, U32)?.try_into().ok()?)) };
+    let u64_at =
+        |at: usize| -> Option<u64> { Some(u64::from_le_bytes(bytes(at, U64)?.try_into().ok()?)) };
+    let size = u64_at(DIFF_SIZE).ok_or_else(wrong)?;
+    let fnv = u64_at(DIFF_FNV).ok_or_else(wrong)?;
+    let count = u32_at(DIFF_COUNT).ok_or_else(wrong)?;
+    let reserved = u32_at(DIFF_RESERVED).ok_or_else(wrong)?;
+    let mut at = DIFF_CHANGES;
+    let mut changes = Vec::new();
+    for _ in 0..count {
+        let offset = u32_at(at).ok_or_else(outside)?;
+        let len = u32_at(at + U32).ok_or_else(outside)?;
+        at += 2 * U32;
+        let len = usize::try_from(len).map_err(|_| outside())?;
+        let change = bytes(at, len).ok_or_else(outside)?;
+        at += len;
+        changes.push(Change {
+            at: offset,
+            bytes: change.to_vec(),
+        });
+    }
+    if at != d.len() {
+        return Err(wrong());
+    }
+    Ok(Diff {
+        size,
+        fnv,
+        reserved,
+        changes,
+    })
+}
 
 /// Reads an `S21PTCH1` file (layout: `FORMATS.md`, "s21 shared lists"). Only same-length parts
 /// are taken.
