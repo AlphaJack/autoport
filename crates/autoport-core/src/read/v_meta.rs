@@ -106,7 +106,7 @@ pub enum Error {
     #[error("{}: records {} and no {} naming the car's", MetaFile::Handling, .0.join(", "), MetaFile::Vehicles)]
     Which(Vec<String>),
     /// A value is not a number.
-    #[error("{}: {0} {1:?} is not a number", MetaFile::Handling)]
+    #[error("{file}: {0} {1:?} is not a number", file = MetaFile::Handling)]
     Value(HandlingName, String),
 }
 
