@@ -1,7 +1,6 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 
-use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 
 use super::*;
