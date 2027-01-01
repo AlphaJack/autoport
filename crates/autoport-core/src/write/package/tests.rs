@@ -532,13 +532,6 @@ fn addon_rows_go_in_the_register_fragment() {
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
-    assert!(
-        w.catalogues
-            .iter()
-            .any(|l| l.starts_with("mycar: catalogue rows in the register fragment")),
-        "{:?}",
-        w.catalogues
-    );
     let root = packages.join(ID);
     assert!(!host.exists(&root.join(CATALOGUE)));
     let tables = root.join("tables");
@@ -584,12 +577,7 @@ fn addon_rows_are_clone_rows() {
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
-    assert_eq!(
-        w.catalogues,
-        [
-            "mycar: catalogue rows cloned from donor1 by vise-vfs at its start (`clone` of tables/tables.json)"
-        ]
-    );
+    assert!(w.catalogues.is_empty(), "{:?}", w.catalogues);
     let tables = packages.join(ID).join("tables");
     assert!(!host.exists(&tables.join("register.s21reg")));
     let manifest: serde_json::Value =

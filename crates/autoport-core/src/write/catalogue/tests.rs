@@ -788,10 +788,20 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
             ),
         ]
     );
-    assert_eq!(cloned.kept, ["laid_out", "name_of_16_chars"]);
-    assert!(cloned.log[3].contains("other's value"), "{:?}", cloned.log);
-    assert!(cloned.log[4].contains("15 lowercase"), "{:?}", cloned.log);
-    assert_eq!(cloned.log.len(), 5);
+    let kept: Vec<(&str, String)> = cloned
+        .kept
+        .iter()
+        .map(|(car, why)| (car.as_str(), why.to_string()))
+        .collect();
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert!(
+        kept[0].0 == "laid_out" && kept[0].1.contains("other's value"),
+        "{kept:?}"
+    );
+    assert!(
+        kept[1].0 == "name_of_16_chars" && kept[1].1.contains("15 lowercase"),
+        "{kept:?}"
+    );
 }
 
 mod body;

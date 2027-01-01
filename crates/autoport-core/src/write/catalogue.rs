@@ -36,7 +36,7 @@ mod errors;
 mod record;
 mod vehicles;
 mod words;
-pub use clones::Cloned;
+pub use clones::{Cloned, NoClone};
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
 pub use record::set_model_hash;

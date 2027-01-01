@@ -76,9 +76,10 @@ pub enum CloneValue {
     Rgb([u8; 3]),
 }
 
-/// A `clone` row of the register: vise-vfs copies the stock vehicle `from`'s rows (its group, the
-/// appearances and presets of its family, its model) under the name `to` at each scan, built from
-/// the player's own register, where Autoport would ship a register fragment of them
+/// A `clone` row of the register: the stock vehicle `from`'s rows under the name `to`.
+///
+/// vise-vfs copies them (its group, the appearances and presets of its family, its model) at each
+/// scan from the player's own register, where Autoport would ship a register fragment of them
 /// (`plugins/vise-vfs/README.md`, "Clones").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CloneRow {
@@ -95,10 +96,7 @@ pub struct CloneRow {
 /// Whether vise-vfs takes `name` as a clone's model name: 1 to 15 lowercase letters, digits or `_`.
 #[must_use]
 pub fn clone_name(name: &str) -> bool {
-    (1..=CLONE_NAME).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+    name.len() <= CLONE_NAME && crate::vise::valid(name)
 }
 
 impl CloneRow {

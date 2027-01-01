@@ -1117,12 +1117,11 @@ fn rows(
         let (mut file, built) = stock.fragment(&rest).split();
         // vise-vfs clones the add-ons it can from the player's own register, unless the register
         // is built whole over a pack's (`over_changed`)
-        let cloned = if own.changes.is_none() {
+        let clones = if own.changes.is_none() {
             clone_rows(stock, &built.added, &mut file)
         } else {
-            crate::write::catalogue::Cloned::default()
+            Vec::new()
         };
-        own.log.extend(cloned.log);
         let fragments: Vec<Fragment> = std::mem::take(&mut own.pieces)
             .into_iter()
             .chain(file)
@@ -1133,8 +1132,8 @@ fn rows(
                 let fragments = Registers { staged, fragments };
                 Some(over_changed(host, files, base, fragments, &mut own))
             }
-            None => (!fragments.is_empty() || !cloned.rows.is_empty())
-                .then(|| register_writes(host, files, staged, fragments, &cloned.rows)),
+            None => (!fragments.is_empty() || !clones.is_empty())
+                .then(|| register_writes(host, files, staged, fragments, &clones)),
         };
         (built, writes)
     };
@@ -1161,28 +1160,37 @@ fn clone_rows(
     stock: &crate::write::catalogue::Stock,
     added: &[String],
     file: &mut Option<Fragment>,
-) -> crate::write::catalogue::Cloned {
+) -> Vec<vise::CloneRow> {
     let cloned = stock.clones(added);
     if cloned.rows.is_empty() {
-        return cloned;
+        return Vec::new();
     }
-    let kept = if cloned.kept.is_empty() {
+    let kept: Vec<String> = cloned.kept.iter().map(|(car, _)| car.clone()).collect();
+    let rest = if kept.is_empty() {
         Some(None)
     } else {
-        let (rest, built) = stock.fragment(&cloned.kept).split();
-        (built.added == cloned.kept).then_some(rest)
+        let (rest, built) = stock.fragment(&kept).split();
+        (built.added == kept).then_some(rest)
     };
-    match kept {
-        Some(rest) => {
-            *file = rest;
-            cloned
-        }
-        None => crate::write::catalogue::Cloned {
-            rows: Vec::new(),
-            kept: added.to_vec(),
-            log: Vec::new(),
-        },
+    let Some(rest) = rest else {
+        return Vec::new();
+    };
+    *file = rest;
+    for row in &cloned.rows {
+        tracing::info!(
+            car = row.to.as_str(),
+            "catalogue rows cloned from {} by vise-vfs at its start (`clone` of tables/tables.json)",
+            row.from
+        );
     }
+    for (car, why) in &cloned.kept {
+        tracing::info!(
+            car = car.as_str(),
+            reason = %why,
+            "catalogue rows in the register fragment, not a vise-vfs clone"
+        );
+    }
+    cloned.rows
 }
 
 /// The declarations (`changeset.rs`) and catalogue rows of the add-ons among `files`, with the
