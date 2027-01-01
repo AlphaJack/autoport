@@ -197,6 +197,10 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &["package::made", "package::needs"],
     ),
     (
+        "lists the plan's kept components for the writers: one pass over the components and their ranges, then a sorted map of them",
+        &["session::kept", "session::table_sharers"],
+    ),
+    (
         "explains one refused component: one walk over the packs per refusal",
         &["apply::explain", "apply::made_over"],
     ),

@@ -3,13 +3,13 @@ use std::io::Write as _;
 use super::*;
 use crate::files::Memory;
 
-pub(crate) fn zlib(d: &[u8]) -> Vec<u8> {
+pub fn zlib(d: &[u8]) -> Vec<u8> {
     let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     e.write_all(d).unwrap();
     e.finish().unwrap()
 }
 
-pub(crate) fn var(mut v: u64) -> Vec<u8> {
+pub fn var(mut v: u64) -> Vec<u8> {
     let mut out = Vec::new();
     loop {
         let b = u8::try_from(v & 0x7f).unwrap();
@@ -23,16 +23,16 @@ pub(crate) fn var(mut v: u64) -> Vec<u8> {
 }
 
 /// One block: its head's numbers and its data.
-pub(crate) struct B {
-    pub(crate) at: u64,
-    pub(crate) sizes: [u32; 2],
-    pub(crate) mode: u32,
-    pub(crate) counts: [u32; 2],
-    pub(crate) data: Vec<u8>,
+pub struct B {
+    pub at: u64,
+    pub sizes: [u32; 2],
+    pub mode: u32,
+    pub counts: [u32; 2],
+    pub data: Vec<u8>,
 }
 
 /// The stored form of edits of `blocks`.
-pub(crate) fn stored(blocks: &[B]) -> Vec<u8> {
+pub fn stored(blocks: &[B]) -> Vec<u8> {
     let mut d = b"DFX2".to_vec();
     d.extend_from_slice(&u32::try_from(blocks.len()).unwrap().to_le_bytes());
     for b in blocks {
@@ -50,12 +50,12 @@ pub(crate) fn stored(blocks: &[B]) -> Vec<u8> {
 }
 
 /// The old block: 64 bytes 0, 1, 2, ...
-pub(crate) fn old() -> Vec<u8> {
+pub fn old() -> Vec<u8> {
     (0..64).collect()
 }
 
 /// Edits of four blocks: a zlib one, a moved one, a whole replacement and a plain one.
-pub(crate) fn sample() -> (Vec<u8>, u32) {
+pub fn sample() -> (Vec<u8>, u32) {
     let packed = u32::try_from(zlib(&old()).len()).unwrap();
     // damage edits at 2 * 2 = 4 (ff ff) and 4 + 2 * 3 = 10 (00 00), then "abc" at 20
     let ops = [

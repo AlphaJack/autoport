@@ -63,14 +63,7 @@ fn copies_give_the_catalogue_donors_and_handling() {
     host.put(&info, *b"h");
     let manifest = dir.join("withrow").join(crate::read::forge::MANIFEST);
     host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
-    let packs = vec![Pack {
-        id: "p".into(),
-        root: dir.clone(),
-        components: vec![with, without, own],
-        skipped: Vec::new(),
-        errors: Vec::new(),
-    }];
-    let kept: Vec<&Component> = packs[0].components[..3].iter().collect();
+    let kept = [&with, &without, &own];
     let mut stock = catalogue::Stock::synthetic(&[]);
     catalogue_inputs(&host, &kept, &mut stock);
     assert_eq!(stock.donors["withrow"], "donor1");
