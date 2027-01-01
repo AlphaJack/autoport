@@ -14,10 +14,9 @@ use std::fmt;
 
 use serde_json::Value as Json;
 
-use crate::ir::{self, HandlingField};
+use crate::ir::{self, ForgeEdits, HandlingField};
 use crate::names::{ForgeKey, HandlingName, Name as _};
 
-use crate::error::HandlingError;
 use crate::ir::catalogue::{Rows, Set, Value};
 use json::field;
 
@@ -26,7 +25,7 @@ pub mod json;
 pub mod labels;
 
 /// The file of an installed add-on.
-pub const MANIFEST: &str = "package.json";
+pub use crate::names::FORGE_MANIFEST as MANIFEST;
 
 #[derive(Debug)]
 pub enum Error {
@@ -35,8 +34,6 @@ pub enum Error {
     Field(String),
     /// A catalogue edit of a value Vehicle Forge does not write.
     Edit(ForgeKey),
-    /// The fields don't go in the copy's handling record.
-    Handling(HandlingError),
 }
 
 impl fmt::Display for Error {
@@ -48,7 +45,6 @@ impl fmt::Display for Error {
                 "{MANIFEST}: handlingOverrides {k}: not a field Vehicle Forge sets, or not a number"
             ),
             Self::Edit(k) => write!(f, "{MANIFEST}: {k}: not a value Vehicle Forge writes"),
-            Self::Handling(e) => write!(f, "{MANIFEST}: handlingOverrides: {e}"),
         }
     }
 }
@@ -132,6 +128,20 @@ pub fn handling_fields(manifest: &Manifest) -> Result<Vec<HandlingField>, Error>
         }));
     }
     Ok(values)
+}
+
+/// `manifest`'s own edits of its car copy: its `handlingOverrides` ([`handling_fields`]) and
+/// its names for the text tables ([`labels::names`]).
+///
+/// # Errors
+/// A field is not one Vehicle Forge sets, or its names are not Vehicle Forge's.
+pub fn edits(manifest: &Manifest) -> Result<ForgeEdits, Error> {
+    let handling = handling_fields(manifest)?;
+    let names = labels::names(manifest)?;
+    Ok(ForgeEdits {
+        handling,
+        texts: names.as_ref().map(labels::Names::texts),
+    })
 }
 
 /// `vehicleClass`: Vehicle Forge's class symbol, the entry `VC_<symbol>` of the model field of the
