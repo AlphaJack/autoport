@@ -34,7 +34,7 @@ use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
 use recipe::{read_car_recipe, recipe_files};
-pub use stream::SET_SHEET;
+pub use stream::{SET_SHEET, carloader_serves};
 use stream::{read_carloader, read_czft_car_txt, read_loose, read_stream};
 use vicerpf_mods::{read_build_recipe, read_vicerpf, read_vicerpf_installer};
 pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
