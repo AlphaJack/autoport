@@ -222,7 +222,7 @@ mod tests {
     };
     use crate::ir::{Kind, parts::s21_kind};
     use crate::model::Component;
-    use crate::names::PartKind;
+    use crate::names::{FINAL, JSON, PartKind};
 
     fn add_on() -> Car {
         let mut c = Component::new(Format::S21, "p".into(), "Car");

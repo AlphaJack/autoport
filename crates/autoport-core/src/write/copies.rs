@@ -62,6 +62,7 @@ pub enum Error {
     OpenSix(opensix_pack::Error),
     Lncar(crate::read::formats::lncar::Error),
     Catalogue(catalogue::Error),
+    Rows(rows::Error),
     File(FileError),
     /// A file of the cache can't be read or written.
     Io(io::Error),
@@ -104,6 +105,7 @@ impl fmt::Display for Error {
             Self::OpenSix(e) => write!(f, "{e}"),
             Self::Lncar(e) => write!(f, "{e}"),
             Self::Catalogue(e) => write!(f, "{e}"),
+            Self::Rows(e) => write!(f, "{e}"),
             Self::File(e) => write!(f, "{e}"),
             Self::Io(e) => write!(f, "{e}"),
             Self::NoDonor => f.write_str("no donor"),
@@ -836,7 +838,7 @@ fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car>
         .cloned()
         .collect();
     let files = carcopy::read_assets(fs, &wanted)?;
-    rows::vicerpf(&mut car, &files).map_err(|e| Error::Car(e.into()))?;
+    rows::vicerpf(&mut car, &files).map_err(Error::Rows)?;
     Ok(car)
 }
 
