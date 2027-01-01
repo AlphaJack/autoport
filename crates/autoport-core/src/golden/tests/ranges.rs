@@ -359,7 +359,7 @@ pub(super) fn opensix_lite(host: &Memory, game: &Path) {
     host.put(&dir.join("opensix-lite.txt"), list);
 }
 
-/// An `OpenSix` Lite pack of the second form (the Honda CR-X SiR 0.6): `pack.txt` and the
+/// An `OpenSix` Lite pack of the second form (the Honda CR-X 0.6): `pack.txt` and the
 /// tagged `lines.txt`, a line for every install and one for another set of the author's mods
 /// (not read), and an older list of another of them with no data (not read either).
 pub(super) fn opensix_lite_lines(host: &Memory, game: &Path) {

@@ -9,11 +9,12 @@ use crate::files::Files;
 use crate::text::{HEX, hex_bytes};
 
 pub const LIST: &str = "opensix-lite.txt";
-/// The second form of a pack's list (the Honda CR-X SiR 0.6 and its author's other mods): its
-/// [`PACK`] file says `format=2` and its `id`; each line of this one is `<game file>\t<tag>\t<line
-/// of the list>`, for every install (tag [`ALWAYS`]) or for one set of the author's mods
-/// ([`fits`]). The mod's own installer (`Mod.ps1`, `Select-Lines`) writes the lines that count into
-/// an `opensix-lite.txt`.
+/// The second form of a pack's list, beside its [`PACK`].
+///
+/// Seen in the Honda CR-X 0.6 and its author's other mods: [`PACK`] says `format=2` and its `id`;
+/// each line of this one is `<game file>\t<tag>\t<line of the list>`, for every install (tag
+/// [`ALWAYS`]) or for one set of the author's mods ([`fits`]). The mod's own installer (`Mod.ps1`,
+/// `Select-Lines`) writes the lines that count into an `opensix-lite.txt`.
 pub const LINES: &str = "lines.txt";
 /// What a pack of the second form says of itself: `key=value` lines.
 pub const PACK: &str = "pack.txt";
@@ -21,6 +22,8 @@ pub const PACK: &str = "pack.txt";
 const FORMAT_LINES: &str = "2";
 /// The tag of a line of [`LINES`] for every install.
 const ALWAYS: &str = "*";
+/// The key of [`PACK`] naming the pack as its installer shows it.
+const SHOWN: &str = "title";
 /// What starts any other tag, `@<mods>:<installed>`.
 const TAG_START: char = '@';
 /// The text of a [`LINES`] line: its game file, its tag, the line of the list.
@@ -259,7 +262,7 @@ pub fn read(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Lite, Error
     Ok(lite)
 }
 
-/// The `id` and `title` of a [`PACK`] file's `text` of the second form (`format=2`), else `None`.
+/// The `id` and the shown name of a [`PACK`] file's `text` of the second form, else `None`.
 fn pack_of(text: &str) -> Option<(String, Option<String>)> {
     let value = |key: &str| {
         text.lines().find_map(|l| {
@@ -268,32 +271,29 @@ fn pack_of(text: &str) -> Option<(String, Option<String>)> {
         })
     };
     (value("format").as_deref() == Some(FORMAT_LINES))
-        .then(|| Some((value("id").filter(|i| !i.is_empty())?, value("title"))))
+        .then(|| Some((value("id").filter(|i| !i.is_empty())?, value(SHOWN))))
         .flatten()
 }
 
-/// Whether `f` is a [`LINES`] list to read: a [`PACK`] of the second form and the description
-/// of a game file (`.o6meta`) beside it. The author's packs keep their other mods' older lists
-/// (`data/older/<id>/`) with neither.
+/// Whether `f` is a [`LINES`] list to read.
+///
+/// It has a [`PACK`] of the second form and the description of a game file (`.o6meta`) beside it.
+/// The author's packs keep their other mods' older lists (`data/older/<id>/`) with no description.
 #[must_use]
 pub fn is_lines(fs: &dyn Files, f: &Path) -> bool {
     let Some(dir) = f.parent() else {
         return false;
     };
-    let described = fs.list(dir).is_ok_and(|l| {
-        l.iter().any(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("o6meta"))
-        })
-    });
+    let described = fs.list(dir).is_ok_and(|l| l.iter().any(|p| is_meta(p)));
     described
         && read_capped(fs, &dir.join(PACK), MAX_META)
             .is_ok_and(|b| pack_of(&String::from_utf8_lossy(&b)).is_some())
 }
 
-/// Whether the line tagged `tag` counts for the mod `id` alone: [`ALWAYS`], or
-/// `@<mods>:<installed>` where `<mods>` (`,` between) names `id` and `<installed>` (`+` between)
-/// is `id` only (`Mod.ps1`, `Select-Lines`, with `id` the one mod there).
+/// Whether the line tagged `tag` counts for the mod `id` alone.
+///
+/// [`ALWAYS`], or `@<mods>:<installed>` where `<mods>` (`,` between) names `id` and `<installed>`
+/// (`+` between) is `id` only (`Mod.ps1`, `Select-Lines`, with `id` the one mod there).
 fn fits(tag: &str, id: &str) -> Option<bool> {
     if tag == ALWAYS {
         return Some(true);
@@ -322,18 +322,18 @@ fn lines_for(text: &str, id: &str) -> Result<String, Error> {
     Ok(out)
 }
 
-/// The text of the list in `dir`, its name, and the name its pack gives itself (the second
-/// form's `title`).
+/// The text of the list in `dir`, its file's name, and the name its pack shows (the second
+/// form's).
 fn list_text(fs: &dyn Files, dir: &Path) -> Result<(String, &'static str, Option<String>), Error> {
     let text = |f: &str| {
         read_capped(fs, &dir.join(f), MAX_LIST).map(|b| String::from_utf8_lossy(&b).into_owned())
     };
     if !fs.is_file(&dir.join(LIST))
         && fs.is_file(&dir.join(LINES))
-        && let Some((id, title)) = pack_of(&text(PACK)?)
+        && let Some((id, shown)) = pack_of(&text(PACK)?)
     {
         let lines = text(LINES)?;
-        return Ok((lines_for(&lines, &id)?, LINES, title));
+        return Ok((lines_for(&lines, &id)?, LINES, shown));
     }
     Ok((text(LIST)?, LIST, None))
 }
@@ -343,7 +343,7 @@ fn list_text(fs: &dyn Files, dir: &Path) -> Result<(String, &'static str, Option
 /// # Errors
 /// The list does not read, or a line is not a redirect or an add.
 pub fn read_list(fs: &dyn Files, dir: &Path) -> Result<Lite, Error> {
-    let (list, name, title) = list_text(fs, dir)?;
+    let (list, name, shown) = list_text(fs, dir)?;
     let mut out = Lite {
         sections: vec![Section {
             name: None,
@@ -352,7 +352,7 @@ pub fn read_list(fs: &dyn Files, dir: &Path) -> Result<Lite, Error> {
         }],
         files: Vec::new(),
     };
-    let mut first_comment = title;
+    let mut first_comment = shown;
     for (n, raw) in list.lines().enumerate() {
         let line = raw.trim();
         let Some(cur) = out.sections.last_mut() else {
@@ -387,6 +387,12 @@ pub fn read_list(fs: &dyn Files, dir: &Path) -> Result<Lite, Error> {
     Ok(out)
 }
 
+/// Whether `p` is a game file's description (`<file>.o6meta`).
+fn is_meta(p: &Path) -> bool {
+    p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("o6meta"))
+}
+
 fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appended>, Error> {
     let mut files = Vec::new();
     let mut metas: Vec<PathBuf> = fs
@@ -396,10 +402,7 @@ fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appende
             source,
         })?
         .into_iter()
-        .filter(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("o6meta"))
-        })
+        .filter(|p| is_meta(p))
         .collect();
     metas.sort();
     for m in metas {
@@ -539,33 +542,33 @@ mod tests {
     }
 
     /// The second form: of the tagged lines, those for every install and those for this mod
-    /// alone, under the pack's title.
+    /// alone, under the name its pack shows.
     #[test]
     fn reads_the_lines_that_count_for_the_mod_alone() {
         let host = crate::files::Memory::new();
         let dir = Path::new("data");
         let record = "00".repeat(MIN_RECORD);
-        let line = |at: &str| format!("redirect 00000000000000AB {at} - {record} 00 -");
+        let redirect_at = |at: &str| format!("redirect 00000000000000AB {at} - {record} 00 -");
         host.put(
             &dir.join(PACK),
-            "format=2\nid=crx\ntitle=Honda CR-X SiR\ndonor=Blista\n",
+            "format=2\nid=crx\ntitle=Honda CR-X\ndonor=Blista\n",
         );
         host.put(
             &dir.join(LINES),
             format!(
                 "levels\t*\t{}\npacks\t@cbr,crx:cbr+crx\t{}\npacks\t@cbr,crx:crx\t{}\n\
                  packs\t@cbr,zx6r:cbr\t{}\n",
-                line("10"),
-                line("20"),
-                line("30"),
-                line("40")
+                redirect_at("10"),
+                redirect_at("20"),
+                redirect_at("30"),
+                redirect_at("40")
             ),
         );
         let lite = read_list(&host, dir).unwrap();
         let [s] = &lite.sections[..] else {
             panic!("one section")
         };
-        assert_eq!(s.name.as_deref(), Some("Honda CR-X SiR"));
+        assert_eq!(s.name.as_deref(), Some("Honda CR-X"));
         let at: Vec<u32> = s.redirects.iter().map(|r| r.record_at).collect();
         assert_eq!(at, [0x10, 0x30]);
         assert!(!is_lines(&host, &dir.join(LINES)), "no game file described");
@@ -573,7 +576,10 @@ mod tests {
         assert!(is_lines(&host, &dir.join(LINES)));
         host.put(&dir.join(LINES), "levels * redirect\n");
         assert!(matches!(read_list(&host, dir), Err(Error::Tagged(1))));
-        host.put(&dir.join(LINES), format!("levels\tcrx\t{}\n", line("10")));
+        host.put(
+            &dir.join(LINES),
+            format!("levels\tcrx\t{}\n", redirect_at("10")),
+        );
         assert!(matches!(read_list(&host, dir), Err(Error::Tagged(1))));
         host.put(&dir.join(PACK), "format=1\nid=crx\n");
         assert!(!is_lines(&host, &dir.join(LINES)));
