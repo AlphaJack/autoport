@@ -17,6 +17,7 @@ use crate::names::{HandlingName, MetaFile};
 
 pub mod audio;
 pub mod catalogue;
+pub mod ctex;
 pub mod dfx2;
 pub mod engine;
 pub mod glow;

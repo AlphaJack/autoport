@@ -5,6 +5,7 @@ use crate::files::{Files, Host};
 use crate::ir::{Format, Range};
 use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
+use crate::read::formats::ctex::game_pools;
 use crate::{hash, read::memo, read::scan, read::unpack};
 
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
@@ -188,8 +189,15 @@ pub fn rebuild_ranges(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            let pools = game_pools(host, game_dir, raw.iter().map(|r| r.file.as_str()));
             let rebuilt = crate::write::rebuild::rebuild_ranges(
-                host, &c.path, &raw, game_dir, &mut game, cache, &out,
+                host,
+                &c.path,
+                (&raw, pools),
+                game_dir,
+                &mut game,
+                cache,
+                &out,
             );
             match rebuilt {
                 Ok(r) => {

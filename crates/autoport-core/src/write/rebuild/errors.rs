@@ -6,7 +6,7 @@ use std::{fmt, io};
 use super::pieces::PiecesError;
 use crate::error::FileError;
 use crate::game::{Error, OpenError};
-use crate::read::formats::ctex;
+use crate::ir::ctex;
 use crate::write::{apply, rechunk};
 
 /// Why [`crate::game::Archives::rewrite_entry`] gives no patches.

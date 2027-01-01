@@ -152,6 +152,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "apply::refusal",
             "copies::catalogue_inputs",
             "copies::shared",
+            "ctex::game_pools",
             "from_game::build_car_textures",
             "load::rebuild_ranges",
             "overlay::merge",

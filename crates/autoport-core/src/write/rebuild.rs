@@ -18,8 +18,8 @@ use crate::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
+use crate::ir::ctex::{self, Pools};
 use crate::ir::{Range, dfx2};
-use crate::read::formats::ctex;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::span::Span;
 
@@ -314,21 +314,13 @@ fn write_entry(
     Ok(())
 }
 
-/// A texture pool (`.ttpf`), not an archive.
-fn is_pool(file: &str) -> bool {
-    Path::new(file)
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"))
-}
-
 /// Writes a `.dgtex` (vise-textures, replace) for every texture of a pool the ranges change. Each
 /// range must be whole stored chunks or whole records of the pool (an s21 `.s21patch` changes a
 /// livery's chunks and its record's format); chunks of a changed texture the pack leaves alone
 /// are the game's own.
 fn pool_textures(
     host: &dyn Host,
-    game_dir: &Path,
-    serve: Vec<crate::write::apply::Serve>,
+    (serve, mut pools): (Vec<crate::write::apply::Serve>, Pools),
     out: &Path,
     done: &mut Rebuilt,
 ) -> Result<(), RebuildError> {
@@ -337,9 +329,10 @@ fn pool_textures(
         by_file.entry(s.file.clone()).or_default().push(s);
     }
     for (file, serve) in by_file {
-        let path = find_game_file(host, game_dir, &file)
+        let ctex::GamePool { path, pool } = pools
+            .remove(&file)
             .ok_or_else(|| RebuildError::NoPool(file.clone()))?;
-        let mut pool = ctex::read_pool_file(host, &path)?;
+        let mut pool = pool?;
         let PoolChanges {
             chunks: changed,
             records,
@@ -362,11 +355,12 @@ fn pool_textures(
         let rel = file.replace('/', "\\");
         for key in textures {
             let tex = pool_texture(&pool, &file, host, &path, key, &changed)?;
-            let dgtex =
-                ctex::to_dgtex(&tex, &pool, &rel).ok_or_else(|| RebuildError::NoTexture {
+            let dgtex = crate::write::dgtex::to_dgtex(&tex, &pool, &rel).ok_or_else(|| {
+                RebuildError::NoTexture {
                     file: file.clone(),
                     key,
-                })??;
+                }
+            })??;
             crate::files::write(host, &out.join(format!("0x{key:016x}.dgtex")), dgtex)?;
             done.files += 1;
         }
@@ -584,8 +578,8 @@ pub fn rebuild_patches(
 /// Rebuilds the archive entries a raw-range component changes into `out` as loose files.
 ///
 /// This is for hosts that cannot serve byte ranges. Raw-range components are byte patches, XOR
-/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]), `pack`
-/// its file or folder. The ranges are checked against the stock bytes first, as when they are
+/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]),
+/// `stock_pools` the game's texture pools they change, read, and `pack` its file or folder. The ranges are checked against the stock bytes first, as when they are
 /// served.
 ///
 /// # Errors
@@ -594,7 +588,7 @@ pub fn rebuild_patches(
 pub fn rebuild_ranges(
     host: &dyn Host,
     pack: &Path,
-    raw: &[&Range],
+    (raw, stock_pools): (&[&Range], Pools),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     cache: Cache<'_>,
@@ -614,7 +608,7 @@ pub fn rebuild_ranges(
     let mut pools: Vec<crate::write::apply::Serve> = Vec::new();
     for s in prepared.serve {
         // texture pools are no archives: their textures are staged for vise-textures
-        if is_pool(&s.file) {
+        if ctex::is_pool(&s.file) {
             pools.push(s);
             continue;
         }
@@ -651,7 +645,7 @@ pub fn rebuild_ranges(
     }
     fresh(host, out)?;
     let mut done = Rebuilt::default();
-    pool_textures(host, game_dir, pools, out, &mut done)?;
+    pool_textures(host, (pools, stock_pools), out, &mut done)?;
     for (archive, e, patches) in groups {
         let name = crate::game::stock::resource_name(e.name, [])
             .unwrap_or_else(|| format!("0x{:016x}", e.name));
@@ -1303,8 +1297,17 @@ mod tests {
             dir.join("built"),
             dir.join("cache"),
         );
-        let rebuild =
-            |out: &Path| rebuild_ranges(&host, &pack, &raw, &dir, &mut None, Cache(&cache), out);
+        let rebuild = |out: &Path| {
+            rebuild_ranges(
+                &host,
+                &pack,
+                (&raw, Pools::new()),
+                &dir,
+                &mut None,
+                Cache(&cache),
+                out,
+            )
+        };
         let done = rebuild(&out).unwrap();
         assert_eq!(
             done,
@@ -1367,7 +1370,7 @@ mod tests {
         let e = rebuild_ranges(
             &host,
             &dir.join("packs"),
-            &[&index],
+            (&[&index], Pools::new()),
             &dir,
             &mut None,
             Cache(&dir.join("cache")),
@@ -1396,7 +1399,8 @@ mod tests {
         let host = Memory::new();
         let game = Path::new("game");
         let file = "data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf";
-        let stock = ctex::tests::pool();
+        use crate::read::formats::ctex::{game_pools, read_pool, tests::pool as stock_pool};
+        let stock = stock_pool();
         host.put(
             &game
                 .join("data")
@@ -1405,7 +1409,8 @@ mod tests {
                 .join("ttdb_vehicles_loose_0_1.ttpf"),
             stock.clone(),
         );
-        let pool = ctex::read_pool(&mut stock.as_slice()).unwrap();
+        let pool = read_pool(&mut stock.as_slice()).unwrap();
+        let pools = || game_pools(&host, game, std::iter::once(file));
         // texture 0x20: chunks 0x1000 (4 KiB, 0x800 stored), 0x1800 (8 KiB), 0x2000 (4 KiB, 0x400)
         let chunk = |fill: u8, size: usize, stored: usize| {
             let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
@@ -1431,7 +1436,7 @@ mod tests {
         ];
         let out = Path::new("out");
         let mut done = Rebuilt::default();
-        pool_textures(&host, game, parts, out, &mut done).unwrap();
+        pool_textures(&host, (parts, pools()), out, &mut done).unwrap();
         assert_eq!(done.files, 1);
         let d = host.get(&out.join("0x0000000000000020.dgtex")).unwrap();
         let mut want = record;
@@ -1448,8 +1453,7 @@ mod tests {
         moved[8] ^= 1;
         let e = pool_textures(
             &host,
-            game,
-            vec![serve(pool.records_at, moved.to_vec())],
+            (vec![serve(pool.records_at, moved.to_vec())], pools()),
             out,
             &mut done,
         )
@@ -1461,8 +1465,7 @@ mod tests {
         // half a record
         let e = pool_textures(
             &host,
-            game,
-            vec![serve(pool.records_at, record[..8].to_vec())],
+            (vec![serve(pool.records_at, record[..8].to_vec())], pools()),
             out,
             &mut done,
         )

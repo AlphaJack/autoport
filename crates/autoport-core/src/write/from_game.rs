@@ -15,9 +15,10 @@ use crate::files::{Changes, Files, Host, Op};
 use crate::game::OpenError;
 use crate::game::find_game_file;
 use crate::ir::Format;
+use crate::ir::ctex;
 use crate::model::{Component, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
-use crate::read::formats::{ctex, dfx2, opensix, patches_txt, vrv1};
+use crate::read::formats::{ctex as read_ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::Below as _;
 use crate::span::Span;
 use crate::write::apply::Serve;
@@ -662,7 +663,7 @@ fn read_pools(fs: &dyn Files, game_dir: &Path) -> Vec<(String, ctex::Pool)> {
             continue;
         };
         let rel: Vec<String> = rel.components().map(scan::part_name).collect();
-        if let Ok(p) = ctex::read_pool_file(fs, &f) {
+        if let Ok(p) = read_ctex::read_pool_file(fs, &f) {
             out.push((rel.join("\\"), p));
         }
     }
@@ -747,7 +748,7 @@ fn convert(
         let name = f
             .file_name()
             .map_or_default(|n| n.to_string_lossy().into_owned());
-        if fs.meta(f).map_or(true, |m| m.len > ctex::MAX_CTEX) {
+        if fs.meta(f).map_or(true, |m| m.len > read_ctex::MAX_CTEX) {
             return Err(Error::TooBig(name));
         }
         let bytes = match fs.read(f) {
@@ -761,7 +762,7 @@ fn convert(
             name: name.clone(),
             error,
         };
-        for t in ctex::read(&bytes).map_err(in_ctex)? {
+        for t in read_ctex::read(&bytes).map_err(in_ctex)? {
             if t.pieces.is_empty() {
                 if !names.contains(&t.key) {
                     names.push(t.key);
@@ -770,7 +771,7 @@ fn convert(
             }
             let dgtex = pools
                 .iter()
-                .find_map(|(rel, p)| ctex::to_dgtex(&t, p, rel))
+                .find_map(|(rel, p)| crate::write::dgtex::to_dgtex(&t, p, rel))
                 .ok_or_else(|| Error::NotInPools {
                     name: name.clone(),
                     key: t.key,
@@ -818,12 +819,12 @@ mod tests {
             .collect();
         host.put(
             &carloader.join("buffalo6.ctex"),
-            ctex::tests::ctex(0x20, &[(0x1000, 4096, 0), (0x1800, 8192, 4096)], &data),
+            read_ctex::tests::ctex(0x20, &[(0x1000, 4096, 0), (0x1800, 8192, 4096)], &data),
         );
         let pools = game_dir.join("data").join("ttdb").join("vehicles");
         host.put(
             &pools.join("ttdb_vehicles_loose_0_1.ttpf"),
-            ctex::tests::pool(),
+            read_ctex::tests::pool(),
         );
         let mut levels = vec![0u8; 0x3000];
         for (at, z) in &stored {
@@ -889,7 +890,7 @@ mod tests {
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));
         // another game's pool: refused, with the reason
-        let mut other = ctex::tests::pool();
+        let mut other = read_ctex::tests::pool();
         other[16..24].copy_from_slice(&0u64.to_le_bytes());
         other.push(0);
         host.put(&pools.join("ttdb_vehicles_loose_0_1.ttpf"), other);
