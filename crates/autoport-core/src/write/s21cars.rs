@@ -18,7 +18,7 @@ use vicerpf_core::rpf::Entry;
 use crate::cache::Cache;
 use crate::error::HandlingError;
 use crate::error::{self, FileError};
-use crate::files::{Host, Op, Shared as FilesOf};
+use crate::files::{Host, Op, Shared as FilesOf, file_stamps};
 use crate::game;
 use crate::hash::name_hash;
 use crate::ir::Format;
@@ -467,7 +467,7 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", crate::files::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", file_stamps(fs, paths))
 }
 
 /// The game files a car reads: the executable and every file its grafts name.
