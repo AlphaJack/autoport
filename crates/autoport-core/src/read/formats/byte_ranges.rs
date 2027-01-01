@@ -207,14 +207,16 @@ mod tests {
             [Skip::Data(2, "gone.bin".into()), Skip::Expect(3)]
         );
 
-        let bad = |t: &str| read(t, dir, len_of).unwrap_err().to_string();
-        assert!(bad(r#"{"schema":"vise.byte_ranges.v1","ranges":[],"x":1}"#).contains("key x"));
-        assert!(bad(r#"{"schema":"v2","ranges":[]}"#).contains("schema"));
+        let rejected = |t: &str| read(t, dir, len_of).unwrap_err().to_string();
+        assert!(
+            rejected(r#"{"schema":"vise.byte_ranges.v1","ranges":[],"x":1}"#).contains("key x")
+        );
+        assert!(rejected(r#"{"schema":"v2","ranges":[]}"#).contains("schema"));
         let pool = r#"{"schema":"vise.byte_ranges.v1","ranges":[
             {"file":"data/ttdb/a.ttpf","offset":0,"data":"a.bin"}]}"#;
-        assert!(bad(pool).contains("a.ttpf"));
+        assert!(rejected(pool).contains("a.ttpf"));
         let up = r#"{"schema":"vise.byte_ranges.v1","ranges":[
             {"file":"levels.rpf","offset":0,"data":"../a.bin"}]}"#;
-        assert!(bad(up).contains("../a.bin"));
+        assert!(rejected(up).contains("../a.bin"));
     }
 }

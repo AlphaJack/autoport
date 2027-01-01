@@ -229,9 +229,34 @@ pub fn render(packs: &[Pack], plan: &Plan) -> String {
     s
 }
 
+/// How many files of `p` were set aside as `why`.
+fn count_of(p: &Pack, why: Skipped) -> usize {
+    p.skipped.iter().filter(|f| f.why == why).count()
+}
+
+/// What was set aside of the VISE packages in `p`: their rows and their scripts' assets.
+fn package_lines(s: &mut String, p: &Pack) {
+    let rows = count_of(p, Skipped::PackageRows);
+    if rows > 0 {
+        writeln!(
+            s,
+            "  {rows} file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet"
+        )
+        .ok();
+    }
+    let assets = count_of(p, Skipped::PackageAssets);
+    if assets > 0 {
+        writeln!(
+            s,
+            "  {assets} file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run"
+        )
+        .ok();
+    }
+}
+
 /// What was set aside in `p` and why: plugins, installers, scripts.
 fn skipped_lines(s: &mut String, p: &Pack) {
-    let count = |w: Skipped| p.skipped.iter().filter(|f| f.why == w).count();
+    let count = |w: Skipped| count_of(p, w);
     let names = |w: Skipped| -> Vec<String> {
         (p.skipped.iter())
             .filter(|f| f.why == w)
@@ -261,22 +286,7 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
-    let rows = count(Skipped::PackageRows);
-    if rows > 0 {
-        writeln!(
-            s,
-            "  {rows} file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet"
-        )
-        .ok();
-    }
-    let assets = count(Skipped::PackageAssets);
-    if assets > 0 {
-        writeln!(
-            s,
-            "  {assets} file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run"
-        )
-        .ok();
-    }
+    package_lines(s, p);
     let prepared = count(Skipped::Prepared);
     if prepared > 0 {
         writeln!(
