@@ -20,10 +20,11 @@ use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::{joaat, name64};
 
 use crate::files::Files;
+use crate::ir::Renaming;
 use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
 use crate::names::{MetaTag, PatchKey};
-use crate::read::register::{self, Reg, Renaming};
+use crate::read::register::{self, Reg};
 use crate::read::table_diff::{self, Change, List, Step, Versions};
 use crate::write::bikepack;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};

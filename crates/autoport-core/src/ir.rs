@@ -29,7 +29,7 @@ pub mod script;
 mod source;
 pub mod vise;
 
-pub use name::ModelName;
+pub use name::{ModelName, Renaming};
 pub use source::{DataRef, FileStock, Format, Range};
 
 /// A value of a handling record, by its record type and the field's path in it

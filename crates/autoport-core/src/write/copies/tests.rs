@@ -1,9 +1,9 @@
 use super::sources::own_model;
 use super::*;
 use crate::files::{Files as _, Memory};
+use crate::ir::Renaming;
 use crate::model::CopySource;
 use crate::read::formats::vicerpf;
-use crate::read::register::Renaming;
 use std::sync::Arc;
 
 #[test]

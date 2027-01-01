@@ -19,8 +19,8 @@ use crate::error::{self, FileError};
 use crate::files::Files;
 use crate::game::{self, Archives, OpenError};
 use crate::hash::name_hash;
+use crate::ir::Renaming;
 use crate::ir::{Patch, RowSet, TableId, TableRows};
-use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::changeset::CarFile;
 
