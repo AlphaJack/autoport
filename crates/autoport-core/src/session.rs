@@ -17,6 +17,7 @@ use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
 use crate::write::entries;
+use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
 use crate::write::runtime;
 
@@ -62,6 +63,8 @@ struct Staging {
     sounds: Option<crate::audio::Settings>,
     /// The cars' byte ranges of `audio.rpf` read as changes to them ([`fold`]).
     folded: Folded,
+    /// The packs' own scripts, their files staged ([`pack_script::carry`]).
+    packs: Carried,
 }
 
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
@@ -108,18 +111,17 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
 }
 
 /// The package's Luau: the menu as its entry, which first requires the cars' runtime module when
-/// there is one.
-fn luau(menu: String, module: Option<runtime::Script>) -> package::Luau {
-    match module {
-        Some(r) => package::Luau {
-            entry: format!("{}{menu}", r.require),
-            modules: vec![(runtime::PATH.to_owned(), r.text)],
-        },
-        None => package::Luau {
-            entry: menu,
-            modules: Vec::new(),
-        },
+/// there is one, then runs the packs' own scripts when there are any.
+fn luau(menu: &str, module: Option<runtime::Script>, packs: Carried) -> package::Luau {
+    let mut out = package::Luau::default();
+    if let Some(r) = module {
+        out.entry.push_str(&r.require);
+        out.modules.push((runtime::PATH.to_owned(), r.text));
     }
+    out.entry.push_str(&packs.require);
+    out.modules.extend(packs.modules);
+    out.entry.push_str(menu);
+    out
 }
 
 /// The game's vehicle catalogue, over `s21` (s21 cars' table) when given; `None`, with a log line,
@@ -327,6 +329,9 @@ impl Session {
             &mut files,
             &self.cache.join(crate::write::overlay::MERGED),
         ));
+        let mut packs = pack_script::carry(host, &cars);
+        files.append(&mut packs.files);
+        log.append(&mut packs.log);
         files.extend(self.shared.staged.iter().cloned());
         let own: BTreeSet<&str> = self.shared.staged.iter().map(|s| s.rel.as_str()).collect();
         let one = entries::one_each(files, &own);
@@ -337,6 +342,7 @@ impl Session {
             log,
             sounds,
             folded,
+            packs,
         })
     }
 
@@ -424,6 +430,7 @@ impl Session {
             log: mut merged,
             sounds,
             folded,
+            packs,
         } = self.stage_files(host)?;
         if files.is_empty() && !host.exists(&packages.join(package::ID)) {
             return Ok(None);
@@ -449,7 +456,7 @@ impl Session {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
-        let script = luau(menu, runtime::script(&cars));
+        let script = luau(&menu, runtime::script(&cars), packs);
         match package::write(
             host,
             packages,

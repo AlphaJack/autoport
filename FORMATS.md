@@ -26,7 +26,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
-| [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟡 [^carcopy] |
+| [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟡 [^looseset] |
 | [LNcarLoader (`lncar.json`)](#lncarloader-lncarjson) | Add-on | Declarative | none found yet | 🟡 [^lncar] |
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
@@ -60,6 +60,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 [^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
     fields of a Czft add-on, and a Vehicle Forge package's own wheels and single painted look
     ([details](#new-cars-vicerpfs-car-copy)).
+[^looseset]: The car loads, built on the stock car it copies; the pack's own VISE scripts run from
+    the VISE package with the sounds they play and the props they place, its plugin does not
+    ([details](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)).
 [^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
     ([details](#oasis-vicar)).
 [^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes and textures its
@@ -787,10 +790,60 @@ Seen in the Mercedes A45 S (its page links Vehicle Forge) and the Ford Mustang G
 `rvr-package.ini`, `package.json`, vehicle catalogue or `index/addons.tsv`. Their own plugin
 (`kiki_voitures.asi`, `kiki_mustang.asi`) adds the car to the vehicle catalogue at start: it holds
 the catalogue's changes zlib-compressed in a form of its own (the Mustang's writes
-`mods/stream/lights_and_vehicleinfo.zmt`). It is a plugin, not run. The Luau script
-(`kiki_<car>.luau`, with `.wav` engine sounds) is a script for VISE, set aside; the Mustang's 25
-`mtdb_*.zdr`, `mtdb.ztyp` and `mods/textures/mtdb_*.dgtex` are the animated dashboard that script
-places.
+`mods/stream/lights_and_vehicleinfo.zmt`). That is all it does for the script: the Mustang V3's
+exports only `vise_plugin_init`, imports only file, path and hash calls (`KERNEL32`, `bcrypt`), and
+its texts are about the catalogue (strings read, not run). Autoport builds the car's rows itself
+(below), so the plugin is neither run nor shipped.
+
+The pack's Luau script (`scripts/kiki_<car>.luau`) needs VISE alone. It finds the car by its model
+(`vise.mm3_64("kiki_<car>")`, the name of the copy below) and, with VISE's natives and `vise.*`:
+
+- plays the `.wav` loops below `scripts/sounds/<car>/` by the engine's rpm
+  (`vise.audio.engine_bind`: idle, low, mid, high), the start and, on the A45, pops and bursts
+  (`vise.audio.play_at`), at the car's rear for the camera (`vise.audio.listener`);
+- on the Mustang, makes the dashboard: its 26 props (`mtdb_*.zdr`, models of `mtdb.ztyp`, drawn with
+  `mods/textures/mtdb_*.dgtex`) spawned with `VISE::_CREATE_OBJECT_TRACKED` and attached to the car
+  (`ENTITY::ATTACH_ENTITY_TO_ENTITY`): a logo at start, then the needle turned by the rpm, speed and
+  gear as digits, the shift lights;
+- opens or drops panels in crashes, takes off wheels a garage fits, keeps the car where it was
+  parked in the save (`vise.gameui.save_set`), and offers spawning and keys through the KIKI MENU
+  mod (`kiki_menu.luau`, `vise.exports`); without that mod a subtitle says so once, and Autoport's
+  menu spawns the car.
+
+Autoport carries such scripts, for any pack (`ir::script`, `write/pack_script.rs`): a
+`scripts/<name>.luau` directly in a folder named `scripts` that is no VISE package's (no
+`vise.mod.json` beside it), of at most 1 MiB, loading no module of its own, is a module of the
+package, `scripts/lib/autoport_pack_<folder>_<n>.luau`, which the entry runs after the runtime
+module, each on its own (one that fails to load is logged in VISE's log and left out). The module
+is the script with one statement before its first line, after its `--!` directives (its lines keep
+their numbers): `local vise = require("@/autoport_packs").view("<folder>");`. Through that view
+(`scripts/lib/autoport_packs.luau`, `write/pack_script.luau`):
+
+- a sound path (`vise.audio.play`, `play_at`, `engine_bind` loops) names the pack's copy,
+  `@/assets/<folder>/<path>`: a package script's plain path names VISE's own `scripts/` folder
+  (VISE `plugin.cpp`, `resolve_audio_path`), where a flat script's sounds are;
+- its `vise.storage` keys are `<folder>/<key>`: the package's modules share one storage file, where
+  flat scripts have one each;
+- its tick and unload handlers run from one of each per pack: VISE takes 8 per script
+  (`handler_limit`) and the entry has 2, so the scripts of at most 6 packs run (the next are left
+  out, logged); one that fails is stopped alone, logged.
+
+The files below the scripts' folder that they load (`.wav`, `.opus` and the `.txt` credits beside
+them, not `lib/`) go in `assets/<folder>/`; the props beside the set (its folder's `.ztyp` and
+`.zdr` files) in `stream/<folder>/addon/`, where vise-vfs registers an add-on `.ztyp` and its models
+(VISE `docs/custom-props.md`); the `.dgtex` in `textures/<folder>/`, as any pack's. The package's
+files outside its asset folders stay within VISE's caps (2048 files, 32 MiB): a pack past them is
+left out, logged. The log says what went in, e.g. `mustang-gt3-V3.zip: 1 VISE script(s) run from
+the package (kiki_mustang.luau), with 7 file(s) they load in assets/<folder>/ and 27 prop(s) in
+stream/<folder>/addon/`. The picture KIKI MENU shows (`scripts/sounds/kiki/<car>.png`) is left out:
+that mod loads it from its own folder.
+
+Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it
+(no native of 1.0.2.1 turns a vehicle's engine sound off, and no field of the audio objects is known
+to), as in the pack's own install, where the new model gets the game's spare sound. So the car keeps
+its donor's engine object in the merged `game_common.dat581.rel`
+([below](#engine-sound-of-new-cars)), under the wavs, as any add-on. The pack's own copy in VISE's
+`scripts/` folder, if left there beside Autoport, runs too: two engine sounds and two dashboards.
 
 The set's `vehicleinfostr` is its donor's with the owner slot set to the car's model key, as
 PROJECT OASIS's ([below](#oasis-vicar)): both cars' are `phoenix/vehicleinfostr` (130,544 bytes on
@@ -960,12 +1013,15 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 <data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
 <data>/vise/packages/autoport/scripts/main.luau                     the VISE Menu page (entry)
 <data>/vise/packages/autoport/scripts/lib/autoport_runtime.luau     cars' dents and kept parts ([Valet](#dents-and-kept-parts))
+<data>/vise/packages/autoport/scripts/lib/autoport_packs.luau       the packs' own scripts' view of VISE ([loose sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt))
+<data>/vise/packages/autoport/scripts/lib/autoport_pack_<folder>_<n>.luau   a pack's own script
+<data>/vise/packages/autoport/assets/<folder>/...                   the files it loads (sounds)
 ```
 
 A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
 whole, so the packs that do not fit in `autoport/` go in `autoport-2/` and on (up to 8), each pack's
 folder whole: their `stream/`, `textures/` and add-on second links, with a `vise.mod.json` of their
-own. The patch, the tables and the scripts stay in `autoport/`. A pack too big for any of them is
+own. The patch, the tables, the scripts and `assets/` stay in `autoport/`. A pack too big for any of them is
 left out and logged.
 
 Autoport needs VISE 1.2.5 or later (its `vise-bundle.json` version), the first whose vise-vfs serves

@@ -79,6 +79,7 @@ golden! {
     vise_stream_catalogue: Cars, packs::stream_catalogue;
     v_cars_staged: Cars, packs::v_cars_staged;
     loose_addon_set: Cars, packs::addon_set;
+    pack_script: Cars, packs::pack_script;
     americasm: Cars, packs::americasm;
     americasm_new_car: Cars, packs::americasm_new_car;
     czft_replace: Cars, packs::czft;

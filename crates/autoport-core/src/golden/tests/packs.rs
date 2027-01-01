@@ -117,6 +117,30 @@ pub(super) fn addon_set(host: &Memory, _game: &Path) {
     host.put(&cars().join("a45").join("kiki_a45.luau"), "-- dashboard\n");
 }
 
+/// vise-vfs files by stock name, with the pack's own VISE script in VISE's flat layout
+/// (`scripts/dash.luau`), a sound below its folder that it plays, a prop it places (a `.ztyp`
+/// and its `.zdr` in `addon/`) and the plugin it came with, which is not carried.
+pub(super) fn pack_script(host: &Memory, _game: &Path) {
+    let dir = cars().join("dash");
+    let stream = dir.join("mods").join("stream");
+    put_models(host, &stream, STOCK);
+    host.put(&stream.join("addon").join("dash.ztyp"), resource(b"types"));
+    host.put(
+        &stream.join("addon").join("dash_needle.zdr"),
+        resource(b"needle"),
+    );
+    let scripts = dir.join("scripts");
+    host.put(
+        &scripts.join("dash.luau"),
+        "--!nocheck\nvise.audio.play(\"sounds/dash/idle.wav\")\n",
+    );
+    host.put(
+        &scripts.join("sounds").join("dash").join("idle.wav"),
+        b"RIFF\x04\x00\x00\x00WAVE".as_slice(),
+    );
+    host.put(&dir.join("plugins").join("dash.asi"), b"MZ".as_slice());
+}
+
 /// An `AmericasM` resource of `car`'s models.
 fn americasm_pack(host: &Memory, pack: &str, car: &str) {
     let dir = cars().join(pack);

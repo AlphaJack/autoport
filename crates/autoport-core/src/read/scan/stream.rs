@@ -291,7 +291,7 @@ fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Opti
                 .count();
             if others > 0 {
                 c.notes.push(format!(
-                    "{others} other file(s) beside the set: left out, no part of a car (parts the pack's own script places)"
+                    "{others} other file(s) beside the set, no part of a car: its props (a .ztyp and the .zdr files beside it) go in the VISE package with the pack's own scripts, the rest is left out"
                 ));
             }
             c.copy = Some(CarCopy {

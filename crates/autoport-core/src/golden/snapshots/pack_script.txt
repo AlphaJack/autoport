@@ -1,0 +1,114 @@
+# start 1
+## log
+Autoport: 1 pack(s)
+== dash
+  [vise-vfs files] dash -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+  Windows plugins, not loaded: dash.asi
+  1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
+replaced akane by dash
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	215080f256b522f5415daedad5d40d817ced4725a5c4ac8cadd7a020fe49c1cc
+    stream/dash_59a54494/addon/dash.ztyp	48	0
+    stream/dash_59a54494/addon/dash_needle.zdr	48	0
+    stream/dash_59a54494/akane.zft	48	0
+    stream/dash_59a54494/akane_hi.zft	48	0
+    stream/dash_59a54494/akane_mid.zft	48	0
+    assets/dash_59a54494/sounds/dash/idle.wav	12	0
+    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
+packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+packages/autoport/scripts/main.luau 3369 215080f256b522f5415daedad5d40d817ced4725a5c4ac8cadd7a020fe49c1cc
+packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
+packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
+packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/vise.mod.json 188 f7572bfa134bdc3f726d6e70da37f212215b02a635afff3902ec89f8a8cf11e0
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "dash",
+      "model": "akane",
+      "pack": "dash",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+Autoport: 1 pack(s)
+== dash
+  [vise-vfs files] dash -> loads
+      replaces: akane
+      handed to VISE as files by name (needs VISE)
+  Windows plugins, not loaded: dash.asi
+  1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
+replaced akane by dash
+## package
+packages/autoport/.autoport-stamp
+    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    scripts/main.luau	215080f256b522f5415daedad5d40d817ced4725a5c4ac8cadd7a020fe49c1cc
+    stream/dash_59a54494/addon/dash.ztyp	48	0
+    stream/dash_59a54494/addon/dash_needle.zdr	48	0
+    stream/dash_59a54494/akane.zft	48	0
+    stream/dash_59a54494/akane_hi.zft	48	0
+    stream/dash_59a54494/akane_mid.zft	48	0
+    assets/dash_59a54494/sounds/dash/idle.wav	12	0
+    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
+packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+packages/autoport/scripts/main.luau 3369 215080f256b522f5415daedad5d40d817ced4725a5c4ac8cadd7a020fe49c1cc
+packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
+packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
+packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport/vise.mod.json 188 f7572bfa134bdc3f726d6e70da37f212215b02a635afff3902ec89f8a8cf11e0
+    {
+      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "0.0.2"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "replacement",
+      "label": "dash",
+      "model": "akane",
+      "pack": "dash",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport 0.0.2",
+  "schema": "autoport.cars.v1"
+}
