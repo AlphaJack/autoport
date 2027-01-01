@@ -234,7 +234,7 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
     let code = "needs Valet's own code in the game";
     let mut out = Vec::new();
     if let Some(item) = &v.item {
-        let why = item.fault.unwrap_or("Valet adds it to the game's item, price and unlock lists in memory (features.c f_items), which VISE does not merge");
+        let why = item.fault.unwrap_or("Valet adds it to the game's item, price, award and unlock lists and internal names in memory (features.c f_items); VISE merges none of them, and its vise.item.register_wheel_item fills four of the lists from one template, without the kit, the other prices, the award, the unlock or the name");
         let check = if registered(car, item) {
             "; the car's register names it: check registering and the mod shop in the game"
         } else {
@@ -532,6 +532,7 @@ mod tests {
         assert_eq!(lines.len(), 3, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("left out")));
         assert!(lines[0].contains("register names it"), "{}", lines[0]);
+        assert!(lines[0].contains("register_wheel_item"), "{}", lines[0]);
     }
 
     /// Valet's sample: 40% of a dent at the ends, 80% at the doors.

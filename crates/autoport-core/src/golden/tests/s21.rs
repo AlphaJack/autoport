@@ -129,11 +129,12 @@ pub(super) fn grafts(host: &Memory, _game: &Path) {
     host.put(&shared.join("new_hi.zft"), [7u8; 32]);
 }
 
-/// The car with a `valet.ini`: its dials, roofs, sound and what is left out.
+/// The car with a `valet.ini`: its dials, roofs, sound and what is left out (its item, a mod shop
+/// part, and one without its part's code).
 pub(super) fn valet(host: &Memory, _game: &Path) {
     let dir = bcps(host, "valet");
     let ini = format!(
-        "[car]\ncode={:x}\n[gauges]\non=1\n[roof]\non=1\n[sound]\nlike=fast\n[item]\nid=my_item\n[spoiler]\nparent=3\n[dents]\nprint=0.5\n[keep]\nprint=1\n",
+        "[car]\ncode={:x}\n[gauges]\non=1\n[roof]\non=1\n[sound]\nlike=fast\n[item]\nid=my_item\n[part1]\nid=my_hood\npart=1a2b3c4d\ncopy=ae64ac90\n[part2]\nid=my_wing\n[spoiler]\nparent=3\n[dents]\nprint=0.5\n[keep]\nprint=1\n",
         name_hash("bcps")
     );
     host.put(&dir.join("valet.ini"), ini);
