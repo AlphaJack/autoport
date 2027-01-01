@@ -28,10 +28,6 @@ const READ_SIDE: [&str; 6] = ["load", "model", "plan", "read", "report", "sessio
 /// Writers that still read the read side (their builders are not yet on the IR), and the modules each reads.
 const NOT_YET: &[(&str, &[&str])] = &[
     (
-        "crates/autoport-core/src/write/apply.rs",
-        &["model", "read"],
-    ),
-    (
         "crates/autoport-core/src/write/copies.rs",
         &["model", "read"],
     ),

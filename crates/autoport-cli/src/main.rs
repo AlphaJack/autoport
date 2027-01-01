@@ -275,7 +275,7 @@ fn run(args: RunArgs) -> ExitCode {
             ),
             Err(e) => {
                 failed = true;
-                let e = apply::explain(&Disk, e, &packs, at.pack, c);
+                let e = report::explain(&Disk, e, &packs, at.pack, c);
                 println!("  {} / {}: {e}", packs[at.pack].id, c.label);
             }
         }

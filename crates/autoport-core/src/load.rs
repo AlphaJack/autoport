@@ -225,7 +225,7 @@ pub fn rebuild_ranges(
         }
     }
     for (pi, ci, e) in failed {
-        let e = crate::write::apply::refusal(host, e, packs, pi, &packs[pi].components[ci]);
+        let e = crate::report::refusal(host, e, packs, pi, &packs[pi].components[ci]);
         let (id, c) = (&packs[pi].id, &packs[pi].components[ci]);
         log.push(format!("{id} / {}: not rebuilt as files: {e}", c.label));
         packs[pi].components[ci].support = Support::Refused(e);

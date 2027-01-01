@@ -1,15 +1,74 @@
 //! The plain-text report: what each pack holds, what loads, and what was set aside and why.
 
-use std::fmt::Write;
+use std::fmt::{self, Write};
 
-use crate::model::{Pack, Skipped, Support};
+use crate::files::Files;
+use crate::model::{Component, Failure, MadeOver, Pack, Refusal, Skipped, Support};
 use crate::plan::{At, Dropped, Plan};
 use crate::text::{MIB_SHIFT, short_list};
+use crate::write::apply::new_hash;
 
 /// The bytes of a count below its whole mebibytes.
 const PART_MIB: u64 = (1 << MIB_SHIFT) - 1;
 /// Sizes show tenths of a mebibyte.
 const TENTHS: u64 = 10;
+
+/// The other pack whose output a range of `c` (in pack `me`) expects as the game's own bytes.
+///
+/// As `id / label`: the pack was made with that one installed, so it fails on a stock game.
+#[must_use]
+pub fn made_over(fs: &dyn Files, packs: &[Pack], me: usize, c: &Component) -> Option<String> {
+    for r in &c.ranges {
+        let Some(old) = r.old_sha256 else { continue };
+        for (i, p) in packs.iter().enumerate() {
+            if i == me {
+                continue;
+            }
+            for oc in &p.components {
+                let hit = oc.ranges.iter().any(|o| {
+                    (o.file.as_str(), o.offset, o.len) == (r.file.as_str(), r.offset, r.len)
+                        && new_hash(fs, o) == Some(old)
+                });
+                if hit {
+                    return Some(format!("{} / {}", p.id, oc.label));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// `error` with the pack `c` was made over named, when there is one ([`made_over`]).
+#[must_use]
+pub fn explain(
+    fs: &dyn Files,
+    error: impl fmt::Display,
+    packs: &[Pack],
+    me: usize,
+    c: &Component,
+) -> String {
+    match made_over(fs, packs, me, c) {
+        Some(pack) => MadeOver { error, pack }.to_string(),
+        None => error.to_string(),
+    }
+}
+
+/// Why `c` (in pack `me`) is refused after `error`: with the pack it was made over, when there is
+/// one ([`made_over`]).
+#[must_use]
+pub fn refusal(
+    fs: &dyn Files,
+    error: impl Into<Failure>,
+    packs: &[Pack],
+    me: usize,
+    c: &Component,
+) -> Refusal {
+    let error = error.into();
+    match made_over(fs, packs, me, c) {
+        Some(pack) => Refusal::MadeOver(MadeOver { error, pack }),
+        None => Refusal::Failed(error),
+    }
+}
 
 fn name(packs: &[Pack], at: At) -> String {
     let p = &packs[at.pack];

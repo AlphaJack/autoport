@@ -6,13 +6,11 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use bytes::Bytes;
-use sha2::{Digest, Sha256};
 
 use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Files, Host};
 use crate::ir::{DataRef, Range};
-use crate::model::{Component, Failure, MadeOver, Pack, Refusal};
 use crate::span::Span;
 
 /// Why a range can't be served: the game or the pack can't be read, or their bytes don't match.
@@ -186,70 +184,13 @@ fn not_stock(r: &Range, now: &[u8]) -> Error {
 
 /// The bytes a range serves, by SHA-256: recorded, or hashed from the pack's data (not for a
 /// delta, whose result depends on the game).
-fn new_hash(fs: &dyn Files, r: &Range) -> Option<[u8; 32]> {
+pub(crate) fn new_hash(fs: &dyn Files, r: &Range) -> Option<[u8; 32]> {
     r.new_sha256.or_else(|| {
         (!r.data.xor)
             .then(|| load(fs, &r.data).ok())
             .flatten()
-            .map(|b| Sha256::digest(&b).into())
+            .map(|b| crate::hash::sha256(&b))
     })
-}
-
-/// The other pack whose output a range of `c` (in pack `me`) expects as the game's own bytes.
-///
-/// As `id / label`: the pack was made with that one installed, so it fails on a stock game.
-#[must_use]
-pub fn made_over(fs: &dyn Files, packs: &[Pack], me: usize, c: &Component) -> Option<String> {
-    for r in &c.ranges {
-        let Some(old) = r.old_sha256 else { continue };
-        for (i, p) in packs.iter().enumerate() {
-            if i == me {
-                continue;
-            }
-            for oc in &p.components {
-                let hit = oc.ranges.iter().any(|o| {
-                    (o.file.as_str(), o.offset, o.len) == (r.file.as_str(), r.offset, r.len)
-                        && new_hash(fs, o) == Some(old)
-                });
-                if hit {
-                    return Some(format!("{} / {}", p.id, oc.label));
-                }
-            }
-        }
-    }
-    None
-}
-
-/// `error` with the pack `c` was made over named, when there is one ([`made_over`]).
-#[must_use]
-pub fn explain(
-    fs: &dyn Files,
-    error: impl fmt::Display,
-    packs: &[Pack],
-    me: usize,
-    c: &Component,
-) -> String {
-    match made_over(fs, packs, me, c) {
-        Some(pack) => MadeOver { error, pack }.to_string(),
-        None => error.to_string(),
-    }
-}
-
-/// Why `c` (in pack `me`) is refused after `error`: with the pack it was made over, when there is
-/// one ([`made_over`]).
-#[must_use]
-pub fn refusal(
-    fs: &dyn Files,
-    error: impl Into<Failure>,
-    packs: &[Pack],
-    me: usize,
-    c: &Component,
-) -> Refusal {
-    let error = error.into();
-    match made_over(fs, packs, me, c) {
-        Some(pack) => Refusal::MadeOver(MadeOver { error, pack }),
-        None => Refusal::Failed(error),
-    }
 }
 
 fn check(
@@ -290,7 +231,7 @@ fn check(
             len: r.len,
         },
     )?;
-    let sha = crate::read::formats::car_json::digest;
+    let sha = crate::hash::sha256;
     let stored = load(host, &r.data)?;
     if stored.len() as u64 != r.len {
         return Err(Error::DataSize {
@@ -395,6 +336,8 @@ mod tests {
     use super::*;
     use crate::files::Memory;
     use crate::ir::Format;
+    use crate::model::{Component, Pack};
+    use crate::report::made_over;
 
     #[test]
     fn checks_against_game() {

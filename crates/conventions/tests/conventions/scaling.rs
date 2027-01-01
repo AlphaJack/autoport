@@ -149,7 +149,6 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         "reads, rebuilds or edits the game (its archives, tables and executable), which the bench does not build: timed on a real game with `autoport load --timings`",
         &[
             "apply::prepare",
-            "apply::refusal",
             "copies::catalogue_inputs",
             "copies::shared",
             "ctex::game_pools",
@@ -161,6 +160,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "rebuild::rebuild_patches",
             "rebuild::rebuild_ranges",
             "rebuild::rebuild_redirects",
+            "report::refusal",
             "s21cars::build",
             "s21cars::stamps",
             "shared::merge",
@@ -203,6 +203,6 @@ const UNMEASURED: &[(&str, &[&str])] = &[
     ),
     (
         "explains one refused component: one walk over the packs per refusal",
-        &["apply::explain", "apply::made_over"],
+        &["report::explain", "report::made_over"],
     ),
 ];
