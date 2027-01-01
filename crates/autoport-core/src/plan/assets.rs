@@ -249,8 +249,7 @@ fn is_handling(rel: &[String]) -> bool {
 }
 
 /// Whether the component's files go in the package (a ready vise-vfs or carloader folder, the
-/// files of an OASIS independent car, or
-/// resources rebuilt for it).
+/// files of an OASIS independent car, or resources rebuilt for it).
 #[must_use]
 pub fn stages(c: &Component) -> bool {
     c.support == Support::Ready

@@ -392,6 +392,10 @@ fn list_edits(parts: &BTreeMap<PartKind, Vec<RowSet>>) -> Vec<Edit> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: a car's appended rows, for the golden scenario"
+)]
 pub(crate) mod tests {
     use super::*;
     use crate::read::formats::s21::diff as s21_diff;
@@ -457,7 +461,7 @@ pub(crate) mod tests {
 
     /// An `S21PSIN1` append of one more car, `bcps`, to the made-up car list's cars (block 4 at
     /// 64), as `psin_diff`'s tests build it.
-    pub fn one_more() -> Append {
+    pub(crate) fn one_more() -> Append {
         let mut f = crate::ir::s21::APPEND_MAGIC.to_vec();
         for v in [1u32, 1, 1, 0, 0, 8] {
             f.extend(v.to_le_bytes());
