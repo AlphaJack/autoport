@@ -18,16 +18,15 @@ use crate::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
-use crate::ir::Range;
+use crate::ir::{Range, dfx2};
 use crate::read::formats::ctex;
-use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
 use crate::span::Span;
 
 mod edited;
 mod errors;
 use edited::Edited;
-pub use errors::{EditError, RebuildError, RewriteError};
+pub use errors::{ChangeError, EditError, RebuildError, RewriteError};
 
 impl Archives {
     /// The bytes to lay over `entry`'s stored bytes so the game reads `new` from it: every chunk
@@ -1112,7 +1111,7 @@ mod tests {
         vec![FileEdits {
             file: "levels.rpf".into(),
             parts: Vec::new(),
-            edits: dfx2::Edits::read(&stored).unwrap(),
+            edits: crate::read::formats::dfx2::parse(&stored).unwrap(),
         }]
     }
 

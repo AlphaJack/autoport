@@ -5,7 +5,7 @@ use std::{fmt, io};
 
 use crate::error::FileError;
 use crate::game::{Error, OpenError};
-use crate::read::formats::{ctex, dfx2, patches_txt};
+use crate::read::formats::{ctex, patches_txt};
 use crate::write::{apply, rechunk};
 
 /// Why [`crate::game::Archives::rewrite_entry`] gives no patches.
@@ -68,12 +68,46 @@ impl From<Error> for RewriteError {
     }
 }
 
+/// Why a block of DFX2 edits can't change its bytes.
+#[derive(Debug)]
+pub enum ChangeError {
+    /// The block's bytes do not inflate.
+    Inflate,
+    /// A block's change falls outside its bytes.
+    Outside { at: u64 },
+    /// A block does not unpack to the size its head gives.
+    BlockSize { at: u64, have: usize, size: u32 },
+    /// A whole-block replacement that is not one patch of the block's size.
+    Whole { at: u64 },
+}
+
+impl fmt::Display for ChangeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Inflate => f.write_str("DFX2 edits: the zlib stream does not decode to its size"),
+            Self::Outside { at } => {
+                write!(f, "DFX2 edits: the block at {at} changes bytes outside it")
+            }
+            Self::BlockSize { at, have, size } => write!(
+                f,
+                "DFX2 edits: the block at {at} unpacks to {have} bytes, not {size}; the data is not the one the edits are for"
+            ),
+            Self::Whole { at } => write!(
+                f,
+                "DFX2 edits: the block at {at} is replaced by other than one patch of its size"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ChangeError {}
+
 /// Why an entry can't be read with the DFX2 edits of its chunks.
 #[derive(Debug)]
 pub enum EditError {
     /// vicerpf-core can't read the entry's bytes.
     Archive(anyhow::Error),
-    Dfx2(dfx2::Error),
+    Dfx2(ChangeError),
     /// The entry is encrypted: the edits are for data in the clear.
     Encrypted,
     /// The chunk's codec is not the block's.
@@ -136,8 +170,8 @@ impl fmt::Display for EditError {
 
 impl std::error::Error for EditError {}
 
-impl From<dfx2::Error> for EditError {
-    fn from(e: dfx2::Error) -> Self {
+impl From<ChangeError> for EditError {
+    fn from(e: ChangeError) -> Self {
         Self::Dfx2(e)
     }
 }
