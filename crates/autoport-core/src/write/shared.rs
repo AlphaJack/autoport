@@ -224,8 +224,8 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
             let apply: Apply = Box::new(move |_: &[u8]| Ok(bytes.to_vec()));
             (apply, virt)
         }
-        RowSet::Diff { bytes, virt } => {
-            let apply: Apply = Box::new(move |stock: &[u8]| s21build::S21Diff(&bytes).apply(stock));
+        RowSet::Diff { diff, virt } => {
+            let apply: Apply = Box::new(move |stock: &[u8]| s21build::apply_diff(&diff, stock));
             (apply, virt)
         }
         _ => return None,
@@ -296,6 +296,7 @@ fn list_edits(parts: &BTreeMap<PartKind, Vec<Vec<u8>>>) -> Vec<Edit> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::read::formats::s21::diff as s21_diff;
 
     #[test]
     fn a_diff_changes_the_stock_entry_and_a_whole_entry_takes_its_place() {
@@ -310,7 +311,7 @@ mod tests {
         let e = whole_edit(
             at(),
             RowSet::Diff {
-                bytes: bytes.into(),
+                diff: s21_diff(&bytes).unwrap(),
                 virt: 0,
             },
         )

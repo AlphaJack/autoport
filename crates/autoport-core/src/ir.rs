@@ -313,7 +313,7 @@ pub enum RowSet {
     XmlPatch(String),
     /// An `S21DIFF1` over the stock entry of its table, and the entry's virtual size after it (0:
     /// the stock's).
-    Diff { bytes: bytes::Bytes, virt: u64 },
+    Diff { diff: s21::Diff, virt: u64 },
     /// The whole entry, and its virtual size.
     Whole { bytes: bytes::Bytes, virt: u64 },
     /// Items s21build merges by the table's own rule (walk entries by key, rig items before the

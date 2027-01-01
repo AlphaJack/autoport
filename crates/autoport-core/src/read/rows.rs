@@ -57,11 +57,13 @@ pub fn s21<E>(
 /// A graft with no `like`; `virt` the entry's virtual size after it (0: the stock's): an `S21DIFF1` as the
 /// stock entry's changes, any other file as the whole entry. A diff over another entry than the
 /// one it replaces (its `from`) is no rows of that table: the caller makes it whole.
-#[must_use]
-pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
-    if file.starts_with(DIFF_MAGIC) {
+///
+/// # Errors
+/// An `S21DIFF1` that does not decode.
+pub fn s21_whole(file: Vec<u8>, virt: u64) -> Result<RowSet, s21::Error> {
+    Ok(if file.starts_with(DIFF_MAGIC) {
         RowSet::Diff {
-            bytes: file.into(),
+            diff: s21::diff(&file)?,
             virt,
         }
     } else {
@@ -69,7 +71,7 @@ pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
             bytes: file.into(),
             virt,
         }
-    }
+    })
 }
 
 /// Fills `car`, a PROJECT OASIS add-on, with its own handling rows.
@@ -216,6 +218,7 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 mod tests {
     use super::*;
     use crate::ir::Format;
+    use crate::ir::s21::{Change, Diff};
     use crate::ir::{Kind, parts::s21_kind};
     use crate::model::Component;
     use crate::names::PartKind;
@@ -275,17 +278,24 @@ mod tests {
 
     #[test]
     fn an_s21_change_file_is_a_diff_and_any_other_the_whole_entry() {
-        let mut diff = DIFF_MAGIC.to_vec();
-        diff.push(1);
+        let diff = Diff {
+            size: 4,
+            fnv: 1,
+            reserved: 0,
+            changes: vec![Change {
+                at: 1,
+                bytes: vec![2],
+            }],
+        };
         assert_eq!(
-            s21_whole(diff.clone(), 2),
-            RowSet::Diff {
-                bytes: diff.into(),
-                virt: 2
-            }
+            s21_whole(diff.encode(), 2).unwrap(),
+            RowSet::Diff { diff, virt: 2 }
         );
+        let mut cut = DIFF_MAGIC.to_vec();
+        cut.push(1);
+        assert!(s21_whole(cut, 0).is_err());
         assert_eq!(
-            s21_whole(vec![1], 0),
+            s21_whole(vec![1], 0).unwrap(),
             RowSet::Whole {
                 bytes: vec![1].into(),
                 virt: 0

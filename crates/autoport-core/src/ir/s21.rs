@@ -7,6 +7,8 @@
 //! fragments of the models, rims and handling lists, walk, rig and tint items. Rows it has none
 //! for (vicerpf patches, field sets, whole entries, diffs of other tables) are left out with why:
 //! the caller refuses the car or writes it without them.
+//!
+//! An `S21DIFF1` ([`Diff`]) is the decoded change of a stock entry these rows may hold.
 
 use super::parts::s21_kind;
 use super::{Base, Car, RowSet, Rows};
@@ -78,6 +80,56 @@ pub fn parts(car: &Car) -> Parts {
         }
     }
     out
+}
+
+/// What starts an `S21DIFF1` file (`.s21diff`: a stock entry's changes).
+pub const DIFF_MAGIC: &[u8] = b"S21DIFF1";
+/// `S21DIFF1` header fields: the stock entry's size (`u64`), its FNV-1a 64 (`u64`), the change
+/// count (`u32`), a `u32` kept as given; the changes from [`DIFF_CHANGES`].
+pub const DIFF_SIZE: usize = 8;
+pub const DIFF_FNV: usize = 16;
+pub const DIFF_COUNT: usize = 24;
+pub const DIFF_RESERVED: usize = 28;
+pub const DIFF_CHANGES: usize = 32;
+
+/// An `S21DIFF1`, decoded: changes to the stock entry of `size` bytes whose FNV-1a 64 is `fnv`.
+///
+/// `read/formats/s21.rs` `diff` decodes it, `write/s21build.rs` `apply_diff` applies it, and
+/// vise-vfs takes it as a file ([`Diff::encode`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diff {
+    pub size: u64,
+    pub fnv: u64,
+    /// The header's last `u32`, kept as given.
+    pub reserved: u32,
+    pub changes: Vec<Change>,
+}
+
+/// `bytes` put at `at` of the stock entry (each stored as `{offset: u32, length: u32, bytes}`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Change {
+    pub at: u32,
+    pub bytes: Vec<u8>,
+}
+
+impl Diff {
+    /// The `S21DIFF1` file, as it was read.
+    #[must_use]
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = DIFF_MAGIC.to_vec();
+        out.extend(self.size.to_le_bytes());
+        out.extend(self.fnv.to_le_bytes());
+        let count = u32::try_from(self.changes.len()).unwrap_or(u32::MAX);
+        out.extend(count.to_le_bytes());
+        out.extend(self.reserved.to_le_bytes());
+        for c in &self.changes {
+            out.extend(c.at.to_le_bytes());
+            let len = u32::try_from(c.bytes.len()).unwrap_or(u32::MAX);
+            out.extend(len.to_le_bytes());
+            out.extend(&c.bytes);
+        }
+        out
+    }
 }
 
 #[cfg(test)]
