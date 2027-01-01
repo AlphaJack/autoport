@@ -70,14 +70,9 @@ fn copies_give_the_catalogue_donors_and_handling() {
         skipped: Vec::new(),
         errors: Vec::new(),
     }];
-    let plan = Plan {
-        kept: (0..3)
-            .map(|component| crate::plan::At { pack: 0, component })
-            .collect(),
-        ..Plan::default()
-    };
+    let kept: Vec<&Component> = packs[0].components[..3].iter().collect();
     let mut stock = catalogue::Stock::synthetic(&[]);
-    catalogue_inputs(&host, &packs, &plan, &mut stock);
+    catalogue_inputs(&host, &kept, &mut stock);
     assert_eq!(stock.donors["withrow"], "donor1");
     assert_eq!(stock.donors["norow"], "donor1");
     // its own records go in the catalogue, not a clone of its donor's
@@ -412,14 +407,8 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     assert!(log[0].starts_with("p / mine: no car copy: "), "{log:?}");
     assert!(log[0].contains(game::EXE), "{log:?}");
     // the model it adds still wants room in the pool: not made without the game
-    let plan = Plan {
-        kept: vec![crate::plan::At {
-            pack: 0,
-            component: 0,
-        }],
-        ..Plan::default()
-    };
-    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let kept = [&packs[0].components[0]];
+    let out = shared(&host, &kept, &dir, Cache(&cache));
     assert!(
         out.log
             .last()
@@ -431,7 +420,7 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     assert_eq!(out.serve, Vec::new());
     assert_eq!(out.rows, Vec::<String>::new());
     // nothing kept: nothing made, nothing logged
-    let none = shared(&host, &packs, &Plan::default(), &dir, Cache(&cache));
+    let none = shared(&host, &[], &dir, Cache(&cache));
     assert_eq!(none.log, Vec::<String>::new());
 }
 
@@ -451,14 +440,8 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     )])];
     let log = build(&host, &mut packs, &dir, Cache(&cache));
     assert!(packs[0].components[0].built.is_some(), "{log:?}");
-    let plan = Plan {
-        kept: vec![crate::plan::At {
-            pack: 0,
-            component: 0,
-        }],
-        ..Plan::default()
-    };
-    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let kept = [&packs[0].components[0]];
+    let out = shared(&host, &kept, &dir, Cache(&cache));
     let models = crate::fixture::VEHICLE_MODELS;
     let pool = format!(
         "{}: {} pool {models} -> {}, for 1 added models",
@@ -476,7 +459,7 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     }
     assert!(!staged.contains(&"overrides/g/data.rpf"), "{staged:?}");
     assert_eq!(ranged_pool(&host, &dir, &out.serve), models + 1);
-    let again = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let again = shared(&host, &kept, &dir, Cache(&cache));
     assert_eq!(
         again.log.last().map(String::as_str),
         Some("new cars' shared tables made earlier")

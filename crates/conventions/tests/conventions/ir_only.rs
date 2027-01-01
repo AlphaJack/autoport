@@ -33,7 +33,7 @@ const NOT_YET: &[(&str, &[&str])] = &[
     ),
     (
         "crates/autoport-core/src/write/copies.rs",
-        &["model", "plan", "read"],
+        &["model", "read"],
     ),
     (
         "crates/autoport-core/src/write/copies/lncar.rs",
@@ -46,7 +46,7 @@ const NOT_YET: &[(&str, &[&str])] = &[
     ("crates/autoport-core/src/write/czft.rs", &["read"]),
     (
         "crates/autoport-core/src/write/from_game.rs",
-        &["model", "plan", "read"],
+        &["model", "read"],
     ),
     (
         "crates/autoport-core/src/write/from_game/fixes.rs",
@@ -66,7 +66,7 @@ const NOT_YET: &[(&str, &[&str])] = &[
     ),
     (
         "crates/autoport-core/src/write/valet.rs",
-        &["model", "plan", "read"],
+        &["model", "read"],
     ),
 ];
 

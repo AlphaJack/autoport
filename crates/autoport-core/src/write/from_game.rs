@@ -579,13 +579,13 @@ fn redirects(
     Ok(r)
 }
 
-/// The byte ranges of the redirected tables of every kept `OpenSix` Lite component of `packs`
+/// The byte ranges of the redirected tables of every `kept` `OpenSix` Lite component (each with
+/// its pack's name)
 /// ([`crate::write::rebuild::SERVE`]), but those over a range of `taken` (the shared tables'),
 /// with a line for the log for each component that loses some.
 pub(crate) fn redirect_ranges(
     fs: &dyn Files,
-    packs: &[Pack],
-    plan: &crate::plan::Plan,
+    kept: &[(&str, &Component)],
     taken: &[Serve],
 ) -> (Vec<Serve>, Vec<String>) {
     let over = |s: &Serve| {
@@ -597,8 +597,7 @@ pub(crate) fn redirect_ranges(
         })
     };
     let (mut out, mut log) = (Vec::new(), Vec::new());
-    for at in &plan.kept {
-        let (pack, c) = (&packs[at.pack], &packs[at.pack].components[at.component]);
+    for &(pack, c) in kept {
         let redirects = matches!(c.format, Format::OpenSixLite | Format::OpenSixFix);
         let (true, Support::Ready, Some(built)) = (redirects, &c.support, &c.built) else {
             continue;
@@ -609,7 +608,7 @@ pub(crate) fn redirect_ranges(
         if !lost.is_empty() {
             log.push(format!(
                 "{} / {}: {} byte ranges of its tables left out; the new cars' shared tables change the same bytes",
-                pack.id,
+                pack,
                 c.label,
                 lost.len()
             ));

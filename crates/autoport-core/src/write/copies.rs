@@ -24,7 +24,6 @@ use crate::ir::Renaming;
 use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
-use crate::plan::Plan;
 use crate::read::formats::{opensix_pack, s21};
 use crate::read::rows;
 use crate::vise::{Staged, changeset::CarFile};
@@ -384,18 +383,16 @@ fn own_names(fs: &dyn crate::files::Files, out: &Path) -> Vec<u32> {
     text.lines().filter_map(|l| l.parse().ok()).collect()
 }
 
-/// Each kept car copy's catalogue inputs into `stock`, from its built car (`built_car`).
+/// Each kept (load order) car copy's catalogue inputs into `stock`, from its built car (`built_car`).
 ///
 /// The donor of rows it clones, whether it has its own handling row to link ([`catalogue::AddOn::handling`]), and
 /// its own catalogue values ([`catalogue::AddOn::sets`]).
 pub fn catalogue_inputs(
     fs: &dyn crate::files::Files,
-    packs: &[Pack],
-    plan: &Plan,
+    kept: &[&Component],
     stock: &mut catalogue::Stock,
 ) {
-    for at in &plan.kept {
-        let c = &packs[at.pack].components[at.component];
+    for c in kept {
         let (Some(copy), Some(built)) = (&c.copy, &c.built) else {
             continue;
         };
@@ -451,13 +448,8 @@ pub struct Unsigned {
 /// The package folder the shared files go in.
 const FOLDER: &str = "_shared";
 
-/// The models the kept components add (sorted, once each), and the components that are new cars.
-fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
-    let kept: Vec<&Component> = plan
-        .kept
-        .iter()
-        .map(|at| &packs[at.pack].components[at.component])
-        .collect();
+/// The models the `kept` components add (sorted, once each), and the components that are new cars.
+fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
     let mut added: Vec<&str> = kept.iter().flat_map(|c| c.add_names()).collect();
     added.sort_unstable();
     added.dedup();
@@ -479,17 +471,12 @@ fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
 }
 
 /// Puts the kept car-copy components in the game's tables together, and raises the vehicle model
-/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
+/// pool to the stock size plus every model the `kept` components (load order) add. Written to
+/// `cache/carcopy/shared`.
 #[must_use]
-pub fn shared(
-    host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    game_dir: &Path,
-    cache: Cache<'_>,
-) -> Shared {
+pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
     let mut out = Shared::default();
-    let (added, cars) = new_cars(packs, plan);
+    let (added, cars) = new_cars(kept);
     if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() {
         return out;
     }

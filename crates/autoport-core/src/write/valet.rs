@@ -36,9 +36,8 @@ use crate::hash::name_hash;
 use crate::ir::Format;
 use crate::ir::runtime::{Keep, Runtime};
 use crate::ir::{Base, Car, RowSet, TableId, TableRows};
-use crate::model::{Component, Pack};
+use crate::model::Component;
 use crate::names::PatchKey;
-use crate::plan::Plan;
 use crate::read::formats::s21;
 use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, Shares, Valet};
 use crate::read::table_diff::{self, List};
@@ -387,25 +386,16 @@ pub fn runtime(id: &str, v: &Valet) -> (Option<Runtime>, Vec<String>) {
     (Some(node), lines)
 }
 
-/// Gives the kept s21 cars of `packs` with a `valet.ini` that asks for dents or kept parts their
-/// [`Runtime`] node, on the first car of each such component in `plan`. Lines for the log, each
-/// `<car>: valet.ini ...`.
-pub fn runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
-    let mut log = Vec::new();
-    for at in plan.kept.clone() {
-        let c = &packs[at.pack].components[at.component];
-        let Some(Ok(found)) = find(fs, c) else {
-            continue;
-        };
-        let Some(car) = plan.cars_mut(at).first_mut() else {
-            continue;
-        };
-        let (node, lines) = runtime(&car.id, &found.valet);
-        car.runtime = node;
-        let id = &car.id;
-        log.extend(lines.into_iter().map(|l| format!("{id}: {FILE} {l}")));
-    }
-    log
+/// Gives `car`, the first car of an s21 component whose `valet.ini` is `v`, its [`Runtime`] node
+/// when `v` asks for dents or kept parts. Lines for the log, each `<car>: valet.ini ...`.
+pub fn put_runtime(car: &mut Car, v: &Valet) -> Vec<String> {
+    let (node, lines) = runtime(&car.id, v);
+    car.runtime = node;
+    let id = &car.id;
+    lines
+        .into_iter()
+        .map(|l| format!("{id}: {FILE} {l}"))
+        .collect()
 }
 
 /// Puts what the `valet.ini` of the s21 car `s` (component `c`) asks that is data in `car`'s rows,
@@ -478,6 +468,7 @@ mod tests {
     use vicerpf_core::hash::joaat;
 
     use super::*;
+    use crate::model::Pack;
     use crate::ir::s21::{Block, Fragment};
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
@@ -645,7 +636,7 @@ mod tests {
             errors: Vec::new(),
         }];
         let mut plan = crate::plan::plan(&packs);
-        let log = runtimes(&host, &packs, &mut plan);
+        let log = crate::session::valet_runtimes(&host, &packs, &mut plan);
         let node = plan.cars(plan.kept[0])[0].runtime.unwrap();
         assert_eq!((node.model, node.dents, node.keep), (1, None, Keep::All));
         assert_eq!(log.len(), 2, "{log:?}");

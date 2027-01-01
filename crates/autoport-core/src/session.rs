@@ -22,6 +22,7 @@ use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
 use crate::write::runtime;
 use crate::write::tables::{self, Sharer};
+use crate::write::valet;
 
 mod fold;
 
@@ -92,6 +93,40 @@ pub(crate) fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Share
         .collect()
 }
 
+/// Gives the kept s21 cars of `packs` with a `valet.ini` that asks for dents or kept parts their
+/// [`crate::ir::runtime::Runtime`] node, on the first car of each such component in `plan`. Lines
+/// for the log, each `<car>: valet.ini ...`.
+pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
+    let mut log = Vec::new();
+    for at in plan.kept.clone() {
+        let c = &packs[at.pack].components[at.component];
+        let Some(Ok(found)) = valet::find(fs, c) else {
+            continue;
+        };
+        if let Some(car) = plan.cars_mut(at).first_mut() {
+            log.extend(valet::put_runtime(car, &found.valet));
+        }
+    }
+    log
+}
+
+/// The kept components of `plan`, in load order, each with its pack's name.
+fn kept_in_packs<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<(&'p str, &'p Component)> {
+    (plan.kept.iter())
+        .map(|at| {
+            let pack = &packs[at.pack];
+            (pack.id.as_str(), &pack.components[at.component])
+        })
+        .collect()
+}
+
+/// The kept components of `plan`, in load order.
+fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
+    (plan.kept.iter())
+        .map(|at| &packs[at.pack].components[at.component])
+        .collect()
+}
+
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
 /// resources when the game folder is known, and plans with the packs in order of their names.
 pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>) -> Session {
@@ -104,21 +139,24 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     }
     let mut plan = plan::plan(&packs);
     // what s21 cars' valet.ini ask as the game runs, for the package's script
-    log.extend(crate::write::valet::runtimes(host, &packs, &mut plan));
+    log.extend(valet_runtimes(host, &packs, &mut plan));
     // tables two kept cars change: merged, and served with the new cars' shared tables
     let tables = game.map_or_else(tables::Merged::default, |t| {
         tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
     let mut shared = game.map_or_else(crate::write::copies::Shared::default, |t| {
-        crate::write::copies::shared(host, &packs, &plan, t, cache)
+        crate::write::copies::shared(host, &kept(&packs, &plan), t, cache)
     });
     log.extend(shared.log.iter().cloned());
     log.extend(tables.log);
     shared.serve.extend(tables.serve);
     shared.staged.extend(tables.staged);
     // OpenSix Lite tables named by key, which vise-vfs takes as byte ranges only
-    let (redirected, lines) =
-        crate::write::from_game::redirect_ranges(host, &packs, &plan, &shared.serve);
+    let (redirected, lines) = crate::write::from_game::redirect_ranges(
+        host,
+        &kept_in_packs(&packs, &plan),
+        &shared.serve,
+    );
     log.extend(lines);
     shared.serve.extend(redirected);
     let catalogue = game.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
@@ -495,7 +533,7 @@ impl Session {
             return Ok(None);
         }
         if let Some(stock) = &mut self.catalogue {
-            crate::write::copies::catalogue_inputs(host, &self.packs, &self.plan, stock);
+            crate::write::copies::catalogue_inputs(host, &kept(&self.packs, &self.plan), stock);
             stock.covered = self.shared.rows.iter().cloned().collect();
             stock.staged = staged_register(host, &files)?;
         }
@@ -605,7 +643,7 @@ impl Session {
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
-            let valet = crate::write::valet::find(fs, c)
+            let valet = valet::find(fs, c)
                 .and_then(Result::ok)
                 .and_then(|f| f.valet.sound);
             for car in self.plan.cars(at) {
