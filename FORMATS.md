@@ -54,7 +54,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 ## Notes
 
-[^s21]: The car loads. Wheels that the pack adds as brand-new game entries need a newer VISE, and the
+[^s21]: The car loads. Wheels that the pack adds as brand-new game entries load by key (VISE
+    [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1), not yet checked in the game; the
     tint list needs the game's signature check off, which the plugin does at start until VISE
     [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
 [^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
@@ -268,8 +269,8 @@ as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bi
 `BA180AFB232D1B4B` the 20-byte resource record, its data appended as the redirects' is,
 `97C27D974803FFEC` and `D07A10F04686160D` lists in the stock table). The 157-car pack's 402 are `.zdr`
 (type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
-game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: they
-need a VISE with add-by-key (VISE #608, PR #613; logged).
+game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: VISE
+registers them by key (add-by-key, VISE #608, PR #613, in VISE since 1.2.1).
 
 ### OpenSix Lite car fix (`edits-*.bin`)
 
@@ -698,8 +699,8 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   205's 1 `needs` are keys of `data/ttdb/vehicles/` pools (checked on 1.0.2.1).
 
 On Linux this goes through PengVIn's port of VISE. New entries known only by key, as the Golf GTI's
-and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>` and need a VISE with add-by-key
-(VISE #608, PR #613; logged). A car whose `.dll` switch is renamed `.disabled` is off.
+and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>`, which VISE registers by key
+(add-by-key, VISE #608, PR #613, in VISE since 1.2.1). A car whose `.dll` switch is renamed `.disabled` is off.
 
 ### LNcarLoader (`lncar.json`)
 
