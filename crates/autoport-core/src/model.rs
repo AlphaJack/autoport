@@ -17,7 +17,7 @@ pub use refusal::{Failure, ForgeCheck, ForgeFault, MadeOver, PackError, Refusal}
 pub enum Support {
     /// Can be served now, given the game's files.
     Ready,
-    /// Read and understood; serving it needs a later milestone.
+    /// Read and understood; not served yet, and why.
     Planned(&'static str),
     /// Will not be loaded, and why.
     Refused(Refusal),

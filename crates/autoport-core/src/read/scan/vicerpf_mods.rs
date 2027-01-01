@@ -268,7 +268,7 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
     ));
     let entries: Vec<String> = installer.files.iter().map(|l| l.path.clone()).collect();
     c.tables = tables_of(&entries);
-    c.support = Support::Planned("milestone M2 (add-ons), built over vicerpf's `car copy` output");
+    c.support = Support::Planned("an add-on, built over vicerpf's `car copy` output");
     if let Some((donor, car)) = copy {
         c.copy = Some(CarCopy {
             shown: manifest

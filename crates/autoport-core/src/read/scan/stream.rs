@@ -152,11 +152,11 @@ pub(super) fn read_stream(
     c.replaces = replaces.into_iter().collect();
     c.adds = new_cars(&adds);
     // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
-    // the catalogue the pack ships (`package.rs`), else not yet (M2).
+    // the catalogue the pack ships (`package.rs`), else not yet.
     c.support = if c.adds.is_empty() || catalogue {
         Support::Ready
     } else {
-        Support::Planned("milestone M2 (add-ons need catalogue entries)")
+        Support::Planned("add-ons need catalogue entries")
     };
     note_adds(fs, stream, &mut c, catalogue);
     if let Some(s) = &staged {
