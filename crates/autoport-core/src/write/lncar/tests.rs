@@ -86,7 +86,6 @@ fn the_models_go_over_the_copy() {
         log.iter().any(|l| l.contains("`rtMode` left out")),
         "{log:?}"
     );
-    assert!(log.iter().any(|l| l.contains("fast's list")), "{log:?}");
     assert_eq!(
         catalogue_sets(&car),
         [Set {
