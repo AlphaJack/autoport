@@ -12,7 +12,7 @@ pub(super) fn lower_name(p: &Path) -> String {
 }
 
 /// Whether `f` is the file `name` (lowercase) in the folder `dir`.
-pub(super) fn named_in(f: &Path, dir: &Path, name: &str) -> bool {
+pub(super) fn named_in(f: &Path, (dir, name): (&Path, &str)) -> bool {
     f.parent() == Some(dir) && lower_name(f) == name
 }
 

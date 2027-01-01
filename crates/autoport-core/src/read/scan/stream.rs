@@ -265,7 +265,7 @@ const SET_MODELS: [&str; 3] = ["", "_hi", "_mid"];
 /// Mustang GT3): `<car>.zft`, `_hi`, `_mid` and `<car>_vehicleinfostr.zmt` in one folder. One car
 /// copy per car, its donor found at build from that file.
 fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Option<Vec<Component>> {
-    let in_dir = |dir: &Path, name: &str| files.iter().any(|f| named_in(f, dir, name));
+    let in_dir = |dir: &Path, name: &str| files.iter().any(|f| named_in(f, (dir, name)));
     let cars = new_cars(adds);
     cars.iter()
         .map(|car| {

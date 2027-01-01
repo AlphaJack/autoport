@@ -195,7 +195,7 @@ fn small(fs: &dyn Files, f: &Path, most: u64) -> Result<Vec<u8>, Error> {
 fn beside<'a>(below: &[&'a PathBuf], dir: &Path, name: &str) -> Option<&'a Path> {
     below
         .iter()
-        .find(|f| named_in(f, dir, name))
+        .find(|f| named_in(f, (dir, name)))
         .copied()
         .map(PathBuf::as_path)
 }
