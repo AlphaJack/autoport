@@ -23,7 +23,7 @@ pub(super) fn member(b: &[u8], q: usize) -> Result<Member> {
 /// joaat over signed bytes, seeded 0x3FAC7125, of the whole file with those two fields zeroed (the
 /// reader 0x14407E700 checks it when asked to, hashing with 0x144DD1900).
 pub(crate) fn checksum(d: &mut [u8]) {
-    let Some(i) = d.windows(4).rposition(|w| w == b"CHKS") else { return };
+    let Some(i) = memchr::memmem::rfind(d, b"CHKS") else { return };
     if i + 16 > d.len() {
         return;
     }

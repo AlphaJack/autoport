@@ -3,6 +3,7 @@
 //!
 //! A car can also come packed in its own DLL ([`dll_files`]).
 
+use memchr::memmem;
 use serde_json::Value;
 
 use crate::ir::s21::{
@@ -629,11 +630,9 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
         })
     };
     // The record of `s21car.json` points at the name, which comes right before the JSON.
+    let json = memmem::Finder::new(b"s21car.json{");
     let mut from = 0;
-    while let Some(i) = dll[from..]
-        .windows(LAST.len() + 1)
-        .position(|w| w == b"s21car.json{")
-    {
+    while let Some(i) = json.find(&dll[from..]) {
         let name_at = from + i;
         from = name_at + 1;
         let Some(va) = from_off(name_at) else {
@@ -641,7 +640,7 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
         };
         let mut key = va.to_le_bytes().to_vec();
         key.extend_from_slice(&(LAST.len() as u64).to_le_bytes());
-        let Some(last) = dll.windows(key.len()).position(|w| w == key.as_slice()) else {
+        let Some(last) = memmem::find(dll, &key) else {
             continue;
         };
         // Walks back while each record is a name followed by its data.
