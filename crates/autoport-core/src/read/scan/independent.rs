@@ -13,8 +13,6 @@
 
 use std::path::{Path, PathBuf};
 
-use vicerpf_core::hash::joaat;
-
 use super::names::{ext, lower_name, model_stem};
 use crate::files::{Files, files_under};
 use crate::ir::Format;
@@ -41,7 +39,7 @@ const MODELS: [&str; 3] = ["", "_hi", "_mid"];
 /// The car `id`'s own `vehicleinfo` record in `addon/`: `vm` and the 32-bit name of `id`.
 #[must_use]
 pub fn record_name(id: &str) -> String {
-    format!("vm{:08x}.zmt", joaat(id))
+    crate::vise::changeset::startup_record(id)
 }
 
 /// The cars of `addon` among `files`: each `<id>.zft` with its `_hi`, `_mid` and its record.
