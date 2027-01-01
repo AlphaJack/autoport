@@ -361,8 +361,8 @@ const CARLOADER_KINDS: [&str; 18] = [
 /// (`with-<table>.zmt`): its own bookkeeping, no game entry.
 const CARLOADER_MERGED: &str = "with-";
 
-/// Whether Czft's loader serves the file `f` of a `carloader` folder by name ([`CARLOADER_KINDS`]),
-/// as a game entry (not its bookkeeping, [`CARLOADER_MERGED`]).
+/// Whether Czft's loader serves the file `f` of a `carloader` folder by name (`CARLOADER_KINDS`),
+/// as a game entry (not its bookkeeping, `CARLOADER_MERGED`).
 #[must_use]
 pub fn carloader_serves(f: &Path) -> bool {
     let e = ext(f);
