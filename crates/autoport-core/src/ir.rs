@@ -316,9 +316,13 @@ pub enum RowSet {
     Diff { diff: s21::Diff, virt: u64 },
     /// The whole entry, and its virtual size.
     Whole { bytes: bytes::Bytes, virt: u64 },
-    /// Items s21build merges by the table's own rule (walk entries by key, rig items before the
-    /// end marker, tint items after the last).
-    Merged(Vec<u8>),
+    /// A walk list entry, added by its key (`s21build::register::walk_merge`).
+    Walk(s21::WalkEntry),
+    /// Tint items, XML text, put after the last (`s21build::lists::tints_merge`).
+    Tints(String),
+    /// Items of the rig set manager, put before its end marker (`s21build::lists::rig_merge`):
+    /// their `RBF0` encoding, as s21build takes them, with no item layout known to split them by.
+    RigItems(Vec<u8>),
     /// Elements of a V metadata file, as its own XML text.
     Xml(String),
     /// Shown texts by their label's 32-bit name (`texttable::apply`).

@@ -532,12 +532,11 @@ fn diff(
 #[must_use]
 pub fn unplaced(car: &Car) -> Vec<String> {
     let mut out = Vec::new();
-    let rows = car.shared.iter().map(|t| (&t.table, &t.rows));
-    for (table, r) in rows {
-        let what = match r {
+    for t in &car.shared {
+        let what = match t.rows {
             RowSet::XmlPatch(_) => "a vicerpf patch",
             RowSet::Whole { .. } => "a whole entry",
-            RowSet::Merged(_) if *table == TableId::Tints => "tint items",
+            RowSet::Tints(_) => "tint items",
             RowSet::Xml(_) => "V metadata",
             RowSet::Labels(_) => "labels",
             _ => continue,
@@ -562,7 +561,7 @@ pub fn unplaced(car: &Car) -> Vec<String> {
 mod tests {
     use super::*;
     use crate::ir::parts::Merge;
-    use crate::ir::s21::{Append, Change, Diff, Part};
+    use crate::ir::s21::{Append, Change, Diff, Part, WalkEntry};
     use crate::ir::{Format, Kind, Origin};
 
     /// An `S21DIFF1` putting `n` at the start of a stock entry of one byte.
@@ -600,7 +599,12 @@ mod tests {
                 parts: vec![Part { block: 0, bytes }],
                 ..Append::default()
             }),
-            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
+            Merge::Walk => RowSet::Walk(WalkEntry {
+                key: u64::from(bytes[0]),
+                value: u64::from(bytes[1]),
+            }),
+            Merge::Tints => RowSet::Tints(String::from_utf8(bytes).unwrap()),
+            Merge::Rig => RowSet::RigItems(bytes),
         })
     }
 

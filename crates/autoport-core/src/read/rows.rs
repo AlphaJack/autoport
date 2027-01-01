@@ -23,7 +23,7 @@ use crate::names::{FINAL, JSON, LANG};
 ///
 /// Its register as the catalogue's own rows (its paths renamed after it; one that does not decode
 /// left out, for the log), its name on the content list
-/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know, and appends
+/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know, and parts
 /// that do not decode, are left out, for the log; grafts are entries, not rows.
 ///
 /// # Errors
@@ -50,23 +50,25 @@ pub fn s21<E>(
         });
     }
     for p in &s.parts {
-        let bytes = read(&p.path)?;
-        let rows = match p.kind.how() {
-            Merge::Psin => match s21::append(&bytes) {
-                Ok(a) => RowSet::PsinAppend(a),
-                Err(e) => {
-                    left.push(format!("{name}: {}: {e}, left out", p.path));
-                    continue;
-                }
-            },
-            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
-        };
-        car.shared.push(p.kind.rows(rows));
+        match part(p.kind.how(), read(&p.path)?) {
+            Ok(rows) => car.shared.push(p.kind.rows(rows)),
+            Err(e) => left.push(format!("{name}: {}: {e}, left out", p.path)),
+        }
     }
     left.extend(
         (s.unknown_parts.iter()).map(|k| format!("{name}: part kind {k} unknown, left out")),
     );
     Ok(left)
+}
+
+/// An s21 part file, decoded as the rows of its kind, merged `how`.
+fn part(how: Merge, file: Vec<u8>) -> Result<RowSet, s21::Error> {
+    Ok(match how {
+        Merge::Psin => RowSet::PsinAppend(s21::append(&file)?),
+        Merge::Walk => RowSet::Walk(s21::walk(&file)?),
+        Merge::Tints => RowSet::Tints(s21::tints(file)?),
+        Merge::Rig => RowSet::RigItems(file),
+    })
 }
 
 /// The rows of an s21 graft's `file` that replaces the entry of its table whole.

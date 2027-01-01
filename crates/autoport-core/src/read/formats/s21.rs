@@ -10,7 +10,8 @@ use serde_json::Value;
 use crate::ir::s21::{
     APPEND_MAGIC, Append, Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED,
     DIFF_SIZE, Diff, FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC,
-    FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference,
+    FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
+    WalkEntry,
 };
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
@@ -46,6 +47,10 @@ pub enum Error {
     Fragment(&'static str),
     /// An `S21PSIN1` file is not one, or is cut short or too long.
     Append(&'static str),
+    /// A `.s21walk` file is not one walk entry.
+    Walk(&'static str),
+    /// A `.s21tints` file is not UTF-8 text.
+    Tints(&'static str),
     NoTable,
 }
 
@@ -60,7 +65,11 @@ impl fmt::Display for Error {
             Self::NotPe => f.write_str("not a 64-bit PE image"),
             Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
             Self::RecordCut => f.write_str("the s21car.json record is cut off"),
-            Self::Diff(why) | Self::Fragment(why) | Self::Append(why) => f.write_str(why),
+            Self::Diff(why)
+            | Self::Fragment(why)
+            | Self::Append(why)
+            | Self::Walk(why)
+            | Self::Tints(why) => f.write_str(why),
             Self::NoTable => f.write_str("no s21 file table"),
         }
     }
@@ -322,6 +331,29 @@ pub fn append(f: &[u8]) -> Result<Append, Error> {
         return Err(Error::Append("bytes after an S21PSIN1's end"));
     }
     Ok(out)
+}
+
+/// Decodes a `.s21walk` file: one walk entry, its key and value (little-endian `u64` each).
+///
+/// # Errors
+/// Not [`WALK_ENTRY`] bytes long.
+pub fn walk(f: &[u8]) -> Result<WalkEntry, Error> {
+    let f =
+        <[u8; WALK_ENTRY]>::try_from(f).map_err(|_| Error::Walk("a walk entry is not 16 bytes"))?;
+    let (key, value) = f.split_at(size_of::<u64>());
+    let word = |b: &[u8]| u64::from_le_bytes(b.try_into().unwrap_or_default());
+    Ok(WalkEntry {
+        key: word(key),
+        value: word(value),
+    })
+}
+
+/// Decodes a `.s21tints` file: tint items, XML text.
+///
+/// # Errors
+/// Not UTF-8.
+pub fn tints(f: Vec<u8>) -> Result<String, Error> {
+    String::from_utf8(f).map_err(|_| Error::Tints("tint items that are not UTF-8 text"))
 }
 
 /// Reads an `S21PTCH1` file (layout: `FORMATS.md`, "s21 shared lists"). Only same-length parts
@@ -762,6 +794,17 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn walk_entries_and_tints_decode_and_encode_back() {
+        let f = [7u64.to_le_bytes(), 9u64.to_le_bytes()].concat();
+        let w = walk(&f).unwrap();
+        assert_eq!(w, WalkEntry { key: 7, value: 9 });
+        assert_eq!(w.encode().to_vec(), f);
+        assert!(walk(&f[1..]).is_err());
+        assert_eq!(tints(b"<Item />".to_vec()).unwrap(), "<Item />");
+        assert!(tints(vec![0xff]).is_err());
+    }
 
     #[test]
     fn reads_car() {
