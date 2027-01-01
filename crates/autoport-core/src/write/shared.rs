@@ -394,10 +394,7 @@ mod tests {
         assert_eq!(parts[0].1, RowSet::PsinAppend(stock.clone()));
         let with = glow::apply(&stock, &g).unwrap().unwrap();
         assert_eq!(parts[1].1, RowSet::PsinAppend(with));
-        let other = Glow {
-            model: 1,
-            ..g.clone()
-        };
+        let other = Glow { model: 1, ..g };
         let line = with_glow(&other, &mut parts);
         assert!(line.contains("no models part"), "{line}");
         let mut refused = vec![(PartKind::Models, RowSet::PsinAppend(stock.clone()))];
