@@ -1,18 +1,18 @@
 # start 1
 ## log
-autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== autopak
-  [AUTOPAK car.dat] Fast GT -> loads
-      replaces: fast
-      1 ranges, 0.0 MiB
-      in place of the Fast
-      needs levels.rpf of 20944 bytes
-      engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
-  1 installer file(s), never run
-package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
-fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
-replaced fast by autopak
+[info +0.00s] autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == autopak
+[info +0.00s]   [AUTOPAK car.dat] Fast GT -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       in place of the Fast
+[info +0.00s]       needs levels.rpf of 20944 bytes
+[info +0.00s]       engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
+[info +0.00s] replaced fast by autopak
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -61,19 +61,19 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
-autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== autopak
-  [AUTOPAK car.dat] Fast GT -> loads
-      replaces: fast
-      1 ranges, 0.0 MiB
-      in place of the Fast
-      needs levels.rpf of 20944 bytes
-      engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
-  1 installer file(s), never run
-package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
-replaced fast by autopak
+[info +0.00s] autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == autopak
+[info +0.00s]   [AUTOPAK car.dat] Fast GT -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       in place of the Fast
+[info +0.00s]       needs levels.rpf of 20944 bytes
+[info +0.00s]       engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
+[info +0.00s] replaced fast by autopak
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
