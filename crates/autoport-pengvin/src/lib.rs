@@ -71,26 +71,6 @@ unsafe extern "C" fn on_ready(_user: usize, _name: Utf8, _payload: Utf8) {
     std::panic::catch_unwind(emit_registration).ok();
 }
 
-/// The local date and time, for the log's first line.
-#[expect(unsafe_code, reason = "the C library's clock and time zone")]
-fn local_now() -> Option<Local> {
-    // SAFETY: `time` with a null pointer only returns the time; `localtime_r` writes `tm` only.
-    let now = unsafe { libc::time(std::ptr::null_mut()) };
-    // SAFETY: all zeroes is a valid `tm` (integers and a null pointer).
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    // SAFETY: `now` and `tm` are valid for the call, which keeps neither.
-    if unsafe { libc::localtime_r(&raw const now, &raw mut tm) }.is_null() {
-        return None;
-    }
-    Local::from_fields(
-        i64::from(tm.tm_year) + TM_YEAR,
-        [tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec].map(i64::from),
-    )
-}
-
-/// The year `tm_year` counts from.
-const TM_YEAR: i64 = 1900;
-
 /// `version = "..."` of a `mod.toml`.
 fn mod_version(toml: &str) -> Option<&str> {
     toml.lines().find_map(|l| {
@@ -149,7 +129,7 @@ impl Autoport {
         reason = "the host: this mod's data folder"
     )]
     fn start(host: Host) -> Result<Self, InitError> {
-        let clock = Started::now(local_now());
+        let clock = Started::now(Local::now());
         let data = PathBuf::from(host.data_dir());
         let game = PathBuf::from(host.title_dir());
         if data.as_os_str().is_empty() || game.as_os_str().is_empty() {
