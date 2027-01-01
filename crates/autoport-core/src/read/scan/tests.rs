@@ -976,3 +976,24 @@ fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
     assert_eq!(why(&script), Some(&Skipped::Luau));
     assert_eq!(why(&plugin), Some(&Skipped::WindowsPlugin));
 }
+
+/// The textures of the game an `LNcarLoader` car's models name besides their own: held with
+/// `.needs`, read from a headerless model's virtual block by its `virt`, its path in any case.
+#[test]
+fn lncar_models_name_textures_of_the_game() {
+    let host = Memory::new();
+    let dir = Path::new("ln");
+    let car = dir.join("mods").join("mycar");
+    let block = crate::read::formats::lncar::tests::block(7, 9);
+    host.put(
+        &car.join("lncar.json"),
+        format!(
+            r#"{{"name": "mycar", "baseCar": "emerus", "models": {{"hi": "mycar_hi.zft",
+            "mid": {{"path": "m/Mid.zft", "virt": {}}}, "low": "mycar.zft"}}}}"#,
+            block.len()
+        ),
+    );
+    host.put(&car.join("M").join("mid.zft"), block);
+    let pack = scan(&host, "ln", dir);
+    assert_eq!(pack.components[0].requests, [9]);
+}

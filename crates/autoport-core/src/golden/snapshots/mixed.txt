@@ -2,7 +2,6 @@
 ## log
 [info +0.00s] e46 / nocar: car copy of a vicerpf mod: 0 add-on files
 [info +0.00s] lncar / My Car: lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
-[info +0.00s] lncar / My Car: models: the textures they name are looked up in fast's list only (`.like`)
 [info +0.00s] lncar / My Car: car copy of fast: 8 add-on files
 [info +0.00s] nr750 / My Bike: car copy of fast: 8 add-on files
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
@@ -42,6 +41,7 @@
 [info +0.00s]   [LNcarLoader add-on] My Car -> loads
 [info +0.00s]       adds: mycar
 [info +0.00s]       lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+[info +0.00s]       models: textures of the game they name besides their own: 1; held with `.needs` beside the stock car's list
 [info +0.00s]       cloned from fast
 [info +0.00s] == nr750
 [info +0.00s]   [bikepack add-on] My Bike -> loads
@@ -57,7 +57,7 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 33 files in 1 packages; unchanged false, disabled false, linked 33, copied 0
+[info +0.00s] package: 36 files in 1 packages; unchanged false, disabled false, linked 36, copied 0
 [info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mycar shown Some("My Car") of lncar
@@ -69,7 +69,7 @@
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"36 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
     ranges/e98821b012a947f7.bin	462	0
     ranges/e9f4fb40e4de184a.bin	22	0
@@ -82,12 +82,15 @@ packages/autoport/.autoport-stamp
     textures/laferrari_c34b180b/laferrari.dgtex	64	0
     stream/lncar_c223999c/addon/mycar.zft	48	0
     stream/lncar_c223999c/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	448	0
     stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
     stream/lncar_c223999c/addon/mycar_mid.zft	64	0
     stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
     stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
     stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/lncar_c223999c/addon/mycar.zft.needs	17	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.needs	17	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.needs	17	0
     stream/nr750_aa3c1665/addon/mybike.zft	9	0
     stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
     stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
@@ -148,12 +151,18 @@ packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e7
 packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
 packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
     fast
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
 packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
     fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
 packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
 packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
     fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
 packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
@@ -168,9 +177,9 @@ packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd4
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
 packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 193 d0b07f0e8b6f64fb2c465ac0fd69457bee862be01863834a93101eddbdfd05db
+packages/autoport/vise.mod.json 193 75e2417ebbc4da6a92e30361e1598cea592ff3e91b462174de333b61ea5cd407
     {
-      "description": "33 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "36 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -252,6 +261,7 @@ packages/autoport/vise.mod.json 193 d0b07f0e8b6f64fb2c465ac0fd69457bee862be01863
 [info +0.00s]   [LNcarLoader add-on] My Car -> loads
 [info +0.00s]       adds: mycar
 [info +0.00s]       lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+[info +0.00s]       models: textures of the game they name besides their own: 1; held with `.needs` beside the stock car's list
 [info +0.00s]       cloned from fast
 [info +0.00s] == nr750
 [info +0.00s]   [bikepack add-on] My Bike -> loads
@@ -267,7 +277,7 @@ packages/autoport/vise.mod.json 193 d0b07f0e8b6f64fb2c465ac0fd69457bee862be01863
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 33 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 36 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 [info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mycar shown Some("My Car") of lncar
@@ -279,7 +289,7 @@ packages/autoport/vise.mod.json 193 d0b07f0e8b6f64fb2c465ac0fd69457bee862be01863
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"33 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"36 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	4d9584fc5f54f097db2a9584ad21724549f15ec8730ed7cf439487c8d2beb52f
     ranges/e98821b012a947f7.bin	462	0
     ranges/e9f4fb40e4de184a.bin	22	0
@@ -292,12 +302,15 @@ packages/autoport/.autoport-stamp
     textures/laferrari_c34b180b/laferrari.dgtex	64	0
     stream/lncar_c223999c/addon/mycar.zft	48	0
     stream/lncar_c223999c/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	448	0
     stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
     stream/lncar_c223999c/addon/mycar_mid.zft	64	0
     stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
     stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
     stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    stream/lncar_c223999c/addon/mycar.zft.needs	17	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.needs	17	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.needs	17	0
     stream/nr750_aa3c1665/addon/mybike.zft	9	0
     stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
     stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
@@ -358,12 +371,18 @@ packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e7
 packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
 packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
     fast
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
 packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
     fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
 packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
 packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
     fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
 packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
@@ -378,9 +397,9 @@ packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd4
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
 packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 193 d0b07f0e8b6f64fb2c465ac0fd69457bee862be01863834a93101eddbdfd05db
+packages/autoport/vise.mod.json 193 75e2417ebbc4da6a92e30361e1598cea592ff3e91b462174de333b61ea5cd407
     {
-      "description": "33 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "36 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",

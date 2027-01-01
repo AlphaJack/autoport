@@ -81,11 +81,7 @@ pub fn over_copy(
             car.name,
             m.tier.suffix()
         );
-        let path = own
-            .iter()
-            .find(|f| f.strip_prefix(dir).is_ok_and(|rel| same_path(rel, &m.path)))
-            .cloned()
-            .unwrap_or_else(|| m.path.iter().fold(dir.to_path_buf(), |p, c| p.join(c)));
+        let path = m.file(dir, &own);
         let bytes = fs.read(&path).map_err(error::at(&path))?;
         let model = if read_loose(&bytes).is_ok() {
             Vec::from(bytes)
@@ -107,24 +103,7 @@ pub fn over_copy(
         }
     }
     log.extend(car.left_out_lines());
-    log.push(format!(
-        "models: the textures they name are looked up in {}'s list only (`.like`)",
-        car.donor.as_deref().unwrap_or_default()
-    ));
     Ok(())
-}
-
-/// Whether `rel`, a path in the car's folder, is `path`, any case.
-fn same_path(rel: &Path, path: &[String]) -> bool {
-    let parts: Vec<String> = rel
-        .iter()
-        .map(|c| c.to_string_lossy().into_owned())
-        .collect();
-    parts.len() == path.len()
-        && parts
-            .iter()
-            .zip(path)
-            .all(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
 /// A model with no `RSC8` header, `body`, under one made from the copy's model of its tier
