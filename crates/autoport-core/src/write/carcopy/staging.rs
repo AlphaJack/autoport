@@ -12,9 +12,8 @@ use vicerpf_core::rpf::Entry;
 use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, labels};
 use crate::error;
 use crate::files::Files;
-use crate::ir::{Asset, Car, Named, Patch};
+use crate::ir::{Asset, Car, Named, Patch, TableRows};
 use crate::names;
-use crate::read::rows;
 use crate::span::Span;
 use crate::text::short_list;
 use crate::vise::changeset::{CarFile, rename_paths};
@@ -64,23 +63,22 @@ pub enum Virt {
 }
 
 /// Puts `cars` (each a [`copy`](super::copy), or a vicerpf mod's own files in the same layout) in
-/// the game: their patches applied to the game's tables, in order, then `edits`, and every file
-/// named for vise-vfs.
+/// the game: their `rows` (decoded from their files) applied to the game's tables, in order, then
+/// `edits`, and every file named for vise-vfs.
 ///
 /// # Errors
 /// A table is missing, or a patch or an edit does not apply.
 pub fn install(
     game: &mut Game,
     cars: &[&BTreeMap<String, Vec<u8>>],
+    rows: &[TableRows],
     edits: Vec<Edit>,
 ) -> R<Install> {
     let mut merged = Merged {
         edits,
         ..Merged::default()
     };
-    for files in cars {
-        merged.add(&rows::vicerpf_rows(files)?);
-    }
+    merged.add(rows);
     installed(game, cars, Tables::Changed, merged)
 }
 
@@ -196,7 +194,7 @@ fn installed(
                 // read into the cars' rows: `merged.patches`
             } else if path.starts_with(names::LANG) {
                 // read into the cars' rows: `merged.labels`
-                if rows::text_table(path).is_none() {
+                if names::text_table(path).is_none() {
                     out.left_out
                         .push(format!("{path}: {}", labels::ONLY_GLOBAL));
                 }
@@ -212,7 +210,7 @@ fn installed(
                         b,
                     );
                 }
-            } else if let Some(name) = path.strip_prefix(rows::STREAM) {
+            } else if let Some(name) = path.strip_prefix(names::STREAM) {
                 let name = name.rsplit('/').next().unwrap_or(name).to_owned();
                 let place = place_of(game, &name, &added);
                 if let Some(why) = refused(&name, bytes, place) {
@@ -224,7 +222,7 @@ fn installed(
                 } else {
                     out.tables.insert(name, bytes.clone());
                 }
-            } else if let Some(new) = path.strip_suffix(rows::LIKE)
+            } else if let Some(new) = path.strip_suffix(names::LIKE)
                 && let Some((name, b)) = like_entry(game, new, files, bytes, &mut out.left_out)
             {
                 addons.insert(name, b);
@@ -306,7 +304,10 @@ fn like_entry(
     left_out: &mut Vec<String>,
 ) -> Option<(String, Vec<u8>)> {
     let Some(bytes) = files.get(new) else {
-        left_out.push(format!("{new}{}: left out; no {new} beside it", rows::LIKE));
+        left_out.push(format!(
+            "{new}{}: left out; no {new} beside it",
+            names::LIKE
+        ));
         return None;
     };
     let like = String::from_utf8_lossy(like);

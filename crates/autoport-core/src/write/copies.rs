@@ -832,7 +832,7 @@ fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car>
     let wanted: Vec<Named> = car
         .assets
         .iter()
-        .filter(|n| !n.name.starts_with(rows::STREAM))
+        .filter(|n| !n.name.starts_with(crate::names::STREAM))
         .cloned()
         .collect();
     let files = carcopy::read_assets(fs, &wanted)?;

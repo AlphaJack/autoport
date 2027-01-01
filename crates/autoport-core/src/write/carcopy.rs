@@ -21,7 +21,6 @@ use crate::game::{self, Archives, OpenError};
 use crate::hash::name_hash;
 use crate::ir::Renaming;
 use crate::ir::{Patch, RowSet, TableId, TableRows};
-use crate::read::rows;
 use crate::vise::changeset::CarFile;
 
 pub mod labels;
@@ -75,8 +74,6 @@ pub enum Error {
     NoExtension(String),
     /// The game has no entry by that path or name.
     NoEntry(String),
-    /// A patch file is not UTF-8.
-    NotUtf8(String),
     /// A raw resource's pointer, at `at` in its virtual block, points past the end of its block.
     StrayPointer {
         at: usize,
@@ -123,7 +120,6 @@ impl fmt::Display for Error {
             Self::NoEntries(file) => write!(f, "{file} has no entries"),
             Self::NoExtension(path) => write!(f, "{path}: no extension"),
             Self::NoEntry(path) => write!(f, "the game has no {path}"),
-            Self::NotUtf8(path) => write!(f, "{path}: not UTF-8"),
             Self::StrayPointer { at, target } => write!(
                 f,
                 "the pointer at 0x{at:x} (0x{target:x}) is past the end of its block"
@@ -151,15 +147,6 @@ impl From<game::Error> for Error {
 impl From<anyhow::Error> for Error {
     fn from(e: anyhow::Error) -> Self {
         Self::Vicerpf(e)
-    }
-}
-
-impl From<rows::Error> for Error {
-    fn from(e: rows::Error) -> Self {
-        match e {
-            rows::Error::NotText(path) => Self::NotUtf8(path),
-            labels @ rows::Error::Labels { .. } => Self::Vicerpf(anyhow::anyhow!("{labels}")),
-        }
     }
 }
 
@@ -677,7 +664,7 @@ impl Game {
     /// The stock entry a vicerpf mod path names (`data.rpf/data/vehiclehandling.zmt`,
     /// `packs.rpf/.../vehicle_metadata.rpf/vehiclecontent.zmt`).
     fn stock(&mut self, path: &str) -> R<Stock> {
-        if let Some(name) = path.strip_prefix(rows::STREAM) {
+        if let Some(name) = path.strip_prefix(crate::names::STREAM) {
             return self.streamed(name);
         }
         let (top, rest) = path
@@ -769,6 +756,7 @@ mod tests {
     use super::*;
     use crate::files::Memory;
     use crate::ir::{Asset, Named};
+    use crate::read::rows::vicerpf_rows;
     use crate::vise::changeset::rename_paths;
 
     /// Each model the copy has names the donor's it was copied from.
@@ -869,7 +857,12 @@ mod tests {
             "data.rpf/data/lang/french_final.rpf/global.json".to_owned(),
             br#"{"beta_name": "Bete"}"#.to_vec(),
         );
-        let i = install(&mut game, &[&a.files, &b.files], Vec::new()).unwrap();
+        let rows = [
+            vicerpf_rows(&a.files).unwrap(),
+            vicerpf_rows(&b.files).unwrap(),
+        ]
+        .concat();
+        let i = install(&mut game, &[&a.files, &b.files], &rows, Vec::new()).unwrap();
         let names = |lang: &str| {
             let t = &i.overrides[&format!("platform/data/lang/{lang}_final.rpf/global.zmt")];
             texttable::entries(t).unwrap().unwrap()
@@ -1038,7 +1031,8 @@ mod tests {
             Some("Alpha Test"),
         )
         .unwrap();
-        let i = install(&mut game, &[&p.files], Vec::new()).unwrap();
+        let rows = vicerpf_rows(&p.files).unwrap();
+        let i = install(&mut game, &[&p.files], &rows, Vec::new()).unwrap();
         // the fixture's donor has these two files of its own (no `OTHER_FILES`)
         for f in ["vehicleinfo", "vehicleclass"] {
             assert!(

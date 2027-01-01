@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::newcar;
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
@@ -842,8 +843,12 @@ pub fn handling_rows(game: &mut Game, car: Renaming<'_>, fields: &[HandlingField
     let mut files = carcopy::copy(game, car, None)?.files;
     set_handling(&mut files, fields).map_err(Error::Handling)?;
     // only the handling patch: the rest of the copy is the s21 car's own
-    let patch: BTreeMap<String, Vec<u8>> = files.remove_entry(&patch_path()).into_iter().collect();
-    let installed = carcopy::install(game, &[&patch], Vec::new())?;
+    let patch = files.remove(&patch_path()).ok_or(Error::NoHandlingRow)?;
+    let row = TableRows {
+        table: TableId::at(newcar::HANDLING),
+        rows: RowSet::XmlPatch(String::from_utf8_lossy(&patch).into_owned()),
+    };
+    let installed = carcopy::install(game, &[], &[row], Vec::new())?;
     let key = SHARED
         .iter()
         .find(|s| s.kind == PartKind::Handling)

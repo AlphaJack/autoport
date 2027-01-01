@@ -11,7 +11,6 @@ use super::{Error, Files, R};
 use crate::error;
 use crate::model::CarCopy;
 use crate::read::formats::lncar::{self, Lncar, Model};
-use crate::read::rows;
 use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
 use crate::write::catalogue::{self, Set, Value};
@@ -70,7 +69,7 @@ pub(super) fn over_copy(
     let car = manifest(fs, dir)?;
     let own = crate::files::files_under(fs, dir);
     for m in &car.models {
-        let at = format!("{}{}{}.zft", rows::STREAM, copy.name, m.tier.suffix());
+        let at = format!("{}{}{}.zft", crate::names::STREAM, copy.name, m.tier.suffix());
         let path = own
             .iter()
             .find(|f| f.strip_prefix(dir).is_ok_and(|rel| same_path(rel, &m.path)))

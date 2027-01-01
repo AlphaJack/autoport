@@ -131,7 +131,7 @@ fn shared_tables_take_every_car_and_the_shared_lists_win() {
     let kept: Vec<&Component> = kept.iter().collect();
     let mut log = Vec::new();
     let e = edits(&mut game, &kept, &mut log).unwrap();
-    let i = carcopy::install(&mut game, &[], e).unwrap();
+    let i = carcopy::install(&mut game, &[], &[], e).unwrap();
     let reg = &i.tables["lights_and_vehicleinfo.zmt"];
     assert_eq!(register::count(reg).unwrap(), 3);
     let content = &i.tables["vehiclecontent.zmt"];
@@ -169,7 +169,7 @@ fn an_untyped_audio_file_goes_by_its_path() {
     let kept = [component(Format::S21, car_dir, "bcps")];
     let mut log = Vec::new();
     let e = edits(&mut game, &kept.iter().collect::<Vec<_>>(), &mut log).unwrap();
-    let i = carcopy::install(&mut game, &[], e).unwrap();
+    let i = carcopy::install(&mut game, &[], &[], e).unwrap();
     assert_eq!(
         i.overrides.keys().collect::<Vec<_>>(),
         [&format!("audio/{}", fixture::REL)]

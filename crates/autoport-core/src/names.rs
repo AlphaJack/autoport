@@ -408,3 +408,18 @@ names! {
         Parts = "parts",
     }
 }
+
+/// What starts a vicerpf mod's streamed files (models, and stock files by name).
+pub const STREAM: &str = "stream/";
+/// A vicerpf mod's `<new entry>.like`: the name of the stock entry its new entry is made like.
+pub const LIKE: &str = ".like";
+
+/// The language a vicerpf mod path's text table is for, and the table's name: `american`, `global`
+/// for `data.rpf/data/lang/american_final.rpf/global.json`.
+#[must_use]
+pub fn text_table(path: &str) -> Option<(&str, &str)> {
+    let rest = path.strip_prefix(LANG)?;
+    let (archive, file) = rest.split_once('/')?;
+    let language = archive.strip_suffix(FINAL)?;
+    Some((language, file.strip_suffix(JSON)?))
+}

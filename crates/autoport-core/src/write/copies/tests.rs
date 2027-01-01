@@ -4,6 +4,7 @@ use crate::files::{Files as _, Memory};
 use crate::ir::Renaming;
 use crate::model::CopySource;
 use crate::read::formats::vicerpf;
+use crate::read::rows;
 use std::sync::Arc;
 
 #[test]
@@ -221,7 +222,8 @@ fn a_vicerpf_mod_with_no_car_changes_the_game_s_tables() {
     let c = &packs[0].components[0];
     assert!(c.copy.is_none() && no_car_mod(c), "{c:?}");
     let files = folder_files(&host, &c.path).unwrap();
-    let i = carcopy::install(&mut game, &[&files], Vec::new()).unwrap();
+    let own = rows::vicerpf_rows(&files).unwrap();
+    let i = carcopy::install(&mut game, &[&files], &own, Vec::new()).unwrap();
     assert!(i.tables.contains_key("vehiclehandling.zmt"));
     assert!(
         i.left_out
