@@ -10,7 +10,6 @@
 )]
 
 mod ascii;
-mod badges;
 mod benches;
 mod bindings;
 mod bool_args;
