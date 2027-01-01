@@ -20,12 +20,12 @@ use crate::game::{self, Archives, OpenError};
 use crate::hash::name_hash;
 use crate::ir::Renaming;
 use crate::ir::{Patch, RowSet, TableId, TableRows};
-use crate::vise::changeset::CarFile;
 
 pub mod labels;
 mod staging;
 
-pub use staging::{Apply, Edit, Keyed, Target, Virt, addons, install, install_merged, read_assets};
+pub use crate::ir::copy::record_path;
+pub use staging::{Apply, Edit, Keyed, Target, Virt, addons, install, install_merged};
 
 type R<T> = Result<T, Error>;
 
@@ -604,13 +604,6 @@ pub struct Install {
     pub changed: Vec<(usize, Entry, Vec<u8>)>,
 }
 
-/// The path of a new car's data file `file` (`vehicleinfo`, ...) in its `car copy` mod folder.
-#[must_use]
-pub fn record_path(of: CarFile<'_>) -> String {
-    let CarFile { car, file } = of;
-    format!("{}/{car}/{file}.zmt", newcar::METADATA)
-}
-
 impl Game {
     /// The stock entry a vicerpf mod path names (`data.rpf/data/vehiclehandling.zmt`,
     /// `packs.rpf/.../vehicle_metadata.rpf/vehiclecontent.zmt`).
@@ -760,7 +753,7 @@ mod tests {
                 },
             ),
         ];
-        let files = read_assets(&host, &assets).unwrap();
+        let files = crate::ir::asset_files(&host, &assets).unwrap();
         assert_eq!(
             files.into_iter().collect::<Vec<_>>(),
             [("part".to_owned(), b"cde".to_vec())]

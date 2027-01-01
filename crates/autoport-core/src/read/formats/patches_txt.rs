@@ -14,7 +14,7 @@ use crate::text;
 /// Why a `patches.txt` does not read, or its chunks do not go back into a resource. `line` counts
 /// from 1.
 /// The list's file name.
-pub const LIST: &str = "patches.txt";
+pub const LIST: &str = crate::names::PATCHES_TXT;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

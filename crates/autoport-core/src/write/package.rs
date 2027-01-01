@@ -47,10 +47,7 @@ pub fn vise_supported(version: &str) -> Option<bool> {
     let v = Version::parse(version).ok()?;
     Some([v.major, v.minor, v.patch] >= MIN_VISE.map(u64::from))
 }
-/// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
-/// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
-pub const CATALOGUE: &str = "stream/_shared/lights_and_vehicleinfo.zmt";
-pub use crate::vise::OVERRIDES;
+pub use crate::vise::{CATALOGUE, OVERRIDES};
 
 pub use crate::vise::Staged;
 

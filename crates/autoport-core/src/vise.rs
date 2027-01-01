@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 pub mod changeset;
+pub mod ranges;
 
 /// The package's folder name and `vise.mod.json` id.
 pub const ID: &str = "autoport";
@@ -36,6 +37,20 @@ pub fn valid(id: &str) -> bool {
 
 /// Where rebuilt files for vise-vfs's loose mount go, in a rebuilt folder and in the package.
 pub const OVERRIDES: &str = "overrides";
+/// The game folder's mount under vise-vfs [`OVERRIDES`] (`g:/common.rpf`).
+pub const GAME_MOUNT: &str = "g";
+/// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
+/// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
+pub const CATALOGUE: &str = "stream/_shared/lights_and_vehicleinfo.zmt";
+
+/// The game file a package path stages whole, rebuilt (`overrides/g/common.rpf`: `common.rpf`).
+#[must_use]
+pub fn whole_file(rel: &str) -> Option<&str> {
+    rel.strip_prefix(OVERRIDES)?
+        .strip_prefix('/')?
+        .strip_prefix(GAME_MOUNT)?
+        .strip_prefix('/')
+}
 /// The package folder of vise-vfs's patches (`.vpatch.json`, `preset.json`), read to a depth of
 /// four folders below it.
 pub const PATCHES: &str = "patches";

@@ -7,7 +7,9 @@ use crate::game;
 use crate::hash;
 use crate::ir::vise::{self, Located};
 use crate::ir::{RowSet, TableRows};
-use crate::read::copies::{Error as ReadError, cached, folder_files, own_names, set_sheet};
+use crate::read::copies::{
+    Error as ReadError, cached, cached_log, folder_files, own_names, set_sheet,
+};
 use crate::read::formats::{s21, vicerpf};
 use crate::read::{rows, scan, unpack};
 use crate::vise::{Staged, changeset::CarFile};
@@ -509,7 +511,7 @@ fn the_shared_tables_cache_reads_back() {
     };
     assert_eq!(whole.file, "data.rpf");
     assert_eq!(whole.staged.rel, "overrides/g/data.rpf");
-    assert_eq!(out.log, ["one", "two"]);
+    assert_eq!(cached_log(&host, &dir).unwrap(), ["one", "two"]);
     assert_eq!(out.catalogue, None);
     // the s21 cars' catalogue staged: its decoded copy is wanted too
     host.put(&dir.join(crate::write::package::CATALOGUE), *b"c");

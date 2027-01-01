@@ -17,9 +17,9 @@ use crate::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
+use crate::ir::Range;
 use crate::ir::ctex::{self, Pools};
 use crate::ir::opensix::{self, Add, Appended as AppendedFile, Redirect};
-use crate::ir::{Range, dfx2};
 use crate::span::Span;
 
 mod edited;
@@ -695,15 +695,7 @@ fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
         .collect()
 }
 
-/// The DFX2 edits of the data an `OpenSix` Lite pack appends to a game file (its car fix's).
-#[derive(Debug)]
-pub struct FileEdits {
-    /// The game file, e.g. `levels.rpf`.
-    pub file: String,
-    /// The files of edits, joined in this order.
-    pub parts: Vec<PathBuf>,
-    pub edits: dfx2::Edits,
-}
+pub use crate::ir::dfx2::FileEdits;
 
 /// What an `OpenSix` Lite component's rebuild reads, as the stamp of its output: its list, the
 /// game's executable, each game file and the data appended to it, and the edits of that data.

@@ -6,9 +6,11 @@
 //! game's files change.
 
 use std::collections::BTreeSet;
+use std::io;
 use std::path::Path;
 
 use crate::cache::{Cache, Kept};
+use crate::error::FileError;
 use crate::files::{Files, Host, Op};
 use crate::ir::Format;
 use crate::ir::ctex;
@@ -19,9 +21,35 @@ use crate::read::from_game::{self as read, Archives, Bases, Built, PARTS_OUT};
 use crate::read::scan;
 use crate::write::apply::Serve;
 use crate::write::from_game as write;
-use crate::write::rebuild::{self, Rebuilt};
+use crate::write::rebuild::{self, RebuildError, Rebuilt};
 
-pub use crate::read::from_game::Error;
+/// Why what a pack only describes is not built: it does not read, or does not build.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{0}")]
+    Read(#[from] read::Error),
+    #[error("{0}")]
+    CarRecipe(#[from] write::RecipeError),
+    #[error("{0}")]
+    Chunks(#[from] write::ChunkError),
+    #[error("{0}")]
+    Rebuild(#[from] RebuildError),
+    /// A texture of a `.ctex` does not convert.
+    #[error("{0}")]
+    Dgtex(#[from] write::Error),
+}
+
+impl From<FileError> for Error {
+    fn from(e: FileError) -> Self {
+        Self::Read(e.into())
+    }
+}
+
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self {
+        Self::Read(e.into())
+    }
+}
 
 mod fixes;
 
@@ -164,7 +192,7 @@ fn car_recipe(
     game: &mut Game,
     recipes: &BTreeSet<String>,
 ) -> Result<(usize, Option<Component>), Error> {
-    let r = scan::car_recipe(host, &c.path).map_err(Error::CarRecipeFile)?;
+    let r = scan::car_recipe(host, &c.path).map_err(read::Error::CarRecipeFile)?;
     let pair = match &r.other {
         Some(o) if recipes.contains(o) => Pair::WithOther,
         _ => Pair::Alone,
@@ -181,9 +209,9 @@ fn car_recipe(
             recipe: &r,
             path: &c.path,
             out: &out,
-            pair,
         };
-        let made = read::recipe_files(archives, &built, &lists)?;
+        let sources = read::recipe_sources(archives, &built, &lists)?;
+        let made = write::recipe_files(&r, pair, sources)?;
         host.apply(&write::recipe(&out, made, inputs))?;
     }
     c.notes.extend(read::left_out(host, &out)?);
@@ -224,7 +252,11 @@ fn recipe(
             ops: vec![Op::Remove(chunks.clone())],
             undo: Vec::new(),
         })?;
-        read::recipe_chunks(host, c, (archive.as_str(), stock.as_path()), &chunks)?;
+        let (table, mut body) = read::recipe_body(host, c)?;
+        let src = read::recipe_stock(host, (archive.as_str(), stock.as_path()), &table)?;
+        write::chunks(&mut *host.sink(&chunks), (&table, &src), |b| {
+            read::recipe_ops(&mut body, b).map_err(Error::from)
+        })?;
         host.apply(&crate::files::Changes {
             ops: vec![write::stamp(&chunks, inputs)],
             undo: Vec::new(),
@@ -249,7 +281,8 @@ fn redirects(
     (game, bases): (&mut Game, &Bases),
 ) -> Result<Rebuilt, Error> {
     let (lite, files, edits) = read::inputs(host, c, bases)?;
-    let section = (lite.section(&c.label)).ok_or(Error::OpenSix(opensix::Error::NoRedirects))?;
+    let section =
+        (lite.section(&c.label)).ok_or(read::Error::OpenSix(opensix::Error::NoRedirects))?;
     let out = cache.keyed(
         Kept::Rebuilt,
         &format!("{}#{}", c.path.to_string_lossy(), c.label),

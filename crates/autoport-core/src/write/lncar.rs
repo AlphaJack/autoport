@@ -11,13 +11,11 @@ use std::path::Path;
 use vicerpf_cars::write::{loose_resource, read_loose};
 
 use crate::error::{self, FileError};
-use crate::ir::lncar::{FILE, Lncar, Model, Tier};
+use crate::ir::lncar::{AUDIO_FIELD, FILE, Lncar, Model, Tier};
 use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
-use crate::write::catalogue::{self, Set, Value};
+use crate::write::catalogue;
 
-/// The model definition's field of the sound the car plays.
-const AUDIO_FIELD: &str = "audioNameHash";
 /// The car copy's record holding its model definition.
 const VEHICLEINFO: &str = "vehicleinfo";
 /// The size words of a loose resource's `RSC8` header (vicerpf-cars `loose_header`).
@@ -46,19 +44,6 @@ pub enum Error {
     /// The sound does not go in the model definition.
     #[error("{0}")]
     Catalogue(#[source] catalogue::Error),
-}
-
-/// The catalogue value of the add-on `car`: its sound.
-#[must_use]
-pub fn catalogue_sets(car: &Lncar) -> Vec<Set> {
-    car.audio_hash()
-        .map(|h| Set {
-            rows: catalogue::Rows::Model,
-            field: AUDIO_FIELD.to_owned(),
-            value: Value::Hash(h),
-        })
-        .into_iter()
-        .collect()
 }
 
 /// The add-on `car` in `dir` over its car copy's `files`: its models in place of the copy's, and

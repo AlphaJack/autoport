@@ -3,6 +3,10 @@
 //! plan, the components, what drives a start), in a `use`, a path or a macro. Every other module of the core is
 //! theirs to use: the IR, the files, the hashes, the names, the text and XML helpers.
 //!
+//! The readers ([`READERS`], `crates/autoport-core/src/read/`) decode into the IR for the writers, never for a
+//! writer of their own: none names `crate::write`, in a `use`, a path or a macro. What both take (a cache folder's
+//! layout, the package's paths, a hash) is in a module below both.
+//!
 //! What runs them ([`LOADERS`], `crates/autoport-core/src/load/`) only passes the IR from the readers to the
 //! writers: it names no module of the core that decodes or encodes bytes ([`CODECS`]) and no crate that does
 //! ([`CODEC_CRATES`]). Decoding goes in a reader (`autoport_core::read`), encoding in a writer
@@ -23,6 +27,15 @@ const WRITERS: [&str; 2] = [
     "crates/autoport-core/src/write/",
     "crates/autoport-core/src/write.rs",
 ];
+
+/// The readers, by where their sources are.
+const READERS: [&str; 2] = [
+    "crates/autoport-core/src/read/",
+    "crates/autoport-core/src/read.rs",
+];
+
+/// The core's write side, by module.
+const WRITE_SIDE: &str = "write";
 
 /// The core's read side, by module.
 const READ_SIDE: [&str; 6] = ["load", "model", "plan", "read", "report", "session"];
@@ -178,15 +191,23 @@ impl<'ast> Visit<'ast> for Reached {
     }
 }
 
-/// The read-side modules `source` names outside its tests.
-fn read_side(source: &str) -> BTreeSet<String> {
+/// The modules of the crate (`crate::<module>`) that `source` names outside its tests.
+fn modules(source: &str) -> BTreeSet<String> {
     let mut reached = Reached::default();
     reached.visit_file(&syn::parse_file(source).unwrap());
-    reached
-        .modules
-        .into_iter()
+    reached.modules
+}
+
+/// The read-side modules `source` names outside its tests.
+fn read_side(source: &str) -> BTreeSet<String> {
+    (modules(source).into_iter())
         .filter(|m| READ_SIDE.contains(&m.as_str()))
         .collect()
+}
+
+/// Whether `source` names the write side outside its tests.
+fn names_write_side(source: &str) -> bool {
+    modules(source).contains(WRITE_SIDE)
 }
 
 /// The codecs `source` names outside its tests: modules of the core ([`CODECS`], as `crate::<module>`) and crates
@@ -227,6 +248,44 @@ fn the_read_side_is_found_in_uses_paths_and_macros() {
                   fn h() -> crate::ir::Car { todo!() }";
     let found: Vec<String> = read_side(source).into_iter().collect();
     assert_eq!(found, ["model", "plan", "read", "session"]);
+}
+
+#[test]
+fn readers_name_no_writer() {
+    let found: Vec<String> = all_sources()
+        .into_iter()
+        .filter(|(file, _)| READERS.iter().any(|r| file.starts_with(r)) && !is_test_file(file))
+        .filter(|(_, source)| names_write_side(source))
+        .map(|(file, _)| file)
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a reader names a writer (`crate::{WRITE_SIDE}`); decode into the car IR (`crate::ir`) and move what both \
+         take below both:\n{found:?}"
+    );
+}
+
+#[test]
+fn the_write_side_is_found_in_uses_paths_and_macros() {
+    for source in [
+        "use crate::write::carcopy::Game;",
+        "use crate::{hash, write::package};",
+        "fn f() { crate::write::s21build::apply(); }",
+        "fn f() -> crate::write::Staged { todo!() }",
+        "fn f() { g!(crate::write::ranges::DIR); }",
+    ] {
+        assert!(names_write_side(source), "{source}");
+    }
+    for source in [
+        "use vicerpf_cars::write::read_loose;",
+        "fn f() { let e = flate2::write::ZlibEncoder::new(); }",
+        "use crate::{hash, read::scan};",
+        "fn write() {}",
+        "#[cfg(test)]\nmod tests { use crate::write::carcopy::Game; }",
+        "#[test]\nfn t() { crate::write::package::stage(&[]); }",
+    ] {
+        assert!(!names_write_side(source), "{source}");
+    }
 }
 
 #[test]

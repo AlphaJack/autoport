@@ -13,21 +13,10 @@ pub mod lists;
 pub mod psin_diff;
 pub mod register;
 
+use crate::hash::fnv;
 use crate::ir::s21::Diff;
 pub use bytes::{Error, R};
 use bytes::{put, us};
-
-/// FNV-1a 64 offset basis and prime (s21build `main.rs` `fnv`).
-const FNV_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
-const FNV_PRIME: u64 = 0x100_0000_01b3;
-
-/// FNV-1a 64 of `b`, which `S21DIFF1` and `S21PTCH1` check stock bytes with.
-#[must_use]
-pub fn fnv(b: &[u8]) -> u64 {
-    b.iter().fold(FNV_BASIS, |h, x| {
-        (h ^ u64::from(*x)).wrapping_mul(FNV_PRIME)
-    })
-}
 
 /// The stock entry `stock` with `diff`'s changes (s21build `main.rs` `diff_apply`).
 ///
@@ -85,6 +74,5 @@ pub(crate) mod tests {
         assert!(decode(&long).is_err());
         let outside = decode(&diff(&stock, 9, b"ab")).unwrap();
         assert!(apply_diff(&outside, &stock).is_err());
-        assert_eq!(fnv(b""), FNV_BASIS);
     }
 }

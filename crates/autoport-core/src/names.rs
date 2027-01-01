@@ -180,6 +180,12 @@ pub const CZFT_CATALOGUE: &str = "merged.zmt";
 
 /// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
 pub const FORGE_MANIFEST: &str = "package.json";
+/// The zip entry of a `.bikepack` with its settings.
+pub const BIKEPACK_MANIFEST: &str = "pack.json";
+/// The folder of a `.viCAR`'s models and data files, in its package folder.
+pub const OASIS_RESOURCES: &str = "resources";
+/// A list of byte ranges of the game's files and the chunks that replace them.
+pub const PATCHES_TXT: &str = "patches.txt";
 
 names! {
     /// A key of an add-on's `package.json` as Vehicle Forge installs it (`research/startup_package.py` `build`), or of

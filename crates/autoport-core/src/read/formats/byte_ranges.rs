@@ -14,7 +14,7 @@ use sha2::{Digest as _, Sha256};
 use crate::ir::{DataRef, Range};
 use crate::names::{ByteRangesKey as Key, Name as _};
 use crate::text::{HEX, hex_bytes, hex32, len_u64};
-use crate::write::ranges::{MAX_DATA, SCHEMA, check};
+use crate::vise::ranges::{MAX_DATA, SCHEMA, check};
 
 /// The longest `expect`, in bytes.
 const MAX_EXPECT: usize = 4096;

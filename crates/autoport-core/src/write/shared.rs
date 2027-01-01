@@ -27,7 +27,8 @@ use crate::ir::s21::{Append, Fragment};
 use crate::ir::vise::{self, Located};
 use crate::ir::{Car, RowSet, TableId, TableRows};
 use crate::names::{PartKind, STREAM};
-use crate::vise::Staged;
+pub use crate::vise::whole_file;
+use crate::vise::{GAME_MOUNT, Staged};
 use crate::write::apply::Serve;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
@@ -44,64 +45,7 @@ pub(crate) const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
 const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
 const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
 
-/// A list built from the cars' parts (s21build `main.rs` `SHARED`).
-#[derive(Debug)]
-pub struct SharedList {
-    /// The s21 part kind whose items it takes.
-    pub kind: PartKind,
-    pub file: &'static str,
-    /// The nested archive's key (0: none).
-    archive: u64,
-    /// Its entry's key.
-    pub key: u64,
-    resource: bool,
-    /// Its path when its name is known.
-    path: Option<&'static str>,
-}
-
-/// The list of `kind`: the entry `key` of `file`, a plain entry with no known path.
-const fn list_of(kind: PartKind, file: &'static str, key: u64) -> SharedList {
-    SharedList {
-        kind,
-        file,
-        archive: 0,
-        key,
-        resource: false,
-        path: None,
-    }
-}
-
-impl SharedList {
-    /// The list in the nested archive `archive` of its file.
-    const fn inside(mut self, archive: u64) -> Self {
-        self.archive = archive;
-        self
-    }
-
-    /// The list as a resource: its virtual block is the whole entry.
-    const fn resource(mut self) -> Self {
-        self.resource = true;
-        self
-    }
-
-    const fn at(mut self, path: &'static str) -> Self {
-        self.path = Some(path);
-        self
-    }
-}
-
-/// The lists built from s21 parts, in the order they are edited.
-pub static SHARED: [SharedList; 6] = [
-    list_of(PartKind::Models, "levels.rpf", 0x9276_9c31_50ab_96c9).inside(0x3a60_648d_1ead_df1e),
-    list_of(PartKind::Walk, "navmeshes.rpf", 0x9cb6_b7b0_81fc_d2d2)
-        .inside(0xf657_f298_53e6_56af)
-        .resource(),
-    list_of(PartKind::Tints, "common.rpf", 0x2479_39e0_c7e0_3c72),
-    list_of(PartKind::Rig, "anim.rpf", 0x27b4_0c11_f3f0_4259),
-    list_of(PartKind::Rims, "levels.rpf", 0xa95e_3468_b8ac_9fca).inside(0xa823_0400_7614_c489),
-    list_of(PartKind::Handling, "data.rpf", 0xffa8_4d3f_6db6_3be3)
-        .at("data.rpf/data/vehiclehandling.zmt"),
-];
+pub use crate::ir::parts::{SHARED, SharedList};
 
 /// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
 /// the stock one), the car.
@@ -426,14 +370,7 @@ pub struct Shared {
     pub rows: Vec<String>,
 }
 
-/// A game file rebuilt whole ([`crate::game::Archives::rebuild_file`]).
-#[derive(Debug, Clone)]
-pub struct Unsigned {
-    /// The game file (`common.rpf`).
-    pub file: String,
-    /// Where it is, and its path in the package (`overrides/g/common.rpf`).
-    pub staged: Staged,
-}
+pub use crate::ir::shared::Unsigned;
 
 /// Errors of the new cars' shared tables.
 #[derive(Debug, thiserror::Error)]
@@ -464,27 +401,9 @@ const FOLDER: &str = "_shared";
 /// Largest game file rebuilt whole when entries in it outgrow their room (`common.rpf`, with the
 /// tints list that has no name to stage it by, is 6.6 MB).
 const WHOLE_MAX: u64 = 64 << 20;
-/// The game folder's mount under vise-vfs `overrides/` (`g:/common.rpf`).
-const GAME_MOUNT: &str = "g";
-/// Where the shared tables' cache keeps the stamp of their inputs.
-pub const STAMP: &str = ".inputs";
-/// Where it keeps the byte ranges (`<file>@<offset hex>`) and its log lines.
-pub const SERVE: &str = ".serve";
-pub const LOG: &str = ".log";
-/// Where it keeps the game files rebuilt whole ([`Shared::unsigned`]), by their path in the
-/// package.
-pub const UNSIGNED: &str = ".unsigned";
-/// Where it keeps [`Shared::catalogue`].
-pub const CATALOGUE: &str = ".catalogue";
-
-/// The game file a package path stages whole, rebuilt (`overrides/g/common.rpf`: `common.rpf`).
-#[must_use]
-pub fn whole_file(rel: &str) -> Option<&str> {
-    rel.strip_prefix(crate::write::package::OVERRIDES)?
-        .strip_prefix('/')?
-        .strip_prefix(GAME_MOUNT)?
-        .strip_prefix('/')
-}
+// What the shared tables' cache keeps: the stamp of their inputs, the byte ranges, the log
+// lines, the game files rebuilt whole (`Shared::unsigned`) and `Shared::catalogue`.
+pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP, UNSIGNED};
 
 /// A game entry changed: (archive, entry, new decoded bytes).
 pub type Changed = (usize, Entry, Vec<u8>);

@@ -9,15 +9,21 @@
 //! Readers fill it per format; the writers (the package's staging, an s21 car, a VISE package)
 //! read it.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 
+use crate::error::{self, FileError};
+use crate::files::Files;
 use crate::names::{HandlingName, MetaFile};
+use crate::span::Span;
 
 pub mod audio;
+pub mod car_recipe;
 pub mod catalogue;
 pub mod class_shape;
+pub mod copy;
 pub mod ctex;
 pub mod dfx2;
 pub mod engine;
@@ -34,9 +40,11 @@ pub mod runtime;
 pub mod s21;
 pub mod s21car;
 pub mod script;
+pub mod shared;
 mod source;
 pub mod valet;
 pub mod vise;
+pub mod vrv1;
 
 pub use name::{ModelName, Renaming};
 pub use source::{DataRef, FileStock, Format, Range};
@@ -179,6 +187,41 @@ pub enum Asset {
 pub struct Named {
     pub name: String,
     pub asset: Asset,
+}
+
+/// The bytes of `assets` that are files ([`Asset::File`]), by name; the rest are no vicerpf
+/// mod's files.
+///
+/// # Errors
+/// A file does not read.
+pub fn asset_files(
+    fs: &dyn Files,
+    assets: &[Named],
+) -> Result<BTreeMap<String, Vec<u8>>, FileError> {
+    let mut out = BTreeMap::new();
+    for n in assets {
+        if let Asset::File { path, offset, len } = &n.asset {
+            let b = read_part(
+                fs,
+                path,
+                Span {
+                    at: *offset,
+                    len: *len,
+                },
+            )
+            .map_err(error::at(path))?;
+            out.insert(n.name.clone(), b);
+        }
+    }
+    Ok(out)
+}
+
+/// `len` bytes of the file at `path` from `offset`.
+fn read_part(fs: &dyn Files, path: &std::path::Path, span: Span<u64>) -> std::io::Result<Vec<u8>> {
+    let Span { at: offset, len } = span;
+    let len = usize::try_from(len)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    fs.read_at(path, offset, len).map(Vec::from)
 }
 
 /// Whether a car takes a stock car's place or comes next to them.

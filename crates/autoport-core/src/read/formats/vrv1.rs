@@ -4,13 +4,15 @@
 //! Layout and checks: `FORMATS.md`, "Valoria recipe". The output is what the installer
 //! writes: `<at hex>.bin` per block and a `patches.txt` over them (decoded chunks).
 
-use std::fmt::{self, Write as _};
+use std::fmt;
 use std::io::{self, Read};
 use std::path::Path;
 
+use flate2::read::DeflateDecoder;
 use sha2::{Digest, Sha256};
 
-use crate::files::{Files, Sink};
+use crate::files::{Files, ReadSeek};
+pub use crate::ir::vrv1::{Block, Op, Recipe};
 
 /// The list of the built blocks, in the output.
 pub const LIST: &str = super::patches_txt::LIST;
@@ -29,24 +31,13 @@ pub enum Error {
         /// The game's bytes there are all zero.
         zero: bool,
     },
-    /// The game's stored bytes of a block can't be read.
-    Stored(Box<dyn std::error::Error + Send + Sync>),
-    Out(io::Error),
-    /// A rebuilt block is not the one the recipe names.
-    Rebuilt,
-    /// A rebuilt block can't be written.
-    WriteBlock {
-        name: String,
-        source: io::Error,
-    },
-    WriteList(io::Error),
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Damaged => f.write_str("damaged recipe"),
-            Self::Open(e) | Self::WriteList(e) | Self::Out(e) => write!(f, "{e}"),
+            Self::Open(e) => write!(f, "{e}"),
             Self::NotVrv1 => f.write_str("not a VRV1 recipe"),
             Self::Archive(archive) => write!(f, "unknown archive {archive}"),
             Self::NotStock { at, zero } => write!(
@@ -58,11 +49,6 @@ impl fmt::Display for Error {
                     ""
                 }
             ),
-            Self::Stored(e) => write!(f, "{e}"),
-            Self::Rebuilt => {
-                f.write_str("damaged recipe: a rebuilt block is not the one the recipe names")
-            }
-            Self::WriteBlock { name, source } => write!(f, "{name}: {source}"),
         }
     }
 }
@@ -88,30 +74,6 @@ const MORE: u8 = 0x80;
 /// The shift of the last byte a number may take: nine bytes at most.
 const LAST_SHIFT: u32 = 56;
 
-/// One chunk of the archive the recipe rebuilds.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Block {
-    pub at: u64,
-    pub stored: u64,
-    pub size: u64,
-    pub before: [u8; 32],
-    pub after: [u8; 32],
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Recipe {
-    pub archive: String,
-    pub blocks: Vec<Block>,
-}
-
-impl Recipe {
-    /// Decoded bytes of all stock blocks.
-    #[must_use]
-    pub fn total(&self) -> u64 {
-        self.blocks.iter().map(|b| b.size).sum()
-    }
-}
-
 fn num(r: &mut impl Read) -> Result<u64, Error> {
     let mut v = 0u64;
     for shift in (0..=LAST_SHIFT).step_by(DIGIT_BITS) {
@@ -131,12 +93,21 @@ fn bytes<const N: usize>(r: &mut impl Read) -> Result<[u8; N], Error> {
     Ok(b)
 }
 
-fn reader(files: &dyn Files, recipe: &Path) -> Result<impl Read, Error> {
+/// A recipe's body, after its table: how each block is made, block by block.
+pub struct Body(DeflateDecoder<Box<dyn ReadSeek>>);
+
+impl fmt::Debug for Body {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Body").finish_non_exhaustive()
+    }
+}
+
+fn reader(files: &dyn Files, recipe: &Path) -> Result<DeflateDecoder<Box<dyn ReadSeek>>, Error> {
     let mut f = files.open(recipe).map_err(Error::Open)?;
     if bytes::<{ MAGIC.len() }>(&mut f).ok().as_ref() != Some(MAGIC) {
         return Err(Error::NotVrv1);
     }
-    Ok(flate2::read::DeflateDecoder::new(f))
+    Ok(DeflateDecoder::new(f))
 }
 
 fn read_table(r: &mut impl Read) -> Result<Recipe, Error> {
@@ -205,62 +176,49 @@ pub fn decode_stock(b: &Block, stored: &[u8]) -> Result<Vec<u8>, Error> {
     Ok(out)
 }
 
-/// Builds the recipe into `out`.
-///
-/// `<at hex>.bin` per block and `patches.txt` (decoded chunks of `levels.rpf`). `stored(block)` gives the game's stored bytes of a block. Each block goes to
-/// `out` as it is made: a recipe rebuilds up to a gigabyte.
+/// The recipe's table, and its body to read block by block ([`Body::block`]).
 ///
 /// # Errors
-/// The game's blocks are not the stock ones, the recipe is damaged, or `out` can't be written.
-pub fn build(
-    files: &dyn Files,
-    recipe: &Path,
-    out: &mut dyn Sink,
-    mut stored: impl FnMut(&Block) -> Result<Vec<u8>, Box<dyn std::error::Error + Send + Sync>>,
-) -> Result<Recipe, Error> {
+/// Not a `VRV1` file, or its table is damaged.
+pub fn open(files: &dyn Files, recipe: &Path) -> Result<(Recipe, Body), Error> {
     let mut r = reader(files, recipe)?;
     let table = read_table(&mut r)?;
-    let mut src = Vec::with_capacity(usize::try_from(table.total()).unwrap_or(0));
-    for b in &table.blocks {
-        let bytes = stored(b).map_err(Error::Stored)?;
-        src.extend(decode_stock(b, &bytes)?);
-    }
-    out.dir(Path::new("")).map_err(Error::Out)?;
-    let mut list = format!("# rebuilt from a {} recipe\n", table.archive);
-    for b in &table.blocks {
+    Ok((table, Body(r)))
+}
+
+impl Body {
+    /// How the next block, `b`, is made: the recipe's own bytes and copies of the stock blocks'
+    /// (decoded and joined), up to its size. A recipe rebuilds up to a gigabyte: it is read a
+    /// block at a time.
+    ///
+    /// # Errors
+    /// The body breaks the block's bounds or ends early.
+    pub fn block(&mut self, b: &Block) -> Result<Vec<Op>, Error> {
+        let r = &mut self.0;
         let size = usize::try_from(b.size).map_err(|_| Error::Damaged)?;
-        let mut made = Vec::with_capacity(size);
-        while made.len() < size {
-            let fresh = usize::try_from(num(&mut r)?).map_err(|_| Error::Damaged)?;
-            if fresh > size - made.len() {
+        let mut ops = Vec::new();
+        let mut made = 0usize;
+        while made < size {
+            let fresh = usize::try_from(num(r)?).map_err(|_| Error::Damaged)?;
+            if fresh > size - made {
                 return Err(Error::Damaged);
             }
-            let at = made.len();
-            made.resize(at + fresh, 0);
-            r.read_exact(&mut made[at..]).map_err(|_| Error::Damaged)?;
-            let copy = usize::try_from(num(&mut r)?).map_err(|_| Error::Damaged)?;
-            if copy > 0 {
-                let from = usize::try_from(num(&mut r)?).map_err(|_| Error::Damaged)?;
-                let piece = from
-                    .checked_add(copy)
-                    .and_then(|end| src.get(from..end))
-                    .filter(|_| copy <= size - made.len())
-                    .ok_or(Error::Damaged)?;
-                made.extend_from_slice(piece);
+            let mut bytes = vec![0; fresh];
+            r.read_exact(&mut bytes).map_err(|_| Error::Damaged)?;
+            made += fresh;
+            ops.push(Op::Fresh(bytes));
+            let len = usize::try_from(num(r)?).map_err(|_| Error::Damaged)?;
+            if len > 0 {
+                let from = usize::try_from(num(r)?).map_err(|_| Error::Damaged)?;
+                if len > size - made {
+                    return Err(Error::Damaged);
+                }
+                made += len;
+                ops.push(Op::Copy { from, len });
             }
         }
-        if <[u8; 32]>::from(Sha256::digest(&made)) != b.after {
-            return Err(Error::Rebuilt);
-        }
-        let name = format!("{:x}.bin", b.at);
-        if let Err(source) = out.file(Path::new(&name), &mut made.as_slice()) {
-            return Err(Error::WriteBlock { name, source });
-        }
-        writeln!(list, "{}\t0x{:x}\t{}\t{name}", table.archive, b.at, b.size).ok();
+        Ok(ops)
     }
-    out.file(Path::new(LIST), &mut list.as_bytes())
-        .map_err(Error::WriteList)?;
-    Ok(table)
 }
 
 #[cfg(test)]
@@ -328,6 +286,26 @@ pub(crate) mod tests {
         (e.finish().unwrap(), stored, made.to_vec())
     }
 
+    /// The chunks of the recipe at `path` into `out`, over the stored blocks `give` gives.
+    fn build(
+        files: &crate::files::Memory,
+        (path, out): (&Path, &Path),
+        give: impl Fn(&Block) -> Vec<u8>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let (table, mut body) = open(files, path)?;
+        let mut stock = Vec::new();
+        for b in &table.blocks {
+            stock.extend(decode_stock(b, &give(b))?);
+        }
+        let mut sink = crate::files::MemorySink {
+            files,
+            root: out.to_path_buf(),
+        };
+        crate::write::from_game::chunks(&mut sink, (&table, &stock), |b| {
+            body.block(b).map_err(Box::from)
+        })
+    }
+
     #[test]
     fn builds_from_stock_blocks() {
         let files = crate::files::Memory::new();
@@ -339,13 +317,9 @@ pub(crate) mod tests {
             (t.archive.as_str(), t.blocks.len(), t.blocks[1].at),
             ("levels.rpf", 2, 0x2000)
         );
-        let give = |b: &Block| Ok(stored.iter().find(|(at, _)| *at == b.at).unwrap().1.clone());
+        let give = |b: &Block| stored.iter().find(|(at, _)| *at == b.at).unwrap().1.clone();
         let out = Path::new("out");
-        let mut sink = crate::files::MemorySink {
-            files: &files,
-            root: out.to_path_buf(),
-        };
-        build(&files, path, &mut sink, give).unwrap();
+        build(&files, (path, out), give).unwrap();
         assert_eq!(files.get(&out.join("1000.bin")).unwrap(), made[0]);
         assert_eq!(files.get(&out.join("2000.bin")).unwrap(), made[1]);
         let list = String::from_utf8(files.get(&out.join(LIST)).unwrap()).unwrap();
@@ -355,24 +329,16 @@ pub(crate) mod tests {
             ("levels.rpf", 0x1000, 16)
         );
         // another game's bytes are refused
-        let other = |_: &Block| Ok(zlib(b"something else"));
-        let mut other_sink = crate::files::MemorySink {
-            files: &files,
-            root: "other".into(),
-        };
+        let other = |_: &Block| zlib(b"something else");
         assert!(
-            build(&files, path, &mut other_sink, other)
+            build(&files, (path, Path::new("other")), other)
                 .unwrap_err()
                 .to_string()
                 .contains("not the stock")
         );
         // a cut recipe is refused
         files.put(path, recipe[..recipe.len() - 4].to_vec());
-        let mut cut = crate::files::MemorySink {
-            files: &files,
-            root: "cut".into(),
-        };
-        assert!(build(&files, path, &mut cut, give).is_err());
+        assert!(build(&files, (path, Path::new("cut")), give).is_err());
         assert!(read(&files, Path::new("nothing")).is_err());
     }
 }
