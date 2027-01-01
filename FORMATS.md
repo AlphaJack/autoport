@@ -55,8 +55,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 ## Notes
 
 [^s21]: The car loads. Wheels that the pack adds as brand-new game entries need a newer VISE, and the
-    tint list needs the game's signature check off, which the plugin does at start
-    ([details](#built-at-start-s21build)).
+    tint list needs the game's signature check off, which the plugin does at start until VISE
+    [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
 [^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
     fields of a Czft add-on, and a Vehicle Forge package's own wheels and single painted look
     ([details](#new-cars-vicerpfs-car-copy)).
@@ -639,7 +639,9 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   only with its signature check off: at start the plugin finds `8A 42 08 A8 01 0F 94 C2 E9` once in
   the game image's executable sections and writes `30 D2 90` at +5 (s21carloader's loader,
   `signature_check_off`; `crates/autoport-core/src/signature.rs`); found other than once, or not
-  written, the rebuilt file and the tints are left out (logged). A whole graft into an archive with no type column (the
+  written, the rebuilt file and the tints are left out (logged). This is one of Autoport's two
+  patches of the game's code, kept until VISE [#675](https://github.com/letilav0/VISE/pull/675)
+  (tints in a `common.rpf` VISE rebuilds, its own signature handling) is released. A whole graft into an archive with no type column (the
   Constellation's `game_common` audio metadata) is staged at the path the game opens it by
   (`overrides/audio/config/game_common.dat581.rel`, as for sound banks);
 - the texture names a new entry's list would hold (its donor's list in the game's index, plus
@@ -899,7 +901,9 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   model in the file, no hook is put on. The log's line for a model in the file ends `, from
   audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
   objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
-  longer stands in for those models.
+  longer stands in for those models. The hook is Autoport's other patch of the game's code, kept
+  until VISE [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model)
+  is released.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
   cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
