@@ -21,7 +21,7 @@ add-on mybike shown Some("My Bike") of nr750
 mybike: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	771b828c2e8ff168035e8eab1ddec32260721be673a84f32126436a2802df48d
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -73,14 +73,14 @@ packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd4
     fast_mid
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -94,7 +94,7 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -121,7 +121,7 @@ add-on mybike shown Some("My Bike") of nr750
 mybike: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	771b828c2e8ff168035e8eab1ddec32260721be673a84f32126436a2802df48d
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -173,14 +173,14 @@ packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd4
     fast_mid
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
 packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -194,6 +194,6 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }

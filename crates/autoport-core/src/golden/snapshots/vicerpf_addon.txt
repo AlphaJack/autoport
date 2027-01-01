@@ -21,7 +21,7 @@ vcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on vcar shown Some("V Car") of leon
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	dfbd846850ab128c6655844d0677f202d386f1abebbe58f255321f4ab438f6ef
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -64,14 +64,14 @@ packages/autoport/stream/leon_00816fff/addon/vcar_hi.zft 32 5a8efb4ede5a1fb78055
 packages/autoport/stream/leon_00816fff/addon/vcar_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
 packages/autoport/stream/leon_00816fff/addon/vcar_vehicleclass.zmt 1348 09b782a75cd77ee2015fe7a1339950d1bf71c10847225d2128c6d8c2ca8333e4
 packages/autoport/stream/leon_00816fff/addon/vcar_vehicleinfo.zmt 1764 b464121b7f1bdf23222930b4f02172ca759065766b81b3a85a7433be2a3a2dba
-packages/autoport/vise.mod.json 189 b764c3ee10135998f0c78db2e17f43542756bcc9cd2c235306427c552fccd195
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
       "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -85,7 +85,7 @@ packages/autoport/vise.mod.json 189 b764c3ee10135998f0c78db2e17f43542756bcc9cd2c
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -112,7 +112,7 @@ vcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 add-on vcar shown Some("V Car") of leon
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	dfbd846850ab128c6655844d0677f202d386f1abebbe58f255321f4ab438f6ef
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -155,14 +155,14 @@ packages/autoport/stream/leon_00816fff/addon/vcar_hi.zft 32 5a8efb4ede5a1fb78055
 packages/autoport/stream/leon_00816fff/addon/vcar_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
 packages/autoport/stream/leon_00816fff/addon/vcar_vehicleclass.zmt 1348 09b782a75cd77ee2015fe7a1339950d1bf71c10847225d2128c6d8c2ca8333e4
 packages/autoport/stream/leon_00816fff/addon/vcar_vehicleinfo.zmt 1764 b464121b7f1bdf23222930b4f02172ca759065766b81b3a85a7433be2a3a2dba
-packages/autoport/vise.mod.json 189 b764c3ee10135998f0c78db2e17f43542756bcc9cd2c235306427c552fccd195
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
       "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -176,6 +176,6 @@ packages/autoport/vise.mod.json 189 b764c3ee10135998f0c78db2e17f43542756bcc9cd2c
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }

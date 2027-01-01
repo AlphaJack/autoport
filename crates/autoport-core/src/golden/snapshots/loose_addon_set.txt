@@ -12,7 +12,7 @@ package: nothing to stage
 ## cars-metadata.json
 {
   "cars": [],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -29,6 +29,6 @@ package: nothing to stage
 ## cars-metadata.json
 {
   "cars": [],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }

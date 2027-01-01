@@ -21,7 +21,7 @@ add-on fcar shown None of forge
 fcar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	067ebac56925ebaec4da9bfa9cdbca72728a0a4d8d8258e3e41009d8ccd92a40
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -73,14 +73,14 @@ packages/autoport/stream/forge_e393db0e/addon/fcar_mid.zft.like 9 88a755f67fd461
     fast_mid
 packages/autoport/stream/forge_e393db0e/addon/fcar_vehicleclass.zmt 1348 3101eaa67557622c594024018906642e03465276b7502830491974b8676a3163
 packages/autoport/stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt 1764 fadf76bc276b00aa590d00e9690820b72307037b7041d3ecb462109e4f733308
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -94,7 +94,7 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -121,7 +121,7 @@ add-on fcar shown None of forge
 fcar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	067ebac56925ebaec4da9bfa9cdbca72728a0a4d8d8258e3e41009d8ccd92a40
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -173,14 +173,14 @@ packages/autoport/stream/forge_e393db0e/addon/fcar_mid.zft.like 9 88a755f67fd461
     fast_mid
 packages/autoport/stream/forge_e393db0e/addon/fcar_vehicleclass.zmt 1348 3101eaa67557622c594024018906642e03465276b7502830491974b8676a3163
 packages/autoport/stream/forge_e393db0e/addon/fcar_vehicleinfo.zmt 1764 fadf76bc276b00aa590d00e9690820b72307037b7041d3ecb462109e4f733308
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -194,6 +194,6 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }

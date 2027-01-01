@@ -9,7 +9,7 @@ package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copie
 replaced akane by charger
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	fc622536d98f614af5399481c7184ea2d60877c2b6e95eae2b0b7c5ef00bf8f0
     stream/charger_4dcda172/akane.zft	48	0
     stream/charger_4dcda172/akane_hi.zft	48	0
@@ -18,14 +18,14 @@ packages/autoport/scripts/main.luau 3303 fc622536d98f614af5399481c7184ea2d60877c
 packages/autoport/stream/charger_4dcda172/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/charger_4dcda172/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/charger_4dcda172/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
     {
       "description": "3 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -39,7 +39,7 @@ packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471e
       "stock_name": "Declasse Akane"
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -53,7 +53,7 @@ package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied
 replaced akane by charger
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	fc622536d98f614af5399481c7184ea2d60877c2b6e95eae2b0b7c5ef00bf8f0
     stream/charger_4dcda172/akane.zft	48	0
     stream/charger_4dcda172/akane_hi.zft	48	0
@@ -62,14 +62,14 @@ packages/autoport/scripts/main.luau 3303 fc622536d98f614af5399481c7184ea2d60877c
 packages/autoport/stream/charger_4dcda172/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/charger_4dcda172/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/charger_4dcda172/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471ee615308525dc3da62886
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
     {
       "description": "3 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -83,6 +83,6 @@ packages/autoport/vise.mod.json 188 84e3e6071b332d9da81322ffcf154953423965d4471e
       "stock_name": "Declasse Akane"
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
