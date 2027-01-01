@@ -35,7 +35,7 @@ pub fn hosts(module: &Path) -> bool {
 pub fn refusal() -> String {
     "autoport: started by ViceHook's VISE host, which has no early start and no vise-vfs: nothing \
      loaded, as the cars would not reach the game; put autoport.asi in VISE's plugins folder (VISE \
-     1.2.5 or later) and take it out of ViceHook's mods folder (ViceHook itself can stay)"
+     1.2.6 or later) and take it out of ViceHook's mods folder (ViceHook itself can stay)"
         .to_owned()
 }
 

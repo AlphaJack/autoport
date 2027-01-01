@@ -173,14 +173,14 @@ mod tests {
             version(&dir)
                 .unwrap_err()
                 .to_string()
-                .contains("1.2.5 or later")
+                .contains("1.2.6 or later")
         );
         fs::write(
             dir.join(BUNDLE),
-            "\u{feff}{\"version\":\"1.2.5\",\"features\":[\"packages\"]}",
+            "\u{feff}{\"version\":\"1.2.6\",\"features\":[\"packages\"]}",
         )
         .unwrap();
-        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.5"));
+        assert_eq!(version(&dir).unwrap().as_deref(), Some("1.2.6"));
         fs::remove_file(&helper).unwrap();
         assert!(matches!(version(&dir), Err(Error::NoTableMerge { .. })));
         fs::remove_dir_all(&dir).unwrap();
@@ -195,12 +195,12 @@ mod tests {
         fs::create_dir_all(&mods).unwrap();
         fs::write(native.join("vise_core.dll"), b"").unwrap();
         fs::write(native.join("plugins").join(TABLE_MERGE), b"MZ").unwrap();
-        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.5"}"#).unwrap();
+        fs::write(mods.join(BUNDLE), r#"{"version":"1.2.6"}"#).unwrap();
         assert_eq!(
             runner_dir(&native.join("plugins").join("autoport.asi")),
             Some(native.clone())
         );
-        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.5"));
+        assert_eq!(version(&native).unwrap().as_deref(), Some("1.2.6"));
         fs::remove_dir_all(&dir).unwrap();
     }
 }
