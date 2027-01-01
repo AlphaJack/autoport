@@ -216,9 +216,11 @@ pub fn installer(text: &str, entries: &BTreeMap<String, Vec<u8>>) -> Result<Inst
             })
         };
         let patch = || -> Result<Patch, Error> {
+            let source = l.source.ok_or(Error::Diff)?;
+            let diff = entry()?;
             Ok(Patch {
-                source: l.source.ok_or(Error::Diff)?,
-                pieces: pieces(entry()?, size)?,
+                source,
+                pieces: pieces(diff, size)?,
             })
         };
         let make = match l.kind {
