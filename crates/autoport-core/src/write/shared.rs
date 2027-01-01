@@ -572,9 +572,10 @@ pub fn staged_rows(game: &mut Game, pack: &[u8]) -> R<TableRows> {
     czft::handling_rows(table).map_err(Error::Czft)
 }
 
-/// The rows a pack's copy of the game's table at `path` (`pack`, the game's with rows appended:
-/// an OASIS independent car's content list, handling table and class sheet) appends, as the
-/// `S21PSIN1` fragment that appends them.
+/// The rows a pack's copy `pack` of the game's table at `path` appends, as an `S21PSIN1` fragment.
+///
+/// The copy is the game's table with rows appended: an OASIS independent car's content list,
+/// handling table or class sheet.
 ///
 /// # Errors
 /// The game's table does not read, or `pack` is not it with rows appended.

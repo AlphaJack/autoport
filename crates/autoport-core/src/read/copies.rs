@@ -343,9 +343,11 @@ pub(crate) fn staged_handling(fs: &dyn Files, c: &Component) -> Option<PathBuf> 
     fs.is_file(&path).then_some(path)
 }
 
-/// The kept components with new cars: car copies (and packs of models with no car mod), s21
-/// cars, the one whose pack's plugin's copy of its shared files is used
-/// ([`crate::model::StagedCopy::chosen`]), and OASIS's independent cars.
+/// The kept components with new cars.
+///
+/// Car copies (and packs of models with no car mod), s21 cars, the one whose pack's plugin's copy
+/// of its shared files is used ([`crate::model::StagedCopy::chosen`]), and OASIS's independent
+/// cars.
 #[derive(Debug)]
 pub struct NewCars<'a> {
     pub copies: Vec<&'a Component>,
