@@ -6,8 +6,6 @@
 //! Layout, and what Autoport makes of each key: `FORMATS.md`, "`LNcarLoader` (`lncar.json`)". Pure:
 //! the caller reads the files.
 
-use std::fmt;
-
 use serde_json::{Map, Value};
 
 use crate::names::LncarKey as Key;
@@ -20,32 +18,20 @@ pub const SWITCHES: &str = "cars.json";
 /// The loader's own folder in `mods/`.
 pub const LOADER_DIR: &str = "LNcarLoader";
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{FILE}: {0}", FILE = FILE)]
+    Json(#[source] serde_json::Error),
     /// A key is missing or of another type.
+    #[error("{FILE}: `{0}` missing or not of its type", FILE = FILE)]
     Key(Key),
     /// `name` is not a name a game file can take.
+    #[error("{FILE}: name `{0}`: not a car name; letters, digits and `_` only", FILE = FILE)]
     Name(String),
     /// A model's path leaves the car's folder.
+    #[error("{FILE}: model `{0}`: a file of the car's folder only", FILE = FILE)]
     Path(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{FILE}: {e}"),
-            Self::Key(k) => write!(f, "{FILE}: `{k}` missing or not of its type"),
-            Self::Name(n) => write!(
-                f,
-                "{FILE}: name `{n}`: not a car name; letters, digits and `_` only"
-            ),
-            Self::Path(p) => write!(f, "{FILE}: model `{p}`: a file of the car's folder only"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// The keys of a manifest with a `baseCar` that Autoport reads but does not load.
 const LEFT_OUT: [Key; 5] = [
@@ -171,5 +157,87 @@ impl Switches {
     }
 }
 
+/// A pointer into a resource's virtual block: [`VIRTUAL`] above [`SECTION_SHIFT`], the offset
+/// below.
+const VIRTUAL: u64 = 5;
+const SECTION_SHIFT: u32 = 28;
+const SECTION_OFFSET: u64 = 0x0FFF_FFFF;
+const POINTER: usize = size_of::<u64>();
+/// Where `LNbuild`'s `inspect_zft` walks: the fragment's drawable, its shader group; the group's
+/// texture dictionary (its texture array and count, the whole of it), shader array and count (to
+/// its end); a shader's texture slots and info (its slot count at +1); a texture's reference,
+/// and the reference's key (to its end).
+const DRAWABLE: usize = 24;
+const GROUP: usize = 16;
+const DICTIONARY: usize = 8;
+const DICT_TEXTURES: usize = 48;
+const DICT_COUNT: usize = 56;
+const DICT_END: usize = 60;
+const SHADERS: usize = 16;
+const SHADER_COUNT: usize = 24;
+const SHADERS_END: usize = 26;
+const SHADER_SLOTS: usize = 16;
+const SHADER_INFO: usize = 32;
+const INFO_SLOTS: usize = 1;
+const TEXTURE_REF: usize = 48;
+const REF_KEY: usize = 8;
+const REF_END: usize = 16;
+
+/// The textures of the game a model's shaders name: their 64-bit keys, each once, in order.
+///
+/// `block` is the model's virtual block; a texture of its own dictionary is not one (`LNbuild`'s
+/// `needs`, `src/builder/src/clone.rs` `inspect_zft`). What does not read is skipped.
+#[must_use]
+pub fn external_textures(block: &[u8]) -> Vec<u64> {
+    let ptr = |at: usize| -> Option<usize> {
+        let v = crate::le::u64_at(block, at).ok()?;
+        if v >> SECTION_SHIFT != VIRTUAL {
+            return None;
+        }
+        usize::try_from(v & SECTION_OFFSET)
+            .ok()
+            .filter(|&off| off < block.len())
+    };
+    let count = |at: usize| crate::le::u16_at(block, at).map_or(0, usize::from);
+    let mut keys = std::collections::BTreeSet::new();
+    let Some(group) = ptr(DRAWABLE).and_then(|d| ptr(d + GROUP)) else {
+        return Vec::new();
+    };
+    let mut own = std::collections::BTreeSet::new();
+    if let Some(dict) = ptr(group + DICTIONARY).filter(|d| d + DICT_END <= block.len())
+        && let Some(textures) = ptr(dict + DICT_TEXTURES)
+    {
+        own.extend((0..count(dict + DICT_COUNT)).filter_map(|k| ptr(textures + POINTER * k)));
+    }
+    let Some(shaders) = ptr(group + SHADERS).filter(|_| group + SHADERS_END <= block.len()) else {
+        return Vec::new();
+    };
+    for s in 0..count(group + SHADER_COUNT) {
+        let Some(shader) = ptr(shaders + POINTER * s) else {
+            continue;
+        };
+        let (Some(info), Some(slots)) = (ptr(shader + SHADER_INFO), ptr(shader + SHADER_SLOTS))
+        else {
+            continue;
+        };
+        let n = block.get(info + INFO_SLOTS).map_or(0, |&b| usize::from(b));
+        for k in 0..n {
+            let Some(texture) = ptr(slots + POINTER * k).filter(|t| !own.contains(t)) else {
+                continue;
+            };
+            if let Some(r) = ptr(texture + TEXTURE_REF).filter(|r| r + REF_END <= block.len())
+                && let Ok(key) = crate::le::u64_at(block, r + REF_KEY)
+            {
+                keys.insert(key);
+            }
+        }
+    }
+    keys.into_iter().collect()
+}
+
 #[cfg(test)]
-mod tests;
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: a model's virtual block, for the golden packs"
+)]
+pub(crate) mod tests;

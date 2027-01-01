@@ -201,6 +201,8 @@ pub(super) fn apply(
                 kind(&[T_HASH])?;
                 put32(row, off, *key)?;
             }
+            // no field: the rows it takes are cloned as `body.rs` makes them
+            Value::Body(_) => kind(&[])?,
         }
     }
     Ok(())

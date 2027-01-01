@@ -756,3 +756,5 @@ fn a_field_by_its_hash_in_a_car_s_own_record() {
         Err(Error::NamedField { .. })
     ));
 }
+
+mod body;

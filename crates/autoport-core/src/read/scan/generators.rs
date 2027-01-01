@@ -179,9 +179,9 @@ pub(super) const FORGE_INSTALLED: &str = "package.json";
 /// The only installed-package version Vehicle Forge writes.
 const FORGE_INSTALLED_VERSION: u64 = 1;
 /// Its fields Autoport uses (`handlingOverrides`, `vehicleClass`, `modelYear`, `occupantLayout`,
-/// `paintRGB`, `materials`, the names: `write/forge.rs`); the others (`omitVisuals`, ...) are
-/// Vehicle Forge's own edits, left out (named in the notes).
-const FORGE_USED: [ForgeKey; 16] = [
+/// `paintRGB`, `materials`, the names, the own body's `omitVisuals` and wheels: `write/forge.rs`,
+/// `write/catalogue/body.rs`); any other is left out (named in the notes).
+const FORGE_USED: [ForgeKey; 19] = [
     ForgeKey::Version,
     ForgeKey::Build,
     ForgeKey::ModelId,
@@ -198,12 +198,18 @@ const FORGE_USED: [ForgeKey; 16] = [
     ForgeKey::LabelVersion,
     ForgeKey::Identity,
     ForgeKey::Localization,
+    ForgeKey::OmitVisuals,
+    ForgeKey::ImportedWheelAssembly,
+    ForgeKey::DonorWheelCatalog,
 ];
 /// Set by Vehicle Forge alongside its own handling clone, which is used.
 const FORGE_HANDLING: [ForgeKey; 2] = [ForgeKey::PrivateHandlingInfo, ForgeKey::HandlingRevision];
 /// What Vehicle Forge keeps for its own checks (`read/forge/checks.rs`), or a record of what it
-/// compiled into the models: no catalogue edit.
-const FORGE_OWN: [ForgeKey; 3] = [
+/// compiled into the models: no catalogue edit. `componentCatalog` names the donor's component
+/// catalogue bound at start, which the car copy's class file is (its body and wheel header under
+/// the car's name).
+const FORGE_OWN: [ForgeKey; 4] = [
+    ForgeKey::ComponentCatalog,
     ForgeKey::StartupBody,
     ForgeKey::RetainDonorWindows,
     ForgeKey::PanelSections,
@@ -266,7 +272,7 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     left.extend(doc.other().iter().map(String::as_str));
     left.sort_unstable();
     c.notes.push(format!(
-        "Vehicle Forge installed add-on over a car copy of {}: its models and data files over the copy",
+        "Vehicle Forge installed add-on over a car copy of {}: its models and data files over the copy, on its own body",
         donor.as_deref().unwrap_or("no donor")
     ));
     if !left.is_empty() {

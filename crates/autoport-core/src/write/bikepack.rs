@@ -8,7 +8,6 @@
 //! its value the numbers; layout: FORMATS.md -> "Bikepack".
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 
@@ -20,38 +19,26 @@ use crate::xml;
 /// The zip entry with the pack's settings.
 pub const MANIFEST: &str = "pack.json";
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{MANIFEST}: {0}", MANIFEST = MANIFEST)]
+    Json(#[source] serde_json::Error),
     /// A key is not `<record type>/<path>`, or its value not a list of numbers.
+    #[error("{MANIFEST}: handling {0}: not `<type>/<path>` with numbers", MANIFEST = MANIFEST)]
     Key(String),
+    #[error("the copy has no handling patch")]
     NoPatch,
-    Vicerpf(anyhow::Error),
+    #[error("{MANIFEST}: {0:#}", MANIFEST = MANIFEST)]
+    Vicerpf(#[source] anyhow::Error),
     /// `lamps` or `box` is not as its Bike Installer reads it.
+    #[error("{MANIFEST}: {0}", MANIFEST = MANIFEST)]
     Shape(&'static str),
     /// The copy's class file has no such item or field.
+    #[error("the copy's class file has no {0}")]
     NoClassField(&'static str),
-    Xml(xml::Error),
+    #[error("the copy's class file: {0}")]
+    Xml(#[source] xml::Error),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{MANIFEST}: {e}"),
-            Self::Key(k) => write!(
-                f,
-                "{MANIFEST}: handling {k}: not `<type>/<path>` with numbers"
-            ),
-            Self::NoPatch => f.write_str("the copy has no handling patch"),
-            Self::Vicerpf(e) => write!(f, "{MANIFEST}: {e:#}"),
-            Self::Shape(what) => write!(f, "{MANIFEST}: {what}"),
-            Self::NoClassField(name) => write!(f, "the copy's class file has no {name}"),
-            Self::Xml(e) => write!(f, "the copy's class file: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<HandlingError> for Error {
     fn from(e: HandlingError) -> Self {
@@ -103,7 +90,7 @@ pub fn handling(files: &mut BTreeMap<String, Vec<u8>>, manifest: &[u8]) -> Resul
 /// The class file item a Bike Installer moves lamps and the box in (`lists.py` `asset_map`: the
 /// row's bytes 80, 96 and the array at 112), named as vicerpf shows it; the three fields matched by
 /// value on a car copy's class file.
-const SHAPED: &str = "_0x35113883";
+pub(crate) const SHAPED: &str = "_0x35113883";
 /// The class file's list of items.
 pub(crate) const ITEMS: &str = "_0xB411FA7E";
 /// The box: its lower and upper corners, `x, y, z, 0` each.

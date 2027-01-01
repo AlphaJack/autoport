@@ -268,7 +268,9 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
     ));
     let entries: Vec<String> = installer.files.iter().map(|l| l.path.clone()).collect();
     c.tables = tables_of(&entries);
-    c.support = Support::Planned("milestone M2 (add-ons), built over vicerpf's `car copy` output");
+    // Built at start either way (`load/copies.rs`): over a car copy when its scripts make one,
+    // else from the mod's own files.
+    c.support = Support::Planned(COPY);
     if let Some((donor, car)) = copy {
         c.copy = Some(CarCopy {
             shown: manifest
@@ -279,7 +281,6 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
             donor: Some(donor),
             source: CopySource::Liste(Arc::new(installer)),
         });
-        c.support = Support::Planned(COPY);
     }
     pack.components.push(c);
 }

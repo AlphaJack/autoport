@@ -9,7 +9,6 @@
 //! from the one the recipe was made against stops the build.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use sha2::Digest as _;
 
@@ -19,30 +18,21 @@ use crate::ir::recipe::{
 use crate::le::{self, f32_at, put, u16_at, u32_at};
 use crate::text::SHA_LEN;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// An offset or a number of the recipe is out of range of the bytes it is for.
+    #[error("damaged MVP1 recipe")]
     Damaged,
     /// A source the recipe names is not among the copies' files.
+    #[error("{0}: car copy did not make it")]
     NoSource(String),
     /// A source is not the file the recipe was made against.
+    #[error("{0}: car copy made other bytes than the recipe's")]
     OtherSource(String),
     /// A file made is not the one the recipe lists.
+    #[error("{0}: made other bytes than the recipe lists")]
     NotListed(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Damaged => f.write_str("damaged MVP1 recipe"),
-            Self::NoSource(p) => write!(f, "{p}: car copy did not make it"),
-            Self::OtherSource(p) => write!(f, "{p}: car copy made other bytes than the recipe's"),
-            Self::NotListed(p) => write!(f, "{p}: made other bytes than the recipe lists"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<le::Short> for Error {
     fn from(_: le::Short) -> Self {

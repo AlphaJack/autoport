@@ -39,49 +39,37 @@ impl fmt::Display for PoolCheck {
 }
 
 /// Why a `.ctex`, a texture pool or a `.dgtex` could not be read or made.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// Not a `CZTX` version 1 file, or cut short.
+    #[error("not a Czft .ctex (CZTX 1) file, or cut short")]
     NotCtex,
     /// Not a pool directory of the game's version.
+    #[error("not a texture pool the game's version has ({0})")]
     NotPool(PoolCheck),
     /// Reading the pool failed.
-    Read(io::Error),
+    #[error("{0}")]
+    Read(#[source] io::Error),
     /// The pool file can't be opened.
-    Open(FileError),
+    #[error("{0}")]
+    Open(#[source] FileError),
     /// The pool at `path` does not read.
-    Pool { path: PathBuf, error: Box<Self> },
+    #[error("{}: {error}", .path.display())]
+    Pool {
+        path: PathBuf,
+        #[source]
+        error: Box<Self>,
+    },
     /// A texture's pieces are not the chunks of `pool` (another game version).
+    #[error("texture {key:016x}: its pieces are not the chunks of {pool} (another game version)")]
     Pieces { key: u64, pool: String },
     /// A texture's pieces are not whole 4 KiB pages.
+    #[error("texture {key:016x}: pieces are not whole 4 KiB pages")]
     Pages { key: u64 },
     /// The pool's path does not fit a `.dgtex`.
+    #[error("{0}: not a path .dgtex can hold")]
     PoolPath(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotCtex => f.write_str("not a Czft .ctex (CZTX 1) file, or cut short"),
-            Self::NotPool(check) => {
-                write!(f, "not a texture pool the game's version has ({check})")
-            }
-            Self::Read(e) => write!(f, "{e}"),
-            Self::Open(e) => write!(f, "{e}"),
-            Self::Pool { path, error } => write!(f, "{}: {error}", path.display()),
-            Self::Pieces { key, pool } => write!(
-                f,
-                "texture {key:016x}: its pieces are not the chunks of {pool} (another game version)"
-            ),
-            Self::Pages { key } => {
-                write!(f, "texture {key:016x}: pieces are not whole 4 KiB pages")
-            }
-            Self::PoolPath(pool) => write!(f, "{pool}: not a path .dgtex can hold"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<le::Short> for Error {
     fn from(_: le::Short) -> Self {
@@ -110,6 +98,16 @@ pub struct Texture {
     pub key: u64,
     pub pieces: Vec<Piece>,
     pub data: Vec<u8>,
+}
+
+/// A `.ctex` file, decoded: its textures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct File {
+    /// Its file name.
+    pub name: String,
+    /// Its file stem, which the `.dgtex` files of its textures are named by.
+    pub stem: String,
+    pub textures: Vec<Texture>,
 }
 
 /// One chunk of a pool: where its stored bytes are, and where it decodes to.

@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fmt, io};
 
 mod deltas;
 mod generators;
@@ -20,6 +20,7 @@ mod stream;
 mod update;
 mod vicehook;
 mod vicerpf_mods;
+mod vise_package;
 pub mod walk;
 
 use crate::files::{Files, files_under};
@@ -44,43 +45,28 @@ pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
 use walk::{ancestor_named, sniff_magic};
 
 /// Why a pack file that looks like a known layout does not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ReadError {
-    Unpack(crate::read::unpack::Error),
-    Io(io::Error),
+    #[error("{0}")]
+    Unpack(#[from] crate::read::unpack::Error),
+    #[error("{0}")]
+    Io(#[source] io::Error),
+    #[error("no pack.json")]
     NoPackJson,
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
+    #[error("too big")]
     TooBig,
-    Vicerpf(vicerpf::Error),
+    #[error("{0}")]
+    Vicerpf(#[source] vicerpf::Error),
     /// A ViceHook package's `vicemod.json`.
-    ViceMod(vicemod::Error),
+    #[error("{0}")]
+    ViceMod(#[source] vicemod::Error),
     /// An installer's `modifs.zip` has no `liste.txt`.
+    #[error("no liste.txt in modifs.zip")]
     NoListe,
-    CarRecipe(car_json::Error),
-}
-
-impl fmt::Display for ReadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unpack(e) => write!(f, "{e}"),
-            Self::Io(e) => write!(f, "{e}"),
-            Self::NoPackJson => f.write_str("no pack.json"),
-            Self::Json(e) => write!(f, "{e}"),
-            Self::TooBig => f.write_str("too big"),
-            Self::Vicerpf(e) => write!(f, "{e}"),
-            Self::ViceMod(e) => write!(f, "{e}"),
-            Self::NoListe => f.write_str("no liste.txt in modifs.zip"),
-            Self::CarRecipe(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for ReadError {}
-
-impl From<crate::read::unpack::Error> for ReadError {
-    fn from(e: crate::read::unpack::Error) -> Self {
-        Self::Unpack(e)
-    }
+    #[error("{0}")]
+    CarRecipe(#[source] car_json::Error),
 }
 
 /// s21 on/off switches are empty DLLs of about 14 KiB; real plugins are bigger.
@@ -152,6 +138,7 @@ pub fn scan_with(
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
+    let packages = vise_package::dirs(&files);
     // The `patches.txt` of a car recipe list files it builds: read once they are built.
     let recipe_lists: BTreeSet<PathBuf> = files
         .iter()
@@ -183,6 +170,9 @@ pub fn scan_with(
     let mut stream_roots = forge.clone();
     let mut carloaders = BTreeSet::new();
     for f in &files {
+        if vise_package::owns(&packages, f) {
+            continue;
+        }
         match prepared.as_ref().and_then(|r| r.place(f)) {
             Some(registry::Place::Loose(at)) => {
                 let len = fs.meta(f).map_or(0, |m| m.len);
@@ -284,9 +274,14 @@ pub fn scan_with(
     for c in carloaders {
         read_carloader(fs, &mut pack, &c);
     }
-    read_loose(fs, &mut pack, &files, &s21_dirs);
+    let unowned: Vec<PathBuf> = (files.iter())
+        .filter(|f| !vise_package::owns(&packages, f))
+        .cloned()
+        .collect();
+    read_loose(fs, &mut pack, &unowned, &s21_dirs);
+    vise_package::read(fs, &mut pack, &packages);
     read_before_after(fs, &mut pack, &files, &scripts);
-    vicehook::set_aside_mounted(fs, &mut pack, &files);
+    vicehook::read_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
     hazey_sound::attach(fs, &mut pack, &files);
     if pack.components.is_empty() && pack.errors.is_empty() {

@@ -1,15 +1,17 @@
 //! `OpenSix` packages (`.o6mod`) and the vehicle packs in them (`.o6veh`): a new vehicle built on a
 //! stock donor, its models made from the donor's. Layout: `FORMATS.md`, "`OpenSix` package".
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
+use std::mem;
 use std::path::Path;
-use std::{fmt, mem};
 
 use serde_json::Value as Json;
+use vicerpf_core::hash::joaat;
 
 use crate::files::Files;
 use crate::game::{resource_size, with_loose_head};
+use crate::ir::class_shape::{Bone, ClassShape, LampMove, WheelSize};
 use crate::names::OpenSixKey as Key;
 use crate::read::unpack;
 
@@ -32,101 +34,62 @@ const MAX_JSON: u64 = 1 << 20;
 const MAX_PACK: u64 = 1 << 30;
 /// Bits of a size word: a pack's `flags` are the graphics word above the system word.
 const WORD_BITS: u32 = u32::BITS;
-/// A `size` that leaves the donor as big as it is.
-const SAME_SIZE: f64 = 1.0;
-/// What a vehicle pack sets that is left out: the shop make, lamp glow points, wheels, paints,
-/// siren mounts, the donor resized or moved, the driver's seat.
-const LEFT_OUT: [Key; 10] = [
+/// What a vehicle pack sets that is left out: the shop make, the model's own wheels, paints, rim
+/// and siren mounts, the driver's seat.
+const LEFT_OUT: [Key; 6] = [
     Key::Make,
-    Key::LampMoves,
-    Key::WheelSizes,
     Key::OwnWheels,
     Key::Paints,
     Key::Rim,
     Key::SirenMounts,
-    Key::Size,
-    Key::Shift,
     Key::SeatMove,
 ];
+/// The numbers of a wheel's size: radius and width.
+const WHEEL_NUMBERS: usize = 2;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Zip(unpack::Error),
-    Read(io::Error),
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Zip(#[from] unpack::Error),
+    #[error("{0}")]
+    Read(#[source] io::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
     /// A package of a newer format, whose items may mean something else.
+    #[error("{PACKAGE}: package format {0}; Autoport reads format {FORMAT}", PACKAGE = PACKAGE, FORMAT = FORMAT)]
     Format(u64),
     /// A package with no vehicle item: the types of its items.
+    #[error("{PACKAGE}: no vehicle; its items ({}) are not loaded", .0.join(", "), PACKAGE = PACKAGE)]
     NoVehicles(Vec<String>),
     /// A zip without the manifest or the file it names.
+    #[error("{0}: not in the pack")]
     Missing(String),
     /// A pack or manifest larger than any real one.
+    #[error("{0}: too big")]
     TooBig(String),
     /// A name or donor that is not lower case letters, digits and `_`.
+    #[error("{MANIFEST}: `{0}` is not a model name (lower case letters, digits and `_`)", MANIFEST = MANIFEST)]
     Name(String),
     /// A pack with no entries.
+    #[error("{MANIFEST}: no models", MANIFEST = MANIFEST)]
     NoEntries,
     /// An entry of another kind than a model.
-    Kind {
-        entry: String,
-        kind: u64,
-    },
+    #[error("{MANIFEST}: {entry} is of kind {kind}, not a model ({MODEL_KIND})", MANIFEST = MANIFEST, MODEL_KIND = MODEL_KIND)]
+    Kind { entry: String, kind: u64 },
     /// An entry that is not one of the donor's models.
-    NotDonors {
-        entry: String,
-        donor: String,
-    },
+    #[error("{MANIFEST}: {entry} is none of the models of {donor} (`{donor}`, `_hi`, `_mid`)", MANIFEST = MANIFEST)]
+    NotDonors { entry: String, donor: String },
+    /// A value of `lampMoves`, `wheelSizes`, `size` or `shift` that is not numbers as `OpenSix`
+    /// writes them.
+    #[error("{MANIFEST}: `{0}` is not the numbers OpenSix writes", MANIFEST = MANIFEST)]
+    Field(&'static str),
     /// A body not the size its flags give.
+    #[error("{file}: {have} bytes, not the {size} its flags give")]
     Size {
         file: String,
         have: usize,
         size: u64,
     },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Zip(e) => write!(f, "{e}"),
-            Self::Read(e) => write!(f, "{e}"),
-            Self::Json(e) => write!(f, "{e}"),
-            Self::Format(n) => write!(
-                f,
-                "{PACKAGE}: package format {n}; Autoport reads format {FORMAT}"
-            ),
-            Self::NoVehicles(types) => write!(
-                f,
-                "{PACKAGE}: no vehicle; its items ({}) are not loaded",
-                types.join(", ")
-            ),
-            Self::Missing(name) => write!(f, "{name}: not in the pack"),
-            Self::TooBig(name) => write!(f, "{name}: too big"),
-            Self::Name(name) => write!(
-                f,
-                "{MANIFEST}: `{name}` is not a model name (lower case letters, digits and `_`)"
-            ),
-            Self::NoEntries => write!(f, "{MANIFEST}: no models"),
-            Self::Kind { entry, kind } => write!(
-                f,
-                "{MANIFEST}: {entry} is of kind {kind}, not a model ({MODEL_KIND})"
-            ),
-            Self::NotDonors { entry, donor } => write!(
-                f,
-                "{MANIFEST}: {entry} is none of the models of {donor} (`{donor}`, `_hi`, `_mid`)"
-            ),
-            Self::Size { file, have, size } => {
-                write!(f, "{file}: {have} bytes, not the {size} its flags give")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<unpack::Error> for Error {
-    fn from(e: unpack::Error) -> Self {
-        Self::Zip(e)
-    }
 }
 
 /// What a package holds.
@@ -151,7 +114,7 @@ pub struct Body {
 }
 
 /// A vehicle pack's manifest.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Vehicle {
     /// The new model's name, lower case.
     pub name: String,
@@ -160,6 +123,10 @@ pub struct Vehicle {
     /// The name the game shows, when the pack gives one.
     pub shown: Option<String>,
     pub bodies: Vec<Body>,
+    /// What it sets of the class file: lamp glow points and wheel sizes.
+    pub shape: ClassShape,
+    /// The keys of what the pack sets of the class file, as `manifest.json` spells them.
+    pub carried: Vec<&'static str>,
     /// The keys of what the pack sets that is not loaded, as `manifest.json` spells them.
     pub left_out: Vec<&'static str>,
 }
@@ -269,7 +236,8 @@ fn body(e: &Json, donor: &str) -> Result<Body, Error> {
 /// the donor's (`<donor>`, `_hi`, `_mid`), as `OpenSix`'s vehicle porter makes them.
 ///
 /// # Errors
-/// Not JSON, a name that is not a model's, no models, or one that is not a model of the donor.
+/// Not JSON, a name that is not a model's, no models, one that is not a model of the donor, or
+/// lamp moves, wheel sizes, a size or a shift that are not numbers.
 pub fn vehicle(json: &[u8]) -> Result<Vehicle, Error> {
     let j: Json = serde_json::from_slice(json).map_err(Error::Json)?;
     let name = model_name(text(&j, Key::Name))?;
@@ -286,14 +254,20 @@ pub fn vehicle(json: &[u8]) -> Result<Vehicle, Error> {
         .collect::<Result<Vec<_>, _>>()?;
     let left_out = LEFT_OUT
         .iter()
-        .filter(|k| match k {
-            Key::Size => j[k.as_str()]
-                .as_f64()
-                .is_some_and(|x| (x - SAME_SIZE).abs() > f64::EPSILON),
-            _ => sets(&j[k.as_str()]),
-        })
+        .filter(|k| sets(&j[k.as_str()]))
         .map(|k| k.as_str())
         .collect();
+    let shape = shape(&j)?;
+    let carried = [
+        (Key::LampMoves, !shape.lamps.is_empty()),
+        (Key::WheelSizes, !shape.wheels.is_empty()),
+        (Key::Size, shape.resized()),
+        (Key::Shift, shape.shifted()),
+    ]
+    .into_iter()
+    .filter(|(_, set)| *set)
+    .map(|(k, _)| k.as_str())
+    .collect();
     let shown = Some(text(&j, Key::Shown).trim())
         .filter(|s| !s.is_empty())
         .map(str::to_owned);
@@ -302,8 +276,77 @@ pub fn vehicle(json: &[u8]) -> Result<Vehicle, Error> {
         donor,
         shown,
         bodies,
+        shape,
+        carried,
         left_out,
     })
+}
+
+/// The `N` numbers of `value`, when it is a list of `N` numbers.
+#[expect(clippy::cast_possible_truncation, reason = "OpenSix keeps f32")]
+fn numbers<const N: usize>(value: &Json) -> Option<[f32; N]> {
+    let a = value.as_array().filter(|a| a.len() == N)?;
+    let mut out = [0.0; N];
+    for (to, n) in out.iter_mut().zip(a) {
+        *to = n.as_f64()? as f32;
+    }
+    Some(out)
+}
+
+/// The bone `name`, by its code.
+fn bone(name: &str) -> Bone {
+    Bone {
+        name: name.to_owned(),
+        code: joaat(name),
+    }
+}
+
+/// The pairs of the object `key` of `j`; none when it is missing or null.
+fn pairs(j: &Json, key: Key) -> Result<Vec<(&String, &Json)>, Error> {
+    match &j[key.as_str()] {
+        Json::Null => Ok(Vec::new()),
+        Json::Object(o) => Ok(o.iter().collect()),
+        _ => Err(Error::Field(key.as_str())),
+    }
+}
+
+/// What a pack's manifest sets of the class file (`OpenSix` `Gta6VehiclePackManifest`): `size`,
+/// `shift`, `lampMoves` (x, y, z by the donor's lamp bone) and `wheelSizes` (radius and width by
+/// its wheel bone). A bone named twice, whatever its case, counts once.
+#[expect(clippy::cast_possible_truncation, reason = "OpenSix keeps f32")]
+fn shape(j: &Json) -> Result<ClassShape, Error> {
+    let field = |key: Key| move || Error::Field(key.as_str());
+    let mut s = ClassShape::default();
+    // the codes of the bones read, lamps' and wheels'
+    let mut lamps = BTreeSet::new();
+    let mut wheels = BTreeSet::new();
+    match &j[Key::Size.as_str()] {
+        Json::Null => {}
+        v => s.size = v.as_f64().ok_or_else(field(Key::Size))? as f32,
+    }
+    match &j[Key::Shift.as_str()] {
+        Json::Null => {}
+        v => s.shift = numbers(v).ok_or_else(field(Key::Shift))?,
+    }
+    for (name, v) in pairs(j, Key::LampMoves)? {
+        let by = numbers(v).ok_or_else(field(Key::LampMoves))?;
+        let lamp = bone(name);
+        if lamps.insert(lamp.code) {
+            s.lamps.push(LampMove { bone: lamp, by });
+        }
+    }
+    for (name, v) in pairs(j, Key::WheelSizes)? {
+        let [radius, width] = numbers::<WHEEL_NUMBERS>(v).ok_or_else(field(Key::WheelSizes))?;
+        let wheel = bone(name);
+        if wheels.insert(wheel.code) {
+            s.wheels.push(WheelSize {
+                bone: wheel,
+                radius,
+                width,
+            });
+        }
+    }
+    Ok(s)
 }
 
 /// Calls `f` with the name and a reader of each file of the zip at `place`, until it returns

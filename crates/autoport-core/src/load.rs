@@ -1,12 +1,14 @@
 use std::path::{Path, PathBuf};
 
-use crate::cache::Cache;
+use crate::cache::{Cache, Kept};
 use crate::files::{Files, Host};
 use crate::ir::{Format, Range};
 use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
 use crate::read::formats::ctex::game_pools;
-use crate::{hash, read::memo, read::scan, read::unpack};
+use crate::read::from_game::stock_models_in;
+use crate::read::tables::Tables;
+use crate::{read::memo, read::scan, read::unpack};
 
 pub mod copies;
 pub mod forge_update;
@@ -122,8 +124,7 @@ pub fn rebuild_decoded(
             if c.format != Format::PatchesTxt || !matches!(c.support, Support::Planned(_)) {
                 continue;
             }
-            let key = hash::name_hash(&c.path.to_string_lossy());
-            let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            let out = cache.keyed(Kept::Rebuilt, &c.path.to_string_lossy());
             match crate::write::rebuild::rebuild_patches(
                 host,
                 (&c.path, &c.ranges),
@@ -149,7 +150,7 @@ pub fn rebuild_decoded(
                         }
                     ));
                     c.notes.extend(r.skipped);
-                    for m in from_game::stock_models_in(host, &out) {
+                    for m in stock_models_in(host, &out) {
                         if !c.replaces.contains(&m) {
                             c.replaces.push(m);
                         }
@@ -197,8 +198,7 @@ pub fn rebuild_ranges(
             if c.support != Support::Ready || c.built.is_some() || !raw.iter().any(|r| r.raw) {
                 continue;
             }
-            let key = hash::name_hash(&c.path.to_string_lossy());
-            let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            let out = cache.keyed(Kept::Rebuilt, &c.path.to_string_lossy());
             let pools = game_pools(host, game_dir, raw.iter().map(|r| r.file.as_str()));
             let rebuilt = crate::write::rebuild::rebuild_ranges(
                 host,
@@ -246,8 +246,7 @@ pub fn rebuild_ranges(
 /// Marks the raw ranges of ready components that fall in a table of the game
 /// ([`crate::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
-    use crate::game::{Archives, Hit, TABLE};
-    let mut game = match Archives::open(fs, game_dir) {
+    let mut tables = match Tables::open(fs, game_dir) {
         Ok(t) => t,
         Err(e) => return vec![format!("tables shared by cars not looked for: {e}")],
     };
@@ -256,11 +255,7 @@ pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<S
             continue;
         }
         for r in c.ranges.iter_mut().filter(|r| r.raw) {
-            r.table = matches!(
-                game.hit(&r.file, r.offset),
-                Ok(Hit::Entry { entry, start, .. })
-                    if entry.ty == Some(TABLE) && r.end() <= start + entry.stored
-            );
+            r.table = tables.hold(r);
         }
     }
     Vec::new()

@@ -1,42 +1,34 @@
 //! s21build's errors and its readers and writers of little-endian words, shared by the builder's
 //! parts.
 
-use std::fmt;
 use std::ops::Range;
 
 /// Why an s21 file does not apply, or a table does not combine.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// The bytes end before `at`.
+    #[error("cut short at {at:#x}")]
     Short { at: usize },
     /// An offset or size does not fit in memory or in its field.
+    #[error("a size out of range")]
     Size,
     /// An `S21DIFF1` file is not one, or is for another stock entry (another game version).
+    #[error("{0}")]
     Diff(&'static str),
     /// The vehicle register (`lights_and_vehicleinfo`) or a register fragment (`S21REG01`) is not
     /// as the builder expects.
+    #[error("{0}")]
     Register(&'static str),
     /// A block of the register has a type its schema does not have.
+    #[error("type {0:08x} unknown to this register")]
     UnknownType(u32),
     /// A list (`PSIN`, XML, `RBF0`) or a list fragment (`S21PSIN1`) is not as the builder expects.
+    #[error("{0}")]
     List(&'static str),
     /// A car's name does not fit in the car list (1 to 15 bytes).
+    #[error("car name {0:?}: 1 to 15 characters")]
     CarName(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Short { at } => write!(f, "cut short at {at:#x}"),
-            Self::Size => f.write_str("a size out of range"),
-            Self::Diff(why) | Self::Register(why) | Self::List(why) => f.write_str(why),
-            Self::UnknownType(t) => write!(f, "type {t:08x} unknown to this register"),
-            Self::CarName(name) => write!(f, "car name {name:?}: 1 to 15 characters"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<crate::le::Short> for Error {
     fn from(e: crate::le::Short) -> Self {

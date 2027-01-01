@@ -13,6 +13,10 @@ use crate::files::{Files, files_under};
 use crate::ir::Format;
 use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
 
+/// Why a `stream` folder's new cars wait: no catalogue rows of its own, and no stock car to copy.
+const NO_DONOR: &str =
+    "new cars with no catalogue rows, and nothing names a stock car to copy them from";
+
 pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Ok(text) = fs.read_string(f) else {
         return;
@@ -153,11 +157,13 @@ pub(super) fn read_stream(
     c.replaces = replaces.into_iter().collect();
     c.adds = new_cars(&adds);
     // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
-    // the catalogue the pack ships (`package.rs`), else not yet (M2).
+    // the catalogue the pack ships (`package.rs`). Else nothing here names a stock car to copy
+    // them from (no package file, no complete set with its `vehicleinfostr`: `read_forge`,
+    // `read_sets`), so they wait.
     c.support = if c.adds.is_empty() || catalogue {
         Support::Ready
     } else {
-        Support::Planned("milestone M2 (add-ons need catalogue entries)")
+        Support::Planned(NO_DONOR)
     };
     note_adds(fs, stream, &mut c, catalogue);
     if let Some(s) = &staged {

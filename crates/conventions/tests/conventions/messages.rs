@@ -1,4 +1,4 @@
-//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `tracing`'s events, `say`, `log` and `Refused`, and of those a `Display` impl writes (refusals and errors): a
+//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `tracing`'s events, `say`, `log` and `Refused`, and of those a `Display` impl writes or an `#[error(..)]` derives (refusals and errors): a
 //! lowercase start unless a name starts it, no trailing period, no level written as a word, no issue numbers.
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -125,6 +125,14 @@ impl<'ast> Visit<'ast> for Messages {
         self.1 = outer;
     }
 
+    fn visit_attribute(&mut self, a: &'ast syn::Attribute) {
+        if let syn::Meta::List(list) = &a.meta
+            && list.path.is_ident("error")
+        {
+            self.tokens(list.tokens.clone());
+        }
+    }
+
     fn visit_macro(&mut self, m: &'ast syn::Macro) {
         let written = self.1 && (m.path.is_ident("write") || m.path.is_ident("writeln"));
         let event = m
@@ -202,6 +210,13 @@ impl fmt::Display for Fault {
         f.write_str("Not a pack")
     }
 }
+#[derive(thiserror::Error)]
+enum Derived {
+    #[error("{0}: not read")]
+    Read(String),
+    #[error("Not a pack.")]
+    Pack,
+}
 #[test]
 fn t() {
     println!("Ignored.");
@@ -222,6 +237,7 @@ fn t() {
             "starts with a capital",
             "ends with a period",
             "starts with a capital",
+            "ends with a period",
         ]
     );
 }

@@ -2,7 +2,6 @@
 //! puts it in the game's tables. FORMATS.md -> "Valet (`valet.ini`)".
 
 use std::collections::BTreeSet;
-use std::fmt;
 
 use crate::ir::glow::Glow;
 
@@ -20,30 +19,18 @@ pub const BAR: &str = "bar";
 pub const WHOLE: f32 = 1.0;
 
 /// Why a `valet.ini`, or its `valet_glow.txt`, asks nothing of Valet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// No `[car] code`: Valet leaves the car alone.
+    #[error("{FILE}: no [{CAR}] {CODE}, left alone", FILE = FILE, CAR = CAR, CODE = CODE)]
     NoCode,
     /// `valet_glow.txt` names no lamp (no `bar` line): Valet adds no points.
+    #[error("{GLOW}: no points of light added; it has no {BAR} line", GLOW = GLOW, BAR = BAR)]
     NoBars,
     /// A bar of `valet_glow.txt` names points past its last: Valet adds none.
+    #[error("{GLOW}: no points of light added; {BAR} {lamp:08x} names points it does not have", GLOW = GLOW, BAR = BAR)]
     PastPoints { lamp: u32 },
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoCode => write!(f, "{FILE}: no [{CAR}] {CODE}, left alone"),
-            Self::NoBars => write!(f, "{GLOW}: no points of light added; it has no {BAR} line"),
-            Self::PastPoints { lamp } => write!(
-                f,
-                "{GLOW}: no points of light added; {BAR} {lamp:08x} names points it does not have"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A catalogue item of the car's own: `[item]`, or a mod shop part's (`[part<n>]`).
 #[derive(Debug, Clone, PartialEq, Eq)]

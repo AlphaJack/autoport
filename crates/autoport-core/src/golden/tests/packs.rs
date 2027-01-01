@@ -4,7 +4,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar::Package;
-use vicerpf_cars::newcar::tests::{MASS, handled};
+use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
 use super::cars;
 use crate::files::Memory;
@@ -24,7 +24,7 @@ const GFX: u32 = 0x12;
 const BLOCKS: usize = 32;
 
 /// A loose resource of `body` (zero-filled to its two blocks), as vise-vfs takes it.
-fn resource(body: &[u8]) -> Vec<u8> {
+pub(super) fn resource(body: &[u8]) -> Vec<u8> {
     assert!(body.len() <= BLOCKS);
     let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
     b.extend(SYS.to_le_bytes());
@@ -34,8 +34,24 @@ fn resource(body: &[u8]) -> Vec<u8> {
     b
 }
 
+/// A loose model whose shader names a texture of its own (`hi`, by name) and one of the game's
+/// (`vehshare_badge`): its virtual block as `LNbuild` walks it.
+fn textured(own: &[u8]) -> Vec<u8> {
+    let block = crate::read::formats::lncar::tests::block(
+        crate::hash::name_hash(&String::from_utf8_lossy(own)),
+        crate::hash::name_hash("vehshare_badge"),
+    );
+    let virt = u32::try_from(block.len()).unwrap() | (SYS & 0xF);
+    let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
+    b.extend(virt.to_le_bytes());
+    b.extend(GFX.to_le_bytes());
+    b.extend(block);
+    b.resize(b.len() + BLOCKS / 2, 0);
+    b
+}
+
 /// `files` (path in the folder, bytes) in `dir`.
-fn put_all(host: &Memory, dir: &Path, files: &[(&str, Vec<u8>)]) {
+pub(super) fn put_all(host: &Memory, dir: &Path, files: &[(&str, Vec<u8>)]) {
     for (rel, bytes) in files {
         host.put(&dir.join(rel), bytes.clone());
     }
@@ -166,9 +182,11 @@ pub(super) fn czft(host: &Memory, _game: &Path) {
     host.put(&dir.join("vehicles_cars_muscle.zmt"), resource(b"sheet"));
 }
 
-/// A Czft add-on: `car.txt`, its models and the installer's handling table with its row.
+/// A Czft add-on: `car.txt`, its models, the installer's handling table with its row and a class
+/// sheet with the car's items but not its donor's, whose every field is taken.
 pub(super) fn czft_addon(host: &Memory, _game: &Path) {
-    let car = cars().join("fusion").join("car").join("czcar");
+    let tables = cars().join("fusion").join("car");
+    let car = tables.join("czcar");
     host.put(
         &car.join("car.txt"),
         format!(
@@ -184,12 +202,10 @@ pub(super) fn czft_addon(host: &Memory, _game: &Path) {
         ("other", 12, "", own),
         ("czcar", 14, "", mine),
     ]);
+    host.put(&tables.join("vehiclehandling.zmt"), table);
     host.put(
-        &cars()
-            .join("fusion")
-            .join("car")
-            .join("vehiclehandling.zmt"),
-        table,
+        &tables.join("vehicles_cars_sedan.zmt"),
+        class_sheet(&["other", "czcar"]),
     );
 }
 
@@ -223,17 +239,20 @@ pub(super) fn lncar(host: &Memory, _game: &Path) {
             "rtMode": "full", "models": {"hi": "mycar_hi.zft",
             "mid": {"path": "m/mid.zft", "virt": 16}, "low": {"path": "mycar.zft", "virt": 16}}}"#,
     );
-    host.put(&dir.join("mycar_hi.zft"), resource(b"hi"));
+    host.put(&dir.join("mycar_hi.zft"), textured(b"hi"));
     host.put(&dir.join("m").join("mid.zft"), [2u8; 48]);
     host.put(&dir.join("mycar.zft"), [3u8; 32]);
 }
 
-/// An `OpenSix` package holding a vehicle pack of `fast`.
+/// An `OpenSix` package holding a vehicle pack of `fast`, with lamp moves and wheel sizes for its
+/// class file (the test donor's has no lamp groups or wheel rows, so the log says none matched).
 pub(super) fn opensix_package(host: &Memory, _game: &Path) {
     let body: Vec<u8> = (0..32).collect();
     let manifest = format!(
         r#"{{"version": 1, "name": "mine", "donor": "{car}", "displayName": "Mine",
-            "makeName": "Make", "paints": {{"1": 2}}, "entries": [
+            "makeName": "Make", "paints": {{"1": 2}}, "ownWheels": true, "size": 1.5,
+            "shift": [0, 0.5, 0], "lampMoves": {{"headlight_l": [0, 0.1, 0]}},
+            "wheelSizes": {{"wheel_lf": [0.29, 0.1]}}, "entries": [
             {{"entry": "{car}", "file": "a.bin", "flags": 77309411350, "kind": 3}},
             {{"entry": "{car}_hi", "file": "b.bin", "flags": 77309411350, "kind": 3}}]}}"#,
         car = fixture::CAR
@@ -314,6 +333,31 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
     put_models(host, &dir.join("addon"), "fcar");
 }
 
+/// An add-on as Vehicle Forge installs it (`package.json`) on its own body: attachments and the
+/// Phoenix's blowers taken off, its own rims and tyres, no donor wheel header. The test game has
+/// no Phoenix to copy.
+pub(super) fn forge_installed(host: &Memory, _game: &Path) {
+    use sha2::Digest as _;
+    let dir = cars().join("vfinst").join("vfcar");
+    let mut files = serde_json::Map::new();
+    let mut set = models("vfcar");
+    set.push(("vfcar_vehicleinfostr.zmt".into(), resource(b"info")));
+    for (name, bytes) in &set {
+        host.put(&dir.join(name), bytes.clone());
+        let sum = crate::text::hex_text(&sha2::Sha256::digest(bytes));
+        files.insert(name.clone(), sum.into());
+    }
+    let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "vfcar",
+        "modelHash": format!("{:016x}", crate::hash::name_hash("vfcar")),
+        "infoKey": format!("{:08x}", vicerpf_core::hash::joaat("vfcar_vehicleinfostr")),
+        "donor": "phoenix",
+        "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
+        "files": files, "startupBody": "00",
+        "omitVisuals": ["aerial_lr_mnt_02", "induction_hrmu_base_a"],
+        "importedWheelAssembly": ["rims", "tyres"]});
+    host.put(&dir.join("package.json"), doc.to_string());
+}
+
 /// A Vehicle Forge package update (the Revuelto's C69), in `cars/c69`, and the package it
 /// updates (C41, with its prepared install) in `cars/c41` when `with_base`.
 fn forge_update_packs(host: &Memory, with_base: Base) {
@@ -378,7 +422,8 @@ pub(super) fn oasis_addon(host: &Memory, _game: &Path) {
     oasis(host, ("ocar", "addon"), &files);
 }
 
-/// A ViceHook package: stream files, a loose game file, a plugin and a Lua mod.
+/// A ViceHook package: stream files, loose game files in two mounts (served from `overrides/`) and
+/// one at the top of `data/` (left out), a plugin and a Lua mod.
 pub(super) fn vicehook(host: &Memory, _game: &Path) {
     let dir = cars().join("vicehook-car");
     put_all(
@@ -391,6 +436,8 @@ pub(super) fn vicehook(host: &Memory, _game: &Path) {
             ),
             ("data/stream/akane_hi.zft", resource(b"vh hi")),
             ("data/g/common/loose.txt", b"a loose game file".to_vec()),
+            ("data/common/data/version.txt", b"1".to_vec()),
+            ("data/readme.txt", b"no mount".to_vec()),
             ("asi/plugin.asi", b"MZ".to_vec()),
             ("scripts/vh-car/main.lua", b"-- mod\n".to_vec()),
         ],

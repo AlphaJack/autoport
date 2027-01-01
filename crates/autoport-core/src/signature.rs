@@ -9,7 +9,7 @@
 //! files that need it ([`crate::session::Session::unsigned`]). The hosts read and write the
 //! memory; this module finds the place.
 
-use std::fmt;
+use memchr::memmem;
 
 use crate::foreign::{self, Held};
 use crate::le;
@@ -41,39 +41,30 @@ const COFF: usize = 20;
 const SECTION: usize = 40;
 
 /// Why the check is left on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// The image's headers do not read as a PE image's.
+    #[error("the game image's headers do not read")]
     Headers,
     /// The check's bytes are in the image this many times, not once.
+    #[error("found {0} times in the game, left alone")]
     Found(usize),
     /// The image's bytes at this RVA can't be read.
+    #[error("the game image at +0x{0:x} can't be read")]
     Unread(usize),
     /// The host refused to write the bytes.
+    #[error("{0} failed")]
     Refused(&'static str),
     /// The host gave no game image.
+    #[error("the host gave no game image")]
     NoImage,
     /// Another mod patches the place, or will at boot: left to it.
+    #[error("another mod patches it; left to that mod")]
     Taken,
     /// Another mod's patch is over the place, read: left to it.
+    #[error("another mod patches it: {0}; left to that mod")]
     Held(Held),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Headers => f.write_str("the game image's headers do not read"),
-            Self::Found(n) => write!(f, "found {n} times in the game, left alone"),
-            Self::Unread(rva) => write!(f, "the game image at +0x{rva:x} can't be read"),
-            Self::Refused(how) => write!(f, "{how} failed"),
-            Self::NoImage => f.write_str("the host gave no game image"),
-            Self::Taken => f.write_str("another mod patches it; left to that mod"),
-            Self::Held(h) => write!(f, "another mod patches it: {h}; left to that mod"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A section of the image: where it starts (RVA) and its size in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,15 +157,19 @@ pub fn find_live(
     }
 }
 
-/// The RVAs in `sections` of each run of `len` bytes that `matched` takes, plus the offset it
-/// gives, read a step at a time with `read` (as [`find`]).
+/// The RVAs in `sections` that `hits` gives, read a step at a time with `read` (as [`find`]).
+///
+/// `hits` pushes the offsets in a chunk of the runs of `len` bytes it takes that start in it,
+/// plus whatever offset it adds. A chunk is a step and the `len - 1` bytes after it, so a run
+/// across a step's end is whole in the chunk it starts in, and counted there alone.
 fn scan(
     sections: &[Section],
     len: usize,
-    matched: impl Fn(&[u8]) -> Option<usize>,
+    mut hits: impl FnMut(&[u8], &mut Vec<usize>),
     mut read: impl FnMut(usize, &mut [u8]) -> bool,
 ) -> Result<Vec<usize>, Error> {
     let mut found = Vec::new();
+    let mut here = Vec::new();
     let mut buf = vec![0u8; STEP + len - 1];
     for s in sections.iter().filter(|s| s.size >= len) {
         let mut at = 0;
@@ -184,12 +179,9 @@ fn scan(
             if !read(rva, &mut buf[..n]) {
                 return Err(Error::Unread(rva));
             }
-            found.extend(
-                buf[..n]
-                    .windows(len)
-                    .enumerate()
-                    .filter_map(|(k, w)| matched(w).map(|off| rva + k + off)),
-            );
+            here.clear();
+            hits(&buf[..n], &mut here);
+            found.extend(here.iter().map(|k| rva + k));
             at += STEP;
         }
     }
@@ -217,12 +209,16 @@ pub fn find_once(
     if pattern.is_empty() {
         return Err(Error::Found(0));
     }
-    let found = scan(
-        sections,
-        pattern.len(),
-        |w| (w == pattern).then_some(0),
-        read,
-    )?;
+    let finder = memmem::Finder::new(pattern);
+    // each place, overlapping ones too: the next search starts a byte after the last found
+    let hits = |chunk: &[u8], out: &mut Vec<usize>| {
+        let mut from = 0;
+        while let Some(k) = chunk.get(from..).and_then(|c| finder.find(c)) {
+            out.push(from + k);
+            from += k + 1;
+        }
+    };
+    let found = scan(sections, pattern.len(), hits, read)?;
     one(&found)
 }
 
@@ -242,7 +238,16 @@ pub fn find_patched(
         return Err(Error::Found(0));
     }
     let run = foreign::patched_run(pattern);
-    let found = scan(sections, pattern.len(), |w| run(w).map(|r| r.at), read)?;
+    let len = pattern.len();
+    let hits = |chunk: &[u8], out: &mut Vec<usize>| {
+        out.extend(
+            chunk
+                .windows(len)
+                .enumerate()
+                .filter_map(|(k, w)| run(w).map(|r| k + r.at)),
+        );
+    };
+    let found = scan(sections, len, hits, read)?;
     one(&found)
 }
 
@@ -382,6 +387,30 @@ pub(crate) mod tests {
             find_live(&sections, reader(&image(&[0u8; 64]))),
             Err(Error::Found(0))
         );
+    }
+
+    /// A place starting on a step's last byte, or on the next step's first, is found once.
+    #[test]
+    fn a_place_at_a_step_boundary_is_counted_once() {
+        for at in [STEP - 1, STEP, 2 * STEP - PATTERN.len()] {
+            let mut text = vec![0x90u8; 2 * STEP + 16];
+            text[at..at + PATTERN.len()].copy_from_slice(&PATTERN);
+            assert_eq!(found(&image(&text)), Ok(0x2000 + at + AT), "at {at:#x}");
+        }
+    }
+
+    /// Places that overlap are each counted, as a window at each byte counts them.
+    #[test]
+    fn overlapping_places_are_each_counted() {
+        let mut text = vec![0u8; 64];
+        text[8..11].copy_from_slice(&[7, 7, 7]);
+        let b = image(&text);
+        let sections = executable_sections(&b[..HEADERS]).unwrap();
+        assert_eq!(
+            find_once(&sections, &[7, 7], reader(&b)),
+            Err(Error::Found(2))
+        );
+        assert_eq!(find_once(&sections, &[7, 7, 7], reader(&b)), Ok(0x2008));
     }
 
     #[test]

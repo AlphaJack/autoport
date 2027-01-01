@@ -89,6 +89,7 @@ names! {
         Value = "value",
         Type = "type",
         Count = "n",
+        Key = "key",
     }
 }
 
@@ -207,6 +208,7 @@ names! {
         PanelSections = "panelSections",
         OmitVisuals = "omitVisuals",
         ImportedWheelAssembly = "importedWheelAssembly",
+        DonorWheelCatalog = "donorWheelCatalog",
         ComponentCatalog = "componentCatalog",
         Binding = "binding",
         Profile = "profile",
@@ -353,6 +355,22 @@ names! {
         Pack = "pack",
         Label = "label",
         Format = "format",
+    }
+}
+
+names! {
+    /// A key of a VISE package's `ranges/ranges.json` (`vise.byte_ranges.v1`), or of one of its
+    /// ranges.
+    pub ByteRangesKey {
+        Schema = "schema",
+        Description = "description",
+        Ranges = "ranges",
+        File = "file",
+        Offset = "offset",
+        Data = "data",
+        Expect = "expect",
+        ExpectSha256 = "expect_sha256",
+        Note = "note",
     }
 }
 

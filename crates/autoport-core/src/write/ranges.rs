@@ -8,7 +8,6 @@
 //! after a game update.
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
@@ -23,7 +22,7 @@ use crate::write::apply::Serve;
 pub const DIR: &str = "ranges";
 /// Its manifest.
 pub const MANIFEST: &str = "ranges.json";
-const SCHEMA: &str = "vise.byte_ranges.v1";
+pub const SCHEMA: &str = "vise.byte_ranges.v1";
 /// vise-vfs's largest data file of one range.
 pub const MAX_DATA: usize = 64 << MIB_SHIFT;
 /// vise-vfs's budget of range data, all packages together: ranges past it are skipped.
@@ -47,33 +46,21 @@ pub struct Entry {
 }
 
 /// Why ranges do not go to vise-vfs.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// A texture pool (`.ttpf`).
+    #[error("{0}: a texture pool, whose reads vise-textures serves")]
     Pool(String),
     /// A game file path vise-vfs rejects.
+    #[error("{0}: a path vise-vfs does not take")]
     Path(String),
     /// The game file is not in the game folder.
+    #[error("{0} not found in the game folder")]
     Missing(String),
     /// The game file can't be read there.
-    File(FileError),
+    #[error("{0}")]
+    File(#[source] FileError),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Pool(file) => write!(
-                f,
-                "{file}: a texture pool, whose reads vise-textures serves"
-            ),
-            Self::Path(file) => write!(f, "{file}: a path vise-vfs does not take"),
-            Self::Missing(file) => write!(f, "{file} not found in the game folder"),
-            Self::File(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Whether vise-vfs serves ranges of game file `file`: not a texture pool, a relative path of at
 /// most [`MAX_PATH`] bytes with no drive, empty, `.` or `..` part.

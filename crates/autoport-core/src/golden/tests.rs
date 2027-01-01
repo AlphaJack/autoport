@@ -100,6 +100,7 @@ golden! {
     vicerpf_addon: Cars, packs::vicerpf_addon;
     vicerpf_replace: Cars, packs::vicerpf_replace;
     vehicle_forge: Cars, packs::forge;
+    vehicle_forge_installed: Cars, packs::forge_installed;
     vehicle_forge_update: Cars, packs::forge_update;
     vehicle_forge_update_alone: Cars, packs::forge_update_alone;
     oasis_replace: Cars, packs::oasis_replace;
@@ -118,6 +119,7 @@ golden! {
     opensix_lite: Cars, ranges::opensix_lite;
     opensix_lite_lines: Cars, ranges::opensix_lite_lines;
     opensix_fix: Cars, ranges::opensix_fix;
+    vise_package: Cars, ranges::vise_package;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;
 }

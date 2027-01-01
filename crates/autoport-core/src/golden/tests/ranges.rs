@@ -448,3 +448,42 @@ pub(super) fn hazey_sound_replace(host: &Memory, game: &Path) {
         );
     }
 }
+
+/// A VISE package in a pack (`packages/<id>/`, as Hazey Car Loader 2.0 copies it): its stream
+/// file and its byte range of `levels.rpf`, a whole game file in `overrides/`, its patches with
+/// their preset; its rows, its scripts' assets, its script and its plugin set aside.
+pub(super) fn vise_package(host: &Memory, game: &Path) {
+    let runs = patches(host, game, (LEVELS, MODEL), &[(5, 0x66)]);
+    let p = &runs[0];
+    let ranges = serde_json::json!({
+        "schema": "vise.byte_ranges.v1",
+        "ranges": [{
+            "file": LEVELS,
+            "offset": format!("{:#x}", p.at),
+            "data": "parts/0001.bin",
+            "expect_sha256": hex(&sha(&p.old)),
+        }],
+    });
+    let patch = r#"{"schema":"vise.xml_patch.v1","mod":"vp","target":"common:/data/handling.meta","ops":[]}"#;
+    super::packs::put_all(
+        host,
+        &cars().join("vise-package").join("packages").join("vp"),
+        &[
+            (
+                "vise.mod.json",
+                br#"{"schema":"vise.mod.v1","id":"vp","name":"VP Car","entry":"scripts/main.luau","plugins":["plugins/vp.asi"]}"#.to_vec(),
+            ),
+            ("stream/akane_hi.zft", super::packs::resource(b"vp hi")),
+            ("ranges/ranges.json", ranges.to_string().into_bytes()),
+            ("ranges/parts/0001.bin", p.new.clone()),
+            ("overrides/common/data/version.txt", b"vp".to_vec()),
+            ("patches/tune/handling.vpatch.json", patch.as_bytes().to_vec()),
+            ("patches/tune/preset.json", br#"{"schema":"vise.xml_preset.v1"}"#.to_vec()),
+            ("tables/tables.json", br#"{"schema":"vise.table_merge.v1","vehicles":["vp"]}"#.to_vec()),
+            ("entries/entries.json", br#"{"schema":"vise.stock_entries.v1","entries":[]}"#.to_vec()),
+            ("assets/icon.png", b"PNG".to_vec()),
+            ("scripts/main.luau", b"-- entry\n".to_vec()),
+            ("plugins/vp.asi", b"MZ".to_vec()),
+        ],
+    );
+}

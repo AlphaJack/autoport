@@ -59,57 +59,36 @@ const STUB_TAIL: [u8; 2] = [0xFF, 0xE0];
 pub const STUB_LEN: usize = STUB_HEAD.len() + size_of::<u64>() + STUB_TAIL.len();
 
 /// Why add-on cars keep the game's spare sound.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// The code is not there once, or can't be read: another version of the game, or another mod
     /// rewrote it.
-    Scan(signature::Error),
+    #[error("the sound lookup's call: {0}")]
+    Scan(#[from] signature::Error),
     /// The bytes at the call are not a near call.
+    #[error("the sound lookup's call is not a call")]
     NotCall,
     /// The function the call goes to starts with these bytes, not the game's nor a jump.
+    #[error("the sound lookup starts with {0:02x?}, neither the game's nor a jump; left alone")]
     Start([u8; PROLOGUE.len()]),
     /// No memory for the stub within a call's reach.
+    #[error("no memory near the game for the hook")]
     Far,
     /// The call changed while it was being redirected.
+    #[error("the sound lookup's call changed meanwhile; left alone")]
     Changed,
     /// The host refused to write.
+    #[error("{0} failed")]
     Refused(&'static str),
     /// Another mod patches the call: left to it.
+    #[error("another mod patches the sound lookup's call; left to it")]
     Taken,
     /// The host gave no game image.
+    #[error("the host gave no game image")]
     NoImage,
     /// Another mod's patch is over the code or the call, read: left to it.
+    #[error("another mod patches the sound lookup's call: {0}; left to it")]
     Held(Held),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Scan(e) => write!(f, "the sound lookup's call: {e}"),
-            Self::NotCall => f.write_str("the sound lookup's call is not a call"),
-            Self::Start(b) => write!(
-                f,
-                "the sound lookup starts with {b:02x?}, neither the game's nor a jump; left alone"
-            ),
-            Self::Far => f.write_str("no memory near the game for the hook"),
-            Self::Changed => f.write_str("the sound lookup's call changed meanwhile; left alone"),
-            Self::Refused(how) => write!(f, "{how} failed"),
-            Self::Taken => f.write_str("another mod patches the sound lookup's call; left to it"),
-            Self::NoImage => f.write_str("the host gave no game image"),
-            Self::Held(h) => write!(
-                f,
-                "another mod patches the sound lookup's call: {h}; left to it"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<signature::Error> for Error {
-    fn from(e: signature::Error) -> Self {
-        Self::Scan(e)
-    }
 }
 
 /// The RVA of the call: the one place of [`PATTERN`] in `sections`, plus [`CALL_AT`]. `read` as

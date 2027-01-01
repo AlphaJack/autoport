@@ -2,8 +2,8 @@
 //! archive entries redirected to data appended to a game file. Layout: `FORMATS.md`, "`OpenSix`
 //! Lite".
 
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fmt, io};
 
 pub use crate::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
 
@@ -44,51 +44,30 @@ const MAX_META: u64 = 4096;
 const MAX_PARTS: usize = 64;
 const MAX_LIST: u64 = 16 << 20;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Read {
-        name: String,
-        source: io::Error,
-    },
+    #[error("{name}: {source}")]
+    Read { name: String, source: io::Error },
+    #[error("{0}: too big")]
     TooBig(String),
     /// A line of the list, by its number, is not a redirect or an add.
+    #[error("{0} line {1}: not a redirect or an add")]
     Line(&'static str, usize),
     /// A line of [`LINES`], by its number, is not `<game file>\t<tag>\t<line>`.
+    #[error("{LINES} line {0}: not a game file, a tag and a line, separated by tabs", LINES = LINES)]
     Tagged(usize),
     /// No redirect or add line.
+    #[error("{LIST}: no entries redirected or added", LIST = LIST)]
     NoRedirects,
+    #[error("{0}: not an OpenSix Lite file description")]
     Meta(String),
     /// A `.o6meta` without its data (`.bin`, `.o6tail`, or `.o6tail.part<n>`).
+    #[error("{0} has no data file beside it")]
     NoData(String),
     /// The data is not the size its description records.
-    DataSize {
-        name: String,
-        have: u64,
-        size: u64,
-    },
+    #[error("{name}: the data is {have} bytes, not {size}")]
+    DataSize { name: String, have: u64, size: u64 },
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read { name, source } => write!(f, "{name}: {source}"),
-            Self::TooBig(name) => write!(f, "{name}: too big"),
-            Self::Line(list, n) => write!(f, "{list} line {n}: not a redirect or an add"),
-            Self::Tagged(n) => write!(
-                f,
-                "{LINES} line {n}: not a game file, a tag and a line, separated by tabs"
-            ),
-            Self::NoRedirects => write!(f, "{LIST}: no entries redirected or added"),
-            Self::Meta(name) => write!(f, "{name}: not an OpenSix Lite file description"),
-            Self::NoData(name) => write!(f, "{name} has no data file beside it"),
-            Self::DataSize { name, have, size } => {
-                write!(f, "{name}: the data is {have} bytes, not {size}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 fn read_capped(fs: &dyn Files, f: &Path, max: u64) -> Result<Vec<u8>, Error> {
     let name = f

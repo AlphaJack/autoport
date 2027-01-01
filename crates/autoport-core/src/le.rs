@@ -3,22 +3,13 @@
 //! Every reader and writer of a format's words goes through here: a word past the end is a
 //! [`Short`], which each format's error takes `From`, and never a panic or a skipped write.
 
-use std::fmt;
-
 /// `need` bytes at `at` run past the end of the bytes read or written.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("{need} bytes at {at} run past the end")]
 pub struct Short {
     pub at: usize,
     pub need: usize,
 }
-
-impl fmt::Display for Short {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} bytes at {} run past the end", self.need, self.at)
-    }
-}
-
-impl std::error::Error for Short {}
 
 /// The `N` bytes of `b` at `at`.
 ///

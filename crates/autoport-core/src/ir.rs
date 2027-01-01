@@ -17,6 +17,7 @@ use crate::names::{HandlingName, MetaFile};
 
 pub mod audio;
 pub mod catalogue;
+pub mod class_shape;
 pub mod ctex;
 pub mod dfx2;
 pub mod engine;
@@ -56,6 +57,19 @@ pub struct ForgeEdits {
     /// Its names for the text tables, by label key, none empty; `None` when it names none (no
     /// label version).
     pub texts: Option<Vec<(String, String)>>,
+    /// Whether the copy's class file keeps the donor's wheel header under the car's name.
+    pub wheel_header: WheelHeader,
+}
+
+/// The donor's wheel header in a Vehicle Forge car's component catalogue.
+///
+/// `06b510a2`: its wheel mounts and sizes. Vehicle Forge binds it only with `donorWheelCatalog`
+/// (`research/startup_component.py` `prepare`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum WheelHeader {
+    #[default]
+    Donor,
+    Off,
 }
 
 /// Handling fields by name (Vehicle Forge's, `compiler/handling_catalog.py` `FIELDS`, and those

@@ -11,8 +11,8 @@
 use serde_json::Value;
 use vicerpf_core::hash::joaat;
 
-use super::Manifest;
 use super::json::field;
+use super::{DONOR_WHEELS, Manifest, ROLLING, WHEEL_FAMILIES};
 use crate::model::ForgeCheck;
 use crate::names::{ForgeKey, HandlingName, Name as _};
 
@@ -288,6 +288,21 @@ impl Check<'_> {
             }
             if DEVIANT_NO.iter().any(|k| self.filled(*k)) {
                 self.no(ForgeCheck::DeviantEdit);
+            }
+        }
+        let wheels = m.get(ForgeKey::DonorWheelCatalog);
+        if !wheels.is_null() {
+            let own: Vec<&str> = m
+                .get(ForgeKey::ImportedWheelAssembly)
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            // Vehicle Forge's `uses_donor_rolling_parts`: not both rims and tyres of its own
+            let rolling = WHEEL_FAMILIES[..ROLLING].iter().all(|r| own.contains(r));
+            if wheels.as_u64() != Some(DONOR_WHEELS) || rolling {
+                self.no(ForgeCheck::DonorWheels);
             }
         }
         if retain {

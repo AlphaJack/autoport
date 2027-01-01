@@ -1,0 +1,32 @@
+# start 1
+## log
+[info +0.00s] vfinst / vfcar: no car copy: phoenix is not one of the game's 2 cars
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vfinst
+[info +0.00s]   [vise-vfs files] vfcar -> skipped: phoenix is not one of the game's 2 cars
+[info +0.00s]       adds: vfcar
+[info +0.00s]       Vehicle Forge installed add-on over a car copy of phoenix: its models and data files over the copy, on its own body
+[info +0.00s] package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] vfinst / vfcar: no car copy: phoenix is not one of the game's 2 cars
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vfinst
+[info +0.00s]   [vise-vfs files] vfcar -> skipped: phoenix is not one of the game's 2 cars
+[info +0.00s]       adds: vfcar
+[info +0.00s]       Vehicle Forge installed add-on over a car copy of phoenix: its models and data files over the copy, on its own body
+[info +0.00s] package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

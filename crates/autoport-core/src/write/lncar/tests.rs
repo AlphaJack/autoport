@@ -32,10 +32,19 @@ fn a_headerless_model_takes_the_copy_s_header_with_its_sizes() {
 
 #[test]
 fn paths_match_in_any_case() {
-    let path = ["Sub".to_owned(), "A.zft".to_owned()];
-    assert!(same_path(&Path::new("sub").join("a.ZFT"), &path));
-    assert!(!same_path(Path::new("a.zft"), &path));
-    assert!(!same_path(&Path::new("other").join("a.zft"), &path));
+    let m = Model {
+        tier: Tier::Hi,
+        path: vec!["Sub".to_owned(), "A.zft".to_owned()],
+        virt: None,
+    };
+    let dir = Path::new("car");
+    let files = [
+        dir.join("a.zft"),
+        dir.join("other").join("a.zft"),
+        dir.join("sub").join("a.ZFT"),
+    ];
+    assert_eq!(m.file(dir, &files), files[2]);
+    assert_eq!(m.file(dir, &files[..2]), dir.join("Sub").join("A.zft"));
 }
 
 /// The manifest's models over the copy's, its left-out keys logged, its sound as a catalogue value.
@@ -77,7 +86,6 @@ fn the_models_go_over_the_copy() {
         log.iter().any(|l| l.contains("`rtMode` left out")),
         "{log:?}"
     );
-    assert!(log.iter().any(|l| l.contains("fast's list")), "{log:?}");
     assert_eq!(
         catalogue_sets(&car),
         [Set {

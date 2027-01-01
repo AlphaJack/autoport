@@ -5,7 +5,6 @@
 //! `FORMATS.md`, "`OpenSix` Lite car fix".
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
@@ -46,40 +45,25 @@ const DEFAULT_STEM: &str = "levels";
 /// Bytes read to tell a file of edits by its magic: room for the zlib stream's first block head.
 const SNIFF: usize = 4096;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Read {
-        name: String,
-        source: io::Error,
-    },
+    #[error("{name}: {source}")]
+    Read { name: String, source: io::Error },
     /// The decoded edits would be larger than any real ones.
+    #[error("DFX2 edits: {0} bytes decoded, more than any real ones")]
     TooBig(u64),
     /// The zlib stream does not decode, or not to the size it gives.
+    #[error("DFX2 edits: the zlib stream does not decode to its size")]
     Inflate,
+    #[error("DFX2 edits: no DFX2 magic")]
     Magic,
     /// The edits end inside a block's head or data.
+    #[error("DFX2 edits: cut short")]
     Short,
     /// A block of a mode `carfix.c` does not know.
+    #[error("DFX2 edits: a block of mode {0}, which carfix.c does not know")]
     Mode(u32),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read { name, source } => write!(f, "{name}: {source}"),
-            Self::TooBig(n) => write!(f, "DFX2 edits: {n} bytes decoded, more than any real ones"),
-            Self::Inflate => f.write_str("DFX2 edits: the zlib stream does not decode to its size"),
-            Self::Magic => f.write_str("DFX2 edits: no DFX2 magic"),
-            Self::Short => f.write_str("DFX2 edits: cut short"),
-            Self::Mode(m) => write!(
-                f,
-                "DFX2 edits: a block of mode {m}, which carfix.c does not know"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 impl From<le::Short> for Error {
     fn from(_: le::Short) -> Self {

@@ -8,7 +8,7 @@
 //! content list (with the startup records' names), `vehiclehandling` and a class sheet
 //! (`vehicles_cars_<class>.zmt`); `mods/platform/data/vehiclehandling.zmt` is the same handling
 //! table again. The component is that folder; the tables are read as row changes of the game's
-//! when the shared tables are made (`load/independent.rs`). FORMATS.md -> "OASIS independent
+//! when the shared tables are made (`read/independent.rs`). FORMATS.md -> "OASIS independent
 //! install".
 
 use std::path::{Path, PathBuf};

@@ -12,7 +12,6 @@
 //! car's register is, in place of rows cloned from the donor. FORMATS.md -> "Czft (`car.txt`)".
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 use vicerpf_cars::write::read_loose;
@@ -30,53 +29,36 @@ use crate::write::table_diff::{self, Change, List, Step, Versions};
 
 /// The class file, for messages.
 const CLASS: &str = "the class file";
-/// The class item fields that are set: the lamp points and the box (`bikepack.rs`).
-const SHAPE: [&str; 2] = [bikepack::LAMP_POINTS, bikepack::BOUNDS];
 
 /// How vicerpf writes a type: `_0x` and its 8 hex digits.
 const TYPE: &str = "_0x";
 /// A list's item, as vicerpf writes it.
 const ITEM: &str = MetaTag::Item.as_str();
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Vicerpf(anyhow::Error),
-    Diff(table_diff::Error),
-    Json(serde_json::Error),
+    #[error("{0:#}")]
+    Vicerpf(#[source] anyhow::Error),
+    #[error("{0}")]
+    Diff(#[from] table_diff::Error),
+    #[error("the copy's handling patch: {0}")]
+    Json(#[source] serde_json::Error),
+    #[error("the copy has no handling patch")]
     NoPatch,
     /// A record type is not `_0x` and 8 hex digits.
+    #[error("{HANDLING}: record type {0}", HANDLING = HANDLING)]
     Type(String),
+    #[error("the copy has no class file")]
     NoClass,
     /// The catalogue does not read as a register.
-    Register(register::Error),
+    #[error("vehicle catalogue: {0}")]
+    Register(#[source] register::Error),
     /// The catalogue resource ends before its virtual section does.
+    #[error("vehicle catalogue: a resource cut short")]
     CutShort,
     /// The handling table is not the game's with rows appended.
-    S21(crate::write::s21build::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Vicerpf(e) => write!(f, "{e:#}"),
-            Self::Diff(e) => write!(f, "{e}"),
-            Self::Json(e) => write!(f, "the copy's handling patch: {e}"),
-            Self::NoPatch => f.write_str("the copy has no handling patch"),
-            Self::Type(t) => write!(f, "{HANDLING}: record type {t}"),
-            Self::NoClass => f.write_str("the copy has no class file"),
-            Self::Register(e) => write!(f, "vehicle catalogue: {e}"),
-            Self::CutShort => write!(f, "vehicle catalogue: a resource cut short"),
-            Self::S21(e) => write!(f, "{HANDLING}: {e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<table_diff::Error> for Error {
-    fn from(e: table_diff::Error) -> Self {
-        Self::Diff(e)
-    }
+    #[error("{HANDLING}: {0}", HANDLING = HANDLING)]
+    S21(#[source] crate::write::s21build::Error),
 }
 
 /// A name's hash as vicerpf shows a field of text.
@@ -98,12 +80,13 @@ fn field(name: &str) -> String {
 /// Sets the pack's class items of the car (`car.name`, a copy of `car.donor`) from its class
 /// sheet `pack` in the copy's class file among `files`.
 ///
-/// When the sheet has the donor's items too, it is the class the copy's file comes from, and
-/// every field of the car's items where they differ from the copy's is taken: the lamp points and
-/// the lamp groups that index them, the box, its list number and the rest. Otherwise only the
-/// lamps and the box are taken, as a `.bikepack`'s are; the other fields stay the donor's. The
-/// car's three models are the copy's already (car copy names them). What was set and left out,
-/// for the log.
+/// Every field of the car's items where they differ from the copy's is taken: the lamp points and
+/// the lamp groups that index them, the box, its list number and the rest. Czft's installer adds
+/// the car to its donor's class only (`group=` is the donor's, and `app/NewCar.cs` `AddCar` clones
+/// the donor's items of that sheet), so the sheet has the donor's items too and is the class the
+/// copy's file comes from; one without them is logged, and its items are taken all the same, as
+/// the car's own. The car's three models are the copy's already (car copy names them). What was
+/// set and left out, for the log.
 ///
 /// # Errors
 /// A class file does not read, or the copy's does not take the pack's fields.
@@ -140,8 +123,13 @@ fn class_xml(
     let theirs = table_diff::rows(x, items)?;
     let mine = table_diff::rows(pack, items)?;
     let donor = model_key(car.donor);
-    let whole = mine.iter().any(|r| r.key == donor);
-    let (mut log, mut edits, mut left) = (Vec::new(), Vec::new(), BTreeSet::new());
+    let (mut log, mut edits) = (Vec::new(), Vec::new());
+    if mine.iter().all(|r| r.key != donor) && mine.iter().any(|r| r.key == name) {
+        log.push(format!(
+            "{CLASS}: the sheet has no item of {}, so it may be of another class (Czft's installer adds a car to its donor's); every field of the car's items taken",
+            car.donor
+        ));
+    }
     for r in mine.iter().filter(|r| r.key == name) {
         let Some(t) = theirs.iter().find(|t| t.ty == r.ty && t.key == name) else {
             log.push(format!(
@@ -154,10 +142,7 @@ fn class_xml(
             from: t.xml,
             to: r.xml,
         };
-        let (kept, other): (Vec<Change>, Vec<Change>) = table_diff::changes(item)?
-            .into_iter()
-            .partition(|c| whole || c.field().is_some_and(|f| SHAPE.contains(&f)));
-        left.extend(other.iter().filter_map(|c| c.field().map(str::to_owned)));
+        let kept = table_diff::changes(item)?;
         if !kept.is_empty() {
             let fields: BTreeSet<&str> = kept.iter().filter_map(Change::field).collect();
             log.push(format!(
@@ -170,12 +155,6 @@ fn class_xml(
                 table_diff::put(t.xml, &kept.iter().collect::<Vec<_>>())?,
             ));
         }
-    }
-    if !left.is_empty() {
-        log.push(format!(
-            "{CLASS}: left out {}; the sheet has no item of the donor, so it may be of another class",
-            left.into_iter().collect::<Vec<_>>().join(", ")
-        ));
     }
     if mine.iter().all(|r| r.key != name) {
         log.push(format!("{CLASS}: no item of {}", car.name));
@@ -450,8 +429,9 @@ mod tests {
         )
     }
 
+    /// A sheet without the donor's items: every field of the car's items is taken all the same.
     #[test]
-    fn the_pack_s_lamps_and_box_go_in_the_copy_s_class_item() {
+    fn a_sheet_without_the_donor_s_items_gives_every_field_too() {
         let copied = class_file("czcar", "-1, -2, 0, 0", &["0, 1, 0, 0.5"], 1);
         let pack = class_file(
             "czcar",
@@ -464,18 +444,12 @@ mod tests {
             to: &pack,
         };
         let (out, log) = class_xml(classes, CZCAR).unwrap();
-        let want = class_file(
-            "czcar",
-            "-1, -3, 0, 0",
-            &["0, 1, 1, 0.5", "0, -1, 1, 0.5"],
-            1,
-        );
-        assert_eq!(out.unwrap(), want);
+        assert_eq!(out.unwrap(), pack);
         assert_eq!(
             log,
             [
-                "the class file: item _0x35113883: _0x9C727D67, _0xD54FAEAC of its own",
-                "the class file: left out _0x00000099; the sheet has no item of the donor, so it may be of another class"
+                "the class file: the sheet has no item of donor, so it may be of another class (Czft's installer adds a car to its donor's); every field of the car's items taken",
+                "the class file: item _0x35113883: _0x00000099, _0x9C727D67, _0xD54FAEAC of its own",
             ]
         );
         let other = class_file("other", "-1, -3, 0, 0", &[], 2);

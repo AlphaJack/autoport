@@ -1,6 +1,9 @@
 # start 1
 ## log
 [info +0.00s] fusion / CZ Car: vehiclehandling.zmt: 1 values and 1 fields of its own
+[info +0.00s] fusion / CZ Car: the class file: the sheet has no item of fast, so it may be of another class (Czft's installer adds a car to its donor's); every field of the car's items taken
+[info +0.00s] fusion / CZ Car: the class file: item _0x35113883: _0x00000071 of its own
+[info +0.00s] fusion / CZ Car: the class file: item _0x06B510A2: _0x00000071 of its own
 [info +0.00s] fusion / CZ Car: car copy of fast: 8 add-on files
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -72,7 +75,7 @@ packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e
 packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
 packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
     fast_mid
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 8a02686fc91b356b853cf1cace459f1471501cdaa2c0d2ce6b52bf72037055c6
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
 packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
 packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
@@ -172,7 +175,7 @@ packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e
 packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
 packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
     fast_mid
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 8a02686fc91b356b853cf1cace459f1471501cdaa2c0d2ce6b52bf72037055c6
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
 packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
 packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {

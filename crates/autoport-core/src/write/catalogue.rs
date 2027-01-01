@@ -1,16 +1,17 @@
-//! The vehicle catalogue `lights_and_vehicleinfo` with new vehicles cloned from stock donors (M2).
+//! The vehicle catalogue `lights_and_vehicleinfo` with new vehicles cloned from stock donors.
 //!
 //! The table is one PSO resource (layout and where it is: FORMATS.md -> "The vehicle catalogue").
 //! [`extend`] adds, for each [`AddOn`], a copy of its donor's rows in the pools a vehicle needs to
 //! be known: its group, the appearances and presets linked to the group's family key, and its
 //! model definition, with fresh keys, the add-on's model hash and name, and its `vehicleinfostr`
 //! (and optionally `handlinginfo`) dependency. The new rows are registered in the root vector.
-//! An add-on's own values ([`Set`]) then go in the fields the table's schema names. Wheels, plates,
-//! attachments and a model's own component catalogue are left as the donor's.
+//! An add-on's own values ([`Set`]) then go in the fields the table's schema names. A Vehicle
+//! Forge package's own body ([`Rows::Body`]) takes its body, part, appearance and preset rows
+//! (`body.rs`); any other add-on keeps the donor's wheels, plates and attachments.
 //!
 //! Ported from Vehicle Forge (GPL-3.0, <https://github.com/zexrox/vehicle-forge>, `b1e9ac9`):
-//! `research/startup_family.py` `extend` and `linked_id` (its path without `own_body`,
-//! `early_info`, wheels, plates and labels; classes, years, layouts and paint as [`Set`]s), and the helpers
+//! `research/startup_family.py` `extend` and `linked_id` (its path without `early_info` and
+//! labels; `own_body` in `body.rs`; classes, years, layouts and paint as [`Set`]s), and the helpers
 //! `directory`, `address` and `model` of `research/late_vehicle_package.py`. Differences:
 //! - Vehicle Forge pins the stock table by SHA-256 and the pools by their directory index; here
 //!   the invariants it relies on are read from the table and checked instead: the pools by type
@@ -27,6 +28,8 @@ use crate::hash::{joaat_exact, name_hash};
 use crate::ir::s21::Fragment;
 use vicerpf_core::rpf::Entry;
 
+mod added;
+mod body;
 mod cloning;
 mod errors;
 mod record;
@@ -330,6 +333,8 @@ enum Kind {
     Refs,
     /// A structure laid in place, with these fields of its own.
     Inline(&'static [(usize, Self)]),
+    /// An array of structures of this type.
+    Structs(u32),
 }
 
 /// A row type the writer reads or writes: its tag, its size, and the fields it touches.
@@ -617,6 +622,13 @@ impl<'a> Table<'a> {
                     f.1 & TYPE_CODE == T_ARRAY
                         && fields.get(element).is_some_and(|e| e.1 & TYPE_CODE == want)
                 }
+                ([(_, f)], Kind::Structs(tag)) => {
+                    let element = (f.1 >> ELEMENT_SHIFT) as usize;
+                    f.1 & TYPE_CODE == T_ARRAY
+                        && fields
+                            .get(element)
+                            .is_some_and(|e| e.1 == T_STRUCT && e.2 == tag)
+                }
                 ([(_, f)], Kind::Inline(inner)) => {
                     f.1 == T_STRUCT && self.check_fields(what, f.2, inner).is_ok()
                 }
@@ -678,10 +690,27 @@ impl<'a> Table<'a> {
         Ok(out)
     }
 
-    /// The pools from the root vector's pool to the directory, by address. They must follow each
+    /// Where the pools that can grow start: the root vector's pool, or the first of the pools
+    /// that lead up to it, each less than 16 zero bytes before the next (on 1.0.2.1, the second
+    /// part pool: Vehicle Forge's own body starts there, `startup_family.py` `extend`).
+    fn area_start(&self) -> usize {
+        let mut start = self.blocks[self.refs].at;
+        while let Some(b) = self.blocks.iter().find(|b| {
+            let end = b.at + b.size;
+            b.at < start
+                && end <= start
+                && start - end < ALIGN
+                && self.b[end..start].iter().all(|&c| c == 0)
+        }) {
+            start = b.at;
+        }
+        start
+    }
+
+    /// The pools from [`Self::area_start`] to the directory, by address. They must follow each
     /// other with less than 16 zero bytes between them, and the last end before the directory.
     fn area(&self) -> R<Vec<usize>> {
-        let start = self.blocks[self.refs].at;
+        let start = self.area_start();
         let mut inside: Vec<usize> = (0..self.blocks.len())
             .filter(|&i| (start..self.dir).contains(&self.blocks[i].at))
             .collect();

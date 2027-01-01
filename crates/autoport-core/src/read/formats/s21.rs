@@ -3,8 +3,7 @@
 //!
 //! A car can also come packed in its own DLL ([`dll_files`]).
 
-use std::fmt;
-
+use memchr::memmem;
 use serde_json::Value;
 
 use crate::ir::s21::{
@@ -18,66 +17,47 @@ use crate::le;
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("s21car.json: {0}")]
+    Json(#[source] serde_json::Error),
     /// `at` (a graft, a part or the car) lacks the text `key`.
-    NoText {
-        at: String,
-        key: S21Key,
-    },
+    #[error("s21car.json: {at} has no text `{key}`")]
+    NoText { at: String, key: S21Key },
     /// `at`'s `key` is there but not text.
-    NotText {
-        at: String,
-        key: S21Key,
-    },
-    NotList {
-        key: S21Key,
-    },
+    #[error("s21car.json: {at}: `{key}` is not text")]
+    NotText { at: String, key: S21Key },
+    #[error("s21car.json: `{key}` is not a list")]
+    NotList { key: S21Key },
     /// A graft's `ty` is not a 32-bit number.
-    NotNumber {
-        at: String,
-    },
+    #[error("s21car.json: {at}: `ty` is not a number")]
+    NotNumber { at: String },
+    #[error("not a 64-bit PE image")]
     NotPe,
     /// An `S21PTCH1` file is cut short, or names a file outside the game.
+    #[error("S21PTCH1: {0}")]
     Patch(String),
     /// The DLL's record of `s21car.json` does not read.
+    #[error("the s21car.json record is cut off")]
     RecordCut,
     /// An `S21DIFF1` file is not one, or is cut short or of the wrong length.
+    #[error("{0}")]
     Diff(&'static str),
     /// An `S21REG01` file is not one, or is cut short or of the wrong length.
+    #[error("{0}")]
     Fragment(&'static str),
     /// An `S21PSIN1` file is not one, or is cut short or too long.
+    #[error("{0}")]
     Append(&'static str),
     /// A `.s21walk` file is not one walk entry.
+    #[error("{0}")]
     Walk(&'static str),
     /// A `.s21tints` file is not UTF-8 text.
+    #[error("{0}")]
     Tints(&'static str),
+    #[error("no s21 file table")]
     NoTable,
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "s21car.json: {e}"),
-            Self::NoText { at, key } => write!(f, "s21car.json: {at} has no text `{key}`"),
-            Self::NotText { at, key } => write!(f, "s21car.json: {at}: `{key}` is not text"),
-            Self::NotList { key } => write!(f, "s21car.json: `{key}` is not a list"),
-            Self::NotNumber { at } => write!(f, "s21car.json: {at}: `ty` is not a number"),
-            Self::NotPe => f.write_str("not a 64-bit PE image"),
-            Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
-            Self::RecordCut => f.write_str("the s21car.json record is cut off"),
-            Self::Diff(why)
-            | Self::Fragment(why)
-            | Self::Append(why)
-            | Self::Walk(why)
-            | Self::Tints(why) => f.write_str(why),
-            Self::NoTable => f.write_str("no s21 file table"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -650,11 +630,9 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
         })
     };
     // The record of `s21car.json` points at the name, which comes right before the JSON.
+    let json = memmem::Finder::new(b"s21car.json{");
     let mut from = 0;
-    while let Some(i) = dll[from..]
-        .windows(LAST.len() + 1)
-        .position(|w| w == b"s21car.json{")
-    {
+    while let Some(i) = json.find(&dll[from..]) {
         let name_at = from + i;
         from = name_at + 1;
         let Some(va) = from_off(name_at) else {
@@ -662,7 +640,7 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
         };
         let mut key = va.to_le_bytes().to_vec();
         key.extend_from_slice(&(LAST.len() as u64).to_le_bytes());
-        let Some(last) = dll.windows(key.len()).position(|w| w == key.as_slice()) else {
+        let Some(last) = memmem::find(dll, &key) else {
             continue;
         };
         // Walks back while each record is a name followed by its data.

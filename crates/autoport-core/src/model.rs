@@ -17,7 +17,8 @@ pub use refusal::{Failure, ForgeCheck, ForgeFault, MadeOver, PackError, Refusal}
 pub enum Support {
     /// Can be served now, given the game's files.
     Ready,
-    /// Read and understood; serving it needs a later milestone.
+    /// Read and understood, not served as read: built at start (then [`Support::Ready`] or
+    /// [`Support::Refused`]), or waiting on what it lacks. Why, as the log says it.
     Planned(&'static str),
     /// Will not be loaded, and why.
     Refused(Refusal),
@@ -63,7 +64,8 @@ pub struct Component {
     /// (the V Cars packs').
     pub staged: Option<StagedCopy>,
     /// Whole game files its pack's installer would put in the game's `mods/` folder for it, served
-    /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`).
+    /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`;
+    /// a ViceHook package's loose `data/<mount>/<path>`).
     pub loose: Vec<LooseFile>,
     /// A Vehicle Forge installed add-on's own edits of its car copy, decoded from its
     /// `package.json` when scanned (`read/forge.rs` `edits`).
@@ -95,7 +97,8 @@ pub struct LooseFile {
 /// pack's root. FORMATS.md -> "vise-vfs files".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StagedCopy {
-    /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used.
+    /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used
+    /// ([`Self::chosen`]).
     pub order: u32,
     /// Its `files/` folder.
     pub files: PathBuf,
@@ -119,11 +122,18 @@ impl StagedCopy {
             .map_or_else(|| self.files.clone(), Path::to_path_buf)
     }
 
-    /// The copy used of those `components` have: the highest [`Self::order`], the first of equals.
+    /// The copy used of those `components` have, as the packs' plugin (`gta5cars-<pack>.asi`)
+    /// picks one of the installed copies: the highest [`Self::order`], of equals the greatest
+    /// folder name (bytewise, `0010-vigilante` over `0010-pack2`), the first of the same folder.
     pub fn chosen<'a>(components: impl Iterator<Item = &'a Component>) -> Option<&'a Self> {
         components
             .filter_map(|c| c.staged.as_ref())
-            .min_by_key(|s| std::cmp::Reverse(s.order))
+            .min_by_key(|s| std::cmp::Reverse((s.order, s.folder())))
+    }
+
+    /// The copy's folder name (`0018-supercars`, the parent of [`Self::files`]), as bytes.
+    fn folder(&self) -> &[u8] {
+        (self.files.parent().and_then(Path::file_name)).map_or(&[], |n| n.as_encoded_bytes())
     }
 }
 
@@ -214,9 +224,15 @@ pub enum Skipped {
     /// A Windows loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader and
     /// its forks, carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of its own).
     BundledLoader,
-    /// A loose file of a ViceHook package at a game path (`data/<mount>/<path>`, not
-    /// `data/stream/`): only vicerpf's loader (`vicerpf_mods.dll`) serves those.
+    /// A loose file of a ViceHook package below `data/` that vise-vfs serves at no game path, but
+    /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or
+    /// `data/.vise_cache/`, or in a folder named `patches` or `.disabled`.
     MountedFile,
+    /// A file of a VISE package's `tables/` or `entries/` (a pack's `packages/<id>/`): rows vise-vfs
+    /// merges into the shared tables, and stock entries it serves under new keys.
+    PackageRows,
+    /// A file of a VISE package's `assets/`, which only its own scripts load.
+    PackageAssets,
     /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder
     /// (`registry/<variant>/mods/`): the catalogue and handling with the car's rows, which Autoport
     /// builds itself, or another variant's copy.

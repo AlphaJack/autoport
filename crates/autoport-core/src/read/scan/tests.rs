@@ -189,9 +189,9 @@ fn forge_installed_package() {
     let c = &pack.components[0];
     assert_eq!(c.copy.as_ref().unwrap().donor.as_deref(), Some("phoenix"));
     assert!(
+        !c.notes.iter().any(|n| n.contains("left out")),
+        "{:?}",
         c.notes
-            .iter()
-            .any(|n| n.ends_with("left out: componentCatalog, omitVisuals"))
     );
     // a value Vehicle Forge does not write refuses it
     let mut number = doc.clone();
@@ -568,20 +568,17 @@ fn lncar_add_ons() {
 }
 
 /// ViceHook's package (`vicemod.json`): its `data/stream/` is vise-vfs stream files, its plugin and
-/// Lua mod are set aside, loose files at game paths too; with `data/vicerpf-mod.json` the data is
-/// one vicerpf mod, read once; a manifest the installer refuses is an error.
+/// Lua mod are set aside; with `data/vicerpf-mod.json` the data is one vicerpf mod, read once; a
+/// manifest the installer refuses is an error.
 #[test]
 fn vicehook_packages_frame_formats_read_on_their_own() {
     let host = Memory::new();
     let dir = Path::new("vh");
-    let manifest = r#"{"id":"m4","name":"BMW M4","version":"1.0.0"}"#;
-    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&dir.join("vicemod.json"), VICEMOD);
     host.put(&dir.join("asi").join("M4Tune.asi"), b"MZ");
     host.put(&dir.join("scripts").join("m4").join("main.lua"), "-- lua");
     let data = dir.join("data");
     host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
-    let version = data.join("common").join("data").join("version.txt");
-    host.put(&version, "1");
     let pack = scan(&host, "vh", dir);
     assert!(pack.errors.is_empty(), "{:?}", pack.errors);
     let streams: Vec<_> = (pack.components.iter())
@@ -590,7 +587,6 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
     assert_eq!(streams.len(), 1, "{:?}", pack.components);
     assert_eq!(streams[0].replaces, ["furia"]);
     let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
-    assert_eq!(why(&version), Some(&Skipped::MountedFile));
     assert_eq!(
         why(&dir.join("asi").join("M4Tune.asi")),
         Some(&Skipped::WindowsPlugin)
@@ -599,15 +595,9 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
         why(&dir.join("scripts").join("m4").join("main.lua")),
         Some(&Skipped::Lua)
     );
-    let packs = vec![pack];
-    let report = crate::report::render(&packs, &crate::plan::plan(&packs));
-    assert!(
-        report.contains("ViceHook package, not loaded: version.txt"),
-        "{report}"
-    );
 
     let host = Memory::new();
-    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&dir.join("vicemod.json"), VICEMOD);
     host.put(&data.join("vicerpf-mod.json"), r#"{"name":"m4"}"#);
     host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
     let pack = scan(&host, "vh", dir);
@@ -625,6 +615,59 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
             .errors
             .iter()
             .any(|e| e.to_string().contains("id m 4"))
+    );
+}
+
+/// A ViceHook package's manifest.
+const VICEMOD: &str = r#"{"id":"m4","name":"BMW M4","version":"1.0.0"}"#;
+
+/// ViceHook's loose files at game paths (`data/<mount>/<path>`): one component of whole game files
+/// by their path in the mount; those vise-vfs takes as no mount's set aside, named in the report.
+#[test]
+fn vicehook_loose_files_are_whole_game_files() {
+    let host = Memory::new();
+    let dir = Path::new("vh");
+    host.put(&dir.join("vicemod.json"), VICEMOD);
+    let data = dir.join("data");
+    let version = data.join("common").join("data").join("version.txt");
+    host.put(&version, "1");
+    let archive = data.join("g").join("common.rpf");
+    host.put(&archive, b"RPF8");
+    let top = data.join("readme.txt");
+    host.put(&top, "read me");
+    let textures = data.join("textures").join("notes.txt");
+    host.put(&textures, "notes");
+    let patched = data.join("common").join("patches").join("a.xml");
+    host.put(&patched, "<a/>");
+    let pack = scan(&host, "vh", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let [mounted] = pack.components.as_slice() else {
+        panic!("{:?}", pack.components);
+    };
+    assert_eq!(
+        (mounted.format, mounted.label.as_str()),
+        (Format::MountedFiles, "BMW M4")
+    );
+    let mut at: Vec<(&Path, String, u64)> = (mounted.loose.iter())
+        .map(|l| (l.path.as_path(), l.at.join("/"), l.len))
+        .collect();
+    at.sort();
+    assert_eq!(
+        at,
+        [
+            (version.as_path(), "common/data/version.txt".to_owned(), 1),
+            (archive.as_path(), "g/common.rpf".to_owned(), 4),
+        ]
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    for left in [&top, &textures, &patched] {
+        assert_eq!(why(left), Some(&Skipped::MountedFile), "{}", left.display());
+    }
+    let packs = vec![pack];
+    let report = crate::report::render(&packs, &crate::plan::plan(&packs));
+    assert!(
+        report.contains("ViceHook package, not loaded: ") && report.contains("readme.txt"),
+        "{report}"
     );
 }
 
@@ -731,6 +774,60 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
     }
 }
 
+/// Of equally numbered copies (V Cars 1.3: `0010` for Pack 1, Pack 2 and the Vigilante) the one
+/// with the greatest folder name is staged, as the packs' 1.4.0 plugin picks it, whatever the
+/// packs' order.
+#[test]
+fn of_equally_numbered_copies_the_greatest_folder_name_is_staged() {
+    let host = Memory::new();
+    let packs: Vec<Pack> = [
+        ("a", "0010-pack2"),
+        ("b", "0010-vigilante"),
+        ("c", "0010-pack1"),
+    ]
+    .into_iter()
+    .map(|(id, order)| {
+        let dir = Path::new(id);
+        staged_pack(&host, dir, order, id.as_bytes());
+        scan(&host, id, dir)
+    })
+    .collect();
+    let plan = crate::plan::plan(&packs);
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
+    let catalogues: Vec<_> = (staged.iter())
+        .filter(|s| s.rel.ends_with("/pack1/lights_and_vehicleinfo.zmt"))
+        .collect();
+    assert_eq!(catalogues.len(), 3, "{staged:?}");
+    assert!(catalogues.iter().all(|s| s.src.starts_with("b")));
+}
+
+/// A copy's folder is the plugin's only when it starts with a 4-character number (read as a
+/// `u32`), `-` and a name.
+#[test]
+fn a_copy_s_folder_is_four_characters_of_number_a_dash_and_a_name() {
+    let order = |folder: &str| {
+        let rel = Path::new("mods")
+            .join("gta5cars")
+            .join(folder)
+            .join("files")
+            .join("a.bin");
+        staged::copy_of(&rel).map(|c| c.order)
+    };
+    assert_eq!(order("0018-supercars"), Some(18));
+    assert_eq!(order("0020-pack2-x"), Some(20));
+    assert_eq!(order("+020-pack2"), Some(20));
+    for skipped in [
+        "010-pack1",
+        "00010-pack1",
+        "0010-",
+        "0010",
+        "00a0-pack1",
+        "-010-pack1",
+    ] {
+        assert_eq!(order(skipped), None, "{skipped}");
+    }
+}
+
 /// A Vehicle Forge package outside any `stream` folder, with its installer's prepared install
 /// (the Lamborghini Revuelto add-on C41): the car is a car copy of its template, the first
 /// variant's audio metadata is served whole by its path, and the rest of the registry (its
@@ -817,4 +914,86 @@ fn a_forge_package_with_its_prepared_audio() {
                 && s.src == audio("only")),
         "{staged:?}"
     );
+}
+
+/// A VISE package in a pack (`packages/<id>/`): its `stream/` and `.dgtex` are read as anywhere, its
+/// byte ranges, whole game files and patches are one component; its rows and its scripts' assets
+/// are set aside, its script and plugin as any package's.
+#[test]
+fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
+    let host = Memory::new();
+    let dir = Path::new("p");
+    let pkg = dir.join("packages").join("vp");
+    host.put(
+        &pkg.join("vise.mod.json"),
+        r#"{"schema":"vise.mod.v1","id":"vp"}"#,
+    );
+    host.put(&pkg.join("stream").join("furia_hi.zft"), b"RSC8b...");
+    host.put(&pkg.join("textures").join("furia.dgtex"), b"DGTX");
+    let ranges = pkg.join("ranges");
+    host.put(
+        &ranges.join("ranges.json"),
+        r#"{"schema":"vise.byte_ranges.v1","ranges":[{"file":"levels.rpf","offset":16,"data":"a.dat"}]}"#,
+    );
+    host.put(&ranges.join("a.dat"), b"MVP1");
+    let version = pkg
+        .join("overrides")
+        .join("common")
+        .join("data")
+        .join("version.txt");
+    host.put(&version, "1");
+    host.put(&pkg.join("patches").join("a.vpatch.json"), "{}");
+    let table = pkg.join("tables").join("tables.json");
+    host.put(&table, "{}");
+    let icon = pkg.join("assets").join("icon.png");
+    host.put(&icon, b"PNG");
+    let script = pkg.join("scripts").join("main.luau");
+    host.put(&script, "-- entry\n");
+    let plugin = pkg.join("plugins").join("vp.asi");
+    host.put(&plugin, b"MZ");
+    let pack = scan(&host, "p", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let of = |f: Format| pack.components.iter().filter(move |c| c.format == f);
+    assert_eq!(of(Format::ViseStream).count(), 1, "{:?}", pack.components);
+    assert_eq!(of(Format::ViseTextures).count(), 1, "{:?}", pack.components);
+    let [c] = of(Format::VisePackage).collect::<Vec<_>>()[..] else {
+        panic!("{:?}", pack.components);
+    };
+    assert_eq!(c.label, "vp");
+    assert_eq!(
+        (c.ranges.len(), c.ranges[0].offset, c.ranges[0].len),
+        (1, 16, 4)
+    );
+    assert_eq!(c.ranges[0].data.path, ranges.join("a.dat"));
+    assert_eq!(c.loose.len(), 1);
+    assert_eq!(
+        (c.loose[0].path.as_path(), c.loose[0].at.join("/")),
+        (version.as_path(), "common/data/version.txt".to_owned())
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    assert_eq!(why(&table), Some(&Skipped::PackageRows));
+    assert_eq!(why(&icon), Some(&Skipped::PackageAssets));
+    assert_eq!(why(&script), Some(&Skipped::Luau));
+    assert_eq!(why(&plugin), Some(&Skipped::WindowsPlugin));
+}
+
+/// The textures of the game an `LNcarLoader` car's models name besides their own: held with
+/// `.needs`, read from a headerless model's virtual block by its `virt`, its path in any case.
+#[test]
+fn lncar_models_name_textures_of_the_game() {
+    let host = Memory::new();
+    let dir = Path::new("ln");
+    let car = dir.join("mods").join("mycar");
+    let block = crate::read::formats::lncar::tests::block(7, 9);
+    host.put(
+        &car.join("lncar.json"),
+        format!(
+            r#"{{"name": "mycar", "baseCar": "emerus", "models": {{"hi": "mycar_hi.zft",
+            "mid": {{"path": "m/Mid.zft", "virt": {}}}, "low": "mycar.zft"}}}}"#,
+            block.len()
+        ),
+    );
+    host.put(&car.join("M").join("mid.zft"), block);
+    let pack = scan(&host, "ln", dir);
+    assert_eq!(pack.components[0].requests, [9]);
 }
