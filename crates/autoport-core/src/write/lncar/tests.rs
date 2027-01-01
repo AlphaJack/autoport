@@ -33,7 +33,7 @@ fn a_headerless_model_takes_the_copy_s_header_with_its_sizes() {
 #[test]
 fn paths_match_in_any_case() {
     let m = Model {
-        tier: crate::ir::lncar::Tier::Hi,
+        tier: Tier::Hi,
         path: vec!["Sub".to_owned(), "A.zft".to_owned()],
         virt: None,
     };

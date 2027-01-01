@@ -45,7 +45,7 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
     c.requests = model_textures(fs, dir, &car);
     if !c.requests.is_empty() {
         c.notes.push(format!(
-            "models: {} textures of the game they name besides their own, held with `.needs` beside the stock car's list",
+            "models: textures of the game they name besides their own: {}; held with `.needs` beside the stock car's list",
             c.requests.len()
         ));
     }
