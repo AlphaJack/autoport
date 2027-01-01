@@ -16,7 +16,7 @@ use crate::vise::{OVERRIDES, model_len, short_folder};
 /// The kept components' cars ([`Plan::cars`]), in priority order.
 ///
 /// Each has the files of its component the package stages (`assets`; none when it [`stages`]
-/// nothing); the first of a pack has its pack's scripts ([`script`]).
+/// nothing); the first of a pack has its pack's scripts ([`PackScript`]).
 #[must_use]
 pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     let mut out = Vec::new();
