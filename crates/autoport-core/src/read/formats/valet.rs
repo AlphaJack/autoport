@@ -14,6 +14,7 @@ use vicerpf_core::hash::joaat;
 use crate::ir::glow::{Bar, Glow, Point};
 pub use crate::ir::valet::{Ask, Error, FILE, GLOW, Item, LIGHTS, Shares, Valet};
 use crate::ir::valet::{BAR, CAR, CODE, WHOLE};
+use crate::text::{CHex, c_hex};
 
 const DONOR: &str = "donor";
 const SOUND: &str = "sound";
@@ -48,7 +49,6 @@ const JOINTS: usize = 6;
 /// Longest text Valet hands the script hook.
 const WORDS: usize = 63;
 const COMMENT: char = ';';
-const HEX: u32 = 16;
 const POINT: &str = "point";
 /// Most bars and points Valet reads of it (features.c `F_BARS`, `F_SPOTS`).
 const BARS: usize = 64;
@@ -156,15 +156,19 @@ const KEEP_JOINTS: Key<'_> = Key {
     key: JOINTS_KEY,
 };
 
-/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); `None` for none.
+/// The leading hex number of `v` (`strtoull(v, NULL, 16)`, `_strtoui64` in Valet): negated after
+/// a `-`, the most past 64 bits; `None` for none.
 fn hex_of(v: &str) -> Option<u64> {
-    let v = v.trim_start();
-    let v = v
-        .strip_prefix("0x")
-        .or_else(|| v.strip_prefix("0X"))
-        .unwrap_or(v);
-    let end = v.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(v.len());
-    u64::from_str_radix(&v[..end], HEX).ok()
+    let CHex {
+        negative,
+        magnitude,
+        ..
+    } = c_hex(v)?;
+    Some(match magnitude {
+        None => u64::MAX,
+        Some(m) if negative => m.wrapping_neg(),
+        Some(m) => m,
+    })
 }
 
 /// [`hex_of`], 0 for none.

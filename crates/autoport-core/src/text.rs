@@ -45,15 +45,49 @@ pub const SHA_LEN: usize = 32;
 
 /// The SHA-256 written in hex in `s`, white space around it ignored.
 pub(crate) fn hex32(s: &str) -> Option<[u8; SHA_LEN]> {
-    let s = s.trim();
-    if s.len() != SHA_LEN * 2 {
-        return None;
-    }
     let mut out = [0u8; SHA_LEN];
-    for (i, o) in out.iter_mut().enumerate() {
-        *o = u8::from_str_radix(s.get(i * 2..i * 2 + 2)?, HEX).ok()?;
-    }
+    hex::decode_to_slice(s.trim(), &mut out).ok()?;
     Some(out)
+}
+
+/// `b` in lowercase hex, two digits a byte.
+#[must_use]
+pub fn hex_text(b: &[u8]) -> String {
+    hex::encode(b)
+}
+
+/// A hex number as C's `strtoull` and `strtoul` read it: after white space, a sign, then an
+/// optional `0x` where a digit follows it, then the digits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct CHex<'a> {
+    /// A `-` stood before it: C negates the number.
+    pub(crate) negative: bool,
+    /// The digits' value; `None` when it passes 64 bits.
+    pub(crate) magnitude: Option<u64>,
+    /// What follows the digits.
+    pub(crate) rest: &'a str,
+}
+
+/// The two ways a C hex number may start.
+const HEX_PREFIX: [&str; 2] = ["0x", "0X"];
+
+/// The leading hex number of `s`, as C reads it ([`CHex`]); `None` when no digit is there.
+pub(crate) fn c_hex(s: &str) -> Option<CHex<'_>> {
+    let s = s.trim_start();
+    let negative = s.starts_with('-');
+    let mut s = s.strip_prefix(['-', '+']).unwrap_or(s);
+    if let Some(rest) = HEX_PREFIX.iter().find_map(|p| s.strip_prefix(p))
+        && rest.starts_with(|c: char| c.is_ascii_hexdigit())
+    {
+        s = rest;
+    }
+    let end = s.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(s.len());
+    let (digits, rest) = s.split_at(end);
+    (!digits.is_empty()).then(|| CHex {
+        negative,
+        magnitude: u64::from_str_radix(digits, HEX).ok(),
+        rest,
+    })
 }
 
 /// `v` as a count or an index: `usize::MAX` where it does not fit.
@@ -75,13 +109,7 @@ pub(crate) fn hex64(s: &str) -> Option<u64> {
 
 /// The bytes written in hex in `s`, two digits each.
 pub(crate) fn hex_bytes(s: &str) -> Option<Vec<u8>> {
-    if !s.len().is_multiple_of(2) {
-        return None;
-    }
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(s.get(i..i + 2)?, HEX).ok())
-        .collect()
+    hex::decode(s).ok()
 }
 
 /// Whether `c` may stand in a name the formats' text refers to: an ASCII letter, digit or `_`.
@@ -100,4 +128,31 @@ pub const fn ends_name(c: char) -> bool {
 #[must_use]
 pub fn is_name(s: &str) -> bool {
     !s.is_empty() && s.chars().all(is_name_char)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_hex_numbers_as_c_does() {
+        let h = c_hex("  -0x1fz").unwrap();
+        assert_eq!((h.negative, h.magnitude, h.rest), (true, Some(0x1f), "z"));
+        assert_eq!(c_hex("0xg").unwrap().magnitude, Some(0));
+        assert_eq!(c_hex("+A").unwrap().magnitude, Some(0xa));
+        assert_eq!(c_hex("1ffffffffffffffff").unwrap().magnitude, None);
+        assert_eq!(c_hex(" x"), None);
+    }
+
+    #[test]
+    fn reads_and_writes_hex_bytes() {
+        assert_eq!(hex_bytes("00ff7A"), Some(vec![0, 0xff, 0x7a]));
+        assert_eq!(hex_bytes("abc"), None);
+        assert_eq!(hex_text(&[0, 0xab]), "00ab");
+        assert_eq!(
+            hex32(&format!(" {} ", "0f".repeat(SHA_LEN))),
+            Some([0x0f; SHA_LEN])
+        );
+        assert_eq!(hex32("0f"), None);
+    }
 }

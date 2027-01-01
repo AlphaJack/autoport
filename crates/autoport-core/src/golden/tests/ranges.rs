@@ -65,7 +65,7 @@ fn sha(b: &[u8]) -> [u8; 32] {
 }
 
 fn hex(b: &[u8]) -> String {
-    crate::write::apply::hex(b)
+    crate::text::hex_text(b)
 }
 
 /// A Kagasaki `.dat` of `runs`, with its credits naming the model it replaces.

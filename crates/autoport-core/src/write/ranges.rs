@@ -15,8 +15,9 @@ use sha2::{Digest, Sha256};
 
 use crate::error::FileError;
 use crate::files::Files;
+use crate::text::hex_text;
 use crate::text::{MIB_SHIFT, SHA_LEN, dot_or_empty};
-use crate::write::apply::{Serve, hex};
+use crate::write::apply::Serve;
 
 /// The package folder vise-vfs reads ranges from.
 pub const DIR: &str = "ranges";
@@ -138,14 +139,14 @@ pub fn files(entries: &[Entry]) -> BTreeMap<String, Vec<u8>> {
     }
     let mut ranges = Vec::with_capacity(entries.len());
     for e in entries {
-        let mut name = hex(&Sha256::digest(&e.bytes));
+        let mut name = hex_text(&Sha256::digest(&e.bytes));
         name.truncate(NAME_HEX);
         name.push_str(".bin");
         ranges.push(serde_json::json!({
             "file": e.file,
             "offset": format!("{:#x}", e.offset),
             "data": name,
-            "expect_sha256": hex(&e.stock_sha256),
+            "expect_sha256": hex_text(&e.stock_sha256),
         }));
         out.entry(format!("{DIR}/{name}"))
             .or_insert_with(|| e.bytes.clone());
@@ -213,7 +214,7 @@ mod tests {
             b"ab"
         );
         assert!(self::files(&[]).is_empty());
-        assert_eq!(range["expect_sha256"], hex(&Sha256::digest(b"23")));
+        assert_eq!(range["expect_sha256"], hex_text(&Sha256::digest(b"23")));
         assert!(matches!(
             entries(
                 &host,

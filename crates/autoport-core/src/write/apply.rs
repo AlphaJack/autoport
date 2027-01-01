@@ -13,6 +13,7 @@ use crate::error::{self, FileError};
 use crate::files::{Files, Host};
 use crate::ir::{DataRef, Range};
 use crate::span::Span;
+use crate::text::hex_text;
 
 /// Why a range can't be served: the game or the pack can't be read, or their bytes don't match.
 #[derive(Debug)]
@@ -298,7 +299,12 @@ fn whole_file_check(
     let unreadable = |e| Some(error::at(path)(e));
     let meta = host.meta(path).map_err(unreadable)?;
     let stamp = meta.modified_nanos();
-    let line = format!("{}\t{}\t{stamp}\t{}", hex(sha), meta.len, path.display());
+    let line = format!(
+        "{}\t{}\t{stamp}\t{}",
+        hex_text(sha),
+        meta.len,
+        path.display()
+    );
     let file = cache.join(HASHES);
     let mut passed = host.read_string(&file).unwrap_or_default();
     if passed.lines().any(|l| l == line) {
@@ -322,14 +328,6 @@ fn whole_file_check(
     // a cache: not kept, the file is hashed again next time
     crate::files::write(host, &file, passed).ok();
     Ok(())
-}
-
-pub(crate) fn hex(b: &[u8]) -> String {
-    use std::fmt::Write;
-    b.iter().fold(String::new(), |mut s, x| {
-        write!(s, "{x:02x}").ok();
-        s
-    })
 }
 
 #[cfg(test)]
@@ -443,7 +441,7 @@ mod tests {
         assert!(
             host.read_string(&dir.join(HASHES))
                 .unwrap()
-                .starts_with(&hex(&Sha256::digest(stock)))
+                .starts_with(&hex_text(&Sha256::digest(stock)))
         );
         // Passed once: the cache answers while the file's size and date stay.
         assert!(prepare(&host, &c.ranges, &dir.join("Game"), Cache(&dir)).is_ok());

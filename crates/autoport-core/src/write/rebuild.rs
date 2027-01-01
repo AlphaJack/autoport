@@ -2,7 +2,6 @@
 //! ([`Archives::rewrite_entry`]), and a component's changes rebuilt as loose files.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -293,13 +292,7 @@ fn write_entry(
         .and_then(|t| game.ext(t))
         .or_else(|| untyped_ext(data))
     else {
-        let head = data
-            .iter()
-            .take(HEAD_SHOWN)
-            .fold(String::new(), |mut h, b| {
-                write!(h, "{b:02x}").ok();
-                h
-            });
+        let head = crate::text::hex_text(data.get(..HEAD_SHOWN).unwrap_or(data));
         done.skipped.push(format!(
             "{name}: a type the game's table does not name (starts {head})"
         ));

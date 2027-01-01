@@ -361,9 +361,7 @@ pub fn with_car(
     found: Option<&Result<Found, valet::Error>>,
 ) -> Vec<String> {
     let own = OwnDials(s.grafts.iter().any(|g| {
-        g.like.is_none()
-            && g.file.eq_ignore_ascii_case(DIALS_FILE)
-            && u64::from_str_radix(&g.name, crate::text::HEX).is_ok_and(|k| k == DIALS)
+        g.like.is_none() && g.file.eq_ignore_ascii_case(DIALS_FILE) && hex64(&g.name) == Some(DIALS)
     }));
     let (mut lines, by_valet) = match found {
         None => (Vec::new(), false),

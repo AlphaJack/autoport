@@ -285,7 +285,7 @@ fn file(host: &Memory, f: &Path, out: &mut String) {
         }
         return;
     }
-    let sum = crate::write::apply::hex(&Sha256::digest(&bytes));
+    let sum = crate::text::hex_text(&Sha256::digest(&bytes));
     writeln!(out, "{rel} {} {sum}", bytes.len()).unwrap();
     let ext = f
         .extension()
