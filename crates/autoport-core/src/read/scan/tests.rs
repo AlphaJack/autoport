@@ -175,7 +175,7 @@ fn forge_installed_package() {
     ] {
         let b = format!("RSC8 {f}");
         host.put(&car.join(f), b.as_str());
-        let sum = crate::write::apply::hex(&sha2::Sha256::digest(b.as_bytes()));
+        let sum = crate::text::hex_text(&sha2::Sha256::digest(b.as_bytes()));
         files.insert(f.into(), sum.into());
     }
     let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "mycar",
@@ -533,14 +533,18 @@ fn lncar_add_ons() {
     assert_eq!(c.format, Format::Lncar);
     assert_eq!(c.support, Support::Planned(COPY));
     assert_eq!(c.adds, ["mycar"]);
+    let copy = c.copy.as_ref().unwrap();
     assert_eq!(
-        c.copy,
-        Some(CarCopy {
-            name: "mycar".into(),
-            shown: "My Car".into(),
-            donor: Some("emerus".into()),
-            source: CopySource::Lncar,
-        })
+        (
+            copy.name.as_str(),
+            copy.shown.as_str(),
+            copy.donor.as_deref()
+        ),
+        ("mycar", "My Car", Some("emerus"))
+    );
+    assert!(
+        matches!(&copy.source, CopySource::Lncar(car) if car.models.len() == 3),
+        "{copy:?}"
     );
     let switches = dir.join("mods").join("LNcarLoader").join("cars.json");
     host.put(&switches, r#"{"disabled": ["mycar"]}"#);

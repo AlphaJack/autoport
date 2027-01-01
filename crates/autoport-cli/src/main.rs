@@ -19,13 +19,14 @@ use std::time::Instant;
 use autoport_core::{
     CACHE_DIR,
     cache::Cache,
-    load, load_packs,
+    load::{self, copies},
+    load_packs,
     model::{Pack, Support},
     plan::{self, assets},
-    rebuild_decoded, report,
+    rebuild_decoded, report, session,
     write::apply,
     write::package,
-    write::{copies, overlay, tables},
+    write::{overlay, tables},
 };
 use autoport_io::Disk;
 use clap::{Args, Parser, Subcommand};
@@ -110,6 +111,8 @@ fn run(args: RunArgs) -> ExitCode {
     } = args;
     let mut clock = timings.then(Instant::now);
     let mut packs = load_packs(&Disk, &dir, Cache(&dir.join(CACHE_DIR)));
+    // package updates read over the packages they update, as the session does
+    load::forge_update::pair(&Disk, &mut packs);
     lap(clock.as_mut(), "read");
     if let Some(game) = &game {
         for line in rebuild_decoded(&Disk, &mut packs, game, Cache(&dir.join(CACHE_DIR))) {
@@ -124,7 +127,12 @@ fn run(args: RunArgs) -> ExitCode {
     lap(clock.as_mut(), "plan");
     // tables two kept cars change: merged (`tables.rs`), as the session does
     let tables = game.as_ref().map_or_default(|t| {
-        tables::merge(&Disk, &packs, &mut plan, t, Cache(&dir.join(CACHE_DIR)))
+        tables::merge(
+            &Disk,
+            &mut session::table_sharers(&packs, &mut plan),
+            t,
+            Cache(&dir.join(CACHE_DIR)),
+        )
     });
     lap(clock.as_mut(), "tables");
     if let Some(game) = &game {
@@ -176,9 +184,14 @@ fn run(args: RunArgs) -> ExitCode {
     }
     lap(clock.as_mut(), "report");
     // the new cars' shared tables and the vehicle pool (`copies.rs`)
-    let mut shared = game
-        .as_ref()
-        .map_or_default(|t| copies::shared(&Disk, &packs, &plan, t, Cache(&dir.join(CACHE_DIR))));
+    let mut shared = game.as_ref().map_or_default(|t| {
+        copies::shared(
+            &Disk,
+            &session::kept(&packs, &plan),
+            t,
+            Cache(&dir.join(CACHE_DIR)),
+        )
+    });
     lap(clock.as_mut(), "shared tables");
     for line in shared.log.iter().chain(&tables.log) {
         println!("{line}");
@@ -265,7 +278,7 @@ fn run(args: RunArgs) -> ExitCode {
             ),
             Err(e) => {
                 failed = true;
-                let e = apply::explain(&Disk, e, &packs, at.pack, c);
+                let e = report::explain(&Disk, e, &packs, at.pack, c);
                 println!("  {} / {}: {e}", packs[at.pack].id, c.label);
             }
         }

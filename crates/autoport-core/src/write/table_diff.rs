@@ -6,38 +6,22 @@
 //! Packs that ship a whole table (Czft's `vehiclehandling` and class file) are read this way into
 //! the rows of their own car (`write/czft.rs`).
 
-use std::fmt;
 use std::ops::Range;
 
 use crate::xml::{self, Node, element, elements};
 
 use crate::names::MetaTag;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Xml(xml::Error),
+    #[error("{0}")]
+    Xml(#[from] xml::Error),
     /// The root has no such list.
+    #[error("the table has no list {0}")]
     NoList(String),
     /// A row has no node at a change's place.
+    #[error("the row has no {0}")]
     NoNode(String),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Xml(e) => write!(f, "{e}"),
-            Self::NoList(l) => write!(f, "the table has no list {l}"),
-            Self::NoNode(at) => write!(f, "the row has no {at}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<xml::Error> for Error {
-    fn from(e: xml::Error) -> Self {
-        Self::Xml(e)
-    }
 }
 
 /// A typed item of a table's list, its text borrowed from the table's.

@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::ir::engine::EngineSound;
-use crate::ir::{ForgeEdits, Format, Range, recipe};
+use crate::ir::forge_update::ForgeUpdate;
+use crate::ir::{ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
 
@@ -69,6 +70,11 @@ pub struct Component {
     pub forge: Option<ForgeEdits>,
     /// Its car's own recorded engine sound, when the pack ships one (a hazey sound pack).
     pub engine: Option<EngineSound>,
+    /// What a Vehicle Forge package update says of the package it updates, when it is one (the
+    /// Revuelto's C69): paired with that package when loaded (`load/forge_update.rs`).
+    pub update: Option<ForgeUpdate>,
+    /// The folder of the models of the update paired with it, read over its own.
+    pub updated: Option<PathBuf>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -137,8 +143,8 @@ pub struct CarCopy {
 pub enum CopySource {
     /// Nothing: the component's folder is a vicerpf mod, the copy itself.
     ModFolder,
-    /// An installer's `modifs.zip` (the component's path) with its `liste.txt`.
-    Liste,
+    /// An installer's `modifs.zip` (the component's path) with its `liste.txt`, decoded.
+    Liste(Arc<installer::Installer>),
     /// The pack's own models, `<name>.zft`, `_mid`, `_hi` in the component's folder.
     Models,
     /// The pack's own models in the component's zip (a `.bikepack`), in any folder of it.
@@ -149,8 +155,9 @@ pub enum CopySource {
     /// An `OpenSix` vehicle pack's models: the component's file, or its entry of this path when the
     /// file is a package (`.o6mod`).
     OpenSix(Option<String>),
-    /// An `lncar.json` (the component's folder holds it): the models it names over the copy's.
-    Lncar,
+    /// An `lncar.json` (the component's folder holds it), decoded: the models it names over the
+    /// copy's.
+    Lncar(Arc<lncar::Lncar>),
 }
 
 impl Component {
@@ -181,6 +188,8 @@ impl Component {
             loose: Vec::new(),
             forge: None,
             engine: None,
+            update: None,
+            updated: None,
         }
     }
 }

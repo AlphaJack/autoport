@@ -4,15 +4,15 @@
 //! Layout and checks: `FORMATS.md`, "Car recipe (`installer/car.json`)". Pure: the caller reads the
 //! game's pieces and the pack's patches, and writes what is built.
 
-use std::fmt;
 use std::io::Read as _;
 
 use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
+use crate::hash::sha256 as digest;
+use crate::le;
 use crate::names::CarJsonKey as Key;
 use crate::text::{SHA_LEN, hex_bytes, hex32};
 
@@ -49,38 +49,26 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{FILE}: {0}", FILE = FILE)]
+    Json(#[source] serde_json::Error),
     /// A key the recipe needs is missing or of another type (`tables[2].sha`).
+    #[error("{FILE}: {0} missing or not of its type", FILE = FILE)]
     Key(String),
     /// A piece, a part or a table is larger than [`MAX_FILE`].
+    #[error("{0}: too big")]
     TooBig(String),
     /// A deflated piece or a patch does not inflate.
+    #[error("{0}: does not inflate")]
     Inflate(String),
     /// The game's bytes are not the ones the recipe was made for (another game version).
+    #[error("{0}: the game's bytes are not the ones the recipe was made for; another game version")]
     NotStock(String),
     /// A patch of `installer/parts` is damaged, or its result is not the part the recipe names.
+    #[error("{0}: damaged patch; download the pack again")]
     Patch(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{FILE}: {e}"),
-            Self::Key(at) => write!(f, "{FILE}: {at} missing or not of its type"),
-            Self::TooBig(what) => write!(f, "{what}: too big"),
-            Self::Inflate(what) => write!(f, "{what}: does not inflate"),
-            Self::NotStock(what) => write!(
-                f,
-                "{what}: the game's bytes are not the ones the recipe was made for; another game version"
-            ),
-            Self::Patch(what) => write!(f, "{what}: damaged patch; download the pack again"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// How a piece of a game archive is stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -355,11 +343,6 @@ pub fn join(piece: Piece, bytes: &[u8], out: &mut Vec<u8>) -> Result<(), Error> 
     Ok(())
 }
 
-/// The SHA-256 of `b`.
-pub(crate) fn digest(b: &[u8]) -> Sha {
-    Sha256::digest(b).into()
-}
-
 /// Changes the joined pieces of `t` into the table, every change and the result checked.
 ///
 /// # Errors
@@ -397,9 +380,8 @@ pub fn build_table(t: &Table, mut d: Vec<u8>, pair: Pair) -> Result<Vec<u8>, Err
 /// The `i32` at word `n` of a patch, as a size.
 fn word(r: &[u8], n: usize) -> Option<usize> {
     let at = n.checked_mul(WORD)?;
-    let end = at.checked_add(WORD)?;
-    let b: [u8; WORD] = r.get(at..end)?.try_into().ok()?;
-    usize::try_from(i32::from_le_bytes(b)).ok()
+    let v = le::i32_at(r, at).ok()?;
+    usize::try_from(v).ok()
 }
 
 /// Builds `p` from the game's stock file and the pack's patch: copies of the stock bytes, then a

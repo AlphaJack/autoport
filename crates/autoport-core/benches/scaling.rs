@@ -4,8 +4,8 @@
 //! - `archive`: the read of a pack archive through the host's files, `unpack::unpack`, with
 //!   `unpack::sniff` and `unpack::entries`
 //! - `packs`: pack folders read (`load::load_packs`, with `scan::scan_with`, which `scan::scan`
-//!   calls) and turned into the car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet
-//!   runtime nodes (`valet::runtimes`), the staging of the kept components (their cars'
+//!   calls), package updates paired with their packages (`forge_update::pair`), turned into the
+//!   car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet runtime nodes (`session::valet_runtimes`), the staging of the kept components (their cars'
 //!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), their
 //!   packs' own scripts (`pack_script::carry`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
@@ -33,7 +33,8 @@ use autoport_core::load;
 use autoport_core::plan::{self, assets};
 use autoport_core::read::unpack;
 use autoport_core::report;
-use autoport_core::write::{metadata, pack_script, package, runtime, tables, valet};
+use autoport_core::session;
+use autoport_core::write::{metadata, pack_script, package, runtime, tables};
 use bench_support::{ExitCode, Phased, Work, callgrind, phase};
 
 /// The smallest input: small, so each function is judged on its own cost, which shows a quadratic
@@ -64,13 +65,14 @@ fn packs(n: usize) -> Work {
     let host = Memory::new();
     shapes::pack_folders(&host, n);
     Box::new(move || {
-        let packs = phase(|| {
+        let mut packs = phase(|| {
             black_box(load::load_packs(
                 &host,
                 Path::new(shapes::PACKS),
                 Cache(Path::new(shapes::CACHE)),
             ))
         })?;
+        phase(|| load::forge_update::pair(&host, &mut packs))?;
         phase(|| {
             black_box(
                 packs
@@ -81,7 +83,7 @@ fn packs(n: usize) -> Work {
             )
         })?;
         let mut plan = phase(|| black_box(plan::plan(&packs)))?;
-        phase(|| black_box(valet::runtimes(&host, &packs, &mut plan)))?;
+        phase(|| black_box(session::valet_runtimes(&host, &packs, &mut plan)))?;
         let cars = phase(|| black_box(assets::cars(&host, &packs, &plan)))?;
         let files = phase(|| black_box(package::stage(&cars)))?;
         phase(|| black_box(runtime::script(&cars)))?;

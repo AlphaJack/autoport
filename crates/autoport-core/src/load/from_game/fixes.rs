@@ -205,7 +205,7 @@ mod tests {
         assert_eq!(lite.sections[0].redirects[0].record, [2; 20]);
         assert_eq!(files[0].data, [base.join("levels.o6tail")]);
         assert_eq!(
-            (edits[0].file.as_str(), edits[0].edits.is_empty()),
+            (edits[0].file.as_str(), edits[0].edits.blocks.is_empty()),
             ("levels.rpf", true)
         );
         host.put(&fix.join(opensix::LIST), list("24", 2));

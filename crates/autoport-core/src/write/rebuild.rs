@@ -2,7 +2,6 @@
 //! ([`Archives::rewrite_entry`]), and a component's changes rebuilt as loose files.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -18,16 +17,17 @@ use crate::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
-use crate::ir::Range;
-use crate::read::formats::ctex;
-use crate::read::formats::dfx2;
-use crate::read::formats::opensix::{self, Add, Appended as AppendedFile, Redirect};
+use crate::ir::ctex::{self, Pools};
+use crate::ir::opensix::{self, Add, Appended as AppendedFile, Redirect};
+use crate::ir::{Range, dfx2};
 use crate::span::Span;
 
 mod edited;
 mod errors;
+mod pieces;
 use edited::Edited;
-pub use errors::{EditError, RebuildError, RewriteError};
+pub use errors::{ChangeError, EditError, RebuildError, RewriteError};
+pub use pieces::PiecesError;
 
 impl Archives {
     /// The bytes to lay over `entry`'s stored bytes so the game reads `new` from it: every chunk
@@ -182,7 +182,7 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String
     format!(
         "{}\n{}",
         crate::write::overlay::NOTES,
-        crate::read::memo::file_stamps(fs, paths)
+        crate::files::file_stamps(fs, paths)
     )
 }
 
@@ -292,13 +292,7 @@ fn write_entry(
         .and_then(|t| game.ext(t))
         .or_else(|| untyped_ext(data))
     else {
-        let head = data
-            .iter()
-            .take(HEAD_SHOWN)
-            .fold(String::new(), |mut h, b| {
-                write!(h, "{b:02x}").ok();
-                h
-            });
+        let head = crate::text::hex_text(data.get(..HEAD_SHOWN).unwrap_or(data));
         done.skipped.push(format!(
             "{name}: a type the game's table does not name (starts {head})"
         ));
@@ -313,21 +307,13 @@ fn write_entry(
     Ok(())
 }
 
-/// A texture pool (`.ttpf`), not an archive.
-fn is_pool(file: &str) -> bool {
-    Path::new(file)
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"))
-}
-
 /// Writes a `.dgtex` (vise-textures, replace) for every texture of a pool the ranges change. Each
 /// range must be whole stored chunks or whole records of the pool (an s21 `.s21patch` changes a
 /// livery's chunks and its record's format); chunks of a changed texture the pack leaves alone
 /// are the game's own.
 fn pool_textures(
     host: &dyn Host,
-    game_dir: &Path,
-    serve: Vec<crate::write::apply::Serve>,
+    (serve, mut pools): (Vec<crate::write::apply::Serve>, Pools),
     out: &Path,
     done: &mut Rebuilt,
 ) -> Result<(), RebuildError> {
@@ -336,9 +322,10 @@ fn pool_textures(
         by_file.entry(s.file.clone()).or_default().push(s);
     }
     for (file, serve) in by_file {
-        let path = find_game_file(host, game_dir, &file)
+        let ctex::GamePool { path, pool } = pools
+            .remove(&file)
             .ok_or_else(|| RebuildError::NoPool(file.clone()))?;
-        let mut pool = ctex::read_pool_file(host, &path)?;
+        let mut pool = pool?;
         let PoolChanges {
             chunks: changed,
             records,
@@ -361,11 +348,12 @@ fn pool_textures(
         let rel = file.replace('/', "\\");
         for key in textures {
             let tex = pool_texture(&pool, &file, host, &path, key, &changed)?;
-            let dgtex =
-                ctex::to_dgtex(&tex, &pool, &rel).ok_or_else(|| RebuildError::NoTexture {
+            let dgtex = crate::write::dgtex::to_dgtex(&tex, &pool, &rel).ok_or_else(|| {
+                RebuildError::NoTexture {
                     file: file.clone(),
                     key,
-                })??;
+                }
+            })??;
             crate::files::write(host, &out.join(format!("0x{key:016x}.dgtex")), dgtex)?;
             done.files += 1;
         }
@@ -507,28 +495,29 @@ fn finish(
 
 /// Rebuilds the resources a `patches.txt` component changes into `out` as loose files for vise-vfs.
 ///
-/// They are named by resource (`<name>.<ext>`, `0x<key>.<ext>` when the name is not known). `game`
-/// is opened only when the inputs changed since the last rebuild.
+/// They are named by resource (`<name>.<ext>`, `0x<key>.<ext>` when the name is not known).
+/// `pack` is the component's folder and `ranges` its pieces; `game` is opened only when the inputs
+/// changed since the last rebuild.
 ///
 /// # Errors
 /// A piece does not fall on a chunk of the player's game (another version), the game can't be
 /// read, or nothing could be rebuilt.
 pub fn rebuild_patches(
     host: &dyn Host,
-    c: &crate::model::Component,
+    (pack, ranges): (&Path, &[Range]),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     out: &Path,
 ) -> Result<Rebuilt, RebuildError> {
-    let raw: Vec<&Range> = c.ranges.iter().collect();
-    let inputs = stamp(host, &c.path, &raw, game_dir);
+    let raw: Vec<&Range> = ranges.iter().collect();
+    let inputs = stamp(host, pack, &raw, game_dir);
     if let Some(r) = cached(host, out, &inputs) {
         return Ok(r);
     }
     let game = open_game(host, game_dir, game)?;
     // pieces per resource, in the order the pack lists them
     let mut groups: Vec<(ChunkAt, Vec<(usize, &Range)>)> = Vec::new();
-    for r in &c.ranges {
+    for r in ranges {
         let at = game.chunk_at(&r.file, r.offset)?;
         if u64::from(at.entry.chunks[at.chunk].size) != r.len {
             return Err(RebuildError::ChunkSize {
@@ -557,11 +546,8 @@ pub fn rebuild_patches(
             .iter()
             .filter_map(|(_, r)| Some(r.data.path.file_stem()?.to_string_lossy().into_owned()))
             .collect();
-        let name = crate::read::formats::patches_txt::resource_name(
-            e.name,
-            stems.iter().map(String::as_str),
-        )
-        .unwrap_or_else(|| format!("0x{:016x}", e.name));
+        let name = crate::game::stock::resource_name(e.name, stems.iter().map(String::as_str))
+            .unwrap_or_else(|| format!("0x{:016x}", e.name));
         let data: Vec<bytes::Bytes> = pieces
             .iter()
             .map(|(_, r)| crate::write::apply::load(host, &r.data))
@@ -572,10 +558,11 @@ pub fn rebuild_patches(
             .map(|((k, _), d)| (*k, &d[..]))
             .collect();
         let stock = game.read(at)?;
-        let decoded = crate::read::formats::patches_txt::put_chunks(&stock, &at.sizes(), &pieces)
-            .map_err(|error| RebuildError::Pieces {
-            name: name.clone(),
-            error,
+        let decoded = pieces::put_chunks(&stock, &at.sizes(), &pieces).map_err(|error| {
+            RebuildError::Pieces {
+                name: name.clone(),
+                error,
+            }
         })?;
         write_entry(host, game, out, (at.archive, e), &name, &decoded, &mut done)?;
     }
@@ -585,8 +572,8 @@ pub fn rebuild_patches(
 /// Rebuilds the archive entries a raw-range component changes into `out` as loose files.
 ///
 /// This is for hosts that cannot serve byte ranges. Raw-range components are byte patches, XOR
-/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]), `pack`
-/// its file or folder. The ranges are checked against the stock bytes first, as when they are
+/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]),
+/// `stock_pools` the game's texture pools they change, read, and `pack` its file or folder. The ranges are checked against the stock bytes first, as when they are
 /// served.
 ///
 /// # Errors
@@ -595,7 +582,7 @@ pub fn rebuild_patches(
 pub fn rebuild_ranges(
     host: &dyn Host,
     pack: &Path,
-    raw: &[&Range],
+    (raw, stock_pools): (&[&Range], Pools),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     cache: Cache<'_>,
@@ -615,7 +602,7 @@ pub fn rebuild_ranges(
     let mut pools: Vec<crate::write::apply::Serve> = Vec::new();
     for s in prepared.serve {
         // texture pools are no archives: their textures are staged for vise-textures
-        if is_pool(&s.file) {
+        if ctex::is_pool(&s.file) {
             pools.push(s);
             continue;
         }
@@ -652,9 +639,9 @@ pub fn rebuild_ranges(
     }
     fresh(host, out)?;
     let mut done = Rebuilt::default();
-    pool_textures(host, game_dir, pools, out, &mut done)?;
+    pool_textures(host, (pools, stock_pools), out, &mut done)?;
     for (archive, e, patches) in groups {
-        let name = crate::read::formats::patches_txt::resource_name(e.name, [])
+        let name = crate::game::stock::resource_name(e.name, [])
             .unwrap_or_else(|| format!("0x{:016x}", e.name));
         let decoded =
             game.read_patched(archive, &e, patches)
@@ -719,11 +706,11 @@ pub struct FileEdits {
 /// game's executable, each game file and the data appended to it, and the edits of that data.
 fn redirect_inputs(
     host: &dyn Host,
-    c: &crate::model::Component,
+    pack: &Path,
     (files, edits): (&[AppendedFile], &[FileEdits]),
     game_dir: &Path,
 ) -> String {
-    let mut paths = vec![c.path.join(opensix::LIST), game_dir.join(EXE)];
+    let mut paths = vec![pack.join(opensix::LIST), game_dir.join(EXE)];
     for a in files {
         paths.extend(a.data.iter().cloned());
         paths.extend(find_game_file(host, game_dir, &a.file));
@@ -731,7 +718,7 @@ fn redirect_inputs(
     paths.extend(edits.iter().flat_map(|e| e.parts.iter().cloned()));
     format!(
         "{REDIRECTS_VERSION}\n{}",
-        crate::read::memo::file_stamps(host, paths)
+        crate::files::file_stamps(host, paths)
     )
 }
 
@@ -774,21 +761,21 @@ fn read_entry(
 
 /// Rebuilds the entries an `OpenSix` Lite component redirects and adds into `out` as loose files.
 ///
-/// They are read from the game's files with the pack's data appended, and with the changes of the
-/// edits of that data when the component is a car fix.
+/// They are read from the game's files with the pack's data appended (`pack` is the component's
+/// folder), and with the changes of the edits of that data when the component is a car fix.
 ///
 /// # Errors
 /// A game file is not the one the pack was made for, an entry's archive is not in the game,
 /// an entry does not decode, or the edits are not for that data.
 pub fn rebuild_redirects(
     host: &dyn Host,
-    c: &crate::model::Component,
+    pack: &Path,
     (redirects, adds, files, edits): (&[Redirect], &[Add], &[AppendedFile], &[FileEdits]),
     game_dir: &Path,
     game: &mut Option<Result<Archives, OpenError>>,
     out: &Path,
 ) -> Result<Rebuilt, RebuildError> {
-    let inputs = redirect_inputs(host, c, (files, edits), game_dir);
+    let inputs = redirect_inputs(host, pack, (files, edits), game_dir);
     if let Some(r) = cached(host, out, &inputs) {
         return whole(r);
     }
@@ -830,7 +817,7 @@ pub fn rebuild_redirects(
                 .patched_entries(&game.exe, &patches)
                 .map_err(Error::Archive)?
             {
-                let known = crate::read::formats::patches_txt::resource_name(e.name, []);
+                let known = crate::game::stock::resource_name(e.name, []);
                 let by_key = known.is_none();
                 let name = known.unwrap_or_else(|| format!("0x{:016x}", e.name));
                 let data = read_entry(&game.exe, (&ar, &e), edited.as_ref(), &name)?;
@@ -1055,12 +1042,11 @@ mod tests {
             add,
             mut file,
         } = redirected(&host, crate::fixture::CAR);
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let rebuilt = rebuild_redirects(
             &host,
-            &comp,
+            &dir,
             (
                 std::slice::from_ref(&redirect),
                 std::slice::from_ref(&add),
@@ -1084,7 +1070,7 @@ mod tests {
         assert!(matches!(
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (&[redirect], &[], &[file], &[]),
                 &dir,
                 &mut game,
@@ -1115,7 +1101,7 @@ mod tests {
         vec![FileEdits {
             file: "levels.rpf".into(),
             parts: Vec::new(),
-            edits: dfx2::Edits::read(&stored).unwrap(),
+            edits: crate::read::formats::dfx2::parse(&stored).unwrap(),
         }]
     }
 
@@ -1139,7 +1125,6 @@ mod tests {
             .map(|c| u64::from(c.stored + c.pad))
             .sum();
         let at = entry.stored - chunked;
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixFix, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let lists = (
@@ -1150,7 +1135,7 @@ mod tests {
         let fixed = edits(at, (first.stored, first.size), first.codec);
         let rebuilt = rebuild_redirects(
             &host,
-            &comp,
+            &dir,
             (lists.0, lists.1, lists.2, &fixed),
             &dir,
             &mut game,
@@ -1167,7 +1152,7 @@ mod tests {
         assert!(matches!(
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (lists.0, lists.1, lists.2, &other),
                 &dir,
                 &mut game,
@@ -1205,13 +1190,12 @@ mod tests {
             (first.stored, first.size),
             first.codec,
         );
-        let comp = crate::model::Component::new(crate::ir::Format::OpenSixLite, dir.clone(), "car");
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let run = |game: &mut Option<Result<Archives, OpenError>>| {
             rebuild_redirects(
                 &host,
-                &comp,
+                &dir,
                 (
                     std::slice::from_ref(&redirect),
                     &[],
@@ -1304,8 +1288,17 @@ mod tests {
             dir.join("built"),
             dir.join("cache"),
         );
-        let rebuild =
-            |out: &Path| rebuild_ranges(&host, &pack, &raw, &dir, &mut None, Cache(&cache), out);
+        let rebuild = |out: &Path| {
+            rebuild_ranges(
+                &host,
+                &pack,
+                (&raw, Pools::new()),
+                &dir,
+                &mut None,
+                Cache(&cache),
+                out,
+            )
+        };
         let done = rebuild(&out).unwrap();
         assert_eq!(
             done,
@@ -1368,7 +1361,7 @@ mod tests {
         let e = rebuild_ranges(
             &host,
             &dir.join("packs"),
-            &[&index],
+            (&[&index], Pools::new()),
             &dir,
             &mut None,
             Cache(&dir.join("cache")),
@@ -1393,11 +1386,12 @@ mod tests {
     /// refused.
     #[test]
     fn pool_chunks_and_records_make_one_texture() {
+        use crate::read::formats::ctex::{game_pools, read_pool, tests::pool as stock_pool};
         use std::io::Write as _;
         let host = Memory::new();
         let game = Path::new("game");
         let file = "data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf";
-        let stock = ctex::tests::pool();
+        let stock = stock_pool();
         host.put(
             &game
                 .join("data")
@@ -1406,7 +1400,8 @@ mod tests {
                 .join("ttdb_vehicles_loose_0_1.ttpf"),
             stock.clone(),
         );
-        let pool = ctex::read_pool(&mut stock.as_slice()).unwrap();
+        let pool = read_pool(&mut stock.as_slice()).unwrap();
+        let pools = || game_pools(&host, game, std::iter::once(file));
         // texture 0x20: chunks 0x1000 (4 KiB, 0x800 stored), 0x1800 (8 KiB), 0x2000 (4 KiB, 0x400)
         let chunk = |fill: u8, size: usize, stored: usize| {
             let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
@@ -1432,7 +1427,7 @@ mod tests {
         ];
         let out = Path::new("out");
         let mut done = Rebuilt::default();
-        pool_textures(&host, game, parts, out, &mut done).unwrap();
+        pool_textures(&host, (parts, pools()), out, &mut done).unwrap();
         assert_eq!(done.files, 1);
         let d = host.get(&out.join("0x0000000000000020.dgtex")).unwrap();
         let mut want = record;
@@ -1449,8 +1444,7 @@ mod tests {
         moved[8] ^= 1;
         let e = pool_textures(
             &host,
-            game,
-            vec![serve(pool.records_at, moved.to_vec())],
+            (vec![serve(pool.records_at, moved.to_vec())], pools()),
             out,
             &mut done,
         )
@@ -1462,8 +1456,7 @@ mod tests {
         // half a record
         let e = pool_textures(
             &host,
-            game,
-            vec![serve(pool.records_at, record[..8].to_vec())],
+            (vec![serve(pool.records_at, record[..8].to_vec())], pools()),
             out,
             &mut done,
         )

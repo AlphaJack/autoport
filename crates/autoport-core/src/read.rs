@@ -3,12 +3,11 @@
 
 pub mod audio;
 pub mod cars;
+pub mod czft;
 pub mod forge;
 pub mod formats;
 pub mod memo;
-pub mod register;
 pub mod rows;
 pub mod scan;
-pub mod table_diff;
 pub mod unpack;
 pub mod v_meta;

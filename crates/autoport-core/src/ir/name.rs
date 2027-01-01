@@ -60,3 +60,10 @@ impl fmt::Display for ModelName {
         f.write_str(&self.0)
     }
 }
+
+/// A car made over a donor: the donor's short name, and the new car's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Renaming<'a> {
+    pub donor: &'a str,
+    pub name: &'a str,
+}

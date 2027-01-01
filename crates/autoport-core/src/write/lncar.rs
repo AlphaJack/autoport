@@ -1,17 +1,17 @@
-//! An `LNcarLoader` add-on (`lncar.json`) over the car copy of its `baseCar`: the models it names
-//! over the copy's, and the sound it names as its model definition's `audioNameHash`, in its
-//! `vehicleinfo` record and its catalogue row. As `LNbuild` (`src/builder/src/main.rs`) does, but
-//! for what FORMATS.md -> "`LNcarLoader` (`lncar.json`)" says is left out.
+//! An `LNcarLoader` add-on (`lncar.json`) over the car copy of its `baseCar`.
+//!
+//! The models it names go over the copy's, and the sound it names is its model definition's
+//! `audioNameHash`, in its `vehicleinfo` record and its catalogue row. As `LNbuild`
+//! (`src/builder/src/main.rs`) does, but for what FORMATS.md -> "`LNcarLoader` (`lncar.json`)" says
+//! is left out.
 
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+use std::path::Path;
 
 use vicerpf_cars::write::{loose_resource, read_loose};
 
-use super::{Error, Files, R};
-use crate::error;
-use crate::model::CarCopy;
-use crate::read::formats::lncar::{self, Lncar, Model};
-use crate::read::rows;
+use crate::error::{self, FileError};
+use crate::ir::lncar::{FILE, Lncar, Model, Tier};
 use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
 use crate::write::catalogue::{self, Set, Value};
@@ -23,32 +23,35 @@ const VEHICLEINFO: &str = "vehicleinfo";
 /// The size words of a loose resource's `RSC8` header (vicerpf-cars `loose_header`).
 const SIZE_WORDS: std::ops::Range<usize> = 8..16;
 
-/// The `lncar.json` of the folder `dir`, any case.
-fn manifest_path(fs: &dyn crate::files::Files, dir: &Path) -> PathBuf {
-    fs.list(dir)
-        .ok()
-        .into_iter()
-        .flatten()
-        .find(|p| {
-            p.file_name()
-                .is_some_and(|n| n.eq_ignore_ascii_case(lncar::FILE))
-        })
-        .unwrap_or_else(|| dir.join(lncar::FILE))
+/// The car copy's files, by path.
+type Files = BTreeMap<String, Vec<u8>>;
+
+type R<T> = Result<T, Error>;
+
+/// Why a model of the manifest can't go over the copy's.
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    /// A model with no `RSC8` header and no `virt` to make one.
+    #[error("{FILE}: model `{0}`: no RSC8 header and no `virt`; the loader needs one of them", FILE = FILE)]
+    NoVirt(Tier),
+    /// The car copy has no model of this tier to take the header of.
+    #[error("model `{0}`: the car copy has none to take the header of")]
+    NoStockModel(Tier),
+    /// The model does not fit the header made for it.
+    #[error("model `{tier}`: {why}")]
+    Header { tier: Tier, why: String },
+    /// A model of the add-on does not read.
+    #[error("{0}")]
+    File(#[from] FileError),
+    /// The sound does not go in the model definition.
+    #[error("{0}")]
+    Catalogue(#[source] catalogue::Error),
 }
 
-/// The manifest of the add-on in `dir`.
-fn manifest(fs: &dyn crate::files::Files, dir: &Path) -> R<Lncar> {
-    let f = manifest_path(fs, dir);
-    let bytes = fs.read(&f).map_err(error::at(&f))?;
-    lncar::read(&bytes).map_err(Error::Lncar)
-}
-
-/// The catalogue value of the add-on in `dir`: its sound (none when its manifest does not read;
-/// the build has refused it then).
-pub(super) fn catalogue_sets(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Set> {
-    manifest(fs, dir)
-        .ok()
-        .and_then(|m| m.audio_hash())
+/// The catalogue value of the add-on `car`: its sound.
+#[must_use]
+pub fn catalogue_sets(car: &Lncar) -> Vec<Set> {
+    car.audio_hash()
         .map(|h| Set {
             rows: catalogue::Rows::Model,
             field: AUDIO_FIELD.to_owned(),
@@ -58,19 +61,26 @@ pub(super) fn catalogue_sets(fs: &dyn crate::files::Files, dir: &Path) -> Vec<Se
         .collect()
 }
 
-/// The add-on in `dir` over its car copy's `files`: its models in place of the copy's, and its
-/// sound in the copy's `vehicleinfo`. What is left out goes in `log`.
-pub(super) fn over_copy(
+/// The add-on `car` in `dir` over its car copy's `files`: its models in place of the copy's, and
+/// its sound in the copy's `vehicleinfo`. What is left out goes in `log`.
+///
+/// # Errors
+/// A model does not read or takes no header, or the sound does not go in the model definition.
+pub fn over_copy(
     fs: &dyn crate::files::Files,
     dir: &Path,
-    copy: &CarCopy,
+    car: &Lncar,
     files: &mut Files,
     log: &mut Vec<String>,
 ) -> R<()> {
-    let car = manifest(fs, dir)?;
     let own = crate::files::files_under(fs, dir);
     for m in &car.models {
-        let at = format!("{}{}{}.zft", rows::STREAM, copy.name, m.tier.suffix());
+        let at = format!(
+            "{}{}{}.zft",
+            crate::names::STREAM,
+            car.name,
+            m.tier.suffix()
+        );
         let path = own
             .iter()
             .find(|f| f.strip_prefix(dir).is_ok_and(|rel| same_path(rel, &m.path)))
@@ -86,7 +96,7 @@ pub(super) fn over_copy(
     }
     if let Some(h) = car.audio_hash() {
         let at = carcopy::record_path(CarFile {
-            car: &copy.name,
+            car: &car.name,
             file: VEHICLEINFO,
         });
         let set = files.get_mut(&at).map(|r| set_audio(r, h)).transpose()?;
@@ -99,7 +109,7 @@ pub(super) fn over_copy(
     log.extend(car.left_out_lines());
     log.push(format!(
         "models: the textures they name are looked up in {}'s list only (`.like`)",
-        copy.donor.as_deref().unwrap_or_default()
+        car.donor.as_deref().unwrap_or_default()
     ));
     Ok(())
 }
@@ -120,15 +130,13 @@ fn same_path(rel: &Path, path: &[String]) -> bool {
 /// A model with no `RSC8` header, `body`, under one made from the copy's model of its tier
 /// (`stock`) with its own sizes: its `virt` and the rest.
 fn headed(stock: Option<&[u8]>, m: &Model, body: &[u8]) -> R<Vec<u8>> {
-    let virt = m.virt.ok_or(Error::Lncar(lncar::Error::NoVirt(m.tier)))?;
+    let virt = m.virt.ok_or(Error::NoVirt(m.tier))?;
     let words = stock
         .and_then(|s| s.get(SIZE_WORDS))
-        .ok_or(Error::Lncar(lncar::Error::NoStockModel(m.tier)))?;
-    loose_resource(words, body, Some(virt)).map_err(|e| {
-        Error::Lncar(lncar::Error::Header {
-            tier: m.tier,
-            why: e.to_string(),
-        })
+        .ok_or(Error::NoStockModel(m.tier))?;
+    loose_resource(words, body, Some(virt)).map_err(|e| Error::Header {
+        tier: m.tier,
+        why: e.to_string(),
     })
 }
 

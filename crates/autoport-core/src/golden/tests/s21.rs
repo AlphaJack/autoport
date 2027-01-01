@@ -6,8 +6,8 @@ use super::cars;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
 use crate::hash::name_hash;
+use crate::load::s21cars::tests::write_car;
 use crate::write::s21build::tests::diff;
-use crate::write::s21cars::tests::write_car;
 
 /// The car `bcps` of `write_car` in `dir`, without its texture patch (which needs the game's
 /// texture pools).

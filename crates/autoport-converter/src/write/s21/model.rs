@@ -2,9 +2,9 @@
 //! the `RSC8` head, and how many bytes are virtual. Ported from LCK Car Maker (`Model` in
 //! `CarCore.cs`, GPL-3.0).
 
-use super::register::Renaming;
-use super::{Refused, at16, at32, at64};
+use super::{Refused, u16_at, u32_at, u64_at};
 use crate::rsc8::Loose;
+use autoport_core::ir::Renaming;
 
 /// Where the virtual and the physical section are mapped.
 const VIRTUAL: u64 = 0x5000_0000;
@@ -150,17 +150,17 @@ impl Model {
             _ => return Ok(()),
         };
         let unlaid = || Refused::ModelUnlaid;
-        let q = at64(d, DRAWABLE)?;
+        let q = u64_at(d, DRAWABLE)?;
         let draw = q
             .checked_sub(VIRTUAL)
             .filter(|o| o + DRAWABLE_SPAN <= self.virt as u64)
             .map(usize::try_from)
             .and_then(Result::ok)
             .ok_or_else(unlaid)?;
-        if at64(d, draw + FIRST_LEVEL)? == 0 {
+        if u64_at(d, draw + FIRST_LEVEL)? == 0 {
             return Err(Refused::NoDetail);
         }
-        let now = f32::from_bits(at32(d, draw + DISTANCE)?);
+        let now = f32::from_bits(u32_at(d, draw + DISTANCE)?);
         if now > NEVER.0 && now < NEVER.1 {
             d[draw + DISTANCE..draw + DISTANCE + size_of::<f32>()]
                 .copy_from_slice(&far.to_le_bytes());
@@ -175,7 +175,7 @@ impl Model {
         if o + WORD > self.virt {
             return None;
         }
-        at64(d, o)
+        u64_at(d, o)
             .ok()?
             .checked_sub(VIRTUAL)
             .map(usize::try_from)
@@ -196,7 +196,7 @@ impl Model {
         else {
             return 0;
         };
-        let count = usize::from(at16(d, bones + BONE_COUNT).unwrap_or(0));
+        let count = usize::from(u16_at(d, bones + BONE_COUNT).unwrap_or(0));
         if count == 0 || count > MASK * BITS {
             return 0;
         }
@@ -210,7 +210,7 @@ impl Model {
             let Some(models) = self.ptr(d, level) else {
                 continue;
             };
-            let n = usize::from(at16(d, level + LIST_COUNT).unwrap_or(0));
+            let n = usize::from(u16_at(d, level + LIST_COUNT).unwrap_or(0));
             for i in 0..n {
                 let Some(m) = self
                     .ptr(d, models + WORD * i)
@@ -225,7 +225,7 @@ impl Model {
                 else {
                     continue;
                 };
-                let sections = usize::from(at16(d, m + SECTIONS).unwrap_or(0));
+                let sections = usize::from(u16_at(d, m + SECTIONS).unwrap_or(0));
                 if mask + MASK * sections > self.virt {
                     continue;
                 }
@@ -264,9 +264,9 @@ impl Model {
             return 0;
         }
         let (Ok(points), Ok(data), Ok(index)) = (
-            at64(d, decl + POINTS),
-            at64(d, buf + DATA),
-            at32(d, decl + INDEX_AT),
+            u64_at(d, decl + POINTS),
+            u64_at(d, buf + DATA),
+            u32_at(d, decl + INDEX_AT),
         ) else {
             return 0;
         };
@@ -300,7 +300,7 @@ impl Model {
             let b = if size == 1 {
                 usize::from(d[k])
             } else {
-                usize::from(at16(d, k).unwrap_or(u16::MAX))
+                usize::from(u16_at(d, k).unwrap_or(u16::MAX))
             };
             match used.get_mut(b) {
                 Some(u) => *u = true,

@@ -2,7 +2,7 @@
 //! script of the VISE package applies (`write/runtime.rs`), with VISE alone.
 //!
 //! Readers fill it where a car's files ask for it: Valet's `[dents]` and `[keep]` of an s21 car
-//! (`write/valet.rs` `runtimes`).
+//! (`write/valet.rs` `put_runtime`).
 
 /// A car's behaviour as the game runs, for the vehicles of one model.
 #[derive(Debug, Clone, Copy, PartialEq)]

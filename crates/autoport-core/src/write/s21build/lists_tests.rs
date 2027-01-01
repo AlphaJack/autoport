@@ -56,7 +56,7 @@ fn cars_go_on_the_three_lists_once() {
     let hashes: Vec<u32> = items(&p, HASHES, 4)
         .unwrap()
         .iter()
-        .map(|h| rd32(h, 0).unwrap())
+        .map(|h| u32_at(h, 0).unwrap())
         .collect();
     assert_eq!(hashes, [joaat("fast"), joaat("newcar")]);
     // the checksum is the one gameconfig writes
@@ -97,7 +97,7 @@ fn an_append_adds_parts_and_array_items() {
     let m = psin_append(&d, std::slice::from_ref(&f)).unwrap();
     assert_eq!(names(&m).unwrap(), ["fast", "bcps"]);
     let p = parse(&m).unwrap();
-    assert_eq!(rd64(&p.blocks[0], 32).unwrap(), 1 | 32 << REF_SHIFT);
+    assert_eq!(u64_at(&p.blocks[0], 32).unwrap(), 1 | 32 << REF_SHIFT);
     f.parts[0].block = 99;
     assert!(psin_append(&d, &[f]).is_err());
 }

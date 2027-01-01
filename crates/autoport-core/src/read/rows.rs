@@ -17,7 +17,7 @@ use vicerpf_cars::{newcar, texttable};
 
 use crate::ir::parts::Merge;
 use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
-use crate::names::{FINAL, JSON, LANG};
+use crate::names::{LANG, LIKE, STREAM, text_table};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
@@ -112,42 +112,18 @@ fn loose_body(file: &[u8]) -> (Bytes, u64) {
 }
 
 /// Why a vicerpf mod's files are not rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// A patch, by its path, is not UTF-8.
+    #[error("{0}: not UTF-8")]
     NotText(String),
     /// A text table's labels, by its path, do not read.
+    #[error("{path}: {why}")]
     Labels { path: String, why: String },
 }
 
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NotText(path) => write!(f, "{path}: not UTF-8"),
-            Self::Labels { path, why } => write!(f, "{path}: {why}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
 /// A vicerpf mod's own description, no file of the game.
 const MOD_JSON: &str = "vicerpf-mod.json";
-/// What starts a vicerpf mod's streamed files (models, and stock files by name).
-pub const STREAM: &str = "stream/";
-/// A vicerpf mod's `<new entry>.like`: the name of the stock entry its new entry is made like.
-pub const LIKE: &str = ".like";
-
-/// The language a vicerpf mod path's text table is for, and the table's name: `american`, `global`
-/// for `data.rpf/data/lang/american_final.rpf/global.json`.
-#[must_use]
-pub fn text_table(path: &str) -> Option<(&str, &str)> {
-    let rest = path.strip_prefix(LANG)?;
-    let (archive, file) = rest.split_once('/')?;
-    let language = archive.strip_suffix(FINAL)?;
-    Some((language, file.strip_suffix(JSON)?))
-}
-
 /// Fills `car` with the rows among a vicerpf mod's `files` ([`vicerpf_rows`]).
 ///
 /// # Errors
@@ -237,7 +213,7 @@ mod tests {
     };
     use crate::ir::{Kind, parts::s21_kind};
     use crate::model::Component;
-    use crate::names::PartKind;
+    use crate::names::{FINAL, JSON, PartKind};
 
     fn add_on() -> Car {
         let mut c = Component::new(Format::S21, "p".into(), "Car");

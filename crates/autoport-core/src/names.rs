@@ -173,6 +173,10 @@ pub const FINAL: &str = "_final.rpf";
 /// What ends a mod's labels of a text table.
 pub const JSON: &str = ".json";
 
+/// A Czft add-on's installer's handling table and vehicle catalogue, next to the car's folder.
+pub const CZFT_HANDLING: &str = "vehiclehandling.zmt";
+pub const CZFT_CATALOGUE: &str = "merged.zmt";
+
 /// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
 pub const FORGE_MANIFEST: &str = "package.json";
 
@@ -238,6 +242,30 @@ names! {
         Files = "files",
         Original = "original",
         Components = "components",
+    }
+}
+
+names! {
+    /// A key of a Vehicle Forge package update's `manifest.json` (Kagasaki's Revuelto C69,
+    /// `read/forge/update.rs`).
+    pub(crate) UpdateKey {
+        Model = "model",
+        PackagePrefix = "package_prefix",
+        Assets = "assets",
+        Old = "old",
+        New = "new",
+        Payload = "payload",
+        Variants = "variants",
+        Files = "files",
+        NewLength = "new_length",
+        Length = "length",
+        Delta = "delta",
+        DeltaSha = "delta_sha",
+        Audio = "audio",
+        OldReport = "old_report",
+        NewReport = "new_report",
+        Records = "records",
+        LampPositions = "lamp_positions",
     }
 }
 
@@ -408,6 +436,21 @@ names! {
         Register = "register",
         Parts = "parts",
     }
+}
+
+/// What starts a vicerpf mod's streamed files (models, and stock files by name).
+pub const STREAM: &str = "stream/";
+/// A vicerpf mod's `<new entry>.like`: the name of the stock entry its new entry is made like.
+pub const LIKE: &str = ".like";
+
+/// The language a vicerpf mod path's text table is for, and the table's name: `american`, `global`
+/// for `data.rpf/data/lang/american_final.rpf/global.json`.
+#[must_use]
+pub fn text_table(path: &str) -> Option<(&str, &str)> {
+    let rest = path.strip_prefix(LANG)?;
+    let (archive, file) = rest.split_once('/')?;
+    let language = archive.strip_suffix(FINAL)?;
+    Some((language, file.strip_suffix(JSON)?))
 }
 
 names! {

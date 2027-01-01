@@ -2,7 +2,7 @@
 //! compact class's sheet, and the sheets and rows that are refused.
 
 use super::*;
-use autoport_core::read::register::Error;
+use autoport_core::write::register::Error;
 
 /// The parts of the made-up sheets, by block: the cars, the models, the car row's two lists,
 /// the detail levels, their model names, the bytes, the sub-lists and their part, the wide rows,
@@ -48,9 +48,9 @@ fn made(parts: &[(u32, Vec<u8>)]) -> Vec<u8> {
 /// A car row named `car` with list number `id`, its two lists empty.
 fn car_row(car: &str, id: u32) -> Vec<u8> {
     let mut r = vec![0; CAR_ROW];
-    put64(&mut r, NAME, h64(car));
-    put32(&mut r, LIST_ON, 1);
-    put32(&mut r, LIST_ID, id);
+    put64(&mut r, NAME, h64(car)).unwrap();
+    put32(&mut r, LIST_ON, 1).unwrap();
+    put32(&mut r, LIST_ID, id).unwrap();
     r
 }
 
@@ -63,11 +63,11 @@ const LIGHT_POINTS: [f32; 4] = [1.3, 2.6, -0.7, 0.5];
 fn donor_blocks() -> Vec<Vec<u8>> {
     let mut car = car_row("fast", 77);
     for (k, (count, at, _, _)) in CAR_LISTS.iter().enumerate() {
-        put32(&mut car, *count, u32::try_from(k + 1).unwrap());
-        put64(&mut car, *at, ptr(2 + k, 0));
+        put32(&mut car, *count, u32::try_from(k + 1).unwrap()).unwrap();
+        put64(&mut car, *at, ptr(2 + k, 0)).unwrap();
     }
     let mut model = vec![0; MODEL_ROW];
-    put64(&mut model, NAME, h64("fast"));
+    put64(&mut model, NAME, h64("fast")).unwrap();
     for (count, at, n, block) in [
         (LODS.0, LODS.1, 1, 4),
         (BYTES.0, BYTES.1, 4, 6),
@@ -75,19 +75,19 @@ fn donor_blocks() -> Vec<Vec<u8>> {
         (WIDE.0, WIDE.1, 1, 9),
         (LIGHTS.0, LIGHTS.1, 1, 10),
     ] {
-        put32(&mut model, count, n);
-        put64(&mut model, at, ptr(block, 0));
+        put32(&mut model, count, n).unwrap();
+        put64(&mut model, at, ptr(block, 0)).unwrap();
     }
     let mut lod = vec![0; LODS.3];
-    put32(&mut lod, LOD_COUNT, 3);
-    put64(&mut lod, LOD_KEYS, ptr(5, 0));
+    put32(&mut lod, LOD_COUNT, 3).unwrap();
+    put64(&mut lod, LOD_KEYS, ptr(5, 0)).unwrap();
     let keys: Vec<u8> = SUFFIXES
         .iter()
         .flat_map(|s| h64(&format!("fast{s}")).to_le_bytes())
         .collect();
     let mut subs = vec![0; SUBS.3];
-    put32(&mut subs, 0, 3);
-    put64(&mut subs, SUB_AT, ptr(8, 0));
+    put32(&mut subs, 0, 3).unwrap();
+    put64(&mut subs, SUB_AT, ptr(8, 0)).unwrap();
     let lights: Vec<u8> = LIGHT_POINTS.iter().flat_map(|v| v.to_le_bytes()).collect();
     vec![
         car,
@@ -132,7 +132,7 @@ struct Read {
 }
 
 fn word(b: &[u8], at: &mut usize) -> u32 {
-    let w = at32(b, *at).unwrap();
+    let w = u32_at(b, *at).unwrap();
     *at += 4;
     w
 }
@@ -181,15 +181,15 @@ fn the_donor_s_rows_come_out_under_the_new_name() {
     let blocks: Vec<u32> = piece.parts.keys().copied().collect();
     assert_eq!(blocks, (0..11).collect::<Vec<_>>());
     let car = &piece.parts[&0];
-    assert_eq!(at64(car, NAME), Ok(h64("mine")));
-    assert_eq!(at32(car, LIST_ID), Ok(5));
+    assert_eq!(u64_at(car, NAME), Ok(h64("mine")));
+    assert_eq!(u32_at(car, LIST_ID), Ok(5));
     for (_, at, _, _) in CAR_LISTS {
-        assert_eq!(at64(car, at), Ok(0));
+        assert_eq!(u64_at(car, at), Ok(0));
     }
     let model = &piece.parts[&1];
-    assert_eq!(at64(model, NAME), Ok(h64("mine")));
+    assert_eq!(u64_at(model, NAME), Ok(h64("mine")));
     let keys: Vec<u64> = (0..3)
-        .map(|k| at64(&piece.parts[&5], 8 * k).unwrap())
+        .map(|k| u64_at(&piece.parts[&5], 8 * k).unwrap())
         .collect();
     let mine: Vec<u64> = SUFFIXES.iter().map(|s| h64(&format!("mine{s}"))).collect();
     assert_eq!(keys, mine);
@@ -214,9 +214,9 @@ fn the_donor_s_rows_come_out_under_the_new_name() {
 #[test]
 fn a_listed_number_stays_and_a_model_row_comes_alone() {
     let mut blocks = donor_blocks();
-    put32(&mut blocks[0], LIST_ID, 6);
+    put32(&mut blocks[0], LIST_ID, 6).unwrap();
     let piece = read(&sheet_of(blocks).piece(&compact(), MINE, 4).unwrap());
-    assert_eq!(at32(&piece.parts[&0], LIST_ID), Ok(6));
+    assert_eq!(u32_at(&piece.parts[&0], LIST_ID), Ok(6));
     let mut blocks = donor_blocks();
     blocks[0] = car_row("someone", 1);
     let piece = read(&sheet_of(blocks).piece(&compact(), MINE, 4).unwrap());
@@ -259,11 +259,11 @@ fn a_donor_with_rows_unlike_the_port_s_is_refused() {
         refused(&none, &into, other),
         Refused::NotInSheet("other".into())
     );
-    let unknown = |b: &mut Vec<Vec<u8>>| put64(&mut b[1], UNKNOWN[0], 1);
+    let unknown = |b: &mut Vec<Vec<u8>>| put64(&mut b[1], UNKNOWN[0], 1).unwrap();
     assert_eq!(refused(&unknown, &into, MINE), Refused::UnknownPart);
-    let stranger = |b: &mut Vec<Vec<u8>>| put64(&mut b[5], 0, h64("stranger"));
+    let stranger = |b: &mut Vec<Vec<u8>>| put64(&mut b[5], 0, h64("stranger")).unwrap();
     assert_eq!(refused(&stranger, &into, MINE), Refused::ManyModels);
-    let elsewhere = |b: &mut Vec<Vec<u8>>| put64(&mut b[1], BYTES.1, ptr(0, 0));
+    let elsewhere = |b: &mut Vec<Vec<u8>>| put64(&mut b[1], BYTES.1, ptr(0, 0)).unwrap();
     assert_eq!(refused(&elsewhere, &into, MINE), Refused::DonorRow);
     let mut blocks = vec![vec![0; 8]; PARTS.len()];
     blocks[0] = car_row("other", 6);

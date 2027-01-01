@@ -2,11 +2,8 @@
 //! `crates/autoport-core/src/write/` names a module of [`READ_SIDE`] (the packs' own files and formats, the load
 //! plan, the components, what drives a start), in a `use`, a path or a macro. Every other module of the core is
 //! theirs to use: the IR, the files, the hashes, the names, the text and XML helpers.
-//!
-//! [`NOT_YET`] lists the writers that still read the read side, as each did before the IR took its input. It only
-//! shrinks: a writer that reads a module it does not list fails, and so does an entry no longer needed.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use proc_macro2::{TokenStream, TokenTree};
 use syn::{
@@ -24,64 +21,6 @@ const WRITERS: [&str; 2] = [
 
 /// The core's read side, by module.
 const READ_SIDE: [&str; 6] = ["load", "model", "plan", "read", "report", "session"];
-
-/// Writers that still read the read side (their builders are not yet on the IR), and the modules each reads.
-const NOT_YET: &[(&str, &[&str])] = &[
-    (
-        "crates/autoport-core/src/write/apply.rs",
-        &["model", "read"],
-    ),
-    ("crates/autoport-core/src/write/carcopy.rs", &["read"]),
-    (
-        "crates/autoport-core/src/write/carcopy/staging.rs",
-        &["read"],
-    ),
-    (
-        "crates/autoport-core/src/write/copies.rs",
-        &["model", "plan", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/copies/lncar.rs",
-        &["model", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/copies/sources.rs",
-        &["model", "read"],
-    ),
-    ("crates/autoport-core/src/write/czft.rs", &["read"]),
-    (
-        "crates/autoport-core/src/write/from_game.rs",
-        &["model", "plan", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/from_game/fixes.rs",
-        &["model", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/rebuild.rs",
-        &["model", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/rebuild/edited.rs",
-        &["read"],
-    ),
-    (
-        "crates/autoport-core/src/write/rebuild/errors.rs",
-        &["read"],
-    ),
-    (
-        "crates/autoport-core/src/write/s21cars.rs",
-        &["model", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/tables.rs",
-        &["model", "plan", "read"],
-    ),
-    (
-        "crates/autoport-core/src/write/valet.rs",
-        &["model", "plan", "read"],
-    ),
-];
 
 /// The modules of the crate a source names: `crate::<module>` in its paths, uses and macro bodies.
 #[derive(Default)]
@@ -183,45 +122,19 @@ fn read_side(source: &str) -> BTreeSet<String> {
 
 #[test]
 fn writers_take_their_input_from_the_ir() {
-    let listed: BTreeMap<&str, BTreeSet<&str>> = NOT_YET
-        .iter()
-        .map(|(file, modules)| (*file, modules.iter().copied().collect()))
+    let found: Vec<String> = all_sources()
+        .into_iter()
+        .filter(|(file, _)| WRITERS.iter().any(|w| file.starts_with(w)) && !is_test_file(file))
+        .flat_map(|(file, source)| {
+            read_side(&source)
+                .into_iter()
+                .map(move |m| format!("{file}: crate::{m}"))
+        })
         .collect();
-    let mut found = Vec::new();
-    let mut stale = Vec::new();
-    let mut seen = BTreeSet::new();
-    for (file, source) in all_sources() {
-        if !WRITERS.iter().any(|w| file.starts_with(w)) || is_test_file(&file) {
-            continue;
-        }
-        let reads = read_side(&source);
-        let allowed = listed.get(file.as_str()).cloned().unwrap_or_default();
-        found.extend(
-            (reads.iter())
-                .filter(|m| !allowed.contains(m.as_str()))
-                .map(|m| format!("{file}: crate::{m}")),
-        );
-        stale.extend(
-            (allowed.iter())
-                .filter(|m| !reads.contains(**m))
-                .map(|m| format!("{file}: crate::{m}")),
-        );
-        seen.insert(file);
-    }
-    stale.extend(
-        (listed.keys())
-            .filter(|f| !seen.contains(**f))
-            .map(|f| format!("{f}: no such writer")),
-    );
     assert!(
         found.is_empty(),
         "a writer reads the read side; take it from the car IR (`crate::ir`) instead:\n{}",
         found.join("\n")
-    );
-    assert!(
-        stale.is_empty(),
-        "NOT_YET lists what its writer no longer reads: take it off:\n{}",
-        stale.join("\n")
     );
 }
 

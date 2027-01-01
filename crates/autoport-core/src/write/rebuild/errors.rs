@@ -3,9 +3,10 @@
 use std::num::TryFromIntError;
 use std::{fmt, io};
 
+use super::pieces::PiecesError;
 use crate::error::FileError;
 use crate::game::{Error, OpenError};
-use crate::read::formats::{ctex, dfx2, patches_txt};
+use crate::ir::ctex;
 use crate::write::{apply, rechunk};
 
 /// Why [`crate::game::Archives::rewrite_entry`] gives no patches.
@@ -68,78 +69,55 @@ impl From<Error> for RewriteError {
     }
 }
 
+/// Why a block of DFX2 edits can't change its bytes.
+#[derive(Debug, thiserror::Error)]
+pub enum ChangeError {
+    /// The block's bytes do not inflate.
+    #[error("DFX2 edits: the zlib stream does not decode to its size")]
+    Inflate,
+    /// A block's change falls outside its bytes.
+    #[error("DFX2 edits: the block at {at} changes bytes outside it")]
+    Outside { at: u64 },
+    /// A block does not unpack to the size its head gives.
+    #[error(
+        "DFX2 edits: the block at {at} unpacks to {have} bytes, not {size}; the data is not the one the edits are for"
+    )]
+    BlockSize { at: u64, have: usize, size: u32 },
+    /// A whole-block replacement that is not one patch of the block's size.
+    #[error("DFX2 edits: the block at {at} is replaced by other than one patch of its size")]
+    Whole { at: u64 },
+}
+
 /// Why an entry can't be read with the DFX2 edits of its chunks.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum EditError {
     /// vicerpf-core can't read the entry's bytes.
-    Archive(anyhow::Error),
-    Dfx2(dfx2::Error),
+    #[error("{0:#}")]
+    Archive(#[source] anyhow::Error),
+    #[error("{0}")]
+    Dfx2(#[from] ChangeError),
     /// The entry is encrypted: the edits are for data in the clear.
+    #[error("encrypted, and the edits change it (they are for data in the clear)")]
     Encrypted,
     /// The chunk's codec is not the block's.
-    Codec {
-        at: u64,
-        codec: u8,
-    },
+    #[error("the chunk at 0x{at:x} is of codec {codec}, not the one its edits are for")]
+    Codec { at: u64, codec: u8 },
     /// The block there is not the chunk's size: the edits are for other data.
-    Block {
-        at: u64,
-        stored: u32,
-        size: u32,
-    },
+    #[error(
+        "the chunk at 0x{at:x} ({stored} bytes stored, {size} decoded) is not the size its edits give; they are for other data"
+    )]
+    Block { at: u64, stored: u32, size: u32 },
     /// The chunk decodes to another size than its own.
-    ChunkSize {
-        at: u64,
-        have: usize,
-        size: u32,
-    },
+    #[error("the chunk at 0x{at:x} decodes to {have} bytes, not {size}")]
+    ChunkSize { at: u64, have: usize, size: u32 },
     /// The chunk does not inflate.
-    Inflate {
-        at: u64,
-    },
+    #[error("the chunk at 0x{at:x} does not inflate")]
+    Inflate { at: u64 },
     /// The chunks decode to another size than the entry's.
-    EntrySize {
-        have: usize,
-        size: u64,
-    },
+    #[error("its chunks decode to {have} bytes, not {size}")]
+    EntrySize { have: usize, size: u64 },
+    #[error("{0}")]
     Size(TryFromIntError),
-}
-
-impl fmt::Display for EditError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Archive(e) => write!(f, "{e:#}"),
-            Self::Dfx2(e) => write!(f, "{e}"),
-            Self::Size(e) => write!(f, "{e}"),
-            Self::Encrypted => {
-                f.write_str("encrypted, and the edits change it (they are for data in the clear)")
-            }
-            Self::Codec { at, codec } => write!(
-                f,
-                "the chunk at 0x{at:x} is of codec {codec}, not the one its edits are for"
-            ),
-            Self::Block { at, stored, size } => write!(
-                f,
-                "the chunk at 0x{at:x} ({stored} bytes stored, {size} decoded) is not the size its edits give; they are for other data"
-            ),
-            Self::ChunkSize { at, have, size } => write!(
-                f,
-                "the chunk at 0x{at:x} decodes to {have} bytes, not {size}"
-            ),
-            Self::Inflate { at } => write!(f, "the chunk at 0x{at:x} does not inflate"),
-            Self::EntrySize { have, size } => {
-                write!(f, "its chunks decode to {have} bytes, not {size}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for EditError {}
-
-impl From<dfx2::Error> for EditError {
-    fn from(e: dfx2::Error) -> Self {
-        Self::Dfx2(e)
-    }
 }
 
 impl From<TryFromIntError> for EditError {
@@ -165,7 +143,7 @@ pub enum RebuildError {
     /// A resource's pieces don't go back into it.
     Pieces {
         name: String,
-        error: patches_txt::Error,
+        error: PiecesError,
     },
     /// A patched entry does not decode.
     Patched {

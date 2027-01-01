@@ -94,8 +94,8 @@ impl Made {
     fn bytes(&self) -> Vec<u8> {
         let mut blocks = self.blocks.clone();
         let count = u32::try_from(self.recs.len()).unwrap();
-        put32(&mut blocks[0].1, ROOT_COUNT, count);
-        put64(&mut blocks[0].1, ROOT_LIST, pointer(1, 0));
+        put32(&mut blocks[0].1, ROOT_COUNT, count).unwrap();
+        put64(&mut blocks[0].1, ROOT_LIST, pointer(1, 0)).unwrap();
         blocks[1].1 = self.recs.iter().flat_map(|r| r.to_le_bytes()).collect();
         let mut d = vec![0u8; HEAD];
         let mut rows = Vec::new();
@@ -106,19 +106,19 @@ impl Made {
         }
         d.resize(d.len().next_multiple_of(ALIGN), 0);
         let table = base(d.len());
-        put64(&mut d, BLOCK_TABLE, table);
+        put64(&mut d, BLOCK_TABLE, table).unwrap();
         let n = u16::try_from(rows.len()).unwrap();
         d[BLOCK_COUNT..BLOCK_COUNT + 2].copy_from_slice(&n.to_le_bytes());
         for (ty, size, at) in rows {
             let row = d.len();
             d.resize(row + BLOCK_ROW, 0);
-            put32(&mut d, row, ty);
-            put32(&mut d, row + BLOCK_SIZE, u32::try_from(size).unwrap());
-            put64(&mut d, row + BLOCK_AT, base(at));
+            put32(&mut d, row, ty).unwrap();
+            put32(&mut d, row + BLOCK_SIZE, u32::try_from(size).unwrap()).unwrap();
+            put64(&mut d, row + BLOCK_AT, base(at)).unwrap();
         }
         let table = d.len();
         let structs = base(table);
-        put64(&mut d, STRUCT_TABLE, structs);
+        put64(&mut d, STRUCT_TABLE, structs).unwrap();
         let n = u16::try_from(self.structs.len()).unwrap();
         d[STRUCT_COUNT..STRUCT_COUNT + 2].copy_from_slice(&n.to_le_bytes());
         let fields_at = table + STRUCT_ROW * self.structs.len();
@@ -126,12 +126,12 @@ impl Made {
         let mut field_rows = Vec::new();
         for (k, (hash, size, fields)) in self.structs.iter().enumerate() {
             let row = table + STRUCT_ROW * k;
-            put32(&mut d, row, *hash);
+            put32(&mut d, row, *hash).unwrap();
             let first = fields_at + FIELD_ROW * field_rows.len();
-            put64(&mut d, row + STRUCT_FIELDS, base(first));
-            put32(&mut d, row + STRUCT_SIZE, *size);
+            put64(&mut d, row + STRUCT_FIELDS, base(first)).unwrap();
+            put32(&mut d, row + STRUCT_SIZE, *size).unwrap();
             let n = u32::try_from(fields.len()).unwrap();
-            put32(&mut d, row + STRUCT_COUNTS, n << HIGH_HALF);
+            put32(&mut d, row + STRUCT_COUNTS, n << HIGH_HALF).unwrap();
             field_rows.extend(fields.iter().copied());
         }
         for f in field_rows {
@@ -344,7 +344,7 @@ fn identity(spec: Spec, new: &str, handling: HandlingRow) -> Result<Identity, Er
 /// The 32-bit word at `at` of record `k` of `d`.
 fn word(d: &[u8], k: usize, at: usize) -> u32 {
     let reg = Reg::new(d).unwrap();
-    at32(d, reg.recs[k].at + at).unwrap()
+    u32_at(d, reg.recs[k].at + at).unwrap()
 }
 
 /// A new car over the donor's records: the car, the kit naming the donor's handling and the
@@ -507,17 +507,23 @@ fn a_register_not_laid_out_as_expected_does_not_read() {
     assert_eq!(Reg::new(vec![0; HEAD - 1]).unwrap_err(), Error::TooShort);
     assert_eq!(Reg::new(vec![0; HEAD]).unwrap_err(), Error::Unlaid);
     let mut d = Made::new().bytes();
-    let table = usize::try_from(at64(&d, BLOCK_TABLE).unwrap() - BASE).unwrap();
-    put32(&mut d, table, 0);
+    let table = usize::try_from(u64_at(&d, BLOCK_TABLE).unwrap() - BASE).unwrap();
+    put32(&mut d, table, 0).unwrap();
     assert_eq!(Reg::new(d).unwrap_err(), Error::NoRoot);
     let mut m = Made::new();
     m.recs.push(pointer(40, 0));
     assert_eq!(Reg::new(m.bytes()).unwrap_err(), Error::Outside);
-    assert_eq!(at32(&[0; 3], 0), Err(Error::CutShort));
-    assert_eq!(at16(&[1, 2], 0), Ok(0x0201));
-    // past the end: nothing written
+    assert_eq!(
+        u32_at(&[0; 3], 0).map_err(Error::from),
+        Err(Error::CutShort)
+    );
+    assert_eq!(u16_at(&[1, 2], 0), Ok(0x0201));
+    // past the end: an error, nothing written
     let mut short = [0u8; 4];
-    put64(&mut short, 0, u64::MAX);
+    assert_eq!(
+        put64(&mut short, 0, u64::MAX).map_err(Error::from),
+        Err(Error::CutShort)
+    );
     assert_eq!(short, [0; 4]);
 }
 

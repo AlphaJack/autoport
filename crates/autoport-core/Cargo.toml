@@ -21,8 +21,12 @@ base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 # Its backend pinned: zlib-rs, which flate2 takes over miniz_oxide whenever any crate of the build
 # enables it (the converter does). Unpinned, the plugins and the CLI compressed the same bytes apart.
 flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+# Hex text: the SHA-256 sums of packs, caches and ranges, and the bytes of a pack's records.
+hex = { version = "0.4.3", default-features = false, features = ["alloc"] }
 # `.rar` packs.
 rar-reader = "0.1.0"
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
 # What a start says, as events (`log.rs`), and the layer that renders them as rows.
 tracing.workspace = true
 tracing-subscriber.workspace = true

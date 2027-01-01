@@ -6,166 +6,31 @@
 //! Layout, and what Autoport makes of each key: `FORMATS.md`, "`LNcarLoader` (`lncar.json`)". Pure:
 //! the caller reads the files.
 
-use std::fmt;
-
 use serde_json::{Map, Value};
-use vicerpf_core::hash::joaat;
 
 use crate::names::LncarKey as Key;
 
-/// The manifest's file name (any case).
-pub const FILE: &str = "lncar.json";
+pub use crate::ir::lncar::FILE;
+use crate::ir::lncar::{Lncar, Model, Tier};
+
 /// The switch list's file name, in [`LOADER_DIR`].
 pub const SWITCHES: &str = "cars.json";
 /// The loader's own folder in `mods/`.
 pub const LOADER_DIR: &str = "LNcarLoader";
-/// The value of `audio` that keeps the stock car's sound.
-const NO_AUDIO: &str = "";
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{FILE}: {0}", FILE = FILE)]
+    Json(#[source] serde_json::Error),
     /// A key is missing or of another type.
+    #[error("{FILE}: `{0}` missing or not of its type", FILE = FILE)]
     Key(Key),
     /// `name` is not a name a game file can take.
+    #[error("{FILE}: name `{0}`: not a car name; letters, digits and `_` only", FILE = FILE)]
     Name(String),
     /// A model's path leaves the car's folder.
+    #[error("{FILE}: model `{0}`: a file of the car's folder only", FILE = FILE)]
     Path(String),
-    /// A model with no `RSC8` header and no `virt` to make one.
-    NoVirt(Tier),
-    /// The car copy has no model of this tier to take the header of.
-    NoStockModel(Tier),
-    /// The model does not fit the header made for it.
-    Header {
-        tier: Tier,
-        why: String,
-    },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{FILE}: {e}"),
-            Self::Key(k) => write!(f, "{FILE}: `{k}` missing or not of its type"),
-            Self::Name(n) => write!(
-                f,
-                "{FILE}: name `{n}`: not a car name; letters, digits and `_` only"
-            ),
-            Self::Path(p) => write!(f, "{FILE}: model `{p}`: a file of the car's folder only"),
-            Self::NoVirt(t) => write!(
-                f,
-                "{FILE}: model `{t}`: no RSC8 header and no `virt`; the loader needs one of them"
-            ),
-            Self::NoStockModel(t) => {
-                write!(
-                    f,
-                    "model `{t}`: the car copy has none to take the header of"
-                )
-            }
-            Self::Header { tier, why } => write!(f, "model `{tier}`: {why}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-/// One of a car's three models.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tier {
-    Hi,
-    Mid,
-    Low,
-}
-
-impl Tier {
-    pub const ALL: [Self; 3] = [Self::Hi, Self::Mid, Self::Low];
-
-    /// What the model's name adds to the car's: `<car>_hi`, `<car>_mid`, `<car>`.
-    #[must_use]
-    pub const fn suffix(self) -> &'static str {
-        match self {
-            Self::Hi => "_hi",
-            Self::Mid => "_mid",
-            Self::Low => "",
-        }
-    }
-
-    const fn key(self) -> Key {
-        match self {
-            Self::Hi => Key::Hi,
-            Self::Mid => Key::Mid,
-            Self::Low => Key::Low,
-        }
-    }
-}
-
-impl fmt::Display for Tier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.key().as_str())
-    }
-}
-
-/// A model the manifest names.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Model {
-    pub tier: Tier,
-    /// Its path in the car's folder, a component at a time.
-    pub path: Vec<String>,
-    /// Bytes of its virtual block, for a model with no `RSC8` header.
-    pub virt: Option<u64>,
-}
-
-/// An `lncar.json`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Lncar {
-    /// The car's name, lowercase.
-    pub name: String,
-    /// The name players see (`displayName`, else `name`).
-    pub shown: String,
-    /// The stock car it is built on; `None` for a manifest laid out as an `s21car.json`.
-    pub donor: Option<String>,
-    /// The sound it plays (`audio`, else the stock car's name).
-    pub audio: Option<String>,
-    /// `enabled`; on unless `false`.
-    pub enabled: bool,
-    /// Its models, hi, mid, low (empty without a `donor`).
-    pub models: Vec<Model>,
-    /// The keys it sets that Autoport does not load.
-    pub left_out: Vec<Key>,
-}
-
-impl Lncar {
-    /// The hash the car's model definition takes as `audioNameHash`: the 32-bit name of `audio`,
-    /// else of the stock car (the builder's `clone_pack_sheet`); `None` for an empty `audio`,
-    /// which keeps the stock car's.
-    #[must_use]
-    pub fn audio_hash(&self) -> Option<u32> {
-        let audio = self.audio.as_deref().or(self.donor.as_deref())?;
-        (audio != NO_AUDIO).then(|| joaat(audio))
-    }
-
-    /// A log line for each key Autoport does not load, and why.
-    #[must_use]
-    pub fn left_out_lines(&self) -> Vec<String> {
-        self.left_out
-            .iter()
-            .map(|k| format!("{FILE}: `{k}` left out: {}", why_left_out(*k)))
-            .collect()
-    }
-}
-
-/// Why Autoport does not load key `k`.
-const fn why_left_out(k: Key) -> &'static str {
-    match k {
-        Key::Raytracing | Key::RtMode => {
-            "a car copy has no ray-tracing shapes of its own; the game's are its donor's"
-        }
-        Key::ModelsPart | Key::ModelsDonor => {
-            "a car copy's models list already names its three models"
-        }
-        Key::Patches => "patches for LNcarLoader's own plugin",
-        _ => "not used",
-    }
 }
 
 /// The keys of a manifest with a `baseCar` that Autoport reads but does not load.

@@ -8,18 +8,20 @@
 //! FORMATS.md -> "s21carloader car". The combining logic is s21build's (`s21build.rs`).
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::newcar;
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
 use crate::error::HandlingError;
 use crate::error::{self, FileError};
-use crate::files::{Host, Op, Shared as FilesOf};
+use crate::files::{Host, Op, Shared as FilesOf, file_stamps};
+use crate::game;
 use crate::hash::name_hash;
 use crate::ir::Format;
+use crate::ir::Renaming;
 use crate::ir::s21::{DIFF_MAGIC, Fragment};
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Pack, Support};
@@ -27,7 +29,6 @@ use crate::names::PartKind;
 use crate::read::formats::s21::{self, Graft};
 use crate::read::formats::valet::LIGHTS;
 use crate::read::formats::valet_lights;
-use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::write::bikepack::{patch_path, set_handling};
@@ -37,90 +38,45 @@ use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
-use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Car(carcopy::Error),
-    Archives(game::Error),
-    S21(s21build::Error),
-    Read(s21::Error),
-    File(FileError),
+    #[error("{0}")]
+    Car(#[from] carcopy::Error),
+    #[error("{0}")]
+    Archives(#[from] game::Error),
+    #[error("{0}")]
+    S21(#[from] s21build::Error),
+    #[error("{0}")]
+    Read(#[from] s21::Error),
+    #[error("{0}")]
+    File(#[from] FileError),
     /// A key of `s21car.json` is not hex.
+    #[error("{0:?} is not a hex key")]
     Hex(String),
     /// A file the car names is not one of its own (outside its folder, or not in its DLL).
+    #[error("{0}: not a file of the car")]
     NotInCar(String),
     /// An `S21DIFF1` graft names no stock entry it changes.
+    #[error("{0}: a change file without the entry it changes")]
     NoStock(String),
     /// A graft's type is not one the game's index stores.
+    #[error("type {0} out of range")]
     Type(u32),
     /// A texture patch's game file is not the one it was made for.
+    #[error("{0} does not hold the bytes the texture patch was made for (another game version?)")]
     PatchStock(String),
     /// The car's handling values do not go in its row.
-    Handling(HandlingError),
+    #[error("the car's handling row: {0}")]
+    Handling(#[source] HandlingError),
     /// The game's handling list did not change with the car's row in it.
+    #[error("the game's handling list did not take the car's row")]
     NoHandlingRow,
     /// The game's light presets are not laid out as the car's own preset needs.
-    Lamps(valet_lamps::Error),
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Car(e) => write!(f, "{e}"),
-            Self::Archives(e) => write!(f, "{e}"),
-            Self::S21(e) => write!(f, "{e}"),
-            Self::Read(e) => write!(f, "{e}"),
-            Self::File(e) => write!(f, "{e}"),
-            Self::Hex(v) => write!(f, "{v:?} is not a hex key"),
-            Self::NotInCar(p) => write!(f, "{p}: not a file of the car"),
-            Self::NoStock(p) => write!(f, "{p}: a change file without the entry it changes"),
-            Self::Type(t) => write!(f, "type {t} out of range"),
-            Self::PatchStock(file) => write!(
-                f,
-                "{file} does not hold the bytes the texture patch was made for (another game version?)"
-            ),
-            Self::Handling(e) => write!(f, "the car's handling row: {e}"),
-            Self::NoHandlingRow => {
-                f.write_str("the game's handling list did not take the car's row")
-            }
-            Self::Lamps(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<carcopy::Error> for Error {
-    fn from(e: carcopy::Error) -> Self {
-        Self::Car(e)
-    }
-}
-
-impl From<game::Error> for Error {
-    fn from(e: game::Error) -> Self {
-        Self::Archives(e)
-    }
-}
-
-impl From<s21build::Error> for Error {
-    fn from(e: s21build::Error) -> Self {
-        Self::S21(e)
-    }
-}
-
-impl From<s21::Error> for Error {
-    fn from(e: s21::Error) -> Self {
-        Self::Read(e)
-    }
-}
-
-impl From<FileError> for Error {
-    fn from(e: FileError) -> Self {
-        Self::File(e)
-    }
+    #[error("{0}")]
+    Lamps(#[source] valet_lamps::Error),
 }
 
 /// Bumped when the output for the same inputs changes.
@@ -347,7 +303,7 @@ impl Like {
         if !model(&crate::vise::SIDECAR_MODELS) {
             return None;
         }
-        crate::read::formats::patches_txt::resource_name(key, [])
+        game::stock::resource_name(key, [])
             .map(Self::Named)
             .or_else(|| model(&LIKE_BY_KEY).then_some(Self::Keyed(key)))
     }
@@ -466,7 +422,7 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", memo::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", file_stamps(fs, paths))
 }
 
 /// The game files a car reads: the executable and every file its grafts name.
@@ -842,8 +798,12 @@ pub fn handling_rows(game: &mut Game, car: Renaming<'_>, fields: &[HandlingField
     let mut files = carcopy::copy(game, car, None)?.files;
     set_handling(&mut files, fields).map_err(Error::Handling)?;
     // only the handling patch: the rest of the copy is the s21 car's own
-    let patch: BTreeMap<String, Vec<u8>> = files.remove_entry(&patch_path()).into_iter().collect();
-    let installed = carcopy::install(game, &[&patch], Vec::new())?;
+    let patch = files.remove(&patch_path()).ok_or(Error::NoHandlingRow)?;
+    let row = TableRows {
+        table: TableId::at(newcar::HANDLING),
+        rows: RowSet::XmlPatch(String::from_utf8_lossy(&patch).into_owned()),
+    };
+    let installed = carcopy::install(game, &[], &[vec![row]], Vec::new())?;
     let key = SHARED
         .iter()
         .find(|s| s.kind == PartKind::Handling)
@@ -942,7 +902,13 @@ fn read_car(
     let name = s.name.to_ascii_lowercase();
     let mut car = Car::added(&name, c);
     log.extend(rows::s21(&mut car, &s, |p| src.read(p))?);
-    log.extend(crate::write::valet::with_car(game, &mut car, &s, c));
+    let found = crate::read::cars::valet_of(game.files(), c);
+    log.extend(crate::write::valet::with_car(
+        game,
+        &mut car,
+        &s,
+        found.as_ref(),
+    ));
     for g in s.grafts.iter().filter(|g| g.like.is_none()) {
         let over = overrides
             .iter()

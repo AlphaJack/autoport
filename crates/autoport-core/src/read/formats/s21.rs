@@ -3,8 +3,6 @@
 //!
 //! A car can also come packed in its own DLL ([`dll_files`]).
 
-use std::fmt;
-
 use serde_json::Value;
 
 use crate::ir::s21::{
@@ -13,90 +11,51 @@ use crate::ir::s21::{
     FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
     WalkEntry,
 };
+pub use crate::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
+use crate::le;
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("s21car.json: {0}")]
+    Json(#[source] serde_json::Error),
     /// `at` (a graft, a part or the car) lacks the text `key`.
-    NoText {
-        at: String,
-        key: S21Key,
-    },
+    #[error("s21car.json: {at} has no text `{key}`")]
+    NoText { at: String, key: S21Key },
     /// `at`'s `key` is there but not text.
-    NotText {
-        at: String,
-        key: S21Key,
-    },
-    NotList {
-        key: S21Key,
-    },
+    #[error("s21car.json: {at}: `{key}` is not text")]
+    NotText { at: String, key: S21Key },
+    #[error("s21car.json: `{key}` is not a list")]
+    NotList { key: S21Key },
     /// A graft's `ty` is not a 32-bit number.
-    NotNumber {
-        at: String,
-    },
+    #[error("s21car.json: {at}: `ty` is not a number")]
+    NotNumber { at: String },
+    #[error("not a 64-bit PE image")]
     NotPe,
     /// An `S21PTCH1` file is cut short, or names a file outside the game.
+    #[error("S21PTCH1: {0}")]
     Patch(String),
     /// The DLL's record of `s21car.json` does not read.
+    #[error("the s21car.json record is cut off")]
     RecordCut,
     /// An `S21DIFF1` file is not one, or is cut short or of the wrong length.
+    #[error("{0}")]
     Diff(&'static str),
     /// An `S21REG01` file is not one, or is cut short or of the wrong length.
+    #[error("{0}")]
     Fragment(&'static str),
     /// An `S21PSIN1` file is not one, or is cut short or too long.
+    #[error("{0}")]
     Append(&'static str),
     /// A `.s21walk` file is not one walk entry.
+    #[error("{0}")]
     Walk(&'static str),
     /// A `.s21tints` file is not UTF-8 text.
+    #[error("{0}")]
     Tints(&'static str),
+    #[error("no s21 file table")]
     NoTable,
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "s21car.json: {e}"),
-            Self::NoText { at, key } => write!(f, "s21car.json: {at} has no text `{key}`"),
-            Self::NotText { at, key } => write!(f, "s21car.json: {at}: `{key}` is not text"),
-            Self::NotList { key } => write!(f, "s21car.json: `{key}` is not a list"),
-            Self::NotNumber { at } => write!(f, "s21car.json: {at}: `ty` is not a number"),
-            Self::NotPe => f.write_str("not a 64-bit PE image"),
-            Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
-            Self::RecordCut => f.write_str("the s21car.json record is cut off"),
-            Self::Diff(why)
-            | Self::Fragment(why)
-            | Self::Append(why)
-            | Self::Walk(why)
-            | Self::Tints(why) => f.write_str(why),
-            Self::NoTable => f.write_str("no s21 file table"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Car {
-    pub name: String,
-    pub grafts: Vec<Graft>,
-    pub parts: Vec<Part>,
-    /// The kinds of the parts s21 does not know, as the file spells them: left out.
-    pub unknown_parts: Vec<String>,
-    pub register: Option<String>,
-    /// `S21PTCH1` texture patches (file names).
-    pub patches: Vec<String>,
-    /// Whether the car goes on the game's car list (`vehiclecontent`): hazey's cars say
-    /// `"content": false`, having no sheets of their own there (hazeybuild `main.rs`).
-    pub content: bool,
-    /// `"live_dials"`: zVipeer's `0-zvipeer-cars.dll` puts the car on the game's list of live
-    /// dials (`data/dials`) at start, its donor's row under the car's model key, as a shared graft
-    /// of its own; Autoport adds the same row (`write/valet.rs`).
-    pub live_dials: bool,
-    /// The stock car whose engine sound it takes (`crate::sound`): `"sound"` (hazey's cars, for
-    /// `hazeyloader.dll`) or `"audio"` (`LNcarLoader`'s `LNbuild`).
-    pub sound: Option<String>,
 }
 
 /// One same-length byte range of an `S21PTCH1` texture patch.
@@ -144,10 +103,8 @@ pub fn diff(d: &[u8]) -> Result<Diff, Error> {
     let wrong = || Error::Diff("S21DIFF1 of the wrong length");
     let outside = || Error::Diff("a change outside");
     let bytes = |at: usize, n: usize| d.get(at..at.checked_add(n)?);
-    let u32_at =
-        |at: usize| -> Option<u32> { Some(u32::from_le_bytes(bytes(at, U32)?.try_into().ok()?)) };
-    let u64_at =
-        |at: usize| -> Option<u64> { Some(u64::from_le_bytes(bytes(at, U64)?.try_into().ok()?)) };
+    let u32_at = |at: usize| le::u32_at(d, at).ok();
+    let u64_at = |at: usize| le::u64_at(d, at).ok();
     let size = u64_at(DIFF_SIZE).ok_or_else(wrong)?;
     let fnv = u64_at(DIFF_FNV).ok_or_else(wrong)?;
     let count = u32_at(DIFF_COUNT).ok_or_else(wrong)?;
@@ -186,10 +143,7 @@ pub fn fragment(f: &[u8]) -> Result<Fragment, Error> {
         return Err(Error::Fragment("not an S21REG01 file"));
     }
     let outside = || Error::Fragment("an S21REG01 block outside");
-    let u32_at = |at: usize| -> Result<u32, Error> {
-        let b = f.get(at..at + U32).ok_or_else(outside)?;
-        Ok(u32::from_le_bytes(b.try_into().map_err(|_| outside())?))
-    };
+    let u32_at = |at: usize| le::u32_at(f, at).map_err(|_| outside());
     let count = |at: usize| usize::try_from(u32_at(at)?).map_err(|_| outside());
     let (blocks, records, fixes) = (
         count(FRAGMENT_TYPES)?,
@@ -365,13 +319,10 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
     let cut = || Error::Patch("cut short".into());
     let bytes = |o: usize, n: usize| b.get(o..o + n).ok_or_else(cut);
     let u32_at = |o: usize| -> Result<usize, Error> {
-        let raw: [u8; U32] = bytes(o, U32)?.try_into().map_err(|_| cut())?;
-        usize::try_from(u32::from_le_bytes(raw)).map_err(|_| cut())
+        let v = le::u32_at(b, o).map_err(|_| cut())?;
+        usize::try_from(v).map_err(|_| cut())
     };
-    let u64_at = |o: usize| -> Result<u64, Error> {
-        let raw: [u8; U64] = bytes(o, U64)?.try_into().map_err(|_| cut())?;
-        Ok(u64::from_le_bytes(raw))
-    };
+    let u64_at = |o: usize| le::u64_at(b, o).map_err(|_| cut());
     if !b.starts_with(PATCH_MAGIC) {
         return Err(Error::Patch("no magic".into()));
     }
@@ -417,33 +368,6 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
         return Err(Error::Patch("trailing bytes".into()));
     }
     Ok(Patch { file, size, parts })
-}
-
-/// The resource type of a model (`.zft`).
-pub const MODEL_TYPE: u32 = 3;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Graft {
-    pub file: String,
-    pub archive: Option<String>,
-    pub name: String,
-    /// Resource type; absent for an entry that replaces one already in the archive.
-    pub ty: Option<u32>,
-    pub like: Option<String>,
-    pub path: String,
-    /// For an `S21DIFF1` file: the entry it changes, when not the one in `like`.
-    pub from: Option<String>,
-    pub from_archive: Option<String>,
-    /// Bytes of a resource's virtual block (0: not a resource).
-    pub virt: u64,
-    /// Names (64-bit keys, hex) of textures the entry needs besides its donor's.
-    pub needs: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Part {
-    pub kind: PartKind,
-    pub path: String,
 }
 
 fn text(v: &Value, key: S21Key, at: &str) -> Result<String, Error> {
@@ -593,8 +517,9 @@ impl Car {
         (self.grafts.iter())
             .filter(|g| g.ty == Some(MODEL_TYPE))
             .find_map(|g| {
-                let key = u64::from_str_radix(g.like.as_deref()?, crate::text::HEX).ok()?;
-                let name = super::patches_txt::resource_name(key, [])?;
+                let like = g.like.as_deref()?;
+                let key = crate::text::hex64(like)?;
+                let name = crate::game::stock::resource_name(key, [])?;
                 let base = LODS.iter().find_map(|l| name.strip_suffix(l));
                 Some(base.unwrap_or(&name).to_owned())
             })
@@ -762,12 +687,8 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
 /// A 64-bit PE image's sections: (virtual address with the image base, virtual size, file offset,
 /// file size).
 fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
-    let u16_at = |o: usize| Some(u16::from_le_bytes(dll.get(o..o + 2)?.try_into().ok()?));
-    let u32_at = |o: usize| {
-        Some(u32::from_le_bytes(
-            dll.get(o..o + size_of::<u32>())?.try_into().ok()?,
-        ))
-    };
+    let u16_at = |o: usize| le::u16_at(dll, o).ok();
+    let u32_at = |o: usize| le::u32_at(dll, o).ok();
     if dll.get(..2)? != b"MZ" {
         return None;
     }
@@ -777,7 +698,7 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
         return None;
     }
     let base_at = pe + IMAGE_BASE;
-    let base = u64::from_le_bytes(dll.get(base_at..base_at + U64)?.try_into().ok()?);
+    let base = le::u64_at(dll, base_at).ok()?;
     let count = usize::from(u16_at(pe + SECTION_COUNT)?);
     let first = pe + OPTIONAL + usize::from(u16_at(pe + OPTIONAL_SIZE)?);
     (0..count)

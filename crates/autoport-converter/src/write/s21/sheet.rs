@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use super::words::{h64, le32};
 use autoport_core::span::Span;
 
-use super::register::Renaming;
-use super::{Refused, SUFFIXES, at32, at64, cut, put32, put64};
+use super::{Refused, SUFFIXES, cut, put32, put64, u32_at, u64_at};
+use autoport_core::ir::Renaming;
 
 const MAGIC: &[u8] = b"PSIN";
 const PIECE_MAGIC: &[u8] = b"S21PSIN1";
@@ -93,11 +93,11 @@ impl Sheet {
         let (mut types, mut sizes) = (Vec::new(), Vec::new());
         let mut at = ROWS;
         loop {
-            types.push(at32(d, at)?);
-            sizes.push(at32(d, at + ROW_SIZE)? as usize);
-            let fill = at64(d, at + ROW_FILL)?;
+            types.push(u32_at(d, at)?);
+            sizes.push(u32_at(d, at + ROW_SIZE)? as usize);
+            let fill = u64_at(d, at + ROW_FILL)?;
             at += ROW;
-            if at64(d, at)? == END || fill != FILL {
+            if u64_at(d, at)? == END || fill != FILL {
                 break;
             }
         }
@@ -127,20 +127,20 @@ impl Sheet {
     fn row(b: &[u8], size: usize, name: u64) -> Option<usize> {
         (0..b.len() / size)
             .map(|i| i * size)
-            .find(|o| at64(b, o + NAME).is_ok_and(|n| n == name))
+            .find(|o| u64_at(b, o + NAME).is_ok_and(|n| n == name))
     }
 
     /// Whether one of the sheet's cars has the list number `id`.
     fn lists(&self, id: u32) -> Result<bool, Refused> {
         let b = self.block(CAR)?;
-        Ok((0..b.len() / CAR_ROW).any(|i| at32(b, i * CAR_ROW + LIST_ID).is_ok_and(|v| v == id)))
+        Ok((0..b.len() / CAR_ROW).any(|i| u32_at(b, i * CAR_ROW + LIST_ID).is_ok_and(|v| v == id)))
     }
 
     fn list_id(&self, car: &str) -> Result<u32, Refused> {
         let b = self.block(CAR)?;
         let o =
             Self::row(b, CAR_ROW, h64(car)).ok_or_else(|| Refused::NotCompact(car.to_owned()))?;
-        Ok(at32(b, o + LIST_ID)?)
+        Ok(u32_at(b, o + LIST_ID)?)
     }
 
     /// Whether the sheet has a model row for `car`.
@@ -155,7 +155,7 @@ impl Sheet {
     /// The bytes of `row` that `of` says.
     fn take(&self, row: &[u8], of: Pointee) -> Result<Vec<u8>, Refused> {
         let Pointee { ptr, ty, bytes } = of;
-        let q = at64(row, ptr)?;
+        let q = u64_at(row, ptr)?;
         let b = usize::try_from(q & BLOCK_MASK)
             .ok()
             .and_then(|b| b.checked_sub(1))
@@ -207,7 +207,7 @@ impl Sheet {
             .to_vec();
             let mut lists = Vec::new();
             for (count, ptr, ty, size) in CAR_LISTS {
-                let n = at32(&r, count)? as usize;
+                let n = u32_at(&r, count)? as usize;
                 lists.push(if n > 0 {
                     Some(self.take(
                         &r,
@@ -221,16 +221,17 @@ impl Sheet {
                     None
                 });
             }
-            put64(&mut r, NAME, h64(name));
+            put64(&mut r, NAME, h64(name))?;
             for (_, ptr, _, _) in CAR_LISTS {
-                put64(&mut r, ptr, 0);
+                put64(&mut r, ptr, 0)?;
             }
             // The list number names an entry of the class folder the sheet lies in; a car with
             // the switch on and a number that folder does not list shows its coarsest shell only.
-            if at32(&r, LIST_ON)? != 0 {
-                let id = at32(&r, LIST_ID)?;
+            if u32_at(&r, LIST_ON)? != 0 {
+                let id = u32_at(&r, LIST_ID)?;
                 if !into.lists(id)? {
-                    put32(&mut r, LIST_ID, into.list_id(FALLBACK)?);
+                    let fallback = into.list_id(FALLBACK)?;
+                    put32(&mut r, LIST_ID, fallback)?;
                 }
             }
             let me = put(CAR, &r)?;
@@ -251,11 +252,11 @@ impl Sheet {
         )?
         .to_vec();
         for z in UNKNOWN {
-            if at64(&r, z)? != 0 {
+            if u64_at(&r, z)? != 0 {
                 return Err(Refused::UnknownPart);
             }
         }
-        let n = |r: &[u8], at: usize| at32(r, at).map(|v| v as usize);
+        let n = |r: &[u8], at: usize| u32_at(r, at).map(|v| v as usize);
         let lods = n(&r, LODS.0)?;
         let (n1, n2, n3, n4) = (
             n(&r, BYTES.0)?,
@@ -311,10 +312,10 @@ impl Sheet {
         } else {
             None
         };
-        put64(&mut r, NAME, h64(name));
+        put64(&mut r, NAME, h64(name))?;
         // The light count stays: the game crashes when a car comes without that list.
         for z in [LODS.1, BYTES.1, SUBS.1, LIGHTS.1, WIDE.1] {
-            put64(&mut r, z, 0);
+            put64(&mut r, z, 0)?;
         }
         let me = put(MODEL, &r)?;
         items.push(me);
@@ -331,11 +332,11 @@ impl Sheet {
                 },
             )?;
             for j in 0..count {
-                let was = at64(&k, j * KEY)?;
+                let was = u64_at(&k, j * KEY)?;
                 let now = names.get(&was).ok_or_else(|| Refused::ManyModels)?;
-                put64(&mut k, j * KEY, *now);
+                put64(&mut k, j * KEY, *now)?;
             }
-            put64(&mut lod, row + LOD_KEYS, 0);
+            put64(&mut lod, row + LOD_KEYS, 0)?;
             keys.push(k);
         }
         let l = put(LODS.2, &lod)?;
@@ -358,7 +359,7 @@ impl Sheet {
                     bytes: count,
                 },
             )?);
-            put64(&mut a2, row + SUB_AT, 0);
+            put64(&mut a2, row + SUB_AT, 0)?;
         }
         let s = put(SUBS.2, &a2)?;
         point(me, SUBS.1, s);

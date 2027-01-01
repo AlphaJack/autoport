@@ -388,24 +388,15 @@ fn sounds(fs: &dyn Files, path: &Path, stock: &Settings) -> Result<Sounds, Unrea
 }
 
 /// Why the game's file is not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Stock {
-    Open(OpenError),
-    Game(game::Error),
-    Settings(audio::Error),
+    #[error("{0}")]
+    Open(#[source] OpenError),
+    #[error("{0}")]
+    Game(#[source] game::Error),
+    #[error("{0}")]
+    Settings(#[source] audio::Error),
 }
-
-impl fmt::Display for Stock {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Open(e) => write!(f, "{e}"),
-            Self::Game(e) => write!(f, "{e}"),
-            Self::Settings(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for Stock {}
 
 /// The game's [`FILE`], from its archive in the game folder `dir`.
 ///

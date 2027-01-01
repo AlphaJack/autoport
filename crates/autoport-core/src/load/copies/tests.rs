@@ -1,8 +1,11 @@
 use super::sources::own_model;
 use super::*;
 use crate::files::{Files as _, Memory};
+use crate::ir::Renaming;
 use crate::model::CopySource;
-use crate::read::register::Renaming;
+use crate::read::formats::vicerpf;
+use crate::read::rows;
+use std::sync::Arc;
 
 #[test]
 fn own_files_are_the_models_and_the_texture_dictionary() {
@@ -60,21 +63,9 @@ fn copies_give_the_catalogue_donors_and_handling() {
     host.put(&info, *b"h");
     let manifest = dir.join("withrow").join(crate::read::forge::MANIFEST);
     host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
-    let packs = vec![Pack {
-        id: "p".into(),
-        root: dir.clone(),
-        components: vec![with, without, own],
-        skipped: Vec::new(),
-        errors: Vec::new(),
-    }];
-    let plan = Plan {
-        kept: (0..3)
-            .map(|component| crate::plan::At { pack: 0, component })
-            .collect(),
-        ..Plan::default()
-    };
+    let kept = [&with, &without, &own];
     let mut stock = catalogue::Stock::synthetic(&[]);
-    catalogue_inputs(&host, &packs, &plan, &mut stock);
+    catalogue_inputs(&host, &kept, &mut stock);
     assert_eq!(stock.donors["withrow"], "donor1");
     assert_eq!(stock.donors["norow"], "donor1");
     // its own records go in the catalogue, not a clone of its donor's
@@ -219,7 +210,8 @@ fn a_vicerpf_mod_with_no_car_changes_the_game_s_tables() {
     let c = &packs[0].components[0];
     assert!(c.copy.is_none() && no_car_mod(c), "{c:?}");
     let files = folder_files(&host, &c.path).unwrap();
-    let i = carcopy::install(&mut game, &[&files], Vec::new()).unwrap();
+    let own = rows::vicerpf_rows(&files).unwrap();
+    let i = carcopy::install(&mut game, &[&files], &[own], Vec::new()).unwrap();
     assert!(i.tables.contains_key("vehiclehandling.zmt"));
     assert!(
         i.left_out
@@ -408,14 +400,8 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     assert!(log[0].starts_with("p / mine: no car copy: "), "{log:?}");
     assert!(log[0].contains(game::EXE), "{log:?}");
     // the model it adds still wants room in the pool: not made without the game
-    let plan = Plan {
-        kept: vec![crate::plan::At {
-            pack: 0,
-            component: 0,
-        }],
-        ..Plan::default()
-    };
-    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let kept = [&packs[0].components[0]];
+    let out = shared(&host, &kept, &dir, Cache(&cache));
     assert!(
         out.log
             .last()
@@ -427,7 +413,7 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     assert_eq!(out.serve, Vec::new());
     assert_eq!(out.rows, Vec::<String>::new());
     // nothing kept: nothing made, nothing logged
-    let none = shared(&host, &packs, &Plan::default(), &dir, Cache(&cache));
+    let none = shared(&host, &[], &dir, Cache(&cache));
     assert_eq!(none.log, Vec::<String>::new());
 }
 
@@ -447,14 +433,8 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     )])];
     let log = build(&host, &mut packs, &dir, Cache(&cache));
     assert!(packs[0].components[0].built.is_some(), "{log:?}");
-    let plan = Plan {
-        kept: vec![crate::plan::At {
-            pack: 0,
-            component: 0,
-        }],
-        ..Plan::default()
-    };
-    let out = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let kept = [&packs[0].components[0]];
+    let out = shared(&host, &kept, &dir, Cache(&cache));
     let models = crate::fixture::VEHICLE_MODELS;
     let pool = format!(
         "{}: {} pool {models} -> {}, for 1 added models",
@@ -472,7 +452,7 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     }
     assert!(!staged.contains(&"overrides/g/data.rpf"), "{staged:?}");
     assert_eq!(ranged_pool(&host, &dir, &out.serve), models + 1);
-    let again = shared(&host, &packs, &plan, &dir, Cache(&cache));
+    let again = shared(&host, &kept, &dir, Cache(&cache));
     assert_eq!(
         again.log.last().map(String::as_str),
         Some("new cars' shared tables made earlier")
@@ -614,27 +594,22 @@ fn copied(at: i32, n: usize) -> Vec<u8> {
     [at.to_le_bytes(), n.to_le_bytes()].concat()
 }
 
-/// `mod_files` of an installer whose `modifs.zip` holds `liste.txt` (`liste`, when given) and
-/// `entries`, over `car copy` of the test game's car to `mine`.
-fn installed(
-    host: &Memory,
-    dir: &Path,
-    liste: Option<&str>,
-    entries: &[(&[u8], &[u8])],
-) -> R<Files> {
+/// `mod_files` of an installer whose `modifs.zip` holds `liste.txt` (`liste`) and `entries`,
+/// decoded, over `car copy` of the test game's car to `mine`.
+fn installed(host: &Memory, dir: &Path, liste: &str, entries: &[(&str, &[u8])]) -> R<Files> {
     let mut game = Game::fixture(host, dir);
-    let mut all: Vec<(&[u8], &[u8])> = entries.to_vec();
-    if let Some(l) = liste {
-        all.push((b"liste.txt", l.as_bytes()));
-    }
+    let entries: BTreeMap<String, Vec<u8>> = entries
+        .iter()
+        .map(|(n, b)| ((*n).to_owned(), b.to_vec()))
+        .collect();
+    let installer = vicerpf::installer(liste, &entries).unwrap();
     let zip = dir.join("installer").join("modifs.zip");
-    host.put(&zip, unpack::tests::zip(&all));
     let c = Component::new(Format::Vicerpf, zip, "mine");
     let copy = CarCopy {
         name: "mine".into(),
         shown: "mine".into(),
         donor: Some(crate::fixture::CAR.into()),
-        source: CopySource::Liste,
+        source: CopySource::Liste(Arc::new(installer)),
     };
     mod_files(&mut game, &c, &copy, &mut Vec::new())
 }
@@ -684,11 +659,11 @@ fn an_installer_s_list_is_made_over_the_copy() {
     let files = installed(
         &host,
         &dir,
-        Some(&liste),
+        &liste,
         &[
-            (b"extra.bin", b"new"),
-            (b"patch.diff", &copied(0, handling.len())),
-            (b"stock.diff", &copied(0, 4)),
+            ("extra.bin", b"new"),
+            ("patch.diff", &copied(0, handling.len())),
+            ("stock.diff", &copied(0, 4)),
         ],
     )
     .unwrap();
@@ -699,9 +674,9 @@ fn an_installer_s_list_is_made_over_the_copy() {
     assert_eq!(files[HANDLING], stock[..4]);
 }
 
-/// An installer's list that does not make what it says is refused: no list, an entry
-/// `modifs.zip` lacks, a file `car copy` did not make, a diff of other bytes than the copy's or
-/// the game's, and a file of other bytes than listed.
+/// An installer's list that does not make what it says is refused: a file `car copy` did not
+/// make, a diff of other bytes than the copy's or the game's, and a file of other bytes than
+/// listed.
 #[test]
 fn an_installer_s_list_that_does_not_match_is_refused() {
     use vicerpf_cars::newcar::HANDLING;
@@ -712,24 +687,18 @@ fn an_installer_s_list_that_does_not_match_is_refused() {
         file: "vehicleinfo",
     });
     let some = hex(&multivia::sha(b"other"));
-    let new: &[(&[u8], &[u8])] = &[(b"extra.bin", b"new"), (b"x.diff", &[0; 8])];
-    let check = |liste: Option<&str>| installed(&host, &dir, liste, new).unwrap_err();
-    assert!(matches!(check(None), Error::NoListe));
+    let new: &[(&str, &[u8])] = &[("extra.bin", b"new"), ("x.diff", &copied(0, 3))];
+    let check = |liste: &str| installed(&host, &dir, liste, new).unwrap_err();
     let lines = [
-        format!("N|stream/x.zft|3|{some}||missing.bin"),
         format!("=|stream/notmade.zft|3|{some}||"),
         format!("C|{record}|3|{some}|{some}|x.diff"),
         format!("M|{HANDLING}|3|{some}|{some}|x.diff"),
         format!("N|stream/x.zft|3|{some}||extra.bin"),
     ];
-    let errors: Vec<String> = lines
-        .iter()
-        .map(|l| check(Some(l.as_str())).to_string())
-        .collect();
+    let errors: Vec<String> = lines.iter().map(|l| check(l).to_string()).collect();
     assert_eq!(
         errors,
         [
-            "stream/x.zft: no missing.bin in modifs.zip".to_owned(),
             "stream/notmade.zft: car copy did not make it".to_owned(),
             format!("{record}: car copy made other bytes"),
             format!("{HANDLING}: not the game's bytes the diff is for"),

@@ -2,13 +2,15 @@
 //! archive entries redirected to data appended to a game file. Layout: `FORMATS.md`, "`OpenSix`
 //! Lite".
 
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fmt, io};
+
+pub use crate::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
 
 use crate::files::Files;
+use crate::le;
 use crate::text::{HEX, hex_bytes};
 
-pub const LIST: &str = "opensix-lite.txt";
 /// The second form of a pack's list, beside its [`PACK`].
 ///
 /// Seen in the Honda CR-X 0.6 and its author's other mods: [`PACK`] says `format=2` and its `id`;
@@ -33,7 +35,6 @@ const META_SIZE: usize = 8;
 const META_DATA_END: usize = 24;
 const META_TAIL_SIZE: usize = 32;
 const META_HEADER: usize = 0x68;
-pub const HEADER_LEN: usize = 0x40;
 const META_LEN: usize = META_HEADER + HEADER_LEN;
 /// Bytes of an entry's record; longer ones are kept whole.
 const MIN_RECORD: usize = 20;
@@ -43,114 +44,30 @@ const MAX_META: u64 = 4096;
 const MAX_PARTS: usize = 64;
 const MAX_LIST: u64 = 16 << 20;
 
-/// One `redirect <archive id> <record at> <row at|-> <record> <kind> <items|->` line.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Redirect {
-    /// The archive's id (header `+0x10`).
-    pub archive: u64,
-    pub record_at: u32,
-    pub record: Vec<u8>,
-    /// Row offset, kind and chunk items; None for an entry stored without chunks.
-    pub row: Option<(u32, u8, Vec<u8>)>,
-}
-
-/// One `add <archive id> <row kind> <items|-> <column id>=<value> ...` line: a new entry of the
-/// archive, its data appended as the redirected ones' is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Add {
-    pub archive: u64,
-    /// The chunk table's format, 0 for an entry stored without chunks.
-    pub kind: u8,
-    pub items: Vec<u8>,
-    /// Its value of each column it has (`vicerpf_core::rpf::COL_*`), as the table stores it.
-    pub values: Vec<(u64, Vec<u8>)>,
-}
-
-/// One game file the pack appends to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Appended {
-    /// The game file, e.g. `levels.rpf`.
-    pub file: String,
-    /// Its size and first bytes, as the pack was made for.
-    pub size: u64,
-    pub header: [u8; HEADER_LEN],
-    /// Where the appended data starts in it.
-    pub at: u64,
-    /// The appended data, in parts to read one after the other.
-    pub data: Vec<PathBuf>,
-}
-
-/// The lines under one `# pack <name>` comment, or the whole list when it has none.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Section {
-    /// The section's name; for a list without sections, its first comment.
-    pub name: Option<String>,
-    pub redirects: Vec<Redirect>,
-    pub adds: Vec<Add>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Lite {
-    pub sections: Vec<Section>,
-    pub files: Vec<Appended>,
-}
-
-impl Lite {
-    /// The section named `name`, else the first (a list without sections is one, named by its
-    /// first comment).
-    #[must_use]
-    pub fn section(&self, name: &str) -> Option<&Section> {
-        (self.sections.iter())
-            .find(|s| s.name.as_deref() == Some(name))
-            .or_else(|| self.sections.first())
-    }
-}
-
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Read {
-        name: String,
-        source: io::Error,
-    },
+    #[error("{name}: {source}")]
+    Read { name: String, source: io::Error },
+    #[error("{0}: too big")]
     TooBig(String),
     /// A line of the list, by its number, is not a redirect or an add.
+    #[error("{0} line {1}: not a redirect or an add")]
     Line(&'static str, usize),
     /// A line of [`LINES`], by its number, is not `<game file>\t<tag>\t<line>`.
+    #[error("{LINES} line {0}: not a game file, a tag and a line, separated by tabs", LINES = LINES)]
     Tagged(usize),
     /// No redirect or add line.
+    #[error("{LIST}: no entries redirected or added", LIST = LIST)]
     NoRedirects,
+    #[error("{0}: not an OpenSix Lite file description")]
     Meta(String),
     /// A `.o6meta` without its data (`.bin`, `.o6tail`, or `.o6tail.part<n>`).
+    #[error("{0} has no data file beside it")]
     NoData(String),
     /// The data is not the size its description records.
-    DataSize {
-        name: String,
-        have: u64,
-        size: u64,
-    },
+    #[error("{name}: the data is {have} bytes, not {size}")]
+    DataSize { name: String, have: u64, size: u64 },
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read { name, source } => write!(f, "{name}: {source}"),
-            Self::TooBig(name) => write!(f, "{name}: too big"),
-            Self::Line(list, n) => write!(f, "{list} line {n}: not a redirect or an add"),
-            Self::Tagged(n) => write!(
-                f,
-                "{LINES} line {n}: not a game file, a tag and a line, separated by tabs"
-            ),
-            Self::NoRedirects => write!(f, "{LIST}: no entries redirected or added"),
-            Self::Meta(name) => write!(f, "{name}: not an OpenSix Lite file description"),
-            Self::NoData(name) => write!(f, "{name} has no data file beside it"),
-            Self::DataSize { name, have, size } => {
-                write!(f, "{name}: the data is {have} bytes, not {size}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 fn read_capped(fs: &dyn Files, f: &Path, max: u64) -> Result<Vec<u8>, Error> {
     let name = f
@@ -414,10 +331,7 @@ fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appende
             .file_name()
             .map_or_default(|n| n.to_string_lossy().into_owned());
         let b = read_capped(fs, &m, MAX_META)?;
-        let u64_at = |o: usize| {
-            b.get(o..o + size_of::<u64>())
-                .and_then(|s| Some(u64::from_le_bytes(s.try_into().ok()?)))
-        };
+        let u64_at = |o: usize| le::u64_at(&b, o).ok();
         let (Some(size), Some(at), Some(tail), Some(header)) = (
             u64_at(META_SIZE),
             u64_at(META_DATA_END),

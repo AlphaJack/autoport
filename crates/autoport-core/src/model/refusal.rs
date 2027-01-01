@@ -91,6 +91,10 @@ pub enum Refusal {
     MadeOver(MadeOver<Failure>),
     /// An `OpenSix` Lite pack whose car fix loads in its place: the fix, as `id / label`.
     Fixed(String),
+    /// A Vehicle Forge package update, read over the package it updates: that one, as `id / label`.
+    Updates(String),
+    /// A Vehicle Forge package update with no package it updates among the packs: what it needs.
+    NoUpdateBase(String),
 }
 
 impl fmt::Display for Refusal {
@@ -136,6 +140,13 @@ impl fmt::Display for Refusal {
             Self::Failed(e) => write!(f, "{e}"),
             Self::MadeOver(m) => write!(f, "{m}"),
             Self::Fixed(by) => write!(f, "its car fix {by} loads in its place"),
+            Self::Updates(base) => {
+                write!(f, "an update of {base}: its models load over that car's")
+            }
+            Self::NoUpdateBase(base) => write!(
+                f,
+                "an update: it needs {base} in cars/, with the files its manifest.json names"
+            ),
         }
     }
 }

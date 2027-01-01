@@ -1,34 +1,8 @@
 //! Reads and writes the little-endian words, pointers and pool references of the table's bytes.
 
-use super::{
-    ALIGN, Error, MAX_POOL, R, REF_OFFSET_SHIFT, SECTION_OFFSET, SECTION_SHIFT, U32, U64, VIRTUAL,
-};
+use super::{ALIGN, Error, MAX_POOL, R, REF_OFFSET_SHIFT, SECTION_OFFSET, SECTION_SHIFT, VIRTUAL};
 
-fn get<const N: usize>(b: &[u8], at: usize) -> R<[u8; N]> {
-    b.get(at..at + N)
-        .and_then(|s| s.try_into().ok())
-        .ok_or(Error::PastEnd { at })
-}
-
-pub(super) fn u16_at(b: &[u8], at: usize) -> R<u16> {
-    get(b, at).map(u16::from_le_bytes)
-}
-
-pub(super) fn u32_at(b: &[u8], at: usize) -> R<u32> {
-    get(b, at).map(u32::from_le_bytes)
-}
-
-pub(super) fn u64_at(b: &[u8], at: usize) -> R<u64> {
-    get(b, at).map(u64::from_le_bytes)
-}
-
-pub(super) fn put32(b: &mut [u8], at: usize, v: u32) {
-    b[at..at + U32].copy_from_slice(&v.to_le_bytes());
-}
-
-pub(super) fn put64(b: &mut [u8], at: usize, v: u64) {
-    b[at..at + U64].copy_from_slice(&v.to_le_bytes());
-}
+pub(super) use crate::le::{put32, put64, u16_at, u32_at, u64_at};
 
 pub(super) fn align16(x: usize) -> usize {
     x.div_ceil(ALIGN) * ALIGN

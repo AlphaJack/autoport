@@ -21,6 +21,7 @@ pub mod game;
 mod golden;
 pub mod hash;
 pub mod ir;
+pub mod le;
 pub mod load;
 pub mod log;
 pub mod model;

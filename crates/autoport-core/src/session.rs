@@ -13,6 +13,7 @@ use crate::ir::s21::Fragment;
 use crate::ir::{Car, Kind, Range, vise};
 use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
+use crate::read::cars::valet_of;
 use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
@@ -21,6 +22,8 @@ use crate::write::entries;
 use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
 use crate::write::runtime;
+use crate::write::tables::{self, Sharer};
+use crate::write::valet;
 
 mod fold;
 
@@ -39,7 +42,7 @@ pub struct Session {
     pub catalogue: Option<crate::write::catalogue::Stock>,
     /// The game's tables with every kept new car, and the vehicle model pool raised
     /// (`copies.rs`).
-    pub shared: crate::write::copies::Shared,
+    pub shared: crate::load::copies::Shared,
     /// Where rebuilt files live; game files several packs change are merged under it.
     cache: PathBuf,
     /// The game folder, when known.
@@ -70,10 +73,71 @@ struct Staging {
     engine: Option<runtime::Script>,
 }
 
+/// The kept components whose cars change a table (none built from the game's files), in load
+/// order, as the table merge takes them ([`tables::merge`]).
+#[must_use]
+pub fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> {
+    let sharing: Vec<At> = (plan.kept.iter().copied())
+        .filter(|&at| {
+            packs[at.pack].components[at.component].built.is_none() && plan.raw(at).any(|r| r.table)
+        })
+        .collect();
+    (plan.cars_of_mut(&sharing).into_iter().zip(&sharing))
+        .map(|(cars, at)| {
+            let pack = &packs[at.pack];
+            let c = &pack.components[at.component];
+            Sharer {
+                label: format!("{} / {}", pack.id, c.label),
+                path: c.path.clone(),
+                cars,
+            }
+        })
+        .collect()
+}
+
+/// Gives the kept s21 cars their Valet runtime nodes.
+///
+/// Those of `packs` with a `valet.ini` that asks for dents or kept parts get their
+/// [`crate::ir::runtime::Runtime`] node, on the first car of each such component in `plan`. Lines
+/// for the log, each `<car>: valet.ini ...`.
+pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
+    let mut log = Vec::new();
+    for at in plan.kept.clone() {
+        let c = &packs[at.pack].components[at.component];
+        let Some(Ok(found)) = valet_of(fs, c) else {
+            continue;
+        };
+        if let Some(car) = plan.cars_mut(at).first_mut() {
+            log.extend(valet::put_runtime(car, &found.valet));
+        }
+    }
+    log
+}
+
+/// The kept components of `plan`, in load order, each with its pack's name.
+fn kept_in_packs<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<(&'p str, &'p Component)> {
+    (plan.kept.iter())
+        .map(|at| {
+            let pack = &packs[at.pack];
+            (pack.id.as_str(), &pack.components[at.component])
+        })
+        .collect()
+}
+
+/// The kept components of `plan`, in load order.
+#[must_use]
+pub fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
+    (plan.kept.iter())
+        .map(|at| &packs[at.pack].components[at.component])
+        .collect()
+}
+
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
 /// resources when the game folder is known, and plans with the packs in order of their names.
 pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>) -> Session {
     let mut packs = crate::load::load_packs(host, cars, cache);
+    // package updates read over the packages they update
+    crate::load::forge_update::pair(host, &mut packs);
     let mut log = game.map_or_else(Vec::new, |t| {
         crate::load::rebuild_decoded(host, &mut packs, t, cache)
     });
@@ -82,13 +146,13 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     }
     let mut plan = plan::plan(&packs);
     // what s21 cars' valet.ini ask as the game runs, for the package's script
-    log.extend(crate::write::valet::runtimes(host, &packs, &mut plan));
+    log.extend(valet_runtimes(host, &packs, &mut plan));
     // tables two kept cars change: merged, and served with the new cars' shared tables
-    let tables = game.map_or_else(crate::write::tables::Merged::default, |t| {
-        crate::write::tables::merge(host, &packs, &mut plan, t, cache)
+    let tables = game.map_or_else(tables::Merged::default, |t| {
+        tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
-    let mut shared = game.map_or_else(crate::write::copies::Shared::default, |t| {
-        crate::write::copies::shared(host, &packs, &plan, t, cache)
+    let mut shared = game.map_or_else(crate::load::copies::Shared::default, |t| {
+        crate::load::copies::shared(host, &kept(&packs, &plan), t, cache)
     });
     log.extend(shared.log.iter().cloned());
     log.extend(tables.log);
@@ -96,7 +160,7 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     shared.staged.extend(tables.staged);
     // OpenSix Lite tables named by key, which vise-vfs takes as byte ranges only
     let (redirected, lines) =
-        crate::write::from_game::redirect_ranges(host, &packs, &plan, &shared.serve);
+        crate::load::from_game::redirect_ranges(host, &kept_in_packs(&packs, &plan), &shared.serve);
     log.extend(lines);
     shared.serve.extend(redirected);
     let catalogue = game.and_then(|t| catalogue(host, t, shared.catalogue.clone(), &mut log));
@@ -286,7 +350,7 @@ impl Session {
         log
     }
 
-    /// The game files rebuilt whole ([`crate::write::copies::Shared::unsigned`]: `common.rpf` with
+    /// The game files rebuilt whole ([`crate::load::copies::Shared::unsigned`]: `common.rpf` with
     /// the s21 cars' tints) staged in place of their stock file's byte ranges when `check` is the
     /// host turning the game's signature check off (`signature.rs`); else left out. A line for the
     /// log when there are any.
@@ -473,7 +537,7 @@ impl Session {
             return Ok(None);
         }
         if let Some(stock) = &mut self.catalogue {
-            crate::write::copies::catalogue_inputs(host, &self.packs, &self.plan, stock);
+            crate::load::copies::catalogue_inputs(host, &kept(&self.packs, &self.plan), stock);
             stock.covered = self.shared.rows.iter().cloned().collect();
             stock.staged = staged_register(host, &files)?;
         }
@@ -583,7 +647,7 @@ impl Session {
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
-            let valet = crate::write::valet::find(fs, c)
+            let valet = valet_of(fs, c)
                 .and_then(Result::ok)
                 .and_then(|f| f.valet.sound);
             for car in self.plan.cars(at) {

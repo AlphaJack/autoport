@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use std::io;
 use std::path::{Path, PathBuf};
-use std::{fmt, io};
 
 mod deltas;
 mod generators;
@@ -16,6 +16,7 @@ mod registry;
 pub mod scripts;
 pub mod staged;
 mod stream;
+mod update;
 mod vicehook;
 mod vicerpf_mods;
 pub mod walk;
@@ -42,43 +43,28 @@ pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
 use walk::{ancestor_named, sniff_magic};
 
 /// Why a pack file that looks like a known layout does not read.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ReadError {
-    Unpack(crate::read::unpack::Error),
-    Io(io::Error),
+    #[error("{0}")]
+    Unpack(#[from] crate::read::unpack::Error),
+    #[error("{0}")]
+    Io(#[source] io::Error),
+    #[error("no pack.json")]
     NoPackJson,
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
+    #[error("too big")]
     TooBig,
-    Vicerpf(vicerpf::Error),
+    #[error("{0}")]
+    Vicerpf(#[source] vicerpf::Error),
     /// A ViceHook package's `vicemod.json`.
-    ViceMod(vicemod::Error),
+    #[error("{0}")]
+    ViceMod(#[source] vicemod::Error),
     /// An installer's `modifs.zip` has no `liste.txt`.
+    #[error("no liste.txt in modifs.zip")]
     NoListe,
-    CarRecipe(car_json::Error),
-}
-
-impl fmt::Display for ReadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unpack(e) => write!(f, "{e}"),
-            Self::Io(e) => write!(f, "{e}"),
-            Self::NoPackJson => f.write_str("no pack.json"),
-            Self::Json(e) => write!(f, "{e}"),
-            Self::TooBig => f.write_str("too big"),
-            Self::Vicerpf(e) => write!(f, "{e}"),
-            Self::ViceMod(e) => write!(f, "{e}"),
-            Self::NoListe => f.write_str("no liste.txt in modifs.zip"),
-            Self::CarRecipe(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl std::error::Error for ReadError {}
-
-impl From<crate::read::unpack::Error> for ReadError {
-    fn from(e: crate::read::unpack::Error) -> Self {
-        Self::Unpack(e)
-    }
+    #[error("{0}")]
+    CarRecipe(#[source] car_json::Error),
 }
 
 /// s21 on/off switches are empty DLLs of about 14 KiB; real plugins are bigger.
@@ -274,6 +260,7 @@ pub fn scan_with(
     if let Some(r) = &prepared {
         r.attach(&mut pack.components, &forge, loose);
     }
+    update::mark(fs, &mut pack.components, &forge);
     refuse_alternatives(fs, &mut pack);
     for c in carloaders {
         read_carloader(fs, &mut pack, &c);

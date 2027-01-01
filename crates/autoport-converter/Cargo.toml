@@ -11,13 +11,15 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# The register reader (`read/register.rs`), shared with the shared-table merge.
+# The register reader (`write/register.rs`), shared with the shared-table merge.
 autoport-core = { path = "../autoport-core" }
 # Archive entries and texture dictionaries shared without copies.
 bytes.workspace = true
 # OpenRage (MIT): V models read, VI resources read and edited in place. Git only, pinned
 # to the revision Vehicle Forge builds its texture helper with.
 or-io = { git = "https://github.com/ragetools/openrage", rev = "962646e897ef98b13d6fe47bf36a5f0612888f34", default-features = false, features = ["gta5", "gen9", "gta6", "authoring"] }
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
 
 # `fit::place::Mode` as a choice of the command line.
 clap = { version = "4.6.10", features = ["derive"], optional = true }

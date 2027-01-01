@@ -11,19 +11,21 @@ use super::{Error, Files, PIECE, R, RECORDS};
 use crate::error;
 use crate::files::Op;
 use crate::ir::Format;
+use crate::ir::Renaming;
+use crate::ir::installer::{Installer, Make, Patch, Piece};
 use crate::ir::recipe::Build;
+use crate::load::s21cars;
 use crate::model::{CarCopy, Component, CopySource};
 use crate::read::formats::opensix_pack::{self, Place};
-use crate::read::formats::vicerpf;
-use crate::read::register::Renaming;
+use crate::read::unpack;
 use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::czft;
+use crate::write::lncar;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
-use crate::{read::unpack, write::s21cars};
 
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
@@ -142,23 +144,14 @@ pub(super) fn mod_files(
             } else {
                 (&c.path, true)
             };
-            for f in crate::files::files_under(game.files(), dir) {
-                let name = f
-                    .file_name()
-                    .map_or_else(Default::default, |n| n.to_string_lossy());
-                let of = CarFile {
-                    car: &copy.name,
-                    file: &name,
-                };
-                let at = own_model(of)
-                    .map(|m| format!("stream/{m}"))
-                    .or_else(|| own_record(of, &files).filter(|_| records));
-                if let Some(at) = at
-                    && f.parent() == Some(dir.as_path())
-                {
-                    let b = game.files().read(&f).map_err(error::at(&f))?;
-                    files.insert(at, Vec::from(b));
-                }
+            let own = Own {
+                car: &copy.name,
+                records,
+            };
+            put_own(game.files(), dir, own, &mut files)?;
+            // a package update's models, over its own (`load/forge_update.rs`)
+            if let Some(over) = &c.updated {
+                put_own(game.files(), over, own, &mut files)?;
             }
             // an installed Vehicle Forge add-on's own handling values
             if records && let Some(edits) = &c.forge {
@@ -182,16 +175,46 @@ pub(super) fn mod_files(
             };
             opensix_files(game.files(), place, files)
         }
-        CopySource::Lncar => {
+        CopySource::Lncar(car) => {
             let mut files = made(game)?;
-            super::lncar::over_copy(game.files(), &c.path, copy, &mut files, log)?;
+            lncar::over_copy(game.files(), &c.path, car, &mut files, log)?;
             Ok(files)
         }
-        CopySource::Liste => {
+        CopySource::Liste(installer) => {
             let copied = made(game)?;
-            liste_files(game, &c.path, &copied)
+            liste_files(game, installer, &copied)
         }
     }
+}
+
+/// What of a folder goes over a car copy: the car's models, and its records when `records`.
+#[derive(Clone, Copy)]
+struct Own<'a> {
+    car: &'a str,
+    records: bool,
+}
+
+/// The files of the folder `dir` that are `own`'s, over the copy's `files`.
+fn put_own(fs: &dyn crate::files::Files, dir: &Path, own: Own<'_>, files: &mut Files) -> R<()> {
+    for f in crate::files::files_under(fs, dir) {
+        let name = f
+            .file_name()
+            .map_or_else(Default::default, |n| n.to_string_lossy());
+        let of = CarFile {
+            car: own.car,
+            file: &name,
+        };
+        let at = own_model(of)
+            .map(|m| format!("stream/{m}"))
+            .or_else(|| own_record(of, files).filter(|_| own.records));
+        if let Some(at) = at
+            && f.parent() == Some(dir)
+        {
+            let b = fs.read(&f).map_err(error::at(&f))?;
+            files.insert(at, Vec::from(b));
+        }
+    }
+    Ok(())
 }
 
 /// An `OpenSix` vehicle pack's models (at `place`) over the copy's `files`.
@@ -206,7 +229,7 @@ fn opensix_files(fs: &dyn crate::files::Files, place: Place<'_>, mut files: File
 fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> R<Vec<String>> {
     let car = copy.name.as_str();
     let mut log = Vec::new();
-    let tables = czft::tables(game.files(), dir);
+    let tables = crate::read::czft::tables(game.files(), dir);
     let read = |game: &Game, t: &Path| game.files().read(t).map_err(error::at(t));
     if let Some(t) = &tables.catalogue {
         let pack = read(&*game, t)?;
@@ -308,69 +331,56 @@ fn recipe_files(game: &mut Game, recipe: &Build, copy: &CarCopy) -> R<Files> {
     Ok(files)
 }
 
-/// An installer's files: `liste.txt` of `modifs.zip` over `car copy`'s.
+/// An installer's files, decoded from `liste.txt` of `modifs.zip`, over `car copy`'s.
 fn liste_files(
     game: &mut Game,
-    zip: &Path,
+    installer: &Installer,
     copied: &BTreeMap<String, Vec<u8>>,
 ) -> R<BTreeMap<String, Vec<u8>>> {
-    let mut entries: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-    unpack::zip_entries(game.files(), zip, |name, is_dir, r| {
-        if !is_dir {
-            let mut b = Vec::new();
-            r.take(MAX_ENTRY)
-                .read_to_end(&mut b)
-                .map_err(|source| Error::ZipEntry {
-                    name: name.to_owned(),
-                    source,
-                })?;
-            entries.insert(name.to_owned(), b);
-        }
-        Ok::<_, Error>(true)
-    })?;
-    let text = entries
-        .get("liste.txt")
-        .and_then(|b| String::from_utf8(b.clone()).ok())
-        .ok_or(Error::NoListe)?;
-    let entry = |l: &vicerpf::Line| {
-        entries.get(&l.entry).ok_or_else(|| Error::NoZipEntry {
-            path: l.path.clone(),
-            entry: l.entry.clone(),
-        })
-    };
     let mut out = BTreeMap::new();
-    for l in vicerpf::liste(&text)? {
-        let size = usize::try_from(l.size).map_err(Error::Size)?;
-        let made = match l.kind {
-            vicerpf::Kind::New => entry(&l)?.clone(),
-            vicerpf::Kind::Copied => copied
+    for l in &installer.files {
+        let of_copy = || {
+            copied
                 .get(&l.path)
-                .ok_or_else(|| Error::NotMade(l.path.clone()))?
-                .clone(),
-            vicerpf::Kind::CopiedDiff => {
-                let src = copied
-                    .get(&l.path)
-                    .ok_or_else(|| Error::NotMade(l.path.clone()))?;
-                if Some(multivia::sha(src)) != l.source {
-                    return Err(Error::OtherBytes(l.path));
+                .ok_or_else(|| Error::NotMade(l.path.clone()))
+        };
+        let made = match &l.make {
+            Make::New(b) => b.clone(),
+            Make::Copied => of_copy()?.clone(),
+            Make::CopiedDiff(p) => {
+                let src = of_copy()?;
+                if multivia::sha(src) != p.source {
+                    return Err(Error::OtherBytes(l.path.clone()));
                 }
-                let diff = entry(&l)?;
-                vicerpf::Diff(diff).apply(src, size)?
+                patched(src, p, l.size)?
             }
-            vicerpf::Kind::StockDiff => {
+            Make::StockDiff(p) => {
                 let forms = game.stock_forms(&l.path)?;
                 let src = <[Vec<u8>; 2]>::from(forms)
                     .into_iter()
-                    .find(|s| Some(multivia::sha(s)) == l.source)
+                    .find(|s| multivia::sha(s) == p.source)
                     .ok_or_else(|| Error::NotGameBytes(l.path.clone()))?;
-                let diff = entry(&l)?;
-                vicerpf::Diff(diff).apply(&src, size)?
+                patched(&src, p, l.size)?
             }
         };
         if multivia::sha(&made) != l.sha256 {
-            return Err(Error::NotListed(l.path));
+            return Err(Error::NotListed(l.path.clone()));
         }
-        out.insert(l.path, made);
+        out.insert(l.path.clone(), made);
+    }
+    Ok(out)
+}
+
+/// `size` bytes made of `src` by the diff `p`.
+fn patched(src: &[u8], p: &Patch, size: usize) -> R<Vec<u8>> {
+    let mut out = Vec::with_capacity(size);
+    for piece in &p.pieces {
+        match piece {
+            Piece::Own(b) => out.extend_from_slice(b),
+            Piece::Source { at, len } => {
+                out.extend_from_slice(src.get(*at..*at + *len).ok_or(Error::Diff)?);
+            }
+        }
     }
     Ok(out)
 }

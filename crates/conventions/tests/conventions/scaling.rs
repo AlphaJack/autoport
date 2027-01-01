@@ -119,10 +119,11 @@ fn an_input_is_the_hosts_files_or_a_slice_of_what_a_load_reads() {
 /// Functions whose input cannot grow in a load, by why.
 const BOUNDED: &[(&str, &[&str])] = &[
     (
-        "one item: the bytes of a range, a file name of the game, the installer tables of a car folder or a list read up to its cap",
+        "one item: the bytes of a range, a file name of the game, the installer tables of a car folder, an add-on's models or a list read up to its cap",
         &[
             "apply::load",
             "czft::tables",
+            "lncar::over_copy",
             "opensix::read_list",
             "opensix::is_lines",
             "game::find_game_file",
@@ -149,9 +150,9 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         "reads, rebuilds or edits the game (its archives, tables and executable), which the bench does not build: timed on a real game with `autoport load --timings`",
         &[
             "apply::prepare",
-            "apply::refusal",
             "copies::catalogue_inputs",
             "copies::shared",
+            "ctex::game_pools",
             "from_game::build_car_textures",
             "load::rebuild_ranges",
             "overlay::merge",
@@ -160,6 +161,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "rebuild::rebuild_patches",
             "rebuild::rebuild_ranges",
             "rebuild::rebuild_redirects",
+            "report::refusal",
             "s21cars::build",
             "s21cars::stamps",
             "shared::merge",
@@ -186,7 +188,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
     ),
     (
         "reads records of the host, not the packs: VISE's add-on list, the stamps of a cache",
-        &["addon_list::update", "memo::file_stamps"],
+        &["addon_list::update", "files::file_stamps"],
     ),
     (
         "a whole start: its stages are measured here one by one, the game's with `autoport load --timings`",
@@ -197,7 +199,11 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         &["package::made", "package::needs"],
     ),
     (
+        "lists the plan's kept components for the writers: one pass over the components and their ranges, then a sorted map of them",
+        &["session::kept", "session::table_sharers"],
+    ),
+    (
         "explains one refused component: one walk over the packs per refusal",
-        &["apply::explain", "apply::made_over"],
+        &["report::explain", "report::made_over"],
     ),
 ];

@@ -9,9 +9,8 @@
 //! files that need it ([`crate::session::Session::unsigned`]). The hosts read and write the
 //! memory; this module finds the place.
 
-use std::fmt;
-
 use crate::foreign::{self, Held};
+use crate::le;
 
 /// The check's bytes.
 pub const PATTERN: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x0F, 0x94, 0xC2, 0xE9];
@@ -40,39 +39,30 @@ const COFF: usize = 20;
 const SECTION: usize = 40;
 
 /// Why the check is left on.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// The image's headers do not read as a PE image's.
+    #[error("the game image's headers do not read")]
     Headers,
     /// The check's bytes are in the image this many times, not once.
+    #[error("found {0} times in the game, left alone")]
     Found(usize),
     /// The image's bytes at this RVA can't be read.
+    #[error("the game image at +0x{0:x} can't be read")]
     Unread(usize),
     /// The host refused to write the bytes.
+    #[error("{0} failed")]
     Refused(&'static str),
     /// The host gave no game image.
+    #[error("the host gave no game image")]
     NoImage,
     /// Another mod patches the place, or will at boot: left to it.
+    #[error("another mod patches it; left to that mod")]
     Taken,
     /// Another mod's patch is over the place, read: left to it.
+    #[error("another mod patches it: {0}; left to that mod")]
     Held(Held),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Headers => f.write_str("the game image's headers do not read"),
-            Self::Found(n) => write!(f, "found {n} times in the game, left alone"),
-            Self::Unread(rva) => write!(f, "the game image at +0x{rva:x} can't be read"),
-            Self::Refused(how) => write!(f, "{how} failed"),
-            Self::NoImage => f.write_str("the host gave no game image"),
-            Self::Taken => f.write_str("another mod patches it; left to that mod"),
-            Self::Held(h) => write!(f, "another mod patches it: {h}; left to that mod"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// A section of the image: where it starts (RVA) and its size in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,20 +71,21 @@ pub struct Section {
     pub size: usize,
 }
 
-/// The `N` bytes of `b` at `at`.
-fn bytes_at<const N: usize>(b: &[u8], at: usize) -> Option<[u8; N]> {
-    let end = at.checked_add(N)?;
-    b.get(at..end)?.try_into().ok()
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::Headers
+    }
 }
 
+/// The `u16` at `at` of `b` as a size.
 fn u16_at(b: &[u8], at: usize) -> Result<usize, Error> {
-    let v = bytes_at(b, at).ok_or(Error::Headers)?;
-    Ok(usize::from(u16::from_le_bytes(v)))
+    Ok(usize::from(le::u16_at(b, at)?))
 }
 
+/// The `u32` at `at` of `b` as a size.
 fn u32_at(b: &[u8], at: usize) -> Result<usize, Error> {
-    let v = bytes_at(b, at).ok_or(Error::Headers)?;
-    usize::try_from(u32::from_le_bytes(v)).map_err(|_| Error::Headers)
+    let v = le::u32_at(b, at)?;
+    usize::try_from(v).map_err(|_| Error::Headers)
 }
 
 /// `PE\0\0`, at `e_lfanew`.
@@ -113,7 +104,7 @@ const FLAGS: usize = 36;
 /// They are not a PE image's headers.
 pub fn executable_sections(headers: &[u8]) -> Result<Vec<Section>, Error> {
     let pe = u32_at(headers, LFANEW)?;
-    if bytes_at(headers, pe) != Some(PE) {
+    if le::bytes_at(headers, pe) != Ok(PE) {
         return Err(Error::Headers);
     }
     let coff = pe + PE.len();

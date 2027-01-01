@@ -1,3 +1,5 @@
+use vicerpf_core::hash::joaat;
+
 use super::*;
 
 const README: &str = r#"{"name":"MyCar01","displayName":"Grotti My Custom V8","baseCar":"Carbonizzare",

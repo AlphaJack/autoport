@@ -9,20 +9,13 @@
 //! `f_read_car`, `f_glow_file`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and its
 //! `docs/valet-ini.md`.
 
-use std::collections::BTreeSet;
-use std::fmt;
-
 use vicerpf_core::hash::joaat;
 
 use crate::ir::glow::{Bar, Glow, Point};
+pub use crate::ir::valet::{Ask, Error, FILE, GLOW, Item, LIGHTS, Shares, Valet};
+use crate::ir::valet::{BAR, CAR, CODE, WHOLE};
+use crate::text::{CHex, c_hex};
 
-/// The file, in the car's folder; Valet's own lamp and glow files beside it.
-pub const FILE: &str = "valet.ini";
-pub const LIGHTS: &str = "valet_lights.txt";
-pub const GLOW: &str = "valet_glow.txt";
-
-const CAR: &str = "car";
-const CODE: &str = "code";
 const DONOR: &str = "donor";
 const SOUND: &str = "sound";
 const LIKE: &str = "like";
@@ -50,120 +43,16 @@ const PRINT: &str = "print";
 /// `[dents]` `ends` and `middle`, and what Valet takes when one is not given.
 const ENDS: &str = "ends";
 const MIDDLE: &str = "middle";
-const WHOLE: f32 = 1.0;
 /// `[keep]` `joints`, of which Valet takes up to [`JOINTS`].
 const JOINTS_KEY: &str = "joints";
 const JOINTS: usize = 6;
 /// Longest text Valet hands the script hook.
 const WORDS: usize = 63;
 const COMMENT: char = ';';
-const HEX: u32 = 16;
-/// `valet_glow.txt`'s lines: `bar <lamp code, hex> <first point> <how many>` and
-/// `point <x> <y> <z> <how far along the bar>`, each from the line's start.
-const BAR: &str = "bar";
 const POINT: &str = "point";
 /// Most bars and points Valet reads of it (features.c `F_BARS`, `F_SPOTS`).
 const BARS: usize = 64;
 const POINTS: usize = 4000;
-
-/// Why a `valet.ini`, or its `valet_glow.txt`, asks nothing of Valet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Error {
-    /// No `[car] code`: Valet leaves the car alone.
-    NoCode,
-    /// `valet_glow.txt` names no lamp (no `bar` line): Valet adds no points.
-    NoBars,
-    /// A bar of `valet_glow.txt` names points past its last: Valet adds none.
-    PastPoints { lamp: u32 },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NoCode => write!(f, "{FILE}: no [{CAR}] {CODE}, left alone"),
-            Self::NoBars => write!(f, "{GLOW}: no points of light added; it has no {BAR} line"),
-            Self::PastPoints { lamp } => write!(
-                f,
-                "{GLOW}: no points of light added; {BAR} {lamp:08x} names points it does not have"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-/// A catalogue item of the car's own: `[item]`, or a mod shop part's (`[part<n>]`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Item {
-    /// Its section, as `item` or `part3`.
-    pub section: String,
-    /// Its internal name; its code is the hash of it.
-    pub id: String,
-    pub code: u32,
-    /// What is wrong with it, when Valet would not add it.
-    pub fault: Option<&'static str>,
-}
-
-/// A section that asks Valet for something, with no values Autoport takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Ask {
-    /// `[gauges] on`, with a donor: needles on the dials.
-    Gauges,
-    /// `[roof] on`: room for more convertibles.
-    Roof,
-    /// `[spoiler]` with a joint to hang on: a spoiler that moves with the speed.
-    Spoiler,
-    /// `[dents] print`: dents scaled.
-    Dents,
-    /// `[keep] print` with joints: parts that stay on.
-    Keep,
-}
-
-/// `[dents]`: the share of a dent that shows at the front and rear (`ends`) and at the doors
-/// (`middle`), from 0 (none) to 1 (as the game has it), the player's `<car>.ini` over the car's.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Shares {
-    pub ends: f32,
-    pub middle: f32,
-}
-
-impl Shares {
-    /// Whether Valet takes them: each from 0 to 1, one below 1 (`f_read_car`, `f_dents`).
-    #[must_use]
-    pub fn taken(self) -> bool {
-        let share = 0.0..=WHOLE;
-        share.contains(&self.ends)
-            && share.contains(&self.middle)
-            && (self.ends < WHOLE || self.middle < WHOLE)
-    }
-}
-
-/// What a `valet.ini` asks.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Valet {
-    /// The car's 64-bit name code, and its donor's.
-    pub code: u64,
-    pub donor: u64,
-    /// `[sound] like`: a game car's engine sound, by name.
-    pub sound: Option<String>,
-    pub asks: BTreeSet<Ask>,
-    pub item: Option<Item>,
-    pub parts: Vec<Item>,
-    /// `[names]`: texts by their label's 32-bit name.
-    pub texts: Vec<(u32, String)>,
-    /// `[dents]` `ends` and `middle`, with [`Ask::Dents`].
-    pub dents: Option<Shares>,
-    /// `[keep]` `joints`: the model's joint numbers whose parts stay on, with [`Ask::Keep`].
-    pub joints: Vec<i64>,
-}
-
-impl Valet {
-    /// Whether it asks for `what`.
-    #[must_use]
-    pub fn wants(&self, what: Ask) -> bool {
-        self.asks.contains(&what)
-    }
-}
 
 /// An INI file's sections, each with its keys, in their order.
 #[derive(Debug, Default)]
@@ -267,15 +156,19 @@ const KEEP_JOINTS: Key<'_> = Key {
     key: JOINTS_KEY,
 };
 
-/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); `None` for none.
+/// The leading hex number of `v` (`strtoull(v, NULL, 16)`, `_strtoui64` in Valet): negated after
+/// a `-`, the most past 64 bits; `None` for none.
 fn hex_of(v: &str) -> Option<u64> {
-    let v = v.trim_start();
-    let v = v
-        .strip_prefix("0x")
-        .or_else(|| v.strip_prefix("0X"))
-        .unwrap_or(v);
-    let end = v.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(v.len());
-    u64::from_str_radix(&v[..end], HEX).ok()
+    let CHex {
+        negative,
+        magnitude,
+        ..
+    } = c_hex(v)?;
+    Some(match magnitude {
+        None => u64::MAX,
+        Some(m) if negative => m.wrapping_neg(),
+        Some(m) => m,
+    })
 }
 
 /// [`hex_of`], 0 for none.
@@ -541,6 +434,8 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     const SAMPLE: &str = "\
