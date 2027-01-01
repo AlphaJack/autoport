@@ -1,9 +1,9 @@
 //! A pack's shared files staged for its own plugin to put in place at start: the V Cars packs'
 //! (1.3) `mods/gta5cars/<NNNN-name>/files/<path>.bin`, `files/` standing for the pack's root.
 //!
-//! Each pack ships a copy (`plugins/gta5cars-<pack>.asi` copies it over at start); Autoport reads
-//! the copy with the highest number of the kept packs ([`StagedCopy::chosen`]) in place of the
-//! files it stands for. Its scripts and plugins are set aside as any pack's are. FORMATS.md ->
+//! Each pack ships a copy (`plugins/gta5cars-<pack>.asi` copies one over at start); Autoport reads
+//! the copy the plugin picks of the kept packs' ([`StagedCopy::chosen`]: the highest number, of
+//! equals the greatest folder name) in place of the files it stands for. Its scripts and plugins are set aside as any pack's are. FORMATS.md ->
 //! "vise-vfs files".
 
 use std::path::{Path, PathBuf};
@@ -20,6 +20,8 @@ const FILES: &str = "files";
 const SUFFIX: &str = "bin";
 /// What ends the number that starts a copy's folder name (`0010-supercars`).
 const NUMBER_END: char = '-';
+/// The length of that number: the plugin skips a folder whose first [`NUMBER_END`] is elsewhere.
+const NUMBER_LEN: usize = 4;
 /// The handling table, below the `mods/` mount: its rows go in the shared tables
 /// (`load/copies.rs`), not the file whole.
 pub const HANDLING: [&str; 3] = ["platform", "data", "vehiclehandling.zmt"];
@@ -27,21 +29,28 @@ pub const HANDLING: [&str; 3] = ["platform", "data", "vehiclehandling.zmt"];
 /// A copy found in a pack: its `files/` folder and its number.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Found {
-    files: PathBuf,
-    order: u32,
+    pub(super) files: PathBuf,
+    pub(super) order: u32,
 }
 
 fn named(p: &Path, name: &str) -> bool {
     p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name))
 }
 
-/// The number that starts a copy's folder name.
+/// The number that starts a copy's folder name, as the plugin reads it: the name is the number
+/// (4 characters, read as a `u32`, so `+` and three digits too), `-`, and a name.
 fn number(folder: &Path) -> Option<u32> {
-    let (n, _) = folder.file_name()?.to_str()?.split_once(NUMBER_END)?;
-    if !n.bytes().all(|b| b.is_ascii_digit()) {
+    let (n, name) = folder.file_name()?.to_str()?.split_once(NUMBER_END)?;
+    if n.len() != NUMBER_LEN || name.is_empty() {
         return None;
     }
     n.parse().ok()
+}
+
+/// What the plugin picks a copy by: its number, then its folder name (bytewise).
+fn key(c: &Found) -> (u32, &[u8]) {
+    let folder = c.files.parent().and_then(Path::file_name);
+    (c.order, folder.map_or(&[], |n| n.as_encoded_bytes()))
 }
 
 /// The copy a file is in, by its path `rel` below the pack's root (the copy's folder below it too).
@@ -72,14 +81,14 @@ pub(super) fn set_aside(pack: &mut Pack, f: &Path) {
 }
 
 /// The copy the pack's plugin would put in place of those among `files` (below `root`): the
-/// highest number.
+/// highest number, of equals the greatest folder name ([`StagedCopy::chosen`]).
 pub(super) fn chosen(root: &Path, files: &[PathBuf]) -> Option<Found> {
     let mut best: Option<Found> = None;
     for f in files {
         let Some(c) = f.strip_prefix(root).ok().and_then(copy_of) else {
             continue;
         };
-        if best.as_ref().is_none_or(|b| c.order > b.order) {
+        if best.as_ref().is_none_or(|b| key(&c) > key(b)) {
             best = Some(c);
         }
     }

@@ -96,7 +96,8 @@ pub struct LooseFile {
 /// pack's root. FORMATS.md -> "vise-vfs files".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StagedCopy {
-    /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used.
+    /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used
+    /// ([`Self::chosen`]).
     pub order: u32,
     /// Its `files/` folder.
     pub files: PathBuf,
@@ -120,11 +121,18 @@ impl StagedCopy {
             .map_or_else(|| self.files.clone(), Path::to_path_buf)
     }
 
-    /// The copy used of those `components` have: the highest [`Self::order`], the first of equals.
+    /// The copy used of those `components` have, as the packs' plugin (`gta5cars-<pack>.asi`)
+    /// picks one of the installed copies: the highest [`Self::order`], of equals the greatest
+    /// folder name (bytewise, `0010-vigilante` over `0010-pack2`), the first of the same folder.
     pub fn chosen<'a>(components: impl Iterator<Item = &'a Component>) -> Option<&'a Self> {
         components
             .filter_map(|c| c.staged.as_ref())
-            .min_by_key(|s| std::cmp::Reverse(s.order))
+            .min_by_key(|s| std::cmp::Reverse((s.order, s.folder())))
+    }
+
+    /// The copy's folder name (`0018-supercars`, the parent of [`Self::files`]), as bytes.
+    fn folder(&self) -> &[u8] {
+        (self.files.parent().and_then(Path::file_name)).map_or(&[], |n| n.as_encoded_bytes())
     }
 }
 

@@ -731,6 +731,60 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
     }
 }
 
+/// Of equally numbered copies (V Cars 1.3: `0010` for Pack 1, Pack 2 and the Vigilante) the one
+/// with the greatest folder name is staged, as the packs' 1.4.0 plugin picks it, whatever the
+/// packs' order.
+#[test]
+fn of_equally_numbered_copies_the_greatest_folder_name_is_staged() {
+    let host = Memory::new();
+    let packs: Vec<Pack> = [
+        ("a", "0010-pack2"),
+        ("b", "0010-vigilante"),
+        ("c", "0010-pack1"),
+    ]
+    .into_iter()
+    .map(|(id, order)| {
+        let dir = Path::new(id);
+        staged_pack(&host, dir, order, id.as_bytes());
+        scan(&host, id, dir)
+    })
+    .collect();
+    let plan = crate::plan::plan(&packs);
+    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
+    let catalogues: Vec<_> = (staged.iter())
+        .filter(|s| s.rel.ends_with("/pack1/lights_and_vehicleinfo.zmt"))
+        .collect();
+    assert_eq!(catalogues.len(), 3, "{staged:?}");
+    assert!(catalogues.iter().all(|s| s.src.starts_with("b")));
+}
+
+/// A copy's folder is the plugin's only when it starts with a 4-character number (read as a
+/// `u32`), `-` and a name.
+#[test]
+fn a_copy_s_folder_is_four_characters_of_number_a_dash_and_a_name() {
+    let order = |folder: &str| {
+        let rel = Path::new("mods")
+            .join("gta5cars")
+            .join(folder)
+            .join("files")
+            .join("a.bin");
+        staged::copy_of(&rel).map(|c| c.order)
+    };
+    assert_eq!(order("0018-supercars"), Some(18));
+    assert_eq!(order("0020-pack2-x"), Some(20));
+    assert_eq!(order("+020-pack2"), Some(20));
+    for skipped in [
+        "010-pack1",
+        "00010-pack1",
+        "0010-",
+        "0010",
+        "00a0-pack1",
+        "-010-pack1",
+    ] {
+        assert_eq!(order(skipped), None, "{skipped}");
+    }
+}
+
 /// A Vehicle Forge package outside any `stream` folder, with its installer's prepared install
 /// (the Lamborghini Revuelto add-on C41): the car is a car copy of its template, the first
 /// variant's audio metadata is served whole by its path, and the rest of the registry (its
