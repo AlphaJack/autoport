@@ -135,9 +135,10 @@ impl Diff {
 
 /// What starts an `S21REG01` file (`.s21reg`: a car's register records).
 pub const FRAGMENT_MAGIC: &[u8] = b"S21REG01";
-/// `S21REG01` header fields: the block, record and fix-up counts (`u32` each); the blocks from
-/// [`FRAGMENT_HEAD`], each `{type: u32, length: u32, bytes padded to FRAGMENT_ALIGN}`, then the
-/// records and fix-ups, `{block: u32, offset: u32}` each.
+/// `S21REG01` header fields: the block, record and fix-up counts (`u32` each).
+///
+/// The blocks follow from [`FRAGMENT_HEAD`], each `{type: u32, length: u32, bytes padded to
+/// FRAGMENT_ALIGN}`, then the records and fix-ups, `{block: u32, offset: u32}` each.
 pub const FRAGMENT_TYPES: usize = 8;
 pub const FRAGMENT_RECORDS: usize = 12;
 pub const FRAGMENT_FIXES: usize = 16;
