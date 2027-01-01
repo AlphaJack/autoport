@@ -545,7 +545,8 @@ impl Car {
         (self.grafts.iter())
             .filter(|g| g.ty == Some(MODEL_TYPE))
             .find_map(|g| {
-                let key = u64::from_str_radix(g.like.as_deref()?, crate::text::HEX).ok()?;
+                let like = g.like.as_deref()?;
+                let key = crate::text::hex64(like)?;
                 let name = crate::game::stock::resource_name(key, [])?;
                 let base = LODS.iter().find_map(|l| name.strip_suffix(l));
                 Some(base.unwrap_or(&name).to_owned())

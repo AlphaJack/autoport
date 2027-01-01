@@ -175,7 +175,7 @@ fn forge_installed_package() {
     ] {
         let b = format!("RSC8 {f}");
         host.put(&car.join(f), b.as_str());
-        let sum = crate::write::apply::hex(&sha2::Sha256::digest(b.as_bytes()));
+        let sum = crate::text::hex_text(&sha2::Sha256::digest(b.as_bytes()));
         files.insert(f.into(), sum.into());
     }
     let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "mycar",

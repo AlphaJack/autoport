@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 use super::valet::{Ini, Key, LIGHTS};
 use crate::files::Files;
 use crate::ir::lamps::{Lamp, Lamps, Size, Smoke};
+use crate::text::{CHex, c_hex};
 
 /// Most groups and lamps Valet reads (features.c `F_GROUPS`, `F_LAMPS`), and the longest group
 /// name it keeps (`%31s`).
@@ -38,8 +39,6 @@ const WHOLE: &str = "1";
 const MOST: f32 = 100.0;
 /// What ends a player's file beside the car's folder, `<car>.ini`.
 const INI: &str = ".ini";
-const HEX: u32 = 16;
-const HEX_PREFIX: [&str; 2] = ["0x", "0X"];
 
 /// A car's lamps, and the files they were read from (the cache depends on them).
 #[derive(Debug, Clone, PartialEq)]
@@ -96,15 +95,13 @@ impl<'a> Scan<'a> {
 
     /// `%x`: a hex number with an optional `0x`, cut to 32 bits as `strtoul` does.
     fn hex(&mut self) -> Option<u32> {
-        let negative = self.negative();
-        if let Some(rest) = HEX_PREFIX.iter().find_map(|p| self.0.strip_prefix(p))
-            && rest.starts_with(|c: char| c.is_ascii_hexdigit())
-        {
-            self.0 = rest;
-        }
-        let digits = self.digits(char::is_ascii_hexdigit)?;
-        let v = u64::from_str_radix(digits, HEX).unwrap_or(u64::MAX);
-        let v = u32::try_from(v).unwrap_or(u32::MAX);
+        let CHex {
+            negative,
+            magnitude,
+            rest,
+        } = c_hex(self.0)?;
+        self.0 = rest;
+        let v = u32::try_from(magnitude.unwrap_or(u64::MAX)).unwrap_or(u32::MAX);
         Some(if negative { v.wrapping_neg() } else { v })
     }
 

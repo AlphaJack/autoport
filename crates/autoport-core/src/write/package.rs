@@ -455,7 +455,7 @@ fn stamp(host: &dyn Files, manifest: &str, files: &[Staged], script: Option<&str
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::Digest as _;
-    crate::write::apply::hex(&sha2::Sha256::digest(bytes))
+    crate::text::hex_text(&sha2::Sha256::digest(bytes))
 }
 
 /// The package's changes and what they make; the counts of links and copies come from applying

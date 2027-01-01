@@ -254,7 +254,7 @@ mod tests {
     use super::*;
 
     fn h(b: &[u8]) -> String {
-        crate::write::apply::hex(&Sha256::digest(b))
+        text::hex_text(&Sha256::digest(b))
     }
 
     #[test]
