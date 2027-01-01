@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io;
-use std::num::{ParseIntError, TryFromIntError};
+use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar;
@@ -24,7 +24,7 @@ use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
 use crate::plan::Plan;
-use crate::read::formats::{opensix_pack, s21, vicerpf};
+use crate::read::formats::{opensix_pack, s21};
 use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::{Staged, changeset::CarFile};
@@ -52,7 +52,6 @@ pub enum Error {
     Car(carcopy::Error),
     Archives(game::Error),
     Unpack(unpack::Error),
-    Vicerpf(vicerpf::Error),
     Pool(gameconfig::Error),
     S21(s21cars::Error),
     Oasis(oasis::Error),
@@ -73,14 +72,8 @@ pub enum Error {
         name: String,
         source: io::Error,
     },
-    NoListe,
-    /// A `liste.txt` line names an entry `modifs.zip` does not have.
-    NoZipEntry {
-        path: String,
-        entry: String,
-    },
-    /// A size does not fit in memory.
-    Size(TryFromIntError),
+    /// A `liste.txt` diff reaches outside its source.
+    Diff,
     /// `car copy` did not make a file the list names.
     NotMade(String),
     /// `car copy` made other bytes than the list's diff is for.
@@ -101,7 +94,6 @@ impl fmt::Display for Error {
             Self::Car(e) => write!(f, "{e}"),
             Self::Archives(e) => write!(f, "{e}"),
             Self::Unpack(e) => write!(f, "{e}"),
-            Self::Vicerpf(e) => write!(f, "{e}"),
             Self::Pool(e) => write!(f, "{e}"),
             Self::S21(e) => write!(f, "{e}"),
             Self::Oasis(e) => write!(f, "{e}"),
@@ -116,9 +108,7 @@ impl fmt::Display for Error {
             Self::Io(e) => write!(f, "{e}"),
             Self::NoDonor => f.write_str("no donor"),
             Self::ZipEntry { name, source } => write!(f, "{name}: {source}"),
-            Self::NoListe => f.write_str("no liste.txt"),
-            Self::NoZipEntry { path, entry } => write!(f, "{path}: no {entry} in modifs.zip"),
-            Self::Size(e) => write!(f, "{e}"),
+            Self::Diff => f.write_str("a diff reaches outside its source"),
             Self::NotMade(path) => write!(f, "{path}: car copy did not make it"),
             Self::OtherBytes(path) => write!(f, "{path}: car copy made other bytes"),
             Self::NotGameBytes(path) => {
@@ -148,12 +138,6 @@ impl From<game::Error> for Error {
 impl From<unpack::Error> for Error {
     fn from(e: unpack::Error) -> Self {
         Self::Unpack(e)
-    }
-}
-
-impl From<vicerpf::Error> for Error {
-    fn from(e: vicerpf::Error) -> Self {
-        Self::Vicerpf(e)
     }
 }
 

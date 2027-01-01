@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::ir::{ForgeEdits, Format, Range, recipe};
+use crate::ir::{ForgeEdits, Format, Range, installer, recipe};
 
 mod refusal;
 
@@ -134,8 +134,8 @@ pub struct CarCopy {
 pub enum CopySource {
     /// Nothing: the component's folder is a vicerpf mod, the copy itself.
     ModFolder,
-    /// An installer's `modifs.zip` (the component's path) with its `liste.txt`.
-    Liste,
+    /// An installer's `modifs.zip` (the component's path) with its `liste.txt`, decoded.
+    Liste(Arc<installer::Installer>),
     /// The pack's own models, `<name>.zft`, `_mid`, `_hi` in the component's folder.
     Models,
     /// The pack's own models in the component's zip (a `.bikepack`), in any folder of it.

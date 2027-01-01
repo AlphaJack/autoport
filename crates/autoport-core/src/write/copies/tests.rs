@@ -2,7 +2,9 @@ use super::sources::own_model;
 use super::*;
 use crate::files::{Files as _, Memory};
 use crate::model::CopySource;
+use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
+use std::sync::Arc;
 
 #[test]
 fn own_files_are_the_models_and_the_texture_dictionary() {
@@ -614,27 +616,22 @@ fn copied(at: i32, n: usize) -> Vec<u8> {
     [at.to_le_bytes(), n.to_le_bytes()].concat()
 }
 
-/// `mod_files` of an installer whose `modifs.zip` holds `liste.txt` (`liste`, when given) and
-/// `entries`, over `car copy` of the test game's car to `mine`.
-fn installed(
-    host: &Memory,
-    dir: &Path,
-    liste: Option<&str>,
-    entries: &[(&[u8], &[u8])],
-) -> R<Files> {
+/// `mod_files` of an installer whose `modifs.zip` holds `liste.txt` (`liste`) and `entries`,
+/// decoded, over `car copy` of the test game's car to `mine`.
+fn installed(host: &Memory, dir: &Path, liste: &str, entries: &[(&str, &[u8])]) -> R<Files> {
     let mut game = Game::fixture(host, dir);
-    let mut all: Vec<(&[u8], &[u8])> = entries.to_vec();
-    if let Some(l) = liste {
-        all.push((b"liste.txt", l.as_bytes()));
-    }
+    let entries: BTreeMap<String, Vec<u8>> = entries
+        .iter()
+        .map(|(n, b)| ((*n).to_owned(), b.to_vec()))
+        .collect();
+    let installer = vicerpf::installer(liste, &entries).unwrap();
     let zip = dir.join("installer").join("modifs.zip");
-    host.put(&zip, unpack::tests::zip(&all));
     let c = Component::new(Format::Vicerpf, zip, "mine");
     let copy = CarCopy {
         name: "mine".into(),
         shown: "mine".into(),
         donor: Some(crate::fixture::CAR.into()),
-        source: CopySource::Liste,
+        source: CopySource::Liste(Arc::new(installer)),
     };
     mod_files(&mut game, &c, &copy, &mut Vec::new())
 }
@@ -684,11 +681,11 @@ fn an_installer_s_list_is_made_over_the_copy() {
     let files = installed(
         &host,
         &dir,
-        Some(&liste),
+        &liste,
         &[
-            (b"extra.bin", b"new"),
-            (b"patch.diff", &copied(0, handling.len())),
-            (b"stock.diff", &copied(0, 4)),
+            ("extra.bin", b"new"),
+            ("patch.diff", &copied(0, handling.len())),
+            ("stock.diff", &copied(0, 4)),
         ],
     )
     .unwrap();
@@ -699,9 +696,9 @@ fn an_installer_s_list_is_made_over_the_copy() {
     assert_eq!(files[HANDLING], stock[..4]);
 }
 
-/// An installer's list that does not make what it says is refused: no list, an entry
-/// `modifs.zip` lacks, a file `car copy` did not make, a diff of other bytes than the copy's or
-/// the game's, and a file of other bytes than listed.
+/// An installer's list that does not make what it says is refused: a file `car copy` did not
+/// make, a diff of other bytes than the copy's or the game's, and a file of other bytes than
+/// listed.
 #[test]
 fn an_installer_s_list_that_does_not_match_is_refused() {
     use vicerpf_cars::newcar::HANDLING;
@@ -712,24 +709,18 @@ fn an_installer_s_list_that_does_not_match_is_refused() {
         file: "vehicleinfo",
     });
     let some = hex(&multivia::sha(b"other"));
-    let new: &[(&[u8], &[u8])] = &[(b"extra.bin", b"new"), (b"x.diff", &[0; 8])];
-    let check = |liste: Option<&str>| installed(&host, &dir, liste, new).unwrap_err();
-    assert!(matches!(check(None), Error::NoListe));
+    let new: &[(&str, &[u8])] = &[("extra.bin", b"new"), ("x.diff", &copied(0, 3))];
+    let check = |liste: &str| installed(&host, &dir, liste, new).unwrap_err();
     let lines = [
-        format!("N|stream/x.zft|3|{some}||missing.bin"),
         format!("=|stream/notmade.zft|3|{some}||"),
         format!("C|{record}|3|{some}|{some}|x.diff"),
         format!("M|{HANDLING}|3|{some}|{some}|x.diff"),
         format!("N|stream/x.zft|3|{some}||extra.bin"),
     ];
-    let errors: Vec<String> = lines
-        .iter()
-        .map(|l| check(Some(l.as_str())).to_string())
-        .collect();
+    let errors: Vec<String> = lines.iter().map(|l| check(l).to_string()).collect();
     assert_eq!(
         errors,
         [
-            "stream/x.zft: no missing.bin in modifs.zip".to_owned(),
             "stream/notmade.zft: car copy did not make it".to_owned(),
             format!("{record}: car copy made other bytes"),
             format!("{HANDLING}: not the game's bytes the diff is for"),
