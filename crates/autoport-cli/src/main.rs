@@ -111,6 +111,8 @@ fn run(args: RunArgs) -> ExitCode {
     } = args;
     let mut clock = timings.then(Instant::now);
     let mut packs = load_packs(&Disk, &dir, Cache(&dir.join(CACHE_DIR)));
+    // package updates read over the packages they update, as the session does
+    load::forge_update::pair(&Disk, &mut packs);
     lap(clock.as_mut(), "read");
     if let Some(game) = &game {
         for line in rebuild_decoded(&Disk, &mut packs, game, Cache(&dir.join(CACHE_DIR))) {

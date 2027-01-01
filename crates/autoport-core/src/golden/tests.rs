@@ -99,6 +99,8 @@ golden! {
     vicerpf_addon: Cars, packs::vicerpf_addon;
     vicerpf_replace: Cars, packs::vicerpf_replace;
     vehicle_forge: Cars, packs::forge;
+    vehicle_forge_update: Cars, packs::forge_update;
+    vehicle_forge_update_alone: Cars, packs::forge_update_alone;
     oasis_replace: Cars, packs::oasis_replace;
     oasis_addon: Cars, packs::oasis_addon;
     vicehook: Cars, packs::vicehook;

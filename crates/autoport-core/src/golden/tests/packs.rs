@@ -10,6 +10,7 @@ use super::cars;
 use crate::files::Memory;
 use crate::fixture;
 use crate::ir::Renaming;
+use crate::read::forge::update::tests::sample;
 use crate::read::unpack::tests::zip;
 use crate::write::carcopy;
 
@@ -311,6 +312,37 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
         "[package]\nname = fcar\ntemplate = fast\n[files]\ntemplate = no\n",
     );
     put_models(host, &dir.join("addon"), "fcar");
+}
+
+/// A Vehicle Forge package update (the Revuelto's C69), in `cars/c69`, and the package it
+/// updates (C41, with its prepared install) in `cars/c41` when `with_base`.
+fn forge_update_packs(host: &Memory, with_base: Base) {
+    let s = sample("ucar", |name| resource(name.as_bytes()));
+    if with_base == Base::Given {
+        for (at, b) in &s.base {
+            host.put(&cars().join("c41").join(at), b.clone());
+        }
+    }
+    for (at, b) in &s.update {
+        host.put(&cars().join("c69").join(at), b.clone());
+    }
+}
+
+/// Whether a scenario has the package an update is for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Base {
+    Given,
+    Missing,
+}
+
+/// An update and its package: the update's models over the package's car.
+pub(super) fn forge_update(host: &Memory, _game: &Path) {
+    forge_update_packs(host, Base::Given);
+}
+
+/// An update alone: refused, as it needs its package.
+pub(super) fn forge_update_alone(host: &Memory, _game: &Path) {
+    forge_update_packs(host, Base::Missing);
 }
 
 /// The `.viCAR` folder `id` of route `route` with `files`.

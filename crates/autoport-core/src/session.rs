@@ -136,6 +136,8 @@ pub fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
 /// resources when the game folder is known, and plans with the packs in order of their names.
 pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>) -> Session {
     let mut packs = crate::load::load_packs(host, cars, cache);
+    // package updates read over the packages they update
+    crate::load::forge_update::pair(host, &mut packs);
     let mut log = game.map_or_else(Vec::new, |t| {
         crate::load::rebuild_decoded(host, &mut packs, t, cache)
     });

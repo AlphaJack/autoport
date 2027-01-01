@@ -23,6 +23,7 @@ use json::field;
 pub mod checks;
 pub mod json;
 pub mod labels;
+pub mod update;
 
 /// The file of an installed add-on.
 pub use crate::names::FORGE_MANIFEST as MANIFEST;

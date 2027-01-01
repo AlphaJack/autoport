@@ -1,0 +1,223 @@
+# start 1
+## log
+[info +0.00s] c69 ucar: an update of c41 / ucar: its models load over that car's
+[warn +0.00s] c69 ucar: only: the update's patched catalogue and handling (lamps added: drlight_lf) left out; the car copy builds the car's catalogue and handling rows, so of the update's lamp edits only those in its models load; to carry them, the patched catalogue's and handling's rows of the car would be read as row changes and set in the copy's rows
+[info +0.00s] c41 / ucar: car copy of fast: 8 add-on files
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] data.rpf: not rebuilt whole: a nested archive of it changes too
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == c41
+[info +0.00s]   [vise-vfs files] ucar -> loads
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       only: its installer's audio/config/game_common.dat581.rel, served whole (the car's engine sound by its model's name); its prepared catalogue and handling and 0 other variant(s) left out
+[info +0.00s]       updated by c69 / ucar: its models read over this car's
+[info +0.00s]   2 file(s) its installer prepared for the game's mods/ folder, not used; Autoport builds the car's rows itself
+[info +0.00s] == c69
+[info +0.00s]   [vise-vfs files] ucar -> skipped: an update of c41 / ucar: its models load over that car's
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
+[info +0.00s] package: 18 files in 1 packages; unchanged false, disabled false, linked 18, copied 0
+[info +0.00s] ucar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on ucar shown None of c41
+[info +0.00s] c41 [vise-vfs files] ucar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"18 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	0f883b896b56b2b549df5626db524e6a4185d1aee1646c035c0cedd4cc1bd833
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/c41_6a79b033/addon/ucar.zft	48	0
+    stream/c41_6a79b033/addon/ucar.zft.like	5	0
+    stream/c41_6a79b033/addon/ucar_hi.zft	48	0
+    stream/c41_6a79b033/addon/ucar_hi.zft.like	8	0
+    stream/c41_6a79b033/addon/ucar_mid.zft	48	0
+    stream/c41_6a79b033/addon/ucar_mid.zft.like	9	0
+    stream/c41_6a79b033/addon/ucar_vehicleclass.zmt	1348	0
+    stream/c41_6a79b033/addon/ucar_vehicleinfo.zmt	1764	0
+    overrides/audio/config/game_common.dat581.rel	10	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/audio/config/game_common.dat581.rel 10 d9aff896c34e150e69fbb9f446fbb189cff07664dbcf4494e119f4b245192e3c
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 7a7d6393aec5152f61d69babc1a4411d67f9d922b8f8eccbf0463e55c0d8a58a
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 7a7d6393aec5152f61d69babc1a4411d67f9d922b8f8eccbf0463e55c0d8a58a
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 a418b596a1f2abb925335be9f6815cd7305638558eab598aa496d1790b6c6645
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3297 0f883b896b56b2b549df5626db524e6a4185d1aee1646c035c0cedd4cc1bd833
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 4f4b8db7eca662cafa56d598c645d3cbc2438d331b580c7cdeca3a4e3293a48c
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 a418b596a1f2abb925335be9f6815cd7305638558eab598aa496d1790b6c6645
+packages/autoport/stream/c41_6a79b033/addon/ucar.zft 48 94ed3aa85363818722d475d3dbebb33116c6150bf4f0bacbf34d290940c6a529
+packages/autoport/stream/c41_6a79b033/addon/ucar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/c41_6a79b033/addon/ucar_hi.zft 48 77bcdac186f64202478c482d5c81925f6285d1b49ee7bafac9846f35c5aea2f2
+packages/autoport/stream/c41_6a79b033/addon/ucar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/c41_6a79b033/addon/ucar_mid.zft 48 7cd37330f1e48ffc3d9ce7ef4ab4d78e0de1b2e9c2536bbb0dc2e372ca1df449
+packages/autoport/stream/c41_6a79b033/addon/ucar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/c41_6a79b033/addon/ucar_vehicleclass.zmt 1348 ba94d7eef26810e16c84d7b8986f0584a5632eeb07506b69f0752312bcc0eaba
+packages/autoport/stream/c41_6a79b033/addon/ucar_vehicleinfo.zmt 1764 e6fb07e848489aa3076d51b4ff0fe07c09407da74734cb4e432adc65c0e61ba8
+packages/autoport/vise.mod.json 193 c4a7c83aed34c862aec289455657cdab6b1d2fd26dcb05c668a94cd04df5485a
+    {
+      "description": "18 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "addon",
+      "label": "ucar",
+      "model": "ucar",
+      "pack": "c41",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] c69 ucar: an update of c41 / ucar: its models load over that car's
+[warn +0.00s] c69 ucar: only: the update's patched catalogue and handling (lamps added: drlight_lf) left out; the car copy builds the car's catalogue and handling rows, so of the update's lamp edits only those in its models load; to carry them, the patched catalogue's and handling's rows of the car would be read as row changes and set in the copy's rows
+[info +0.00s] c41 / ucar: car copy made earlier
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] data.rpf: not rebuilt whole: a nested archive of it changes too
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == c41
+[info +0.00s]   [vise-vfs files] ucar -> loads
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       only: its installer's audio/config/game_common.dat581.rel, served whole (the car's engine sound by its model's name); its prepared catalogue and handling and 0 other variant(s) left out
+[info +0.00s]       updated by c69 / ucar: its models read over this car's
+[info +0.00s]   2 file(s) its installer prepared for the game's mods/ folder, not used; Autoport builds the car's rows itself
+[info +0.00s] == c69
+[info +0.00s]   [vise-vfs files] ucar -> skipped: an update of c41 / ucar: its models load over that car's
+[info +0.00s]       adds: ucar
+[info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
+[info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
+[info +0.00s] package: 18 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] ucar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on ucar shown None of c41
+[info +0.00s] c41 [vise-vfs files] ucar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"18 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	0f883b896b56b2b549df5626db524e6a4185d1aee1646c035c0cedd4cc1bd833
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/c41_6a79b033/addon/ucar.zft	48	0
+    stream/c41_6a79b033/addon/ucar.zft.like	5	0
+    stream/c41_6a79b033/addon/ucar_hi.zft	48	0
+    stream/c41_6a79b033/addon/ucar_hi.zft.like	8	0
+    stream/c41_6a79b033/addon/ucar_mid.zft	48	0
+    stream/c41_6a79b033/addon/ucar_mid.zft.like	9	0
+    stream/c41_6a79b033/addon/ucar_vehicleclass.zmt	1348	0
+    stream/c41_6a79b033/addon/ucar_vehicleinfo.zmt	1764	0
+    overrides/audio/config/game_common.dat581.rel	10	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/audio/config/game_common.dat581.rel 10 d9aff896c34e150e69fbb9f446fbb189cff07664dbcf4494e119f4b245192e3c
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 7a7d6393aec5152f61d69babc1a4411d67f9d922b8f8eccbf0463e55c0d8a58a
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 7a7d6393aec5152f61d69babc1a4411d67f9d922b8f8eccbf0463e55c0d8a58a
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 a418b596a1f2abb925335be9f6815cd7305638558eab598aa496d1790b6c6645
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3297 0f883b896b56b2b549df5626db524e6a4185d1aee1646c035c0cedd4cc1bd833
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 4f4b8db7eca662cafa56d598c645d3cbc2438d331b580c7cdeca3a4e3293a48c
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 a418b596a1f2abb925335be9f6815cd7305638558eab598aa496d1790b6c6645
+packages/autoport/stream/c41_6a79b033/addon/ucar.zft 48 94ed3aa85363818722d475d3dbebb33116c6150bf4f0bacbf34d290940c6a529
+packages/autoport/stream/c41_6a79b033/addon/ucar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/c41_6a79b033/addon/ucar_hi.zft 48 77bcdac186f64202478c482d5c81925f6285d1b49ee7bafac9846f35c5aea2f2
+packages/autoport/stream/c41_6a79b033/addon/ucar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/c41_6a79b033/addon/ucar_mid.zft 48 7cd37330f1e48ffc3d9ce7ef4ab4d78e0de1b2e9c2536bbb0dc2e372ca1df449
+packages/autoport/stream/c41_6a79b033/addon/ucar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/c41_6a79b033/addon/ucar_vehicleclass.zmt 1348 ba94d7eef26810e16c84d7b8986f0584a5632eeb07506b69f0752312bcc0eaba
+packages/autoport/stream/c41_6a79b033/addon/ucar_vehicleinfo.zmt 1764 e6fb07e848489aa3076d51b4ff0fe07c09407da74734cb4e432adc65c0e61ba8
+packages/autoport/vise.mod.json 193 c4a7c83aed34c862aec289455657cdab6b1d2fd26dcb05c668a94cd04df5485a
+    {
+      "description": "18 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "addon",
+      "label": "ucar",
+      "model": "ucar",
+      "pack": "c41",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

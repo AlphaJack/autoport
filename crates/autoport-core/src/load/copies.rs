@@ -203,6 +203,23 @@ fn game_paths(game_dir: &Path) -> Vec<PathBuf> {
     GAME_FILES.iter().map(|f| game_dir.join(f)).collect()
 }
 
+/// The files of its pack that `c`'s copy is made from: its own, a Czft add-on's installer tables
+/// and the models of a package update read over its car's.
+fn own_inputs(host: &dyn Host, c: &Component) -> Vec<PathBuf> {
+    let mut paths = if host.is_dir(&c.path) {
+        crate::files::files_under(host, &c.path)
+    } else {
+        vec![c.path.clone()]
+    };
+    if c.format == Format::CzftAddon {
+        paths.extend(crate::read::czft::tables(host, &c.path).paths());
+    }
+    if let Some(over) = &c.updated {
+        paths.extend(crate::files::files_under(host, over));
+    }
+    paths
+}
+
 /// Makes each waiting car-copy component's vicerpf mod files and add-on files (`addon/`, staged
 /// by the package) into `cache/carcopy/<key>`; each becomes ready, or refused with the reason.
 /// Lines for the log.
@@ -223,14 +240,7 @@ pub fn build(
             let key = hash::name_hash(&built_name(c));
             let out = cache.join("carcopy").join(format!("{key:016x}"));
             let mut paths = game_paths(game_dir);
-            paths.extend(if host.is_dir(&c.path) {
-                crate::files::files_under(host, &c.path)
-            } else {
-                vec![c.path.clone()]
-            });
-            if c.format == Format::CzftAddon {
-                paths.extend(crate::read::czft::tables(host, &c.path).paths());
-            }
+            paths.extend(own_inputs(host, c));
             let inputs = stamp(host, &paths);
             if host
                 .read_string(&out.join(STAMP))

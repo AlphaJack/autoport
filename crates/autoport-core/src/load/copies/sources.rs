@@ -144,23 +144,14 @@ pub(super) fn mod_files(
             } else {
                 (&c.path, true)
             };
-            for f in crate::files::files_under(game.files(), dir) {
-                let name = f
-                    .file_name()
-                    .map_or_else(Default::default, |n| n.to_string_lossy());
-                let of = CarFile {
-                    car: &copy.name,
-                    file: &name,
-                };
-                let at = own_model(of)
-                    .map(|m| format!("stream/{m}"))
-                    .or_else(|| own_record(of, &files).filter(|_| records));
-                if let Some(at) = at
-                    && f.parent() == Some(dir.as_path())
-                {
-                    let b = game.files().read(&f).map_err(error::at(&f))?;
-                    files.insert(at, Vec::from(b));
-                }
+            let own = Own {
+                car: &copy.name,
+                records,
+            };
+            put_own(game.files(), dir, own, &mut files)?;
+            // a package update's models, over its own (`load/forge_update.rs`)
+            if let Some(over) = &c.updated {
+                put_own(game.files(), over, own, &mut files)?;
             }
             // an installed Vehicle Forge add-on's own handling values
             if records && let Some(edits) = &c.forge {
@@ -194,6 +185,36 @@ pub(super) fn mod_files(
             liste_files(game, installer, &copied)
         }
     }
+}
+
+/// What of a folder goes over a car copy: the car's models, and its records when `records`.
+#[derive(Clone, Copy)]
+struct Own<'a> {
+    car: &'a str,
+    records: bool,
+}
+
+/// The files of the folder `dir` that are `own`'s, over the copy's `files`.
+fn put_own(fs: &dyn crate::files::Files, dir: &Path, own: Own<'_>, files: &mut Files) -> R<()> {
+    for f in crate::files::files_under(fs, dir) {
+        let name = f
+            .file_name()
+            .map_or_else(Default::default, |n| n.to_string_lossy());
+        let of = CarFile {
+            car: own.car,
+            file: &name,
+        };
+        let at = own_model(of)
+            .map(|m| format!("stream/{m}"))
+            .or_else(|| own_record(of, files).filter(|_| own.records));
+        if let Some(at) = at
+            && f.parent() == Some(dir)
+        {
+            let b = fs.read(&f).map_err(error::at(&f))?;
+            files.insert(at, Vec::from(b));
+        }
+    }
+    Ok(())
 }
 
 /// An `OpenSix` vehicle pack's models (at `place`) over the copy's `files`.

@@ -246,6 +246,30 @@ names! {
 }
 
 names! {
+    /// A key of a Vehicle Forge package update's `manifest.json` (Kagasaki's Revuelto C69,
+    /// `read/forge/update.rs`).
+    pub(crate) UpdateKey {
+        Model = "model",
+        PackagePrefix = "package_prefix",
+        Assets = "assets",
+        Old = "old",
+        New = "new",
+        Payload = "payload",
+        Variants = "variants",
+        Files = "files",
+        NewLength = "new_length",
+        Length = "length",
+        Delta = "delta",
+        DeltaSha = "delta_sha",
+        Audio = "audio",
+        OldReport = "old_report",
+        NewReport = "new_report",
+        Records = "records",
+        LampPositions = "lamp_positions",
+    }
+}
+
+names! {
     /// A key of a `.bikepack`'s `pack.json`, or of its `credit`.
     pub(crate) BikePackKey {
         Name = "name",
