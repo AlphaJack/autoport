@@ -397,7 +397,10 @@ mod tests {
         ];
         let p = parts(&car);
         assert_eq!(p.register, Some(Fragment::default()));
-        assert_eq!(p.parts, [(PartKind::Handling, Append::default().encode())]);
+        assert_eq!(
+            p.parts,
+            [(PartKind::Handling, RowSet::PsinAppend(Append::default()))]
+        );
         assert_eq!(p.left.len(), 2, "{:?}", p.left);
     }
 }

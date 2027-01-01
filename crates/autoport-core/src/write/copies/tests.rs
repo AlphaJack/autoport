@@ -769,7 +769,7 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
         .unwrap();
     let merged = crate::write::s21build::lists::psin_append(
         &archives.read_entry(archive, &entry).unwrap(),
-        &[crate::read::formats::s21::append(&part).unwrap()],
+        &[s21::append(&part).unwrap()],
     );
     assert_eq!(merged.unwrap(), installed.overrides[rel]);
     let mut log = Vec::new();
