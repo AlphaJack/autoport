@@ -30,30 +30,18 @@ pub struct Loose {
     pub physical: Vec<u8>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Rsc8Error {
     /// The file does not start with an `RSC8` head.
+    #[error("no RSC8 head: not a loose VI resource")]
     NoHead,
     /// The sizes the head states are not the file's.
+    #[error("the RSC8 head states {stated} bytes of sections, the file holds {actual}")]
     Size { stated: u64, actual: u64 },
     /// A section too large for its size word.
+    #[error("a section of {0} bytes is past what RSC8 states")]
     TooLarge(usize),
 }
-
-impl std::fmt::Display for Rsc8Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::NoHead => write!(f, "no RSC8 head: not a loose VI resource"),
-            Self::Size { stated, actual } => write!(
-                f,
-                "the RSC8 head states {stated} bytes of sections, the file holds {actual}"
-            ),
-            Self::TooLarge(n) => write!(f, "a section of {n} bytes is past what RSC8 states"),
-        }
-    }
-}
-
-impl std::error::Error for Rsc8Error {}
 
 impl Loose {
     /// The sections of a loose resource.

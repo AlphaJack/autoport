@@ -3,7 +3,6 @@
 //!
 //! Byte layouts: `FORMATS.md`, "Kagasaki byte ranges" and "AUTOPAK1".
 
-use std::fmt;
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
@@ -20,53 +19,39 @@ const MAX_COUNT: usize = 1_000_000;
 const MAGIC_LEN: usize = 8;
 
 /// Why a range `.dat` or an `AUTOPAK1` file does not read.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
+    #[error("cut short")]
     CutShort,
     /// A string's length is negative or too long.
+    #[error("bad string length")]
     StringLength,
     /// A count is negative or too large.
+    #[error("bad count")]
     Count,
+    #[error("negative offset")]
     NegativeOffset,
+    #[error("negative size")]
     NegativeSize,
     /// A record is empty or larger than the installers accept.
+    #[error("record of {0} bytes")]
     RecordSize(u64),
     /// A record's size does not fit in memory.
+    #[error("record too large")]
     RecordTooLarge,
     /// A record's data does not match its hash.
-    RecordHash {
-        offset: u64,
-    },
+    #[error("record at 0x{offset:x} does not match its hash (damaged file)")]
+    RecordHash { offset: u64 },
     /// The whole file does not match its hash.
+    #[error("damaged file (hash does not match)")]
     FileHash,
     /// A record names a game file the list does not have.
+    #[error("bad file index")]
     FileIndex,
     /// Bytes follow the last record.
+    #[error("bytes after the last record")]
     TrailingBytes,
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::CutShort => f.write_str("cut short"),
-            Self::StringLength => f.write_str("bad string length"),
-            Self::Count => f.write_str("bad count"),
-            Self::NegativeOffset => f.write_str("negative offset"),
-            Self::NegativeSize => f.write_str("negative size"),
-            Self::RecordSize(size) => write!(f, "record of {size} bytes"),
-            Self::RecordTooLarge => f.write_str("record too large"),
-            Self::RecordHash { offset } => write!(
-                f,
-                "record at 0x{offset:x} does not match its hash (damaged file)"
-            ),
-            Self::FileHash => f.write_str("damaged file (hash does not match)"),
-            Self::FileIndex => f.write_str("bad file index"),
-            Self::TrailingBytes => f.write_str("bytes after the last record"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// Whether a reader checks the hashes a file carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

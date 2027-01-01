@@ -3,7 +3,6 @@
 //!
 //! Where the range is and how to check it: `FORMATS.md`, "XOR delta".
 
-use std::fmt;
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
@@ -13,60 +12,38 @@ use crate::names::DeltaKey;
 use crate::text;
 
 /// Why a manifest or an installer script does not describe a delta.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{0}")]
+    Json(#[source] serde_json::Error),
+    #[error("manifest has no offset")]
     NoOffset,
+    #[error("manifest has no length")]
     NoLength,
     /// The delta's length is not the manifest's.
-    Length {
-        delta: usize,
-        manifest: u64,
-    },
+    #[error("delta is {delta} bytes, manifest says {manifest}")]
+    Length { delta: usize, manifest: u64 },
     /// The manifest lists no size for the archive.
-    NoSize {
-        archive: String,
-    },
+    #[error("manifest has no size for {archive}")]
+    NoSize { archive: String },
     /// The delta's SHA-256 is not the one its manifest records.
+    #[error("delta does not match the hash its manifest records (damaged file)")]
     DeltaHash,
+    #[error("manifest has no SHA-256 of the stock archive")]
     NoStockHash,
+    #[error("script gives no $offset")]
     ScriptNoOffset,
     /// No number in the script is the delta's length.
-    ScriptNoLength {
-        len: u64,
-    },
+    #[error("script names no length of {len} bytes")]
+    ScriptNoLength { len: u64 },
+    #[error("script gives no archive size")]
     ScriptNoSize,
+    #[error("script does not record this delta's SHA-256")]
     ScriptNoDeltaHash,
     /// The script's other SHA-256 are not one stock and one result.
+    #[error("script does not record exactly one stock and one result SHA-256")]
     ScriptHashes,
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{e}"),
-            Self::NoOffset => f.write_str("manifest has no offset"),
-            Self::NoLength => f.write_str("manifest has no length"),
-            Self::Length { delta, manifest } => {
-                write!(f, "delta is {delta} bytes, manifest says {manifest}")
-            }
-            Self::NoSize { archive } => write!(f, "manifest has no size for {archive}"),
-            Self::DeltaHash => {
-                f.write_str("delta does not match the hash its manifest records (damaged file)")
-            }
-            Self::NoStockHash => f.write_str("manifest has no SHA-256 of the stock archive"),
-            Self::ScriptNoOffset => f.write_str("script gives no $offset"),
-            Self::ScriptNoLength { len } => write!(f, "script names no length of {len} bytes"),
-            Self::ScriptNoSize => f.write_str("script gives no archive size"),
-            Self::ScriptNoDeltaHash => f.write_str("script does not record this delta's SHA-256"),
-            Self::ScriptHashes => {
-                f.write_str("script does not record exactly one stock and one result SHA-256")
-            }
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// What a pack says about its delta.
 #[derive(Debug, Clone, PartialEq, Eq)]

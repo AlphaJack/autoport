@@ -6,8 +6,6 @@
 //! Layout, and what Autoport makes of each key: `FORMATS.md`, "`LNcarLoader` (`lncar.json`)". Pure:
 //! the caller reads the files.
 
-use std::fmt;
-
 use serde_json::{Map, Value};
 
 use crate::names::LncarKey as Key;
@@ -20,32 +18,20 @@ pub const SWITCHES: &str = "cars.json";
 /// The loader's own folder in `mods/`.
 pub const LOADER_DIR: &str = "LNcarLoader";
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Json(serde_json::Error),
+    #[error("{FILE}: {0}", FILE = FILE)]
+    Json(#[source] serde_json::Error),
     /// A key is missing or of another type.
+    #[error("{FILE}: `{0}` missing or not of its type", FILE = FILE)]
     Key(Key),
     /// `name` is not a name a game file can take.
+    #[error("{FILE}: name `{0}`: not a car name; letters, digits and `_` only", FILE = FILE)]
     Name(String),
     /// A model's path leaves the car's folder.
+    #[error("{FILE}: model `{0}`: a file of the car's folder only", FILE = FILE)]
     Path(String),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(e) => write!(f, "{FILE}: {e}"),
-            Self::Key(k) => write!(f, "{FILE}: `{k}` missing or not of its type"),
-            Self::Name(n) => write!(
-                f,
-                "{FILE}: name `{n}`: not a car name; letters, digits and `_` only"
-            ),
-            Self::Path(p) => write!(f, "{FILE}: model `{p}`: a file of the car's folder only"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// The keys of a manifest with a `baseCar` that Autoport reads but does not load.
 const LEFT_OUT: [Key; 5] = [

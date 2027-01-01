@@ -13,7 +13,6 @@
 //! ([`KeyList`]).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 use std::ops::Range;
 
 /// The type of the game's sound objects (`game_common.dat581.rel`).
@@ -87,35 +86,24 @@ pub struct Settings {
 }
 
 /// Why a file does not read, or does not write.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     /// It ends inside a part, which starts at this offset.
+    #[error("the file is cut short in the part at 0x{0:x}")]
     Cut(usize),
     /// The objects start with this word, not [`ITEMS`].
+    #[error("the objects start with {0:08x}, not as the game's do")]
     Items(u32),
     /// Its two indexes differ in size.
+    #[error("one index has {short} objects, the other {long}")]
     Indexes { short: usize, long: usize },
     /// Bytes after the last list.
+    #[error("{0} bytes after the last list")]
     After(usize),
     /// A part grew past what a size word holds.
+    #[error("a part of {0} bytes is past what the file holds")]
     Size(usize),
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Cut(at) => write!(f, "the file is cut short in the part at 0x{at:x}"),
-            Self::Items(w) => write!(f, "the objects start with {w:08x}, not as the game's do"),
-            Self::Indexes { short, long } => {
-                write!(f, "one index has {short} objects, the other {long}")
-            }
-            Self::After(n) => write!(f, "{n} bytes after the last list"),
-            Self::Size(n) => write!(f, "a part of {n} bytes is past what the file holds"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// The order of both indexes: by the key's low byte, then by the key.
 #[must_use]

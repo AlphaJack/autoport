@@ -25,8 +25,6 @@
 //! `f_roofs`, `f_check_register`, `f_dents`, `f_keep`, `f_glow_file`; `dents.h` `dn_share`; H4zeyaf,
 //! <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
-use std::fmt;
-
 use vicerpf_cars::newcar;
 
 use crate::game;
@@ -64,35 +62,26 @@ const ROWS: f32 = 3.0;
 const ROWS_AT_ENDS: f32 = 2.0;
 
 /// Why the gauges' row is not made.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
-    Game(carcopy::Error),
-    Archives(game::Error),
+    #[error("{0}")]
+    Game(#[source] carcopy::Error),
+    #[error("{0}")]
+    Archives(#[source] game::Error),
     /// The table does not read as vicerpf shows it.
-    Vicerpf(anyhow::Error),
-    Table(table_diff::Error),
-    Xml(xml::Error),
+    #[error("{0:#}")]
+    Vicerpf(#[source] anyhow::Error),
+    #[error("{0}")]
+    Table(#[source] table_diff::Error),
+    #[error("{0}")]
+    Xml(#[source] xml::Error),
     /// The table has no row of the donor.
+    #[error("the table has no row of the donor {0:016x}")]
     NoDonor(u64),
     /// The donor's row has no model code.
+    #[error("the donor's row has no {DIAL_MODEL}", DIAL_MODEL = DIAL_MODEL)]
     NoCode,
 }
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Game(e) => write!(f, "{e}"),
-            Self::Archives(e) => write!(f, "{e}"),
-            Self::Vicerpf(e) => write!(f, "{e:#}"),
-            Self::Table(e) => write!(f, "{e}"),
-            Self::Xml(e) => write!(f, "{e}"),
-            Self::NoDonor(d) => write!(f, "the table has no row of the donor {d:016x}"),
-            Self::NoCode => write!(f, "the donor's row has no {DIAL_MODEL}"),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
 
 /// The convertible roofs' pool of `data/gameconfig` (`table`) raised for Valet's `[roof]`, for the
 /// log.

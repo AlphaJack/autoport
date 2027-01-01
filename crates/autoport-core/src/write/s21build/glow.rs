@@ -19,7 +19,6 @@
 //! [`MOST_GROUPS`], a lamp with no slot, a slot whose own range goes past the item's points.
 //! Then nothing is touched. FORMATS.md -> "Valet (`valet.ini`)".
 
-use std::fmt;
 use std::ops::Range;
 
 use super::bytes::{
@@ -50,45 +49,27 @@ pub const MOST_POINTS: usize = 8000;
 pub const MOST_GROUPS: usize = 16;
 
 /// Why the points do not go in the car's model item.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Refused {
     /// The fragment does not read.
+    #[error("the models fragment: {0}")]
     Fragment(Bytes),
     /// The item's points are not one array: count and capacity apart, or none.
+    #[error("the model item has {count} points in room for {capacity}, not what Valet takes")]
     Points { count: u32, capacity: u32 },
     /// The item's points with the added are more than Valet takes.
+    #[error("{0} points with the added, over {MOST_POINTS}", MOST_POINTS = MOST_POINTS)]
     TooMany(usize),
     /// The item has no lamp group, or more than Valet takes.
+    #[error("the model item has {0} lamp groups, not 1 to {MOST_GROUPS}", MOST_GROUPS = MOST_GROUPS)]
     Groups(usize),
     /// A bar's lamp has no slot in the item's groups.
+    #[error("lamp {0:08x} has no slot in the model item")]
     NoSlot(u32),
     /// A lamp's own range goes past the item's points.
+    #[error("lamp {0:08x}'s own range goes past the model item's points")]
     PastPoints(u32),
 }
-
-impl fmt::Display for Refused {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Fragment(e) => write!(f, "the models fragment: {e}"),
-            Self::Points { count, capacity } => write!(
-                f,
-                "the model item has {count} points in room for {capacity}, not what Valet takes"
-            ),
-            Self::TooMany(n) => write!(f, "{n} points with the added, over {MOST_POINTS}"),
-            Self::Groups(n) => write!(
-                f,
-                "the model item has {n} lamp groups, not 1 to {MOST_GROUPS}"
-            ),
-            Self::NoSlot(lamp) => write!(f, "lamp {lamp:08x} has no slot in the model item"),
-            Self::PastPoints(lamp) => write!(
-                f,
-                "lamp {lamp:08x}'s own range goes past the model item's points"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for Refused {}
 
 impl From<Bytes> for Refused {
     fn from(e: Bytes) -> Self {

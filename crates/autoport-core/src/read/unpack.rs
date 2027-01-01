@@ -4,7 +4,6 @@
 //! Archives are untrusted: entry names that leave the destination are refused, links are not
 //! created, and the total size and entry count are bounded.
 
-use std::fmt;
 use std::io::{self, Read, Write as _};
 use std::path::{Component as PathPart, Path, PathBuf};
 
@@ -18,75 +17,47 @@ use crate::cache::Cache;
 use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op, ReadSeek, Sink};
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("not a zip, 7z or rar archive")]
     NotArchive,
     /// A file or folder of the unpacking can't be read or written.
-    Io(io::Error),
+    #[error("{0}")]
+    Io(#[from] io::Error),
     /// A file or folder, by its path, can't be made.
-    File(FileError),
-    Zip(rawzip::Error),
+    #[error("{0}")]
+    File(#[from] FileError),
+    #[error("{0}")]
+    Zip(#[source] rawzip::Error),
     /// The zip says it holds more entries than allowed.
+    #[error("{0} entries, more than {MAX_ENTRIES}", MAX_ENTRIES = MAX_ENTRIES)]
     EntriesHint(u64),
     /// The archive holds more entries than allowed.
+    #[error("more than {MAX_ENTRIES} entries", MAX_ENTRIES = MAX_ENTRIES)]
     Entries,
     /// A zip entry's compression is neither stored nor deflate.
-    Method {
-        name: String,
-        method: u16,
-    },
+    #[error("{name}: compression method {method} is not read")]
+    Method { name: String, method: u16 },
     /// An entry's name leaves the destination.
+    #[error("unsafe entry name: {0}")]
     UnsafeName(String),
     /// An entry can't be unpacked.
-    Entry {
-        name: String,
-        source: io::Error,
-    },
+    #[error("{name}: {source}")]
+    Entry { name: String, source: io::Error },
     /// The archive unpacks to more bytes than allowed.
+    #[error("unpacks to more than {MAX_TOTAL} bytes", MAX_TOTAL = MAX_TOTAL)]
     TooLarge,
-    SevenZip(sevenz_rust2::Error),
-    Rar(rar_reader::Error),
+    #[error("{0}")]
+    SevenZip(#[source] sevenz_rust2::Error),
+    #[error("{0}")]
+    Rar(#[source] rar_reader::Error),
     /// A rar entry can't be unpacked.
+    #[error("{}: {error}", .path.display())]
     RarEntry {
         path: PathBuf,
+        #[source]
         error: rar_reader::Error,
     },
-}
-
-impl fmt::Display for Error {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotArchive => f.write_str("not a zip, 7z or rar archive"),
-            Self::Io(e) => write!(f, "{e}"),
-            Self::File(e) => write!(f, "{e}"),
-            Self::Zip(e) => write!(f, "{e}"),
-            Self::EntriesHint(n) => write!(f, "{n} entries, more than {MAX_ENTRIES}"),
-            Self::Entries => write!(f, "more than {MAX_ENTRIES} entries"),
-            Self::Method { name, method } => {
-                write!(f, "{name}: compression method {method} is not read")
-            }
-            Self::UnsafeName(name) => write!(f, "unsafe entry name: {name}"),
-            Self::Entry { name, source } => write!(f, "{name}: {source}"),
-            Self::TooLarge => write!(f, "unpacks to more than {MAX_TOTAL} bytes"),
-            Self::SevenZip(e) => write!(f, "{e}"),
-            Self::Rar(e) => write!(f, "{e}"),
-            Self::RarEntry { path, error } => write!(f, "{}: {error}", path.display()),
-        }
-    }
-}
-
-impl std::error::Error for Error {}
-
-impl From<io::Error> for Error {
-    fn from(e: io::Error) -> Self {
-        Self::Io(e)
-    }
-}
-
-impl From<FileError> for Error {
-    fn from(e: FileError) -> Self {
-        Self::File(e)
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

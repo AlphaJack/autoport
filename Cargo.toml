@@ -16,6 +16,8 @@ publish = false
 [workspace.dependencies]
 # Byte buffers shared rather than copied: files read, archive entries, writes (`Bytes::from_owner` is 1.9's).
 bytes = "1.9"
+# The error enums' `Display`, `source` and `From` impls, derived.
+thiserror = { version = "2.0.30", default-features = false }
 # What a start says: the core emits events (a facade, no I/O), the hosts and the tests render them
 # (`autoport_core::log`). No `attributes`: spans are made by hand, no proc macro.
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
