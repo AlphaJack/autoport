@@ -312,7 +312,7 @@ where
         event.record(&mut own);
         fields.cover(&own);
         let row = Row {
-            level: *event.metadata().level(),
+            level: *Event::metadata(event).level(),
             at: self.clock.elapsed(),
             text: fields.to_string(),
         };
