@@ -736,6 +736,15 @@ copies, the one with the highest `NNNN` (0010 for Pack 1, Pack 2 and the Vigilan
 3), the first of equals. Its folder ships no source and its strings do not say how the plugin
 chooses, so the highest number is a guess. The packs' copies differ only in the handling table
 (Pack 3's has one more row change, the BR8's grip); all four catalogues are the same file.
+
+Pack 1 1.5 and Pack 2 1.7 keep that layout, the same folders and the same staged files; only the
+copies' numbers changed: `0018-supercars` and `0020-pack2` (their 1.3 was `0010-*`). Each newer
+release has a higher number so far, so the highest `NNNN` is the newest copy of the kept packs.
+Their handling tables (3,932,704 bytes) and audio metadata are the same file; their catalogues
+differ (46,858,256 and 46,989,328 bytes; 1.3's 45,285,392), as do their `gta5cars_parts.luau`
+(Pack 2 1.6 gave the Glendale and the 9F their parts). Both plugins are now the 1.4.0 loader
+(Pack 3 1.3's hooks, below, now in Pack 1 and Pack 2 too): the changelogs of 1.4 ("the pack now
+raises that room as the game starts") and Pack 2 1.5 ("waits for VISE") name those two hooks.
 - `lights_and_vehicleinfo.zmt`: staged in each V Cars pack's folder and read as above, the same
   records once. It holds the rows of all 65 cars of the seven packs (1.0.3's held 25: Pack 1's and
   Pack 2's), installed or not: a row whose car has no files adds records nothing streams, as the
@@ -754,13 +763,13 @@ chooses, so the highest number is a guess. The packs' copies differ only in the 
     `data/gameconfig`) for `CVehicleModelInfo`, at `+0x5ABBD40` (the pool) and `+0x5CA7ECC`
     (the sum of the model pools): it answers at least 512. That is the row Autoport raises in
     `data/gameconfig` by each new car it loads, so no hook is needed;
-  - Pack 3 only: the asset stores' size calls (`mov rcx,[rdi+8]; mov edx,[rdi+0x10]; mov r8d,eax;
-    mov r9d,esi; call`, 35 in the game), answering at least 96,000 for `FragmentStore` (the `.zft`
-    store; 64,600 in the game's `data/gameconfig`). Autoport raises that row to 96,000 too whenever
-    it adds models (`write/gameconfig.rs`);
-  - Pack 3 only, the "wait for VISE before reading the sound list" of its 1.3 changelog: the two
-    file device calls (`+0x643CD0`, at `+0x259FC7F` and `+0x259FCB5`) of the audio metadata loader
-    (`+0x259FBC0`, which opens `audio:/config/<name>.dat<n>.rel`) are hooked: when the pack's
+  - Pack 3 1.3 and the 1.4.0 loader (Pack 1 1.5, Pack 2 1.7): the asset stores' size calls
+    (`mov rcx,[rdi+8]; mov edx,[rdi+0x10]; mov r8d,eax; mov r9d,esi; call`, 35 in the game), answering at
+    least 96,000 for `FragmentStore` (the `.zft` store; 64,600 in the game's `data/gameconfig`).
+    Autoport raises that row to 96,000 too whenever it adds models (`write/gameconfig.rs`);
+  - the same packs, the "wait for VISE before reading the sound list" of Pack 3's 1.3 changelog: the
+    two file device calls (`+0x643CD0`, at `+0x259FC7F` and `+0x259FCB5`) of the audio metadata
+    loader (`+0x259FBC0`, which opens `audio:/config/<name>.dat<n>.rel`) are hooked: when the pack's
     `mods/audio/config/game_common.dat581.rel` exists and `vise_core.dll` is loaded, the first call
     waits (1 ms polls, up to 30 s) until vise-vfs's file device hook is in (the game's
     `fiDevice::GetDevice` thunk, `+0x968480`, no longer a jump to its own body at `+0x968490`), so
@@ -839,6 +848,17 @@ left out, logged. The log says what went in, e.g. `mustang-gt3-V3.zip: 1 VISE sc
 the package (kiki_mustang.luau), with 7 file(s) they load in assets/<folder>/ and 27 prop(s) in
 stream/<folder>/addon/`. The picture KIKI MENU shows (`scripts/sounds/kiki/<car>.png`) is left out:
 that mod loads it from its own folder.
+
+The same author's [Golf 7 R stage 4](https://gta6-mods.fr/en/golft-7r-stage-4/) (V5, V9) and
+[Skyline R34](https://gta6-mods.fr/en/nissan-skyline-gt-r-r34-2-fast-2-furious/) (V3, V8) have no
+car of their own: the script (`scripts/golf7r.luau`, `scripts/skyline.luau`) attaches the props of
+`mods/stream/addon/` (`golf_<part>.zdr`, `r34_<part>.zdr`, a `.ztyp` each) to the bones of a stock
+car it finds by model (`tailgater2`, `elegy`), and plays its `.wav` files. The `stream` folder is
+read as vise-vfs files (no car: its props go in whole, where vise-vfs registers them), its
+`.dgtex` as textures, and the script is carried as above. V9 and V8 add `<prop>.zdr.needs`
+sidecars (the stock texture keys a prop holds, 5 for the Golf, 8 for the R34, under a `#` comment
+line naming VISE 1.2.1), staged beside the props as the pack ships them, and use `vise.storage`;
+the R34 loads VISE's shared module `world_helpers`.
 
 Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it
 (no native of 1.0.2.1 turns a vehicle's engine sound off, and no field of the audio objects is known
