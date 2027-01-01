@@ -197,15 +197,15 @@ pub(crate) fn zip_files(
     Ok((own, manifest))
 }
 
+/// Models by where they go in a copy's files.
+pub(crate) type Models = Vec<(String, Vec<u8>)>;
+
 /// An `OpenSix` vehicle pack's models (at `place`), by where they go in a copy's files, and what
 /// it sets of the copy's class file.
 ///
 /// # Errors
 /// The pack does not read.
-pub(crate) fn opensix_models(
-    fs: &dyn Files,
-    place: Place<'_>,
-) -> R<(Vec<(String, Vec<u8>)>, ClassShape)> {
+pub(crate) fn opensix_models(fs: &dyn Files, place: Place<'_>) -> R<(Models, ClassShape)> {
     let (v, models) = opensix_pack::models(fs, place).map_err(Error::OpenSix)?;
     let models = models
         .into_iter()
