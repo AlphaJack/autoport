@@ -226,7 +226,9 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
     let installer = read.and_then(|()| {
         let text = entries
             .get("liste.txt")
-            .and_then(|b| std::str::from_utf8(b).ok())
+            .map(Vec::as_slice)
+            .map(std::str::from_utf8)
+            .and_then(Result::ok)
             .ok_or(ReadError::NoListe)?;
         vicerpf::installer(text, &entries).map_err(ReadError::Vicerpf)
     });
