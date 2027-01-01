@@ -1179,8 +1179,10 @@ folder whole: their `stream/`, `textures/` and add-on second links, with a `vise
 own. The patch, the tables, the scripts and `assets/` stay in `autoport/`. A pack too big for any of them is
 left out and logged.
 
-Autoport needs VISE 1.2.5 or later (its `vise-bundle.json` version), the first whose vise-vfs serves
-the merged register to the game by name (VISE #686), with `vise_table_merge.dll` beside
+Autoport needs VISE 1.2.6 or later (its `vise-bundle.json` version; on Linux PengVIn's port
+`1.2.6-pengvin.1` or later, the `version` of its `mod.toml`), the first whose vise-vfs builds
+`clone` rows of `tables.json` from the stock register (VISE #673; 1.2.5 was the first to serve the
+merged register to the game by name, VISE #686), with `vise_table_merge.dll` beside
 `vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
 Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
 `resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
