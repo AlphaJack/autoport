@@ -496,8 +496,6 @@ mod tests {
 
     #[test]
     fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
-        use std::path::PathBuf;
-
         use crate::ir::{DataRef, Format};
         use crate::model::{Component, Support};
         use crate::plan::plan;
@@ -544,7 +542,7 @@ mod tests {
     #[test]
     fn keeps_a_merge_for_the_next_start() {
         let host = crate::files::Memory::new();
-        let dir = std::path::PathBuf::from("tables");
+        let dir = PathBuf::from("tables");
         host.put(&dir.join("0x1.zmt"), *b"table");
         let out = Merged {
             staged: vec![Staged {
