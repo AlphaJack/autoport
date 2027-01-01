@@ -181,12 +181,12 @@ impl Fragment {
     pub fn encode(&self) -> Vec<u8> {
         let mut out = FRAGMENT_MAGIC.to_vec();
         for n in [self.blocks.len(), self.records.len(), self.fixes.len()] {
-            out.extend(word(n));
+            out.extend(le32(n));
         }
         out.resize(FRAGMENT_HEAD, 0);
         for b in &self.blocks {
             out.extend(b.kind.to_le_bytes());
-            out.extend(word(b.bytes.len()));
+            out.extend(le32(b.bytes.len()));
             out.extend(&b.bytes);
             // padded by its own length, not to the fragment's alignment
             let padded = b.bytes.len().next_multiple_of(FRAGMENT_ALIGN);
@@ -260,8 +260,9 @@ pub struct Moved {
     pub align: u32,
 }
 
-/// The `u32` `n` as four bytes (`u32::MAX` past it: too many for the formats here).
-fn word(n: usize) -> [u8; size_of::<u32>()] {
+/// `n` as the little-endian `u32` the s21 files count in (saturated).
+#[must_use]
+pub fn le32(n: usize) -> [u8; size_of::<u32>()] {
     u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes()
 }
 
@@ -270,7 +271,7 @@ impl Items {
         for w in [self.array.block, self.array.at, self.size] {
             out.extend(w.to_le_bytes());
         }
-        out.extend(word(self.items.len()));
+        out.extend(le32(self.items.len()));
     }
 
     fn encode_items(&self, out: &mut Vec<u8>) {
@@ -278,7 +279,7 @@ impl Items {
             out.extend(&i.bytes);
         }
         for i in &self.items {
-            out.extend(word(i.references.len()));
+            out.extend(le32(i.references.len()));
             for (at, to) in &i.references {
                 for w in [*at, to.block, to.at] {
                     out.extend(w.to_le_bytes());
@@ -299,11 +300,11 @@ impl Append {
             self.appended.len(),
             self.moved.len(),
         ] {
-            out.extend(word(n));
+            out.extend(le32(n));
         }
         for p in &self.parts {
             out.extend(p.block.to_le_bytes());
-            out.extend(word(p.bytes.len()));
+            out.extend(le32(p.bytes.len()));
             out.extend(&p.bytes);
         }
         for r in &self.fixes {
