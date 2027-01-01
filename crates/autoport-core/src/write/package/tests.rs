@@ -520,9 +520,25 @@ fn addon_rows_go_in_the_register_fragment() {
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
     stock.staged = Some(Fragment::default());
+    // a value a clone does not take: the rows go in the fragment
+    stock.sets.insert(
+        "mycar".into(),
+        vec![crate::ir::catalogue::Set {
+            rows: crate::ir::catalogue::Rows::Model,
+            field: "layout".into(),
+            value: crate::ir::catalogue::Value::SameAs("other".into()),
+        }],
+    );
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
+    assert!(
+        w.catalogues
+            .iter()
+            .any(|l| l.starts_with("mycar: catalogue rows in the register fragment")),
+        "{:?}",
+        w.catalogues
+    );
     let root = packages.join(ID);
     assert!(!host.exists(&root.join(CATALOGUE)));
     let tables = root.join("tables");
@@ -532,12 +548,87 @@ fn addon_rows_go_in_the_register_fragment() {
         serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
     assert_eq!(manifest["register"], "register.s21reg");
     assert_eq!(manifest["vehicles"], serde_json::json!(["s21car"]));
+    assert_eq!(manifest.get("clone"), None);
     // the staged sources stay as they were
     assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
     let patch = host
         .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft"));
+}
+
+/// An add-on cloned as the fragment would have it is a `clone` row of the manifest, after the
+/// cars' fragment, which stays as it is; with no fragment of the cars the manifest names none.
+#[test]
+fn addon_rows_are_clone_rows() {
+    let host = Memory::new();
+    let src = Path::new("src");
+    let mut files = Vec::new();
+    for s in [".zft", "_hi.zft", "_mid.zft", "_vehicleinfostr.zmt"] {
+        let n = format!("mycar{s}");
+        host.put(&src.join(&n), n.as_bytes());
+        files.push(Staged {
+            src: src.join(&n),
+            rel: format!("stream/p_1/addon/{n}"),
+        });
+    }
+    let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+    stock.sets.insert(
+        "mycar".into(),
+        vec![crate::ir::catalogue::Set {
+            rows: crate::ir::catalogue::Rows::Model,
+            field: "vehicleClass".into(),
+            value: crate::ir::catalogue::Value::Enum("VC_SPORT".into()),
+        }],
+    );
+    let packages = Path::new("packages");
+    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    assert_eq!(w.addons, ["mycar"]);
+    assert_eq!(
+        w.catalogues,
+        [
+            "mycar: catalogue rows cloned from donor1 by vise-vfs at its start (`clone` of tables/tables.json)"
+        ]
+    );
+    let tables = packages.join(ID).join("tables");
+    assert!(!host.exists(&tables.join("register.s21reg")));
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
+    assert_eq!(manifest.get("register"), None);
+    let clone = serde_json::json!([{
+        "table": "register", "from": "donor1", "as": "mycar",
+        "set": { "vehicleClass": "VC_SPORT" }, "sheets": ["vehicleinfostr"]
+    }]);
+    assert_eq!(manifest["clone"], clone);
+
+    // the cars' fragment and manifest staged: both kept, the clone after the fragment
+    let cars = Fragment::default().encode();
+    let staged =
+        br#"{"schema":"vise.table_merge.v1","vehicles":["s21car"],"register":"register.s21reg"}"#;
+    for (name, bytes) in [
+        ("register.s21reg", cars.clone()),
+        ("tables.json", staged.to_vec()),
+    ] {
+        host.put(&src.join(name), bytes);
+        files.push(Staged {
+            src: src.join(name),
+            rel: format!("tables/{name}"),
+        });
+    }
+    stock.staged = Some(Fragment::default());
+    write(&host, packages, &files, Some(&stock), None).unwrap();
+    let fragment = host.get(&tables.join("register.s21reg")).unwrap();
+    assert!(fragment.starts_with(b"S21REG01") && fragment.len() == cars.len());
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
+    assert_eq!(manifest["register"], "register.s21reg");
+    assert_eq!(manifest["vehicles"], serde_json::json!(["s21car"]));
+    assert_eq!(manifest["clone"], clone);
+    assert!(
+        write(&host, packages, &files, Some(&stock), None)
+            .unwrap()
+            .unchanged
+    );
 }
 
 #[test]

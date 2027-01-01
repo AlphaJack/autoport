@@ -5,9 +5,9 @@
 //! `packages/autoport-2/` and on. vise-vfs reads packages at its start and on a
 //! rescan, and registers `stream/` files by name (`addon/` folders as new assets). Complete add-on
 //! sets also get startup declarations (`patches/`, `overrides/`): `changeset.rs`; and, given the
-//! game's vehicle catalogue, their rows (`catalogue.rs`) as a register fragment that vise-vfs
-//! merges at its start (`tables/`), or in that table rebuilt whole as [`CATALOGUE`] when something
-//! vise-vfs does not take changes it too. Byte ranges go in `ranges/` (`ranges.rs`), and the
+//! game's vehicle catalogue, their rows (`catalogue.rs`) as `clone` rows vise-vfs builds from the
+//! stock register at its start, or a register fragment it merges (`tables/`), or in that table
+//! rebuilt whole as [`CATALOGUE`] when something vise-vfs does not take changes it too. Byte ranges go in `ranges/` (`ranges.rs`), and the
 //! rows of the shared tables vise-vfs merges at its start in `tables/` (`ir/vise.rs`).
 //!
 //! The folder is rebuilt beside the old one and swapped in, so VISE never sees half of it. Files are
@@ -860,21 +860,28 @@ fn staged_bytes(
 
 /// The register fragment staged among `files` (the cars' records, `staged`, decoded) with
 /// `fragments` (the add-ons' rows) after it, and the manifest naming it (a new one when none is
-/// staged).
+/// staged) with the add-ons' `clones`. With no fragment at all the manifest names none.
 fn register_writes(
     host: &dyn Files,
     files: &[Staged],
     staged: Option<&Fragment>,
     fragments: Vec<Fragment>,
+    clones: &[vise::CloneRow],
 ) -> Result<Writes, RegisterError> {
     let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
     let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
     let fragments: Vec<Fragment> = staged.cloned().into_iter().chain(fragments).collect();
-    let one =
-        crate::write::s21build::register::combine(&fragments).map_err(RegisterError::Fragment)?;
-    let manifest = staged_bytes(host, files, &at)?;
-    let json = vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?;
-    Ok(vec![(data, one.encode()), (at, json)])
+    let mut manifest = staged_bytes(host, files, &at)?;
+    let mut writes = Vec::new();
+    if !fragments.is_empty() {
+        let one = crate::write::s21build::register::combine(&fragments)
+            .map_err(RegisterError::Fragment)?;
+        writes.push((data, one.encode()));
+        manifest = Some(vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?);
+    }
+    let json = vise::with_clones(manifest.as_deref(), clones).ok_or(RegisterError::Manifest)?;
+    writes.push((at, json));
+    Ok(writes)
 }
 
 /// The register fragments merged over a catalogue a pack ships ([`over_changed`]): the cars' one
@@ -1034,7 +1041,7 @@ fn over_changed(
                 "{rel}: vise-vfs's merged register replaces it; the register not built over it: {e}"
             ));
             let fragments: Vec<Fragment> = fragments.into_iter().chain(base.piece).collect();
-            register_writes(host, files, staged, fragments)
+            register_writes(host, files, staged, fragments, &[])
         }
     }
 }
@@ -1107,7 +1114,15 @@ fn rows(
             file.map(|file| Ok(vec![(CATALOGUE.to_owned(), file)])),
         )
     } else {
-        let (file, built) = stock.fragment(&rest).split();
+        let (mut file, built) = stock.fragment(&rest).split();
+        // vise-vfs clones the add-ons it can from the player's own register, unless the register
+        // is built whole over a pack's (`over_changed`)
+        let cloned = if own.changes.is_none() {
+            clone_rows(stock, &built.added, &mut file)
+        } else {
+            crate::write::catalogue::Cloned::default()
+        };
+        own.log.extend(cloned.log);
         let fragments: Vec<Fragment> = std::mem::take(&mut own.pieces)
             .into_iter()
             .chain(file)
@@ -1118,9 +1133,8 @@ fn rows(
                 let fragments = Registers { staged, fragments };
                 Some(over_changed(host, files, base, fragments, &mut own))
             }
-            None => {
-                (!fragments.is_empty()).then(|| register_writes(host, files, staged, fragments))
-            }
+            None => (!fragments.is_empty() || !cloned.rows.is_empty())
+                .then(|| register_writes(host, files, staged, fragments, &cloned.rows)),
         };
         (built, writes)
     };
@@ -1140,12 +1154,43 @@ fn rows(
     Rows { writes, built, own }
 }
 
+/// The add-ons of `added` that vise-vfs clones ([`crate::write::catalogue::Stock::clones`]), with
+/// `file`, the fragment of them all, rebuilt with the others' rows only (none when no other is
+/// left). When that fragment does not take them all, none is cloned and `file` stays.
+fn clone_rows(
+    stock: &crate::write::catalogue::Stock,
+    added: &[String],
+    file: &mut Option<Fragment>,
+) -> crate::write::catalogue::Cloned {
+    let cloned = stock.clones(added);
+    if cloned.rows.is_empty() {
+        return cloned;
+    }
+    let kept = if cloned.kept.is_empty() {
+        Some(None)
+    } else {
+        let (rest, built) = stock.fragment(&cloned.kept).split();
+        (built.added == cloned.kept).then_some(rest)
+    };
+    match kept {
+        Some(rest) => {
+            *file = rest;
+            cloned
+        }
+        None => crate::write::catalogue::Cloned {
+            rows: Vec::new(),
+            kept: added.to_vec(),
+            log: Vec::new(),
+        },
+    }
+}
+
 /// The declarations (`changeset.rs`) and catalogue rows of the add-ons among `files`, with the
 /// files written for them, the add-ons that went in, lines for the log, and `files` less the
 /// add-ons left out and the catalogues taken as rows.
 ///
-/// The rows go in a register fragment vise-vfs merges at its start, with the cars' one staged
-/// ([`crate::ir::vise`]); when the register is staged whole instead ([`CATALOGUE`], something
+/// The rows go in `clone` rows and a register fragment vise-vfs merges at its start, with the cars'
+/// one staged ([`crate::ir::vise`]); when the register is staged whole instead ([`CATALOGUE`], something
 /// vise-vfs does not take changes it), in that table, as far as it has room.
 fn catalogued(
     host: &dyn Files,
