@@ -256,7 +256,7 @@ fn skipped_lines(s: &mut String, p: &Pack) {
     if !mounted.is_empty() {
         writeln!(
             s,
-            "  loose game files of a ViceHook package, not loaded: {}; only vicerpf's loader serves data/<mount>/ files",
+            "  loose files of a ViceHook package, not loaded: {}; vise-vfs serves no file at the top of data/, in data/textures/ or data/.vise_cache/, or in a patches or .disabled folder",
             mounted.join(", ")
         )
         .ok();

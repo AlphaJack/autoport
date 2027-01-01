@@ -568,20 +568,17 @@ fn lncar_add_ons() {
 }
 
 /// ViceHook's package (`vicemod.json`): its `data/stream/` is vise-vfs stream files, its plugin and
-/// Lua mod are set aside, loose files at game paths too; with `data/vicerpf-mod.json` the data is
-/// one vicerpf mod, read once; a manifest the installer refuses is an error.
+/// Lua mod are set aside; with `data/vicerpf-mod.json` the data is one vicerpf mod, read once; a
+/// manifest the installer refuses is an error.
 #[test]
 fn vicehook_packages_frame_formats_read_on_their_own() {
     let host = Memory::new();
     let dir = Path::new("vh");
-    let manifest = r#"{"id":"m4","name":"BMW M4","version":"1.0.0"}"#;
-    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&dir.join("vicemod.json"), VICEMOD);
     host.put(&dir.join("asi").join("M4Tune.asi"), b"MZ");
     host.put(&dir.join("scripts").join("m4").join("main.lua"), "-- lua");
     let data = dir.join("data");
     host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
-    let version = data.join("common").join("data").join("version.txt");
-    host.put(&version, "1");
     let pack = scan(&host, "vh", dir);
     assert!(pack.errors.is_empty(), "{:?}", pack.errors);
     let streams: Vec<_> = (pack.components.iter())
@@ -590,7 +587,6 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
     assert_eq!(streams.len(), 1, "{:?}", pack.components);
     assert_eq!(streams[0].replaces, ["furia"]);
     let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
-    assert_eq!(why(&version), Some(&Skipped::MountedFile));
     assert_eq!(
         why(&dir.join("asi").join("M4Tune.asi")),
         Some(&Skipped::WindowsPlugin)
@@ -599,15 +595,9 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
         why(&dir.join("scripts").join("m4").join("main.lua")),
         Some(&Skipped::Lua)
     );
-    let packs = vec![pack];
-    let report = crate::report::render(&packs, &crate::plan::plan(&packs));
-    assert!(
-        report.contains("ViceHook package, not loaded: version.txt"),
-        "{report}"
-    );
 
     let host = Memory::new();
-    host.put(&dir.join("vicemod.json"), manifest);
+    host.put(&dir.join("vicemod.json"), VICEMOD);
     host.put(&data.join("vicerpf-mod.json"), r#"{"name":"m4"}"#);
     host.put(&data.join("stream").join("furia_hi.zft"), b"RSC8b...");
     let pack = scan(&host, "vh", dir);
@@ -625,6 +615,59 @@ fn vicehook_packages_frame_formats_read_on_their_own() {
             .errors
             .iter()
             .any(|e| e.to_string().contains("id m 4"))
+    );
+}
+
+/// A ViceHook package's manifest.
+const VICEMOD: &str = r#"{"id":"m4","name":"BMW M4","version":"1.0.0"}"#;
+
+/// ViceHook's loose files at game paths (`data/<mount>/<path>`): one component of whole game files
+/// by their path in the mount; those vise-vfs takes as no mount's set aside, named in the report.
+#[test]
+fn vicehook_loose_files_are_whole_game_files() {
+    let host = Memory::new();
+    let dir = Path::new("vh");
+    host.put(&dir.join("vicemod.json"), VICEMOD);
+    let data = dir.join("data");
+    let version = data.join("common").join("data").join("version.txt");
+    host.put(&version, "1");
+    let archive = data.join("g").join("common.rpf");
+    host.put(&archive, b"RPF8");
+    let top = data.join("readme.txt");
+    host.put(&top, "read me");
+    let textures = data.join("textures").join("notes.txt");
+    host.put(&textures, "notes");
+    let patched = data.join("common").join("patches").join("a.xml");
+    host.put(&patched, "<a/>");
+    let pack = scan(&host, "vh", dir);
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    let [mounted] = pack.components.as_slice() else {
+        panic!("{:?}", pack.components);
+    };
+    assert_eq!(
+        (mounted.format, mounted.label.as_str()),
+        (Format::MountedFiles, "BMW M4")
+    );
+    let mut at: Vec<(&Path, String, u64)> = (mounted.loose.iter())
+        .map(|l| (l.path.as_path(), l.at.join("/"), l.len))
+        .collect();
+    at.sort();
+    assert_eq!(
+        at,
+        [
+            (version.as_path(), "common/data/version.txt".to_owned(), 1),
+            (archive.as_path(), "g/common.rpf".to_owned(), 4),
+        ]
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    for left in [&top, &textures, &patched] {
+        assert_eq!(why(left), Some(&Skipped::MountedFile), "{}", left.display());
+    }
+    let packs = vec![pack];
+    let report = crate::report::render(&packs, &crate::plan::plan(&packs));
+    assert!(
+        report.contains("ViceHook package, not loaded: ") && report.contains("readme.txt"),
+        "{report}"
     );
 }
 

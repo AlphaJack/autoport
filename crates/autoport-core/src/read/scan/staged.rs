@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 
 use super::names::{ext, lower_name};
-use super::walk::part_name;
+use super::walk::part_names;
 use crate::files::{Files, files_under};
 use crate::model::{Pack, Skipped, SkippedFile, StagedCopy};
 
@@ -124,7 +124,7 @@ pub fn placed(rel: &Path) -> Option<Vec<String>> {
         return None;
     }
     let rel = rel.with_extension("");
-    Some(rel.components().map(part_name).collect())
+    Some(part_names(&rel))
 }
 
 /// The handling table of the copy `staged`, as the pack ships it.

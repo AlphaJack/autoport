@@ -90,9 +90,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     texture dictionary, vertex buffer or clip (no `RSC8` or `VRES` head) of another length than the
     game file's, which has a physical block, as its parts can't be checked against the memory blocks
     ([details](#vicerpf-vicerpf-modjson-listetxt)).
-[^vicehook]: Its `data/stream/` files and a `data/` vicerpf mod load as those formats do; loose
-    files at other game paths (`data/<mount>/<path>`) are left out, each named in the log
-    ([details](#vicehook-package-vicemodjson)).
+[^vicehook]: Its `data/stream/` files and a `data/` vicerpf mod load as those formats do, its loose
+    files at other game paths (`data/<mount>/<path>`) as whole game files; those vise-vfs serves at
+    no game path are left out, each named in the log ([details](#vicehook-package-vicemodjson)).
 
 [^ownrows]: Built and checked in tests only; not yet tried in the game.
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
@@ -1113,6 +1113,7 @@ vehicles of the model than the player's, or a VISE without its Luau plugin.
 <data>/vise/packages/autoport/textures/<pack>/...  their .dgtex files
 <data>/vise/packages/autoport/overrides/common/sdk_addons/<file>   add-on sets, second link (below)
 <data>/vise/packages/autoport/overrides/audio/config/<file>        audio metadata (above)
+<data>/vise/packages/autoport/overrides/<mount>/<path>              whole game files ([ViceHook](#vicehook-package-vicemodjson))
 <data>/vise/packages/autoport/patches/vehicles.vpatch.json         their changeset declarations
 <data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
 <data>/vise/packages/autoport/tables/tables.json                   rows of the tables new cars share (below)
@@ -1737,7 +1738,15 @@ with a game file's name replaces it, a new name is added. ViceHook's own code re
 Autoport reads what the package frames as the formats they are: `data/stream/` as
 [vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
 `asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
-are left out and named in the log: only vicerpf's loader serves them. A `vicemod.json` the installer
+are whole game files: Autoport's package serves each at `overrides/<mount>/<path>`, where vise-vfs's
+loose mount serves it in place of the game's `<mount>:/<path>`, as vicerpf's loader does (the first
+folder is the mount, `g` the game folder; a `.rpf` too, while `vise-vfs.ini` keeps
+`allow_rpf_overrides`, its default; VISE `plugins/vise-vfs/src/vfs_index.hpp`). Whole, not as byte
+ranges: they replace files of the game folder and files inside its archives alike, and the package
+needs no game to build them. vise-vfs takes no file at the top of `data/`, in `data/textures/` or
+`data/.vise_cache/`, or in a folder named `patches` or `.disabled` (`layer1_skip_directory`): those
+are left out and named in the log. Each counts towards the package's caps (above); of two packs
+serving the same path, the first in priority order keeps it (`write/package.rs`, `stage`). A `vicemod.json` the installer
 would refuse is an error for the pack. No car pack in this format was found on gta6-mods.fr or GitHub
 (code search for `vicemod.json`, 2026-12-31): the packages there are plugins.
 

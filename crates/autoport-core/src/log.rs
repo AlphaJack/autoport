@@ -114,6 +114,7 @@ pub const fn format_name(format: Format) -> &'static str {
         Format::CarRecipe => "Car recipe",
         Format::OpenSixVehicle => "OpenSix package",
         Format::Lncar => "LNcarLoader",
+        Format::MountedFiles => "ViceHook package",
     }
 }
 
@@ -457,6 +458,7 @@ mod tests {
             Format::CarRecipe,
             Format::OpenSixVehicle,
             Format::Lncar,
+            Format::MountedFiles,
         ];
         for f in all {
             let row = format!("| [{} (", format_name(f));

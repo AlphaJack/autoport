@@ -222,7 +222,8 @@ fn staged_assets(fs: &dyn Files, chosen: &StagedCopy, at: &Path, folder: &str) -
 }
 
 /// The whole game files of component `c` ([`Component::loose`]), by their path under `overrides/`
-/// (vise-vfs's loose mount, as the pack's installer would place them in `mods/`).
+/// (vise-vfs's loose mount, as the pack's installer would place them in `mods/`, or ViceHook's in
+/// vicerpf's loader's `loose/<id>/`).
 fn loose_assets(c: &Component) -> impl Iterator<Item = Named> + '_ {
     c.loose.iter().map(|l| Named {
         name: format!("{OVERRIDES}/{}", l.at.join("/")),
@@ -255,6 +256,7 @@ pub fn stages(c: &Component) -> bool {
                     | Format::CzftReplace
                     | Format::LooseModels
                     | Format::ViseTextures
+                    | Format::MountedFiles
             ))
 }
 
