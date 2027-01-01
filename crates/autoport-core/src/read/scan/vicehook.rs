@@ -65,7 +65,7 @@ pub(super) fn read_mounted(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf]) {
             .collect();
         let mut loose = Vec::new();
         for path in left {
-            match mounted_at(&data, &path) {
+            match path.strip_prefix(&data).ok().and_then(mounted_at) {
                 Some(at) => {
                     let len = fs.meta(&path).map_or(0, |m| m.len);
                     loose.push(LooseFile { path, at, len });
@@ -90,11 +90,11 @@ pub(super) fn read_mounted(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf]) {
     }
 }
 
-/// The path of `f`, a file below a package's `data` folder, under vise-vfs's loose mount (`<mount>`,
+/// The path `rel` of a file below a package's `data` folder under vise-vfs's loose mount (`<mount>`,
 /// then each folder and the file's name): `None` for a file at the top of `data/`, in a folder that
 /// is no mount, or in one vise-vfs skips.
-fn mounted_at(data: &Path, f: &Path) -> Option<Vec<String>> {
-    let at = part_names(f.strip_prefix(data).ok()?);
+fn mounted_at(rel: &Path) -> Option<Vec<String>> {
+    let at = part_names(rel);
     let (mount, below) = at.split_first()?;
     let (_, folders) = below.split_last()?;
     let is = |names: &[&str], part: &String| names.iter().any(|n| part.eq_ignore_ascii_case(n));
