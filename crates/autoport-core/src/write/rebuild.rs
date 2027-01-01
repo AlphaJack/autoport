@@ -1395,11 +1395,11 @@ mod tests {
     /// refused.
     #[test]
     fn pool_chunks_and_records_make_one_texture() {
+        use crate::read::formats::ctex::{game_pools, read_pool, tests::pool as stock_pool};
         use std::io::Write as _;
         let host = Memory::new();
         let game = Path::new("game");
         let file = "data/ttdb/vehicles/ttdb_vehicles_loose_0_1.ttpf";
-        use crate::read::formats::ctex::{game_pools, read_pool, tests::pool as stock_pool};
         let stock = stock_pool();
         host.put(
             &game
