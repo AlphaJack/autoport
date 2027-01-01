@@ -246,6 +246,23 @@ whose decoded size or blocks change, or that does not fit, stays a loose file (l
 The data (`<file>.bin`, `<file>.o6tail` or its parts) is looked for beside the `.o6meta`, then at the
 top of its pack, in the pack folder holding the pack's archive, and loose in `cars/`.
 
+The Honda CR-X SiR 0.6 (and, by its lists, its author's CBR600RR, ZX-6R and Fireblade) ships the
+list in a second form, in `data/`: `pack.txt` (`format=2`, `id`, `title`, `donor`, `spawn`,
+`stickers`, `streams`) and `lines.txt`, a line each `<game file>\t<tag>\t<line of the list>`, beside
+`levels.bin`, `packs.bin` and their `.o6meta`. Its installer (`Mod.ps1`, `Select-Lines`) writes the
+lines that count for the mods installed into an `opensix-lite.txt`: tag `*` for every install,
+`@<mods>:<installed>` (`,` and `+` between ids) when, of `<mods>`, exactly `<installed>` are there;
+each line's record places its data as if its mod were the only one. Autoport reads each pack alone:
+the `*` lines and those whose `<installed>` is the pack's `id` (the CR-X: its 181 `levels` lines and
+one of its eight `packs` lines), then rebuilds them as above. A list with no `.o6meta` beside it is
+not read: `data/older/<id>/` keeps the lists of the author's other mods' older versions for its
+installer. Left out: `stickers.bin` (a pack whose `stickers` names mods: runs written over the
+game's `ttdb_vehicles_loose_1_1.ttpf`; the CR-X has none). The CR-X zip also holds
+`Honda-CRX-Blista-ZFT Install.zip`, the same car as a VISE package (`packages/honda-crx/`: its
+`vise.mod.json`, `stream/blista2*.zft`, `tables/tables.json` with two `S21DIFF1` diffs of the
+`models` and `register` entries), which its README says never to install beside the list: a zip
+inside a zip, not read.
+
 An `add` line (OpenSix `Rpf9Addition`, run by the larp plugin's `larp_addons.cpp`) is a new entry at the
 end of the archive's table: its chunk items (`-` with row kind 0: none) and its value of each column it has,
 as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bit name key,

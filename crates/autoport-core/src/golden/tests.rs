@@ -111,6 +111,7 @@ golden! {
     valoria: Cars, ranges::valoria;
     car_recipe: Cars, ranges::car_recipe;
     opensix_lite: Cars, ranges::opensix_lite;
+    opensix_lite_lines: Cars, ranges::opensix_lite_lines;
     opensix_fix: Cars, ranges::opensix_fix;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;

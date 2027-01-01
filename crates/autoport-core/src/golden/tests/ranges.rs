@@ -359,6 +359,28 @@ pub(super) fn opensix_lite(host: &Memory, game: &Path) {
     host.put(&dir.join("opensix-lite.txt"), list);
 }
 
+/// An `OpenSix` Lite pack of the second form (the Honda CR-X SiR 0.6): `pack.txt` and the
+/// tagged `lines.txt`, a line for every install and one for another set of the author's mods
+/// (not read), and an older list of another of them with no data (not read either).
+pub(super) fn opensix_lite_lines(host: &Memory, game: &Path) {
+    let dir = cars().join("crx").join("data");
+    let (list, _) = opensix_list(host, game, &dir);
+    let line = list.lines().find(|l| l.starts_with("redirect")).unwrap();
+    host.put(&dir.join("pack.txt"), "format=2\nid=crx\ntitle=CR-X\n");
+    let mut other = line.split(' ').collect::<Vec<_>>();
+    other[4] = "FF";
+    host.put(
+        &dir.join("lines.txt"),
+        format!(
+            "levels\t*\t{line}\nlevels\t@cbr,crx:cbr+crx\t{}\n",
+            other.join(" ")
+        ),
+    );
+    let older = dir.join("older").join("cbr");
+    host.put(&older.join("pack.txt"), "format=2\nid=cbr\n");
+    host.put(&older.join("lines.txt"), "levels\t@cbr:cbr\tredirect 1\n");
+}
+
 /// An `OpenSix` Lite pack and its car fix: the same list, and DFX2 edits of the first chunk.
 pub(super) fn opensix_fix(host: &Memory, game: &Path) {
     let dir = cars().join("crx").join("mods");
