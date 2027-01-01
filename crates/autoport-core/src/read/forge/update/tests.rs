@@ -6,6 +6,7 @@ use flate2::write::ZlibEncoder;
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
+use crate::write::apply::hex;
 
 /// The variant of the prepared install the samples have.
 pub(crate) const VARIANT: &str = "only";
@@ -26,10 +27,6 @@ pub(crate) struct Sample {
 /// The path `parts`, its components separated by `/`.
 pub(crate) fn rel(parts: &str) -> PathBuf {
     parts.split('/').collect()
-}
-
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
 fn ini(car: &str, build: &str) -> Vec<u8> {
@@ -169,11 +166,13 @@ fn refuses_paths_out_of_the_package() {
     assert!(matches!(parts("a//b"), Err(Error::Path(_))));
     let a = json!({"old": hex(&[0; 32]), "new": hex(&[0; 32])});
     assert!(matches!(
-        asset("mods/x", "mods/y/a.zft", &a),
+        asset("mods/x", (&"mods/y/a.zft".to_owned(), &a)),
         Err(Error::Path(_))
     ));
     assert_eq!(
-        asset("mods/x", "mods/x/addon/a.zft", &a).unwrap().at,
+        asset("mods/x", (&"mods/x/addon/a.zft".to_owned(), &a))
+            .unwrap()
+            .at,
         ["addon", "a.zft"]
     );
 }

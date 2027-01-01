@@ -103,8 +103,8 @@ fn number(v: &Json, k: Key) -> Result<u64, Error> {
 /// The parts of the manifest's path `rel`, none empty, `.` or `..`.
 fn parts(rel: &str) -> Result<Vec<String>, Error> {
     let p: Vec<String> = rel.split(SEPARATOR).map(str::to_owned).collect();
-    let bad = |s: &String| matches!(s.as_str(), "" | "." | "..") || s.contains('\\');
-    if p.iter().any(bad) {
+    let outside = |s: &String| matches!(s.as_str(), "" | "." | "..") || s.contains('\\');
+    if p.iter().any(outside) {
         return Err(Error::Path(rel.to_owned()));
     }
     Ok(p)
@@ -119,10 +119,10 @@ fn path(v: &Json, k: Key) -> Result<Vec<String>, Error> {
 }
 
 /// The asset `a` at `rel`, a path below `prefix`.
-fn asset(prefix: &str, rel: &str, a: &Json) -> Result<Asset, Error> {
+fn asset(prefix: &str, (rel, a): (&String, &Json)) -> Result<Asset, Error> {
     let below = (rel.strip_prefix(prefix))
         .and_then(|r| r.strip_prefix(SEPARATOR))
-        .ok_or_else(|| Error::Path(rel.to_owned()))?;
+        .ok_or_else(|| Error::Path(rel.clone()))?;
     let payload = (a.get(Key::Payload.as_str()))
         .map(|_| path(a, Key::Payload))
         .transpose()?;
@@ -147,7 +147,7 @@ fn patched(rel: &str, f: &Json) -> Result<Patched, Error> {
 }
 
 /// The variant `v` named `name`, of the car `model`.
-fn variant(model: &str, name: &str, v: &Json) -> Result<Variant, Error> {
+fn variant(model: &str, (name, v): (&String, &Json)) -> Result<Variant, Error> {
     let files = (object(v, Key::Files)?.iter())
         .map(|(rel, f)| patched(rel, f))
         .collect::<Result<_, _>>()?;
@@ -161,7 +161,7 @@ fn variant(model: &str, name: &str, v: &Json) -> Result<Variant, Error> {
         .filter(|l| !old.contains(l))
         .collect();
     Ok(Variant {
-        name: name.to_owned(),
+        name: name.clone(),
         files,
         lamps_added,
     })
@@ -179,10 +179,10 @@ pub fn read(text: &str, dir: &Path) -> Result<ForgeUpdate, Error> {
     let prefix = (v[Key::PackagePrefix.as_str()].as_str())
         .ok_or(Error::Missing(Key::PackagePrefix.as_str()))?;
     let assets = (object(&v, Key::Assets)?.iter())
-        .map(|(rel, a)| asset(prefix, rel, a))
+        .map(|entry| asset(prefix, entry))
         .collect::<Result<_, _>>()?;
     let variants = (object(&v, Key::Variants)?.iter())
-        .map(|(name, x)| variant(&model, name, x))
+        .map(|entry| variant(&model, entry))
         .collect::<Result<_, _>>()?;
     Ok(ForgeUpdate {
         dir: dir.to_path_buf(),

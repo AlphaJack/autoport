@@ -91,7 +91,7 @@ fn an_update_checks_its_package() {
                 .find(|(p, _)| p.ends_with("rvr-source.txt"))
                 .unwrap()
                 .1
-                .push(b'!')
+                .push(b'!');
         },
         |s| {
             s.update
@@ -99,7 +99,7 @@ fn an_update_checks_its_package() {
                 .find(|(p, _)| p.starts_with("patch"))
                 .unwrap()
                 .1
-                .push(0)
+                .push(0);
         },
         |s| {
             for (p, _) in &mut s.base {
