@@ -725,4 +725,83 @@ fn sets_values_in_a_model_record_of_another_file() {
     assert!(matches!(e, Error::RowSize { .. }), "{e}");
 }
 
+/// Add-ons whose rows vise-vfs's clone gives as the fragment has them are clone rows; the others,
+/// with why, keep their rows in the fragment.
+#[test]
+fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
+    use crate::ir::vise::{CloneRow, CloneValue};
+    let names = [
+        "mycar",
+        "plain",
+        "own_handling",
+        "laid_out",
+        "name_of_16_chars",
+        "shared",
+    ];
+    let mut stock = Stock::synthetic(&names.map(|n| (n, "donor1")));
+    let set = |rows, field: &str, value| Set {
+        rows,
+        field: field.into(),
+        value,
+    };
+    stock.sets.insert(
+        "mycar".into(),
+        vec![
+            set(Rows::Model, "vehicleClass", Value::Enum("VC_SPORT".into())),
+            set(Rows::Model, "year", Value::I32(-1)),
+            set(Rows::Model, "gameName", Value::Hash(0xABCD)),
+            set(Rows::Appearances, "colour", Value::Rgb([1, 2, 3])),
+        ],
+    );
+    stock.handling.insert("own_handling".into());
+    stock.sets.insert(
+        "laid_out".into(),
+        vec![set(Rows::Model, "layout", Value::SameAs("other".into()))],
+    );
+    stock.covered.insert("shared".into());
+    let all: Vec<String> = names.map(str::to_owned).to_vec();
+    let cloned = stock.clones(&all);
+    let row = |to: &str, set: Vec<(String, CloneValue)>, sheets: Vec<&'static str>| CloneRow {
+        from: "donor1".into(),
+        to: to.into(),
+        set,
+        sheets,
+    };
+    assert_eq!(
+        cloned.rows,
+        [
+            row(
+                "mycar",
+                vec![
+                    ("vehicleClass".into(), CloneValue::Name("VC_SPORT".into())),
+                    ("year".into(), CloneValue::Number(-1)),
+                    ("gameName".into(), CloneValue::Name("0x0000abcd".into())),
+                    ("colour".into(), CloneValue::Rgb([1, 2, 3])),
+                ],
+                vec!["vehicleinfostr"],
+            ),
+            row("plain", Vec::new(), vec!["vehicleinfostr"]),
+            row(
+                "own_handling",
+                Vec::new(),
+                vec!["vehicleinfostr", "handlinginfo"]
+            ),
+        ]
+    );
+    let kept: Vec<(&str, String)> = cloned
+        .kept
+        .iter()
+        .map(|(car, why)| (car.as_str(), why.to_string()))
+        .collect();
+    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert!(
+        kept[0].0 == "laid_out" && kept[0].1.contains("other's value"),
+        "{kept:?}"
+    );
+    assert!(
+        kept[1].0 == "name_of_16_chars" && kept[1].1.contains("15 lowercase"),
+        "{kept:?}"
+    );
+}
+
 mod body;

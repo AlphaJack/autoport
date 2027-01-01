@@ -30,11 +30,13 @@ use vicerpf_core::rpf::Entry;
 
 mod added;
 mod body;
+mod clones;
 mod cloning;
 mod errors;
 mod record;
 mod vehicles;
 mod words;
+pub use clones::{Cloned, NoClone};
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
 pub use record::set_model_hash;
@@ -181,6 +183,17 @@ impl Stock {
         })
     }
 
+    /// The add-on `name` as its rows are cloned: its donor, handling row and values; `None` with
+    /// no donor known.
+    fn addon(&self, name: &str) -> Option<AddOn> {
+        Some(AddOn {
+            name: name.to_owned(),
+            donor: self.donors.get(name)?.clone(),
+            handling: self.handling.contains(name),
+            sets: self.sets.get(name).cloned().unwrap_or_default(),
+        })
+    }
+
     /// As many of `vehicles` as `make` takes, in order (each is tried with those before it that
     /// went in), and what `make` makes of them.
     fn made<T: Default>(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<T>) -> Built<T> {
@@ -190,17 +203,12 @@ impl Stock {
             vehicles.iter().partition(|v| self.covered.contains(*v));
         out.added.extend(covered.into_iter().cloned());
         for v in vehicles {
-            let Some(donor) = self.donors.get(v) else {
+            let Some(addon) = self.addon(v) else {
                 out.refused
                     .push(format!("{v}: no stock donor known for its catalogue rows"));
                 continue;
             };
-            addons.push(AddOn {
-                name: v.clone(),
-                donor: donor.clone(),
-                handling: self.handling.contains(v),
-                sets: self.sets.get(v).cloned().unwrap_or_default(),
-            });
+            addons.push(addon);
             if let Err(e) = make(&addons) {
                 addons.pop();
                 out.refused.push(format!("{v}: catalogue: {e}"));
