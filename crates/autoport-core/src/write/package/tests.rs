@@ -353,7 +353,7 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
     );
     let tables = root.join("tables");
     let fragment = host.get(&tables.join("register.s21reg")).unwrap();
-    assert_eq!(fragment, combine(&[piece]).unwrap());
+    assert_eq!(fragment, combine(&[piece]).unwrap().encode());
     let manifest: serde_json::Value =
         serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
     assert_eq!(manifest["register"], "register.s21reg");
@@ -379,7 +379,10 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     let manifest =
         br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["s21car"]}"#
             .to_vec();
-    for (name, bytes) in [("register.s21reg", cars.clone()), ("tables.json", manifest)] {
+    for (name, bytes) in [
+        ("register.s21reg", cars.encode()),
+        ("tables.json", manifest),
+    ] {
         host.put(&src.join(name), bytes);
         files.push(Staged {
             src: src.join(name),
@@ -392,9 +395,12 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     };
     let mut own = OwnRows::default();
     let added = made_up::fragment(0x33);
-    let writes =
-        over_changed(&host, &files, changing(None), vec![added.clone()], &mut own).unwrap();
-    let merged = merge(&made_up::synthetic(), &[cars, added]).unwrap();
+    let both = Registers {
+        staged: Some(&cars),
+        fragments: vec![added.clone()],
+    };
+    let writes = over_changed(&host, &files, changing(None), both, &mut own).unwrap();
+    let merged = merge(&made_up::synthetic(), &[cars.clone(), added]).unwrap();
     assert_eq!(writes[0].0, at);
     assert_eq!(&writes[0].1[16..], &merged[..]);
     assert_eq!(writes[1].0, "tables/tables.json");
@@ -404,13 +410,21 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     assert_eq!(own.taken, ["tables/register.s21reg"]);
     // nothing to merge: nothing written, the pack's catalogue loads as it is
     let mut own = OwnRows::default();
-    let none = over_changed(&host, &files[..1], changing(None), Vec::new(), &mut own).unwrap();
+    let nothing = Registers {
+        staged: None,
+        fragments: Vec::new(),
+    };
+    let none = over_changed(&host, &files[..1], changing(None), nothing, &mut own).unwrap();
     assert_eq!(none, Writes::new());
     // no register: it stays whole, and its own records go to vise-vfs with the fragments
     host.put(&base, b"not a resource".as_slice());
     let mut own = OwnRows::default();
     let piece = Some(made_up::fragment(0x55));
-    let writes = over_changed(&host, &files, changing(piece), Vec::new(), &mut own).unwrap();
+    let staged = Registers {
+        staged: Some(&cars),
+        fragments: Vec::new(),
+    };
+    let writes = over_changed(&host, &files, changing(piece), staged, &mut own).unwrap();
     let rels: Vec<&str> = writes.iter().map(|(r, _)| r.as_str()).collect();
     assert_eq!(rels, ["tables/register.s21reg", "tables/tables.json"]);
     assert_eq!(own.taken, Vec::<String>::new());
@@ -461,8 +475,7 @@ fn addon_rows_go_in_the_register_fragment() {
         });
     }
     // the cars' fragment (no blocks) and the manifest, as the shared tables stage them
-    let mut cars = b"S21REG01".to_vec();
-    cars.resize(24, 0);
+    let cars = Fragment::default().encode();
     let manifest = br#"{"schema":"vise.table_merge.v1","vehicles":["s21car"]}"#.to_vec();
     for (name, bytes) in [("register.s21reg", cars), ("tables.json", manifest)] {
         host.put(&src.join(name), bytes);
@@ -471,7 +484,8 @@ fn addon_rows_go_in_the_register_fragment() {
             rel: format!("tables/{name}"),
         });
     }
-    let stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+    let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+    stock.staged = Some(Fragment::default());
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);

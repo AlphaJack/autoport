@@ -314,7 +314,9 @@ pub enum RowSet {
     /// An `S21DIFF1` over the stock entry of its table, and the entry's virtual size after it (0:
     /// the stock's).
     Diff { diff: s21::Diff, virt: u64 },
-    /// The whole entry, and its virtual size.
+    /// The whole entry, and its virtual size. Kept as the pack's bytes: it takes the stock entry's
+    /// place whole, whatever table it is (s21 grafts, a PROJECT OASIS handling file), so nothing
+    /// merges rows into it and no decoder of each table's layout is needed.
     Whole { bytes: bytes::Bytes, virt: u64 },
     /// A walk list entry, added by its key (`s21build::register::walk_merge`).
     Walk(s21::WalkEntry),

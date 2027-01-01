@@ -391,8 +391,7 @@ fn a_new_car_s_records_get_names_of_their_own() {
         .filter(|w| *w == h64("mine").to_le_bytes());
     assert_eq!(h64s.count(), 1);
     // its own records as a piece: three of them
-    assert_eq!(&made.register[..8], b"S21REG01");
-    assert_eq!(at32(&made.register, 12), Ok(3));
+    assert_eq!(made.register.records.len(), 3);
     // with a handling row of its own, its records name that
     let own = identity(CAR_SPEC, "mine", HandlingRow::Own).unwrap();
     assert_eq!(own.counts, (3, 1, 12));
@@ -497,8 +496,8 @@ fn a_pack_s_records_are_added_changed_or_foreign() {
     assert_eq!(types(&own.foreign), [FOREIGN]);
     let piece = pack.piece(&own.changed).unwrap();
     // two blocks (the kit, its structures), one record, one pointer to fix
-    let head: Vec<u32> = (0..4).map(|i| at32(&piece, 8 + 4 * i).unwrap()).collect();
-    assert_eq!(head, [2, 1, 1, 0]);
+    let counts = (piece.blocks.len(), piece.records.len(), piece.fixes.len());
+    assert_eq!(counts, (2, 1, 1));
 }
 
 /// A register that is not laid out as expected does not read: too short, no block table, no

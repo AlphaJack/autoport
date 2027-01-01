@@ -24,6 +24,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::{joaat_exact, name_hash};
+use crate::ir::s21::Fragment;
 use vicerpf_core::rpf::Entry;
 
 mod cloning;
@@ -82,16 +83,40 @@ pub struct Stock {
     /// Add-ons whose rows the shared tables already hold (s21 cars': `copies.rs`): in, with no
     /// row of their own here.
     pub covered: BTreeSet<String>,
+    /// The cars' register fragment staged as `tables/register.s21reg`
+    /// ([`crate::ir::vise::REGISTER_DATA`]), decoded by the session: the add-ons' rows go in
+    /// after it.
+    pub staged: Option<Fragment>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Built {
+pub struct Built<T = Vec<u8>> {
     /// The loose file ([`FILE`]), or the register fragment ([`Stock::fragment`]); `None` when no
     /// add-on went in.
-    pub file: Option<Vec<u8>>,
+    pub file: Option<T>,
     pub added: Vec<String>,
     /// Add-ons left out, with why.
     pub refused: Vec<String>,
+}
+
+impl<T> Built<T> {
+    /// The file, and the add-ons that went in and those refused, without it.
+    #[must_use]
+    pub fn split(self) -> (Option<T>, Built<()>) {
+        let Self {
+            file,
+            added,
+            refused,
+        } = self;
+        (
+            file,
+            Built {
+                file: None,
+                added,
+                refused,
+            },
+        )
+    }
 }
 
 impl Stock {
@@ -130,6 +155,7 @@ impl Stock {
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
             covered: BTreeSet::new(),
+            staged: None,
         })
     }
 
@@ -146,7 +172,7 @@ impl Stock {
     /// As many of `vehicles` as go in, in order, as a register fragment ([`fragment`]) for
     /// vise-vfs to merge at its start: no room in the table needed.
     #[must_use]
-    pub fn fragment(&self, vehicles: &[String]) -> Built {
+    pub fn fragment(&self, vehicles: &[String]) -> Built<Fragment> {
         self.made(vehicles, &|addons: &[AddOn]| {
             fragment(&self.decoded, addons)
         })
@@ -154,7 +180,7 @@ impl Stock {
 
     /// As many of `vehicles` as `make` takes, in order (each is tried with those before it that
     /// went in), and what `make` makes of them.
-    fn made(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<Vec<u8>>) -> Built {
+    fn made<T: Default>(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<T>) -> Built<T> {
         let mut out = Built::default();
         let mut addons: Vec<AddOn> = Vec::new();
         let (covered, vehicles): (Vec<&String>, Vec<&String>) =

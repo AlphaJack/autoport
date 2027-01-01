@@ -20,6 +20,7 @@ use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::{joaat, name64};
 
 use crate::files::Files;
+use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
 use crate::names::{MetaTag, PatchKey};
 use crate::read::register::{self, Reg, Renaming};
@@ -240,7 +241,7 @@ fn class_xml(
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Catalogue {
     /// As an `S21REG01` piece, when it has any.
-    pub piece: Option<Vec<u8>>,
+    pub piece: Option<Fragment>,
     /// Their 32-bit names (those that have one), compared for clashes (`plan.rs`).
     pub names: Vec<u32>,
     /// How many of the game's records it says otherwise: left out of the piece.

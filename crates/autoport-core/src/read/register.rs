@@ -16,6 +16,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::name_hash as h64;
+use crate::ir::s21::{Block, Fragment, Place};
 use crate::span::Span;
 use vicerpf_core::hash::joaat as h32;
 
@@ -709,12 +710,12 @@ impl Reg<'_> {
     ///
     /// # Errors
     /// A record does not read.
-    pub fn piece(&self, recs: &[Rec]) -> Result<Vec<u8>, Error> {
+    pub fn piece(&self, recs: &[Rec]) -> Result<Fragment, Error> {
         let mut piece = Piece::new(self);
         for x in recs {
             piece.add(*x)?;
         }
-        Ok(piece.bytes())
+        Ok(piece.fragment())
     }
 }
 
@@ -893,28 +894,19 @@ impl<'a> Piece<'a> {
         Ok(())
     }
 
-    fn bytes(&self) -> Vec<u8> {
-        let mut o = b"S21REG01".to_vec();
+    fn fragment(self) -> Fragment {
         let n = |x: usize| u32::try_from(x).unwrap_or(u32::MAX);
-        for v in [
-            n(self.types.len()),
-            n(self.recs.len()),
-            n(self.fix.len()),
-            0,
-        ] {
-            o.extend_from_slice(&v.to_le_bytes());
+        let place = |&(block, at): &(usize, usize)| Place {
+            block: n(block),
+            at: n(at),
+        };
+        Fragment {
+            records: self.recs.iter().map(place).collect(),
+            fixes: self.fix.iter().map(place).collect(),
+            blocks: (self.types.into_iter().zip(self.data))
+                .map(|(kind, bytes)| Block { kind, bytes })
+                .collect(),
         }
-        for (t, d) in self.types.iter().zip(&self.data) {
-            o.extend_from_slice(&t.to_le_bytes());
-            o.extend_from_slice(&n(d.len()).to_le_bytes());
-            o.extend_from_slice(d);
-            o.resize(o.len() + d.len().next_multiple_of(ALIGN) - d.len(), 0);
-        }
-        for (a, b) in self.recs.iter().chain(&self.fix) {
-            o.extend_from_slice(&n(*a).to_le_bytes());
-            o.extend_from_slice(&n(*b).to_le_bytes());
-        }
-        o
     }
 }
 
@@ -933,7 +925,7 @@ pub struct Identity {
     /// The `vehicleinfo` under the new names.
     pub info: Vec<u8>,
     /// Its own records as an `S21REG01` piece.
-    pub register: Vec<u8>,
+    pub register: Fragment,
     /// The new name of each of its own records, by the old 32-bit name.
     pub renamed: BTreeMap<u32, String>,
     /// Records of its own, records shared with the donor, names changed.
@@ -1148,7 +1140,7 @@ impl Identity {
             }
         }
         Ok(Self {
-            register: piece.bytes(),
+            register: piece.fragment(),
             info: d,
             renamed,
             counts: (mine, shared, changed),

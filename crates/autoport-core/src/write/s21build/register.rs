@@ -19,10 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::bytes::{
     ALIGN, Error, R, U32, U64, bytes_at, pad, put, rd16, rd32, rd64, rdn, span, u32_of, us,
 };
-use crate::ir::s21::{
-    FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC, FRAGMENT_RECORDS, FRAGMENT_TYPES, WALK_ENTRY,
-    WalkEntry,
-};
+use crate::ir::s21::{Block, Fragment, Place, WALK_ENTRY, WalkEntry};
 
 /// Where the resource's virtual block is mapped: an address is this plus the offset.
 const BASE: u64 = 0x5000_0000;
@@ -98,9 +95,6 @@ const SMALL_PAGE: usize = 0x1000;
 const HALF_ALIGN: usize = 8;
 /// A block table found within this many bytes of a hole's start, in steps of [`HALF_ALIGN`].
 const TABLE_SLACK: usize = 16;
-
-/// An `S21REG01` record or fix-up: block, offset (layout: [`crate::ir::s21::Fragment`]).
-const PAIR: usize = 2 * U32;
 
 /// The walk list's two block types (entries, root) and its root: a reference to the entries, a
 /// reference, the count and capacity (`u16`).
@@ -260,102 +254,32 @@ pub fn count(d: &[u8]) -> R<usize> {
     Ok(register(d)?.list.len())
 }
 
-/// A car's `S21REG01` fragment: its blocks by type, its records (block, offset) and the places of
-/// references between its blocks (block, offset).
-struct Fragment {
-    types: Vec<(u32, Vec<u8>)>,
-    records: Vec<(u32, u32)>,
-    fixes: Vec<(u32, u32)>,
-}
-
-/// The `(u32, u32)` pairs that make up `f`.
-fn pairs(f: &[u8]) -> R<Vec<(u32, u32)>> {
-    f.as_chunks::<PAIR>()
-        .0
-        .iter()
-        .map(|p| {
-            let first = rd32(p, 0)?;
-            Ok((first, rd32(p, U32)?))
-        })
-        .collect()
-}
-
-fn fragment(f: &[u8]) -> R<Fragment> {
-    check(
-        f.len() >= FRAGMENT_HEAD && f.starts_with(FRAGMENT_MAGIC),
-        "not a register fragment",
-    )?;
-    let nt = rdn(f, FRAGMENT_TYPES)?;
-    let nr = rdn(f, FRAGMENT_RECORDS)?;
-    let nf = rdn(f, FRAGMENT_FIXES)?;
-    let mut at = FRAGMENT_HEAD;
-    let mut types = Vec::new();
-    for _ in 0..nt {
-        let t = rd32(f, at)?;
-        let n = rdn(f, at + U32)?;
-        at += PAIR;
-        types.push((t, span(f, at..at + n)?.to_vec()));
-        at += n.next_multiple_of(ALIGN);
-    }
-    check(
-        at + PAIR * (nr + nf) == f.len(),
-        "a fragment of the wrong length",
-    )?;
-    let fixes_at = at + PAIR * nr;
-    let records = span(f, at..fixes_at)?;
-    let records = pairs(records)?;
-    let fixes = span(f, fixes_at..f.len())?;
-    let fixes = pairs(fixes)?;
-    Ok(Fragment {
-        types,
-        records,
-        fixes,
-    })
-}
-
 /// One `S21REG01` fragment with the blocks, records and fix-ups of each of `fragments` in turn.
 ///
 /// vise-vfs takes one register fragment from a package. A later fragment's block numbers, and the
 /// references at its fix-ups, move past the blocks before it.
 ///
 /// # Errors
-/// One of `fragments` is not a fragment, or the whole is too large.
-pub fn combine(fragments: &[Vec<u8>]) -> R<Vec<u8>> {
-    let mut all = Fragment {
-        types: Vec::new(),
-        records: Vec::new(),
-        fixes: Vec::new(),
-    };
+/// A fix-up of one of `fragments` is not a reference within it.
+pub fn combine(fragments: &[Fragment]) -> R<Fragment> {
+    let mut all = Fragment::default();
     for f in fragments {
-        let mut fr = fragment(f)?;
-        let shift = u32_of(all.types.len())?;
-        let mut data: Vec<Vec<u8>> = fr.types.iter().map(|x| x.1.clone()).collect();
-        relocate(&mut data, &fr.fixes, all.types.len())?;
-        for (t, d) in fr.types.iter_mut().zip(data) {
-            t.1 = d;
-        }
-        let moved = |(block, at): (u32, u32)| (block + shift, at);
-        all.records.extend(fr.records.into_iter().map(moved));
-        all.fixes.extend(fr.fixes.into_iter().map(moved));
-        all.types.extend(fr.types);
+        let shift = u32_of(all.blocks.len())?;
+        let mut data: Vec<Vec<u8>> = f.blocks.iter().map(|b| b.bytes.clone()).collect();
+        relocate(&mut data, &f.fixes, all.blocks.len())?;
+        let moved = |p: &Place| Place {
+            block: p.block + shift,
+            at: p.at,
+        };
+        all.records.extend(f.records.iter().map(moved));
+        all.fixes.extend(f.fixes.iter().map(moved));
+        let blocks = f.blocks.iter().zip(data);
+        all.blocks.extend(blocks.map(|(b, bytes)| Block {
+            kind: b.kind,
+            bytes,
+        }));
     }
-    let mut out = FRAGMENT_MAGIC.to_vec();
-    for n in [all.types.len(), all.records.len(), all.fixes.len()] {
-        out.extend(u32_of(n)?.to_le_bytes());
-    }
-    out.resize(FRAGMENT_HEAD, 0);
-    for (t, d) in &all.types {
-        out.extend(t.to_le_bytes());
-        out.extend(u32_of(d.len())?.to_le_bytes());
-        out.extend(d);
-        // padded by its own length, not to the fragment's alignment
-        out.resize(out.len() + d.len().next_multiple_of(ALIGN) - d.len(), 0);
-    }
-    for (block, at) in all.records.iter().chain(&all.fixes) {
-        out.extend(block.to_le_bytes());
-        out.extend(at.to_le_bytes());
-    }
-    Ok(out)
+    Ok(all)
 }
 
 /// The field holding a record's 32-bit name (LCK Car Maker `CarCore.cs` `Reg.NameField`).
@@ -366,21 +290,20 @@ const NAME_FIELD: u32 = 0xe6e1_7f14;
 ///
 /// # Errors
 /// `f` is not a fragment.
-pub fn record_names(schemas: &Schemas, f: &[u8]) -> R<Vec<u32>> {
-    let fr = fragment(f)?;
+pub fn record_names(schemas: &Schemas, f: &Fragment) -> R<Vec<u32>> {
     let (mut out, mut seen) = (Vec::new(), BTreeSet::new());
-    for &(ti, at) in &fr.records {
-        let Some((t, blob)) = fr.types.get(us(ti)?) else {
+    for p in &f.records {
+        let Some(block) = f.blocks.get(us(p.block)?) else {
             return Err(Error::Register("a record of no block"));
         };
         let Some(field) = schemas
-            .get(t)
+            .get(&block.kind)
             .and_then(|(_, fields)| fields.iter().find(|x| x[FIELD_HASH] == NAME_FIELD))
         else {
             continue;
         };
-        let at = us(at)? + us(field[FIELD_OFFSET])?;
-        let name = rd32(blob, at)?;
+        let at = us(p.at)? + us(field[FIELD_OFFSET])?;
+        let name = rd32(&block.bytes, at)?;
         if name != 0 && seen.insert(name) {
             out.push(name);
         }
@@ -389,11 +312,11 @@ pub fn record_names(schemas: &Schemas, f: &[u8]) -> R<Vec<u32>> {
 }
 
 /// Moves a fragment's references (`fixes`: block, offset) to its blocks' places from `base`.
-fn relocate(data: &mut [Vec<u8>], fixes: &[(u32, u32)], base: usize) -> R<()> {
+fn relocate(data: &mut [Vec<u8>], fixes: &[Place], base: usize) -> R<()> {
     let blocks = data.len();
-    for &(bt, bo) in fixes {
-        let bt = us(bt)?;
-        let bo = us(bo)?;
+    for fix in fixes {
+        let bt = us(fix.block)?;
+        let bo = us(fix.at)?;
         let block = data
             .get_mut(bt)
             .ok_or(Error::Register("a fix-up outside the fragment"))?;
@@ -418,7 +341,7 @@ fn relocate(data: &mut [Vec<u8>], fixes: &[(u32, u32)], base: usize) -> R<()> {
 ///
 /// # Errors
 /// `reg` is not a register as the game's, or a fragment does not fit it.
-pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
+pub fn merge(reg: &[u8], fragments: &[Fragment]) -> R<Vec<u8>> {
     let b = register(reg)?;
     let s = schemas(reg)?;
     let nb = b.rows.len();
@@ -431,23 +354,18 @@ pub fn merge(reg: &[u8], fragments: &[Vec<u8>]) -> R<Vec<u8>> {
     let mut list = b.list.clone();
     let mut added: Vec<(u32, Vec<u8>)> = Vec::new();
     for f in fragments {
-        let fr = fragment(f)?;
         let base = nb + added.len();
-        if let Some((t, _)) = fr
-            .types
-            .iter()
-            .find(|(t, _)| !s.contains_key(t) && *t >= PLAIN)
-        {
-            return Err(Error::UnknownType(*t));
+        if let Some(b) = (f.blocks.iter()).find(|b| !s.contains_key(&b.kind) && b.kind >= PLAIN) {
+            return Err(Error::UnknownType(b.kind));
         }
-        let mut data: Vec<Vec<u8>> = fr.types.iter().map(|x| x.1.clone()).collect();
-        relocate(&mut data, &fr.fixes, base)?;
-        for &(ti, at) in &fr.records {
-            let block = us(ti)? + base;
-            let at = us(at)?;
+        let mut data: Vec<Vec<u8>> = f.blocks.iter().map(|b| b.bytes.clone()).collect();
+        relocate(&mut data, &f.fixes, base)?;
+        for p in &f.records {
+            let block = us(p.block)? + base;
+            let at = us(p.at)?;
             list.push(Ref { block, at }.value()?);
         }
-        added.extend(fr.types.iter().map(|(t, _)| *t).zip(data));
+        added.extend(f.blocks.iter().map(|b| b.kind).zip(data));
     }
     let l: Vec<u8> = list.iter().flat_map(|v| v.to_le_bytes()).collect();
     check(l.len() < MOST, "too many records")?;

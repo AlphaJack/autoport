@@ -2,6 +2,7 @@ use vicerpf_core::hash::joaat;
 
 use super::words::{Pooled, pointer, put32, put64, reference, section};
 use super::*;
+use crate::ir::s21::Place;
 
 impl Stock {
     /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
@@ -31,6 +32,7 @@ impl Stock {
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
             covered: BTreeSet::new(),
+            staged: None,
         }
     }
 }
@@ -598,23 +600,16 @@ fn many_add_ons_past_the_room_make_a_fragment() {
     let many: Vec<AddOn> = (0..40).map(|k| add(&format!("addon{k}"), false)).collect();
     assert!(matches!(extend(&t, &many), Err(Error::NoFit)));
     let frag = fragment(&t, &many).unwrap();
-    assert!(frag.starts_with(b"S21REG01"));
-    let word = |at: usize| usize_at(&frag, at).unwrap();
-    let (blocks, records, fixes) = (word(8), word(12), word(16));
+    let blocks = frag.blocks.len();
     // strings, key lists, appearances, presets, groups, models
     assert_eq!(blocks, 6);
     // each: two appearances, two presets, a group and a model
-    assert_eq!(records, 40 * 6);
+    assert_eq!(frag.records.len(), 40 * 6);
     // each model: two key lists and its name
-    assert_eq!(fixes, 40 * 3);
-    let mut at = 24;
-    let mut data = Vec::new();
-    for _ in 0..blocks {
-        let (tag, len) = (u32_at(&frag, at).unwrap(), word(at + 4));
-        data.push((tag, frag[at + 8..at + 8 + len].to_vec()));
-        at += 8 + len.next_multiple_of(16);
-    }
-    assert_eq!(at + 8 * (records + fixes), frag.len());
+    assert_eq!(frag.fixes.len(), 40 * 3);
+    let data: Vec<(u32, Vec<u8>)> = (frag.blocks.iter())
+        .map(|b| (b.kind, b.bytes.clone()))
+        .collect();
     let tags: Vec<u32> = data.iter().map(|d| d.0).collect();
     assert_eq!(
         tags,
@@ -627,13 +622,18 @@ fn many_add_ons_past_the_room_make_a_fragment() {
             MODEL.tag
         ]
     );
-    let pair = |k: usize| (word(at + 8 * k), word(at + 8 * k + 4));
-    for k in 0..records {
-        let (block, offset) = pair(k);
+    let pair = |p: &Place| {
+        (
+            usize_of(p.block.into()).unwrap(),
+            usize_of(p.at.into()).unwrap(),
+        )
+    };
+    for (k, p) in frag.records.iter().enumerate() {
+        let (block, offset) = pair(p);
         assert!(offset < data[block].1.len(), "record {k}");
     }
-    for k in records..records + fixes {
-        let (block, offset) = pair(k);
+    for (k, p) in frag.fixes.iter().enumerate() {
+        let (block, offset) = pair(p);
         let value = u64_at(&data[block].1, offset).unwrap();
         let to = usize_of(value & REF_POOL).unwrap();
         assert!((1..=blocks).contains(&to), "fix-up {k}");
@@ -646,7 +646,7 @@ fn many_add_ons_past_the_room_make_a_fragment() {
     let at = usize_of(name >> REF_OFFSET_SHIFT).unwrap();
     assert_eq!(&data[0].1[at..at + 7], b"addon0\0");
     // a fragment of the table with no rows: none of the room needed, and the table unchanged
-    assert_eq!(fragment(&t, &[]).unwrap().len(), 24);
+    assert_eq!(fragment(&t, &[]).unwrap(), Fragment::default());
 }
 
 /// The add-ons' rows as a fragment from [`Stock`]: the same add-ons and refusals as the table.
@@ -656,7 +656,7 @@ fn stock_makes_a_fragment() {
     let built = stock.fragment(&["mycar".into(), "nodonor".into()]);
     assert_eq!(built.added, ["mycar"]);
     assert_eq!(built.refused.len(), 1);
-    assert!(built.file.unwrap().starts_with(b"S21REG01"));
+    assert!(!built.file.unwrap().records.is_empty());
 }
 
 /// A donor with two groups (a police and a civilian look): the one whose family is whole, its own.

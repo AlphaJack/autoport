@@ -148,7 +148,7 @@ impl Tables {
     /// Hands the register to vise-vfs: `fragment`, the cars' fragments made one, as the manifest's
     /// `register` (none: no rows of the cars, the stock register stays). Autoport then stages no
     /// copy of it; the package adds its add-ons' rows to the fragment.
-    pub fn hand_register(&mut self, fragment: Option<Vec<u8>>) {
+    pub fn hand_register(&mut self, fragment: Option<&Fragment>) {
         self.register = None;
         self.keys.push(REGISTER);
         let Some(fragment) = fragment else {
@@ -160,7 +160,7 @@ impl Tables {
         };
         self.files.insert(at, json);
         self.files
-            .insert(format!("{DIR}/{REGISTER_DATA}"), fragment);
+            .insert(format!("{DIR}/{REGISTER_DATA}"), fragment.encode());
         self.merged.push(REGISTER_KEY.to_owned());
     }
 
@@ -808,15 +808,18 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![rows(TableId::Content, RowSet::Names(vec!["one".into()]))];
         let mut t = tables(std::slice::from_ref(&a), &mut no_type);
-        t.hand_register(Some(b"S21REG01".to_vec()));
+        t.hand_register(Some(&Fragment::default()));
         let m = manifest(&t);
         assert_eq!(m["register"], "register.s21reg");
         assert_eq!(m["vehicles"], serde_json::json!(["one"]));
-        assert_eq!(t.files["tables/register.s21reg"], b"S21REG01");
+        assert_eq!(
+            t.files["tables/register.s21reg"],
+            Fragment::default().encode()
+        );
         assert!(t.register.is_none() && t.serves("lights_and_vehicleinfo.zmt"));
         // no manifest yet: one is made
         let mut t = tables(&[], &mut no_type);
-        t.hand_register(Some(b"S21REG01".to_vec()));
+        t.hand_register(Some(&Fragment::default()));
         assert_eq!(manifest(&t)["schema"], "vise.table_merge.v1");
         // no fragment: the stock register stays, Autoport's copy is not staged
         let mut t = tables(&[], &mut no_type);

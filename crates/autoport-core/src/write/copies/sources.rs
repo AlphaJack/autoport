@@ -222,7 +222,7 @@ fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> 
         let own = czft::catalogue(catalogues, czft::CATALOGUE).map_err(Error::Czft)?;
         log.extend(own.log);
         if let Some(p) = own.piece {
-            files.insert(PIECE.to_owned(), p);
+            files.insert(PIECE.to_owned(), p.encode());
             let names: Vec<String> = own.names.iter().map(u32::to_string).collect();
             files.insert(RECORDS.to_owned(), names.join("\n").into_bytes());
         }
