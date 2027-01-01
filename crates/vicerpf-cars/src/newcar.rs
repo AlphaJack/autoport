@@ -939,6 +939,12 @@ pub mod tests {
         (CLASS_ITEMS[k], [&name64(car).to_le_bytes()[..], &words(&[joaat(car), 0]), &models].concat())
     }
 
+    /// Autoport: a class sheet (a class file) with both class items of each of `cars`.
+    pub fn class_sheet(cars: &[&str]) -> Vec<u8> {
+        let items: Vec<_> = cars.iter().flat_map(|c| [a_class_item(0, c), a_class_item(1, c)]).collect();
+        listed(ITEMS, &items)
+    }
+
     /// The donor `fast`: its first kit has no layout, its second has two.
     pub fn donor() -> Donor {
         let info = [a_kit("fast", "kit0"), a_car("other", 1), a_layout("l9", "kit9"), a_car("fast", 6), a_kit("fast", "kit1"), a_layout("l1", "kit1"), a_layout("l2", "kit1")];
