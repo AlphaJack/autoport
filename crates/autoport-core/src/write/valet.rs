@@ -10,7 +10,7 @@
 //! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
 //!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
 //!   its pieces kept on rather than the joints named ([`put_runtime`]);
-//! - `valet_glow.txt`: the car's [`Glow`](crate::ir::glow::Glow) node, its points of light,
+//! - `valet_glow.txt`: the car's [`Glow`] node, its points of light,
 //!   which the s21 writer puts in the car's model item of its models fragment
 //!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
 //! - `valet_lights.txt`: a light preset of the car's own, made with the car's files at start
