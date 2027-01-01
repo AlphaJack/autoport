@@ -66,7 +66,7 @@ pub(super) fn notes() -> Vec<String> {
 /// The launch's work; then, in `game` (the image VISE found, of the `build` VISE named), the
 /// add-ons' engine sound hooked (`crate::sound`).
 fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> Done {
-    let clock = Started::now(Local::now());
+    let clock = Started::shared(Local::now());
     let Some(runner) = own_file().as_deref().and_then(runner::runner_dir) else {
         return Done {
             lines: vec![(

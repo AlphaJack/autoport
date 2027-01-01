@@ -1,25 +1,25 @@
 # start 1
 ## log
-rt / bcps: s21 car: 4 files
-shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-Autoport: 1 pack(s)
-== rt
-  [s21 add-on] bcps -> loads
-      adds: bcps
-      shared lists: dials, rt, vehicleinfo
-      5 grafts (0 models), donor entries cloned from the stock game
-      rt_hi.s21diff: left out, its donor's ray-tracing tree as it is
-package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
-bcps.zbft: not part of an add-on vehicle set
-bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on bcps shown None of rt
+[info +0.00s] rt / bcps: s21 car: 4 files
+[info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] data.rpf/eefb18218a97912c: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == rt
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       shared lists: dials, rt, vehicleinfo
+[info +0.00s]       5 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s]       rt_hi.s21diff: left out, its donor's ray-tracing tree as it is
+[info +0.00s] package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
+[info +0.00s] bcps.zbft: not part of an add-on vehicle set
+[info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on bcps shown None of rt
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -113,26 +113,26 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 }
 # start 2
 ## log
-rt / bcps: s21 car built earlier (4 files)
-shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-data.rpf/eefb18218a97912c: 1 byte ranges
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-new cars' shared tables made earlier
-vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
-Autoport: 1 pack(s)
-== rt
-  [s21 add-on] bcps -> loads
-      adds: bcps
-      shared lists: dials, rt, vehicleinfo
-      5 grafts (0 models), donor entries cloned from the stock game
-package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-bcps.zbft: not part of an add-on vehicle set
-bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on bcps shown None of rt
+[info +0.00s] rt / bcps: s21 car built earlier (4 files)
+[info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] data.rpf/eefb18218a97912c: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == rt
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       shared lists: dials, rt, vehicleinfo
+[info +0.00s]       5 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s] package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] bcps.zbft: not part of an add-on vehicle set
+[info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on bcps shown None of rt
 ## package
 packages/autoport/.autoport-stamp
     {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

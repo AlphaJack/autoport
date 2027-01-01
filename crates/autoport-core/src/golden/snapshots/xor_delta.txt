@@ -1,19 +1,19 @@
 # start 1
 ## log
-saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
-trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 2 pack(s)
-== saveiro
-  [XOR range delta] Iluminacao -> loads
-      1 ranges, 0.0 MiB
-      22 bytes of levels.rpf at 0x2000, checked against the stock range
-  1 installer file(s), never run
-== trailblazer
-  [XOR range delta] Perfil -> loads
-      1 ranges, 0.0 MiB
-      22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
-  1 installer file(s), never run
-package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == saveiro
+[info +0.00s]   [XOR range delta] Iluminacao -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       22 bytes of levels.rpf at 0x2000, checked against the stock range
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] == trailblazer
+[info +0.00s]   [XOR range delta] Perfil -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -60,20 +60,20 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
-saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
-trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 2 pack(s)
-== saveiro
-  [XOR range delta] Iluminacao -> loads
-      1 ranges, 0.0 MiB
-      22 bytes of levels.rpf at 0x2000, checked against the stock range
-  1 installer file(s), never run
-== trailblazer
-  [XOR range delta] Perfil -> loads
-      1 ranges, 0.0 MiB
-      22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
-  1 installer file(s), never run
-package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == saveiro
+[info +0.00s]   [XOR range delta] Iluminacao -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       22 bytes of levels.rpf at 0x2000, checked against the stock range
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] == trailblazer
+[info +0.00s]   [XOR range delta] Perfil -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

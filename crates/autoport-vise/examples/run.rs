@@ -24,7 +24,7 @@ fn main() -> ExitCode {
         cwd: std::env::current_dir().ok(),
         ..Default::default()
     };
-    let done = run(&runner, &process, &Started::now(None));
+    let done = run(&runner, &process, &Started::shared(None));
     for (level, line) in done.lines {
         println!("{level:?} {line}");
     }

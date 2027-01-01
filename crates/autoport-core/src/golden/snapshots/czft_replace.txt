@@ -1,13 +1,13 @@
 # start 1
 ## log
-Autoport: 1 pack(s)
-== charger
-  [Czft replacement] carloader -> loads
-      replaces: akane
-      1 other game file(s) Czft serves by name, handed to VISE whole in place of the game's: vehicles_cars_muscle.zmt (another pack's copy of the same entry loads instead when it comes first)
-      handed to VISE as files by name (needs VISE)
-package: 4 files in 1 packages; unchanged false, disabled false, linked 4, copied 0
-replaced akane by charger
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == charger
+[info +0.00s]   [Czft replacement] carloader -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       1 other game file(s) Czft serves by name, handed to VISE whole in place of the game's: vehicles_cars_muscle.zmt (another pack's copy of the same entry loads instead when it comes first)
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s] package: 4 files in 1 packages; unchanged false, disabled false, linked 4, copied 0
+[info +0.00s] replaced akane by charger
 ## package
 packages/autoport/.autoport-stamp
     {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -47,14 +47,14 @@ packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508
 }
 # start 2
 ## log
-Autoport: 1 pack(s)
-== charger
-  [Czft replacement] carloader -> loads
-      replaces: akane
-      1 other game file(s) Czft serves by name, handed to VISE whole in place of the game's: vehicles_cars_muscle.zmt (another pack's copy of the same entry loads instead when it comes first)
-      handed to VISE as files by name (needs VISE)
-package: 4 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-replaced akane by charger
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == charger
+[info +0.00s]   [Czft replacement] carloader -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       1 other game file(s) Czft serves by name, handed to VISE whole in place of the game's: vehicles_cars_muscle.zmt (another pack's copy of the same entry loads instead when it comes first)
+[info +0.00s]       handed to VISE as files by name (needs VISE)
+[info +0.00s] package: 4 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] replaced akane by charger
 ## package
 packages/autoport/.autoport-stamp
     {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

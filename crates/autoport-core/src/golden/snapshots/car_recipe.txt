@@ -1,12 +1,12 @@
 # start 1
 ## log
-m2 / Fast M2: 1 file(s) built from the game's files
-Autoport: 1 pack(s)
-== m2
-  [car.json recipe] Fast M2 -> loads
-      1 ranges, 0.0 MiB
-      1 table(s) and 0 stream part(s) built from the game's files over the Fast
-package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+[info +0.00s] m2 / Fast M2: 1 file(s) built from the game's files
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == m2
+[info +0.00s]   [car.json recipe] Fast M2 -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 table(s) and 0 stream part(s) built from the game's files over the Fast
+[info +0.00s] package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -31,13 +31,13 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 }
 # start 2
 ## log
-m2 / Fast M2: 1 file(s) built from the game's files
-Autoport: 1 pack(s)
-== m2
-  [car.json recipe] Fast M2 -> loads
-      1 ranges, 0.0 MiB
-      1 table(s) and 0 stream part(s) built from the game's files over the Fast
-package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] m2 / Fast M2: 1 file(s) built from the game's files
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == m2
+[info +0.00s]   [car.json recipe] Fast M2 -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       1 table(s) and 0 stream part(s) built from the game's files over the Fast
+[info +0.00s] package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

@@ -23,6 +23,9 @@ base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 # `.rar` packs.
 rar-reader = "0.1.0"
+# What a start says, as events (`log.rs`), and the layer that renders them as rows.
+tracing.workspace = true
+tracing-subscriber.workspace = true
 # `.zip` packs.
 rawzip = "0.5.3"
 # Edits to data files as vicerpf shows them in XML (a `.bikepack`'s lamps and box).

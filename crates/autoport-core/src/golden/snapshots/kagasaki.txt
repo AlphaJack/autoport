@@ -1,15 +1,15 @@
 # start 1
 ## log
-kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== kagasaki
-  [byte-range .dat] fastmod.dat -> loads
-      replaces: fast
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      Fast for VI (replaces fast) v1.0
-package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
-replaced fast by kagasaki
+[info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == kagasaki
+[info +0.00s]   [byte-range .dat] fastmod.dat -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       Fast for VI (replaces fast) v1.0
+[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] replaced fast by kagasaki
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -48,16 +48,16 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
-kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
-Autoport: 1 pack(s)
-== kagasaki
-  [byte-range .dat] fastmod.dat -> loads
-      replaces: fast
-      1 ranges, 0.0 MiB
-      FASTMOD1: 1 ranges of levels.rpf
-      Fast for VI (replaces fast) v1.0
-package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-replaced fast by kagasaki
+[info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == kagasaki
+[info +0.00s]   [byte-range .dat] fastmod.dat -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       Fast for VI (replaces fast) v1.0
+[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] replaced fast by kagasaki
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

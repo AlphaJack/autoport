@@ -24,6 +24,7 @@ mod imports;
 mod ir_only;
 mod keywords;
 mod literals;
+mod log_plumbing;
 mod messages;
 mod names;
 mod paths;

@@ -1,25 +1,25 @@
 # start 1
 ## log
-fusion / CZ Car: vehiclehandling.zmt: 1 values and 1 fields of its own
-fusion / CZ Car: car copy of fast: 8 add-on files
-text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: not rebuilt whole: a nested archive of it changes too
-Autoport: 1 pack(s)
-== fusion
-  [Czft add-on] CZ Car -> loads
-      adds: czcar
-      cloned from fast
-package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
-czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on czcar shown Some("CZ Car") of fusion
-czcar: engine sound of fast (its donor's)
+[info +0.00s] fusion / CZ Car: vehiclehandling.zmt: 1 values and 1 fields of its own
+[info +0.00s] fusion / CZ Car: car copy of fast: 8 add-on files
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] data.rpf: not rebuilt whole: a nested archive of it changes too
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == fusion
+[info +0.00s]   [Czft add-on] CZ Car -> loads
+[info +0.00s]       adds: czcar
+[info +0.00s]       cloned from fast
+[info +0.00s] package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+[info +0.00s] czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on czcar shown Some("CZ Car") of fusion
+[info +0.00s] fusion [Czft] czcar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -100,26 +100,26 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 }
 # start 2
 ## log
-fusion / CZ Car: car copy made earlier
-text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
-not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-data.rpf: not rebuilt whole: a nested archive of it changes too
-new cars' shared tables made earlier
-Autoport: 1 pack(s)
-== fusion
-  [Czft add-on] CZ Car -> loads
-      adds: czcar
-      cloned from fast
-package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
-add-on czcar shown Some("CZ Car") of fusion
-czcar: engine sound of fast (its donor's)
+[info +0.00s] fusion / CZ Car: car copy made earlier
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] data.rpf: not rebuilt whole: a nested archive of it changes too
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == fusion
+[info +0.00s]   [Czft add-on] CZ Car -> loads
+[info +0.00s]       adds: czcar
+[info +0.00s]       cloned from fast
+[info +0.00s] package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on czcar shown Some("CZ Car") of fusion
+[info +0.00s] fusion [Czft] czcar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
     {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

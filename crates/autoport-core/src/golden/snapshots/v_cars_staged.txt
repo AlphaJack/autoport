@@ -1,17 +1,17 @@
 # start 1
 ## log
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-Autoport: 1 pack(s)
-== vcars-pack1
-  [vise-vfs files] vcars-pack1 -> loads
-      adds: vnew
-      new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
-      mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
-package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
-stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
-add-on vnew shown None of vcars-pack1
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vcars-pack1
+[info +0.00s]   [vise-vfs files] vcars-pack1 -> loads
+[info +0.00s]       adds: vnew
+[info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
+[info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
+[info +0.00s] package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
+[info +0.00s] stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
+[info +0.00s] add-on vnew shown None of vcars-pack1
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -71,19 +71,19 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 }
 # start 2
 ## log
-data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
-FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-data.rpf/2a226ee66a346dc0: 1 byte ranges
-new cars' shared tables made earlier
-Autoport: 1 pack(s)
-== vcars-pack1
-  [vise-vfs files] vcars-pack1 -> loads
-      adds: vnew
-      new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
-      mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
-package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
-add-on vnew shown None of vcars-pack1
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == vcars-pack1
+[info +0.00s]   [vise-vfs files] vcars-pack1 -> loads
+[info +0.00s]       adds: vnew
+[info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
+[info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
+[info +0.00s] package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
+[info +0.00s] add-on vnew shown None of vcars-pack1
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

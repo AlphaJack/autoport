@@ -1,16 +1,16 @@
 # start 1
 ## log
-crx / one: set aside: its car fix crx-fix / one loads in its place
-crx-fix / one: 1 redirected entries rebuilt as files
-Autoport: 2 pack(s)
-== crx
-  [OpenSix Lite redirects] one -> skipped: its car fix crx-fix / one loads in its place
-      1 archive entries redirected
-== crx-fix
-  [OpenSix Lite car fix] one -> loads
-      1 archive entries redirected
-      DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
-package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+[info +0.00s] crx / one: set aside: its car fix crx-fix / one loads in its place
+[info +0.00s] crx-fix / one: 1 redirected entries rebuilt as files
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == crx
+[info +0.00s]   [OpenSix Lite redirects] one -> skipped: its car fix crx-fix / one loads in its place
+[info +0.00s]       1 archive entries redirected
+[info +0.00s] == crx-fix
+[info +0.00s]   [OpenSix Lite car fix] one -> loads
+[info +0.00s]       1 archive entries redirected
+[info +0.00s]       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
+[info +0.00s] package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -35,17 +35,17 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 }
 # start 2
 ## log
-crx / one: set aside: its car fix crx-fix / one loads in its place
-crx-fix / one: 1 redirected entries rebuilt as files
-Autoport: 2 pack(s)
-== crx
-  [OpenSix Lite redirects] one -> skipped: its car fix crx-fix / one loads in its place
-      1 archive entries redirected
-== crx-fix
-  [OpenSix Lite car fix] one -> loads
-      1 archive entries redirected
-      DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
-package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] crx / one: set aside: its car fix crx-fix / one loads in its place
+[info +0.00s] crx-fix / one: 1 redirected entries rebuilt as files
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == crx
+[info +0.00s]   [OpenSix Lite redirects] one -> skipped: its car fix crx-fix / one loads in its place
+[info +0.00s]       1 archive entries redirected
+[info +0.00s] == crx-fix
+[info +0.00s]   [OpenSix Lite car fix] one -> loads
+[info +0.00s]       1 archive entries redirected
+[info +0.00s]       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
+[info +0.00s] package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}

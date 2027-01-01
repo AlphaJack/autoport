@@ -1,13 +1,13 @@
 # start 1
 ## log
-a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
-Autoport: 1 pack(s)
-== a45
-  [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
-      adds: kcar
-      add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
-  1 Luau script(s): copy them to VISE's user-scripts to use them
-package: nothing to stage
+[info +0.00s] a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == a45
+[info +0.00s]   [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s]       adds: kcar
+[info +0.00s]       add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {
@@ -17,14 +17,14 @@ package: nothing to stage
 }
 # start 2
 ## log
-a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
-Autoport: 1 pack(s)
-== a45
-  [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
-      adds: kcar
-      add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
-  1 Luau script(s): copy them to VISE's user-scripts to use them
-package: nothing to stage
+[info +0.00s] a45 / kcar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == a45
+[info +0.00s]   [vise-vfs files] kcar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s]       adds: kcar
+[info +0.00s]       add-on set with no declaration: its models and kcar_vehicleinfostr.zmt over a car copy of the stock car that file was made from
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {
