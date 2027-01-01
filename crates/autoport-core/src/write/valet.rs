@@ -279,7 +279,10 @@ fn live_dials(game: &mut Game, s: &s21::Car, own: OwnDials, out: &mut Vec<TableR
 /// Whether the car's register fragment names `item`'s code.
 fn registered(car: &Car, item: &Item) -> bool {
     let code = item.code.to_le_bytes();
-    matches!(&car.catalogue.base, Base::Given(RowSet::Register(r)) if r.windows(code.len()).any(|w| w == code))
+    let Base::Given(RowSet::Register(r)) = &car.catalogue.base else {
+        return false;
+    };
+    (r.blocks.iter()).any(|b| b.bytes.windows(code.len()).any(|w| w == code))
 }
 
 /// The lines for what needs Valet's own code in the game.
@@ -475,6 +478,7 @@ mod tests {
     use vicerpf_core::hash::joaat;
 
     use super::*;
+    use crate::ir::s21::{Block, Fragment};
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
     const TABLE: &str = r#"<Root><_0x311423E5><Item type="_0x69D5BF05"><_0x0B939623 hex="1">8877665544332211</_0x0B939623><_0x784A4453>28</_0x784A4453></Item></_0x311423E5></Root>"#;
@@ -571,7 +575,13 @@ mod tests {
         let c = Component::new(Format::S21, "car".into(), "Car");
         let mut car = Car::added("car", &c);
         let code = joaat("my_item");
-        car.catalogue.base = Base::Given(RowSet::Register(code.to_le_bytes().to_vec()));
+        car.catalogue.base = Base::Given(RowSet::Register(Fragment {
+            blocks: vec![Block {
+                kind: 1,
+                bytes: code.to_le_bytes().to_vec(),
+            }],
+            ..Fragment::default()
+        }));
         let ini = "[car]\ncode=1\n[sound]\nlike=schafters\n[item]\nid=my_item\nkit=1\ncopy=2\n\
                    [part1]\nid=hood\npart=1\ncopy=2\n[spoiler]\nparent=3\n[dents]\nprint=1\n[keep]\nprint=1";
         let found = Found {

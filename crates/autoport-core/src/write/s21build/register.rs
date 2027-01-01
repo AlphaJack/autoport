@@ -19,6 +19,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::bytes::{
     ALIGN, Error, R, U32, U64, bytes_at, pad, put, rd16, rd32, rd64, rdn, span, u32_of, us,
 };
+use crate::ir::s21::{
+    FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC, FRAGMENT_RECORDS, FRAGMENT_TYPES,
+};
 
 /// Where the resource's virtual block is mapped: an address is this plus the offset.
 const BASE: u64 = 0x5000_0000;
@@ -95,13 +98,7 @@ const HALF_ALIGN: usize = 8;
 /// A block table found within this many bytes of a hole's start, in steps of [`HALF_ALIGN`].
 const TABLE_SLACK: usize = 16;
 
-/// `S21REG01`: magic, type count, record count, fix-up count (`u32` at 8, 12, 16); from 24 each
-/// type `{type: u32, length: u32, bytes padded to 16}`, then records and fix-ups, `{u32, u32}` each.
-const FRAGMENT_MAGIC: &[u8] = b"S21REG01";
-const FRAGMENT_TYPES: usize = 8;
-const FRAGMENT_RECORDS: usize = 12;
-const FRAGMENT_FIXES: usize = 16;
-const FRAGMENT_HEAD: usize = 24;
+/// An `S21REG01` record or fix-up: block, offset (layout: [`crate::ir::s21::Fragment`]).
 const PAIR: usize = 2 * U32;
 
 /// The walk list's two block types (entries, root) and its root: a reference to the entries, a

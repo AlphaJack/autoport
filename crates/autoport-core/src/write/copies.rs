@@ -20,11 +20,12 @@ use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op};
 use crate::ir::Format;
+use crate::ir::s21::Fragment;
 use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
 use crate::plan::Plan;
-use crate::read::formats::{opensix_pack, vicerpf};
+use crate::read::formats::{opensix_pack, s21, vicerpf};
 use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::{Staged, changeset::CarFile};
@@ -815,8 +816,9 @@ fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car
         .unwrap_or_else(|| Car::added(&c.label, c));
     let piece = built.join(PIECE);
     if fs.is_file(&piece) {
-        let rows = Vec::from(fs.read(&piece).map_err(error::at(&piece))?);
-        car.catalogue = Rows::from(Base::Given(RowSet::Register(rows)));
+        let rows = fs.read(&piece).map_err(error::at(&piece))?;
+        let fragment = s21::fragment(&rows).map_err(s21cars::Error::from)?;
+        car.catalogue = Rows::from(Base::Given(RowSet::Register(fragment)));
     }
     if let Some(copy) = &c.copy {
         if !own_handling_info(fs, built, copy) {
@@ -889,6 +891,7 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
         let one = if frags.is_empty() {
             Ok(None)
         } else {
+            let frags: Vec<Vec<u8>> = frags.iter().map(Fragment::encode).collect();
             crate::write::s21build::register::combine(&frags).map(Some)
         };
         match one {

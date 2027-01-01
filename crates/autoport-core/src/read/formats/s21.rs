@@ -7,7 +7,11 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::ir::s21::{Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED, DIFF_SIZE, Diff};
+use crate::ir::s21::{
+    Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED, DIFF_SIZE, Diff,
+    FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC, FRAGMENT_RECORDS,
+    FRAGMENT_TYPES, Fragment, Place,
+};
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
@@ -38,6 +42,8 @@ pub enum Error {
     RecordCut,
     /// An `S21DIFF1` file is not one, or is cut short or of the wrong length.
     Diff(&'static str),
+    /// An `S21REG01` file is not one, or is cut short or of the wrong length.
+    Fragment(&'static str),
     NoTable,
 }
 
@@ -52,7 +58,7 @@ impl fmt::Display for Error {
             Self::NotPe => f.write_str("not a 64-bit PE image"),
             Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
             Self::RecordCut => f.write_str("the s21car.json record is cut off"),
-            Self::Diff(why) => f.write_str(why),
+            Self::Diff(why) | Self::Fragment(why) => f.write_str(why),
             Self::NoTable => f.write_str("no s21 file table"),
         }
     }
@@ -158,6 +164,53 @@ pub fn diff(d: &[u8]) -> Result<Diff, Error> {
         reserved,
         changes,
     })
+}
+
+/// Decodes an `S21REG01` file (`.s21reg`, layout: [`crate::ir::s21::Fragment`]).
+///
+/// # Errors
+/// Not an `S21REG01` file, a block past its end, or of the wrong length.
+pub fn fragment(f: &[u8]) -> Result<Fragment, Error> {
+    if f.len() < FRAGMENT_HEAD || !f.starts_with(FRAGMENT_MAGIC) {
+        return Err(Error::Fragment("not an S21REG01 file"));
+    }
+    let outside = || Error::Fragment("an S21REG01 block outside");
+    let u32_at = |at: usize| -> Result<u32, Error> {
+        let b = f.get(at..at + U32).ok_or_else(outside)?;
+        Ok(u32::from_le_bytes(b.try_into().map_err(|_| outside())?))
+    };
+    let count = |at: usize| usize::try_from(u32_at(at)?).map_err(|_| outside());
+    let (blocks, records, fixes) = (
+        count(FRAGMENT_TYPES)?,
+        count(FRAGMENT_RECORDS)?,
+        count(FRAGMENT_FIXES)?,
+    );
+    let mut at = FRAGMENT_HEAD;
+    let mut out = Fragment::default();
+    for _ in 0..blocks {
+        let kind = u32_at(at)?;
+        let len = count(at + U32)?;
+        at += 2 * U32;
+        let bytes = f.get(at..at + len).ok_or_else(outside)?.to_vec();
+        out.blocks.push(Block { kind, bytes });
+        at += len.next_multiple_of(FRAGMENT_ALIGN);
+    }
+    if at + 2 * U32 * (records + fixes) != f.len() {
+        return Err(Error::Fragment("S21REG01 of the wrong length"));
+    }
+    for n in 0..records + fixes {
+        let place = Place {
+            block: u32_at(at)?,
+            at: u32_at(at + U32)?,
+        };
+        if n < records {
+            out.records.push(place);
+        } else {
+            out.fixes.push(place);
+        }
+        at += 2 * U32;
+    }
+    Ok(out)
 }
 
 /// Reads an `S21PTCH1` file (layout: `FORMATS.md`, "s21 shared lists"). Only same-length parts
