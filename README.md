@@ -11,8 +11,6 @@ Autoport is the ultimate vehicles mod loader for [VISE](https://github.com/letil
 **No need to unpack mods or run fragile install scripts that alter your game files!**
 
 Autoport reads the format of your car packs, checks them against your game's own files, and loads them without changing those game files.
-Autoport is a converter: at start it turns each pack into a VISE package, and VISE loads it into the game.
-Until VISE can do them itself, Autoport still does two things in the game's memory: it turns off the archive signature check so s21 tints load (until VISE [#675](https://github.com/letilav0/VISE/pull/675)), and it gives the engine sound of the add-ons it can't cover with VISE files alone (until VISE [#774](https://github.com/letilav0/VISE/issues/774)).
 It supports both replacement and add-on vehicles, and manages conflicting mods through priority order.
 
 ## Install
