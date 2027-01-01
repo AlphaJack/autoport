@@ -15,11 +15,13 @@ use crate::error::FileError;
 use crate::files::Op;
 use crate::game;
 use crate::ir::Renaming;
+use crate::ir::class_shape::ClassShape;
 use crate::ir::installer::{Installer, Make, Patch, Piece};
 use crate::ir::recipe::Build;
 use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
+use crate::write::class_shape;
 use crate::write::czft;
 use crate::write::multivia;
 use crate::write::s21build::psin_diff::Against;
@@ -42,6 +44,8 @@ pub enum Error {
     Czft(#[source] czft::Error),
     #[error("{0}")]
     Multivia(#[source] multivia::Error),
+    #[error("{0}")]
+    ClassShape(#[source] class_shape::Error),
     #[error("{0}")]
     File(#[from] FileError),
     /// A `liste.txt` diff reaches outside its source.
@@ -156,6 +160,21 @@ pub fn over_bikepack(files: &mut Files, own: Files, manifest: Option<&[u8]>, car
         bikepack::shape(files, car, m).map_err(Error::Bikepack)?;
     }
     Ok(())
+}
+
+/// An `OpenSix` vehicle pack's `models` over the copy's `files`, and its lamp glow points and
+/// wheel sizes (`shape`) in the class file of the copy of `car`.
+///
+/// # Errors
+/// The copy's class file does not take them.
+pub fn over_opensix(
+    files: &mut Files,
+    models: Vec<(String, Vec<u8>)>,
+    shape: &ClassShape,
+    car: &str,
+) -> R<()> {
+    files.extend(models);
+    class_shape::apply(files, car, shape).map_err(Error::ClassShape)
 }
 
 /// A Czft add-on's own catalogue records, from the installer's table `pack` over the game's, into

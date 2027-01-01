@@ -4,6 +4,7 @@ pub mod audio;
 pub mod bikepack;
 pub mod carcopy;
 pub mod catalogue;
+pub mod class_shape;
 pub mod copies;
 pub mod czft;
 pub mod dgtex;

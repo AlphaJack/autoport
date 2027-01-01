@@ -90,7 +90,7 @@ pub fn handling(files: &mut BTreeMap<String, Vec<u8>>, manifest: &[u8]) -> Resul
 /// The class file item a Bike Installer moves lamps and the box in (`lists.py` `asset_map`: the
 /// row's bytes 80, 96 and the array at 112), named as vicerpf shows it; the three fields matched by
 /// value on a car copy's class file.
-const SHAPED: &str = "_0x35113883";
+pub(crate) const SHAPED: &str = "_0x35113883";
 /// The class file's list of items.
 pub(crate) const ITEMS: &str = "_0xB411FA7E";
 /// The box: its lower and upper corners, `x, y, z, 0` each.

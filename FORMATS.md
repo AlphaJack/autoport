@@ -350,11 +350,30 @@ readme says so of the Carbon RS).
 
 Autoport builds it as a car copy of `donor` named `name` ([below](#new-cars-vicerpfs-car-copy)), shown
 as `displayName`, with each entry under the `RSC8` head of its size words ([Loose
-entries](#loose-entries)) as `<name>[_hi|_mid].zft` over the copy's; the donor stays as it is. Left
-out, and named in the log when the pack sets them: `makeName`, `lampMoves` (OpenSix moves the class
-item's lamp glow points with them), `wheelSizes`, `ownWheels`, `paints`, `rim`, `sirenMounts`, `size`,
-`shift` and `seatMove`. A name that is not lower case letters, digits and `_`, an entry of another
-kind, or one that is not a model of the donor refuses the vehicle.
+entries](#loose-entries)) as `<name>[_hi|_mid].zft` over the copy's; the donor stays as it is.
+
+`lampMoves`, `size`, `shift` and `wheelSizes` go in the copy's class file, as OpenSix sets them in
+the class registry (`Gta6VehicleRegistry.MoveLights`, `SetSize`; `write/class_shape.rs`). In the
+class item (`35113883`) every lamp glow point (`d54faeac`, x, y, z, w) grows `size` times, one off the
+origin then moves by `shift` (at the origin it is unused), and each lamp bone of `lampMoves` moves the
+points of its lamp group (`25491bf3`, keyed by the bone's `joaat`; the value's low 16 bits the first
+point, the next 16 how many) as far as the bone moved. In the vehicle record (`06b510a2`) each wheel
+row (`ec2ac8cc`, 28 bytes: the bone's `joaat`, width, radius, width, rim radius, two more) of a bone of
+`wheelSizes` (radius, width) takes the model's width and radius, its rim radius scaled as the radius.
+A bone of no lamp group or wheel row is named in the log and not used, as OpenSix does (its
+`_glass` bones have none). OpenSix also sets the record's box from the models' bounds; Autoport keeps
+the donor's.
+
+Left out, and named in the log when the pack sets them: `makeName`, `ownWheels`, `paints`, `rim`,
+`sirenMounts` and `seatMove`. OpenSix makes them of its own copy of the donor's `vehicleinfo` and of
+shared files, built at install from the game's: `ownWheels` takes the shared parts with a model (all but
+the rims and tyres, from `common_vehicle`'s slots) off the copy's configs and spawn setups, `rim` puts
+one rim in place of every donor rim they name, `sirenMounts` keeps the donor's roof light bars on,
+`paints` adds the model's materials to `common_vehicle`'s paint and livery slot lists, and `seatMove`
+gives the vehicle a seat and layout of its own (`Gta6VehicleInfo.Copy`, `Gta6VehicleMetadata`,
+`Gta6VehicleSeats`). A name that is not lower case letters, digits and `_`, an entry of another kind,
+one that is not a model of the donor, or lamp moves, wheel sizes, a size or a shift that are not
+numbers refuse the vehicle.
 
 ### Patch list (`patches.txt`)
 

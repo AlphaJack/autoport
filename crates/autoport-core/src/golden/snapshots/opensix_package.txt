@@ -1,5 +1,8 @@
 # start 1
 ## log
+[info +0.00s] packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/mine/vehicleclass.zmt: lamp glow points all 1.50 times as far out; moved by 0, 0.5, 0
+[info +0.00s] packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/mine/vehicleclass.zmt: lampMoves of no lamp group of the class item, not used as in OpenSix: headlight_l
+[info +0.00s] packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf/mine/vehicleclass.zmt: wheelSizes of no wheel of the vehicle record, not used as in OpenSix: wheel_lf
 [info +0.00s] ninja / Mine: car copy of fast: 8 add-on files
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -15,7 +18,8 @@
 [info +0.00s]   [OpenSix vehicle pack] Mine -> loads
 [info +0.00s]       adds: mine
 [info +0.00s]       cloned from fast: the pack's 2 models over the copy's
-[info +0.00s]       left out: what the pack sets in manifest.json (makeName, paints)
+[info +0.00s]       in the copy's class file: what the pack sets in manifest.json (lampMoves, wheelSizes, size, shift)
+[info +0.00s]       left out: what the pack sets in manifest.json (makeName, ownWheels, paints)
 [info +0.00s]       not loaded: the package's other items (asi)
 [info +0.00s] package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
 [info +0.00s] mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
@@ -117,7 +121,8 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 [info +0.00s]   [OpenSix vehicle pack] Mine -> loads
 [info +0.00s]       adds: mine
 [info +0.00s]       cloned from fast: the pack's 2 models over the copy's
-[info +0.00s]       left out: what the pack sets in manifest.json (makeName, paints)
+[info +0.00s]       in the copy's class file: what the pack sets in manifest.json (lampMoves, wheelSizes, size, shift)
+[info +0.00s]       left out: what the pack sets in manifest.json (makeName, ownWheels, paints)
 [info +0.00s]       not loaded: the package's other items (asi)
 [info +0.00s] package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 [info +0.00s] mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt

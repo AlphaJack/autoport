@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 use crate::error::{self, FileError};
 use crate::files::{Files, file_stamps};
+use crate::ir::class_shape::ClassShape;
 use crate::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource};
 use crate::read::formats::opensix_pack::{self, Place};
@@ -57,7 +58,7 @@ pub enum Error {
 }
 
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "carcopy 9";
+const VERSION: &str = "carcopy 10";
 /// Game files a copy is made from.
 const GAME_FILES: [&str; 3] = ["packs.rpf", "levels.rpf", "data.rpf"];
 /// Largest `modifs.zip` entry read.
@@ -196,16 +197,21 @@ pub(crate) fn zip_files(
     Ok((own, manifest))
 }
 
-/// An `OpenSix` vehicle pack's models (at `place`), by where they go in a copy's files.
+/// An `OpenSix` vehicle pack's models (at `place`), by where they go in a copy's files, and what
+/// it sets of the copy's class file.
 ///
 /// # Errors
 /// The pack does not read.
-pub(crate) fn opensix_models(fs: &dyn Files, place: Place<'_>) -> R<Vec<(String, Vec<u8>)>> {
-    let (_, models) = opensix_pack::models(fs, place).map_err(Error::OpenSix)?;
-    Ok(models
+pub(crate) fn opensix_models(
+    fs: &dyn Files,
+    place: Place<'_>,
+) -> R<(Vec<(String, Vec<u8>)>, ClassShape)> {
+    let (v, models) = opensix_pack::models(fs, place).map_err(Error::OpenSix)?;
+    let models = models
         .into_iter()
         .map(|(m, b)| (format!("stream/{m}"), b))
-        .collect())
+        .collect();
+    Ok((models, v.shape))
 }
 
 /// A loose add-on set's own `<car>_vehicleinfostr.zmt` in `dir`, whatever its case.

@@ -58,7 +58,12 @@ fn a_vehicle_pack_s_models_are_its_donor_s() {
     );
     assert_eq!(v.own(&v.bodies[1]), "mybike_hi.zft");
     // what is set is named; what is empty, null, zero or 1 (`size`) is not
-    assert_eq!(v.left_out, ["makeName", "lampMoves", "seatMove"]);
+    assert_eq!(v.left_out, ["makeName", "seatMove"]);
+    assert_eq!(v.carried, ["lampMoves"]);
+    assert_eq!(v.shape.lamps.len(), 1);
+    assert_eq!(v.shape.lamps[0].bone.code, 0x8f40_3980);
+    assert_eq!(v.shape.lamps[0].by, [0.1, 0.0, 0.0]);
+    assert!(!v.shape.resized() && !v.shape.shifted() && v.shape.wheels.is_empty());
     let refused = |entries: &str| vehicle(manifest(entries).as_bytes()).unwrap_err();
     assert!(matches!(
         refused(&entry("fast", 2)),
@@ -75,6 +80,36 @@ fn a_vehicle_pack_s_models_are_its_donor_s() {
     assert!(matches!(refused(""), Error::NoEntries));
     let named = manifest(&entry("fast", 3)).replace("MyBike", "../x");
     assert!(matches!(vehicle(named.as_bytes()), Err(Error::Name(_))));
+}
+
+#[test]
+fn a_vehicle_pack_s_class_fields_are_numbers() {
+    let json = manifest(&entry("fast", 3)).replace(
+        r#""size": 1, "shift": [0, 0, 0]"#,
+        r#""size": 1.5, "shift": [0, 0.5, 0], "wheelSizes": {"wheel_lf": [0.29, 0.1], "Wheel_LF": [0.29, 0.1]}"#,
+    );
+    let v = vehicle(json.as_bytes()).unwrap();
+    assert_eq!(v.carried, ["lampMoves", "wheelSizes", "size", "shift"]);
+    assert_eq!((v.shape.size, v.shape.shift), (1.5, [0.0, 0.5, 0.0]));
+    // a bone named twice, in another case, counts once
+    assert_eq!(v.shape.wheels.len(), 1);
+    assert_eq!(v.shape.wheels[0].bone.code, 0xc563_2281);
+    assert_eq!(
+        (v.shape.wheels[0].radius, v.shape.wheels[0].width),
+        (0.29, 0.1)
+    );
+    for (from, to) in [
+        (r#""size": 1,"#, r#""size": "big","#),
+        (r#""shift": [0, 0, 0]"#, r#""shift": [0, 0]"#),
+        (r"[0.1, 0, 0]", r#"[0.1, "up", 0]"#),
+        (r#""paints": {}"#, r#""paints": {}, "wheelSizes": []"#),
+    ] {
+        let json = manifest(&entry("fast", 3)).replace(from, to);
+        assert!(
+            matches!(vehicle(json.as_bytes()), Err(Error::Field(_))),
+            "{to}"
+        );
+    }
 }
 
 #[test]

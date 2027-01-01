@@ -89,6 +89,7 @@ names! {
         Value = "value",
         Type = "type",
         Count = "n",
+        Key = "key",
     }
 }
 
