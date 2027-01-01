@@ -173,9 +173,11 @@ impl Plan {
         };
         for i in 0..n {
             let item = span(bytes, i * size..(i + 1) * size)?;
-            let references = (self.fixes(item, at + i * size).into_iter())
-                .map(|[o, tb, to]| Ok((u32_of(o)?, place(tb, to)?)))
-                .collect::<R<_>>()?;
+            let mut references = Vec::new();
+            for [o, block, to] in self.fixes(item, at + i * size) {
+                let o = u32_of(o)?;
+                references.push((o, place(Place { block, at: to })?));
+            }
             let bytes = item.to_vec();
             out.items.push(s21::Item { bytes, references });
         }
@@ -360,11 +362,11 @@ fn appended_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Appended> {
     })
 }
 
-/// `usize`s as a [`s21::Place`].
-fn place(block: usize, at: usize) -> R<s21::Place> {
+/// `p` as the IR's [`s21::Place`].
+fn place(p: Place) -> R<s21::Place> {
     Ok(s21::Place {
-        block: u32_of(block)?,
-        at: u32_of(at)?,
+        block: u32_of(p.block)?,
+        at: u32_of(p.at)?,
     })
 }
 
@@ -377,8 +379,8 @@ fn encode(plan: &Plan) -> R<Append> {
         }
         for [o, tb, to] in plan.part_fixes(k) {
             out.fixes.push(s21::Reference {
-                from: place(k, o)?,
-                to: place(tb, to)?,
+                from: place(Place { block: k, at: o })?,
+                to: place(Place { block: tb, at: to })?,
             });
         }
         let block = u32_of(k)?;
@@ -393,7 +395,10 @@ fn encode(plan: &Plan) -> R<Append> {
             size: x.size,
             count: x.added,
         };
-        let array = place(x.block, x.at)?;
+        let array = place(Place {
+            block: x.block,
+            at: x.at,
+        })?;
         out.appended.push(plan.items(array, items)?);
     }
     for m in &plan.moved {
@@ -405,7 +410,10 @@ fn encode(plan: &Plan) -> R<Append> {
             size: m.size,
             count: m.now - m.was,
         };
-        let array = place(m.block, m.at)?;
+        let array = place(Place {
+            block: m.block,
+            at: m.at,
+        })?;
         let items = plan.items(array, items)?;
         let align = u32_of(m.align)?;
         out.moved.push(s21::Moved { items, align });

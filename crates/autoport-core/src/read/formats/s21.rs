@@ -290,7 +290,10 @@ pub fn append(f: &[u8]) -> Result<Append, Error> {
         f,
         at: APPEND_MAGIC.len(),
     };
-    let (parts, fixes, appended, moved) = (w.count()?, w.count()?, w.count()?, w.count()?);
+    let parts = w.count()?;
+    let fixes = w.count()?;
+    let appended = w.count()?;
+    let moved = w.count()?;
     let mut out = Append::default();
     for _ in 0..parts {
         let block = w.word()?;
