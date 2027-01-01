@@ -7,14 +7,14 @@
 //! first, so the higher priority car's win where two change the same byte. The merged table is
 //! served once, through the shared tables: as byte ranges recompressed in its stock room, and as a
 //! loose file for vise-vfs. The cars' own ranges of that table are taken out of their
-//! [`crate::ir::Car::raw`] in the plan, so hosts serve, and rebuild, the rest.
+//! [`crate::ir::Car::raw`], so hosts serve, and rebuild, the rest.
 //!
 //! When a table can't be merged (a car's table is another size, or the merged one doesn't fit its
 //! stock room), only the highest priority car's ranges of it are kept, as hazey's loader keeps a car
 //! whose light dots another mod changed.
 
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use vicerpf_core::rpf::Entry;
 
@@ -23,8 +23,7 @@ use crate::error::FileError;
 use crate::files::{Files, Host, Op};
 use crate::game::Error as GameError;
 use crate::game::{Archives, Hit, Patches, TABLE, loose};
-use crate::model::Pack;
-use crate::plan::{At, Plan};
+use crate::ir::{Car, Range};
 use crate::vise::Staged;
 use crate::write::apply::Serve;
 use crate::write::overlay::{Change, Owners, changed};
@@ -39,6 +38,22 @@ pub struct Merged {
     pub staged: Vec<Staged>,
     pub serve: Vec<Serve>,
     pub log: Vec<String>,
+}
+
+/// A kept component whose cars change a table: its name (`pack / component`), its file or folder,
+/// and its cars, whose ranges of a merged table are taken out.
+#[derive(Debug)]
+pub struct Sharer<'a> {
+    pub label: String,
+    pub path: PathBuf,
+    pub cars: &'a mut [Car],
+}
+
+impl Sharer<'_> {
+    /// Its cars' byte ranges.
+    fn raw(&self) -> impl Iterator<Item = &Range> {
+        self.cars.iter().flat_map(|car| &car.raw)
+    }
 }
 
 /// Bytes where two cars both change a table: where, the car kept, the car laid under it.
@@ -114,7 +129,8 @@ struct Group {
     /// The game file and where the entry's stored bytes are in it.
     file: String,
     start: u64,
-    writers: Vec<(At, Patches)>,
+    /// Each writer, by its place in the sharing cars, and its bytes.
+    writers: Vec<(usize, Patches)>,
 }
 
 impl Group {
@@ -132,41 +148,32 @@ struct Taken {
     writer: String,
 }
 
-/// Merges the tables more than one kept component changes; their ranges of them are taken out of
-/// the components' cars (`plan`'s [`crate::ir::Car::raw`]), and the merged tables are in the
-/// result.
+/// Merges the tables the kept components `sharing` change (in load order, each with a range of
+/// a table, [`crate::ir::Range::table`]); their ranges of them are taken out of their cars
+/// ([`crate::ir::Car::raw`]), and the merged tables are in the result.
 ///
 /// Made again only when a car sharing a table, its files or the game's change (`cache/_tables`).
 pub fn merge(
     host: &dyn Host,
-    packs: &[Pack],
-    plan: &mut Plan,
+    sharing: &mut [Sharer<'_>],
     game_dir: &Path,
     cache: Cache<'_>,
 ) -> Merged {
-    let sharing: Vec<At> = plan
-        .kept
-        .iter()
-        .copied()
-        .filter(|&at| {
-            packs[at.pack].components[at.component].built.is_none() && plan.raw(at).any(|r| r.table)
-        })
-        .collect();
     if sharing.len() < 2 {
         return Merged::default();
     }
     let dir = cache.join(FOLDER);
-    let inputs = stamp(host, packs, plan, &sharing, game_dir);
+    let inputs = stamp(host, sharing, game_dir);
     if let Some((mut out, taken)) = cached(host, &dir, &inputs) {
-        take(packs, plan, &sharing, &taken);
+        take(sharing, &taken);
         out.log
             .push("tables shared by cars merged earlier".to_owned());
         return out;
     }
     // what is left of it is made again below
     crate::files::apply(host, &dir, vec![Op::Remove(dir.clone())]).ok();
-    let (mut out, taken) = fresh(host, packs, plan, &sharing, (game_dir, cache), &dir);
-    take(packs, plan, &sharing, &taken);
+    let (mut out, taken) = fresh(host, sharing, (game_dir, cache), &dir);
+    take(sharing, &taken);
     if let Err(e) = save(host, &dir, &inputs, &out, &taken) {
         out.log.push(format!(
             "tables shared by cars: not kept for the next start: {e}"
@@ -177,16 +184,16 @@ pub fn merge(
 
 /// What the merge is made from: the cars sharing tables, in priority order, and the sizes and
 /// times of their files and the game's.
-fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: &Path) -> String {
+fn stamp(fs: &dyn Files, sharing: &[Sharer<'_>], game_dir: &Path) -> String {
     let mut text = String::new();
     let mut paths = vec![game_dir.join(crate::game::EXE)];
-    for &at in sharing {
-        text.push_str(&label(packs, at));
+    for s in sharing {
+        text.push_str(&s.label);
         text.push('\n');
-        paths.push(packs[at.pack].components[at.component].path.clone());
-        paths.extend(plan.raw(at).map(|r| r.data.path.clone()));
+        paths.push(s.path.clone());
+        paths.extend(s.raw().map(|r| r.data.path.clone()));
         paths.extend(
-            plan.raw(at)
+            s.raw()
                 .filter_map(|r| crate::game::find_game_file(fs, game_dir, &r.file)),
         );
     }
@@ -198,9 +205,7 @@ fn stamp(fs: &dyn Files, packs: &[Pack], plan: &Plan, sharing: &[At], game_dir: 
 /// The tables merged now, written into `dir`, and the ranges to take out of the cars.
 fn fresh(
     host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    sharing: &[At],
+    sharing: &[Sharer<'_>],
     (game_dir, cache): (&Path, Cache<'_>),
     dir: &Path,
 ) -> (Merged, Vec<Taken>) {
@@ -213,18 +218,14 @@ fn fresh(
             return (out, taken);
         }
     };
-    let groups = groups(
-        host,
-        packs,
-        plan,
-        sharing,
-        &mut game,
-        (game_dir, cache),
-        &mut out.log,
-    );
+    let groups = groups(host, sharing, &mut game, (game_dir, cache), &mut out.log);
     for g in groups.into_iter().filter(|g| g.writers.len() > 1) {
         let key = format!("{}/{:016x}", game.label(g.archive), g.entry.name);
-        let names: Vec<String> = g.writers.iter().map(|(at, _)| label(packs, *at)).collect();
+        let names: Vec<String> = g
+            .writers
+            .iter()
+            .map(|(i, _)| sharing[*i].label.clone())
+            .collect();
         let kept = match merged(host, &game, &g, &names, dir) {
             Ok((staged, serve, overlaps)) => {
                 out.log.push(format!(
@@ -257,12 +258,11 @@ fn fresh(
     (out, taken)
 }
 
-/// Takes the ranges `taken` names out of the cars of `sharing` in `plan`.
-fn take(packs: &[Pack], plan: &mut Plan, sharing: &[At], taken: &[Taken]) {
-    for &at in sharing {
-        let name = label(packs, at);
-        for t in taken.iter().filter(|t| t.writer == name) {
-            for car in plan.cars_mut(at) {
+/// Takes the ranges `taken` names out of the cars of `sharing`.
+fn take(sharing: &mut [Sharer<'_>], taken: &[Taken]) {
+    for s in sharing {
+        for t in taken.iter().filter(|t| t.writer == s.label) {
+            for car in s.cars.iter_mut() {
                 car.raw.retain(|r| {
                     !(r.table && r.file == t.file && (t.start..t.end).contains(&r.offset))
                 });
@@ -370,19 +370,17 @@ fn cached(fs: &dyn Files, dir: &Path, inputs: &str) -> Option<(Merged, Vec<Taken
 /// The tables `sharing` (highest priority first) change, with each one's bytes of them.
 fn groups(
     host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    sharing: &[At],
+    sharing: &[Sharer<'_>],
     game: &mut Archives,
     (game_dir, cache): (&Path, Cache<'_>),
     log: &mut Vec<String>,
 ) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
-    for &at in sharing {
-        let prepared = match crate::write::apply::prepare(host, plan.raw(at), game_dir, cache) {
+    for (at, sharer) in sharing.iter().enumerate() {
+        let prepared = match crate::write::apply::prepare(host, sharer.raw(), game_dir, cache) {
             Ok(p) => p,
             Err(e) => {
-                log.push(format!("{}: tables not merged: {e}", label(packs, at)));
+                log.push(format!("{}: tables not merged: {e}", sharer.label));
                 continue;
             }
         };
@@ -420,13 +418,6 @@ fn groups(
         }
     }
     groups
-}
-
-fn label(packs: &[Pack], at: At) -> String {
-    format!(
-        "{} / {}",
-        packs[at.pack].id, packs[at.pack].components[at.component].label
-    )
 }
 
 /// `g`'s table merged: the loose file (written into `dir`), its byte ranges, the overlaps.
@@ -478,6 +469,8 @@ fn merged(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Pack;
+    use crate::session::table_sharers;
 
     #[test]
     fn lays_both_cars_and_keeps_the_higher_on_a_shared_byte() {
@@ -505,7 +498,7 @@ mod tests {
     fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
         use std::path::PathBuf;
 
-        use crate::ir::{DataRef, Format, Range};
+        use crate::ir::{DataRef, Format};
         use crate::model::{Component, Support};
         use crate::plan::plan;
         let range = |offset| Range {
@@ -543,7 +536,7 @@ mod tests {
             end: 64,
             writer: "p / car".into(),
         }];
-        take(&packs, &mut plan, &[at], &taken);
+        take(&mut table_sharers(&packs, &mut plan), &taken);
         let left: Vec<u64> = plan.raw(at).map(|r| r.offset).collect();
         assert_eq!((left, packs[0].components[0].ranges.len()), (vec![128], 2));
     }
@@ -612,7 +605,12 @@ mod tests {
         let packs = two_cars(&host, &dir);
         let mut plan = crate::plan::plan(&packs);
         assert_eq!(plan.kept.len(), 2);
-        let out = merge(&host, &packs, &mut plan, &dir, Cache(&cache));
+        let out = merge(
+            &host,
+            &mut table_sharers(&packs, &mut plan),
+            &dir,
+            Cache(&cache),
+        );
         assert!(
             out.log.iter().any(|l| l.starts_with("data.rpf/")
                 && l.contains("a table changed by p / ")
@@ -646,7 +644,12 @@ mod tests {
             assert_eq!(plan.raw(at).count(), 0);
         }
         let mut again = crate::plan::plan(&packs);
-        let cached = merge(&host, &packs, &mut again, &dir, Cache(&cache));
+        let cached = merge(
+            &host,
+            &mut table_sharers(&packs, &mut again),
+            &dir,
+            Cache(&cache),
+        );
         assert_eq!(
             cached.log.last().map(String::as_str),
             Some("tables shared by cars merged earlier")
@@ -667,7 +670,12 @@ mod tests {
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
         let mut plan = crate::plan::plan(&packs);
-        let out = merge(&host, &packs, &mut plan, &dir, Cache(&cache));
+        let out = merge(
+            &host,
+            &mut table_sharers(&packs, &mut plan),
+            &dir,
+            Cache(&cache),
+        );
         assert_eq!(out.log.len(), 1, "{:?}", out.log);
         assert!(
             out.log[0].starts_with("tables shared by cars: "),
@@ -678,7 +686,12 @@ mod tests {
         assert_ne!(plan.raw(plan.kept[0]).count(), 0);
         let mut alone = crate::plan::plan(&packs);
         alone.kept.truncate(1);
-        let out = merge(&host, &packs, &mut alone, &dir, Cache(&cache));
+        let out = merge(
+            &host,
+            &mut table_sharers(&packs, &mut alone),
+            &dir,
+            Cache(&cache),
+        );
         assert_eq!(out.log, Vec::<String>::new());
     }
 }

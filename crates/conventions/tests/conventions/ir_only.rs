@@ -65,10 +65,6 @@ const NOT_YET: &[(&str, &[&str])] = &[
         &["model", "read"],
     ),
     (
-        "crates/autoport-core/src/write/tables.rs",
-        &["model", "plan"],
-    ),
-    (
         "crates/autoport-core/src/write/valet.rs",
         &["model", "plan", "read"],
     ),

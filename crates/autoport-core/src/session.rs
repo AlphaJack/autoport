@@ -20,6 +20,7 @@ use crate::write::entries;
 use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
 use crate::write::runtime;
+use crate::write::tables::{self, Sharer};
 
 mod fold;
 
@@ -67,6 +68,27 @@ struct Staging {
     packs: Carried,
 }
 
+/// The kept components whose cars change a table (none built from the game's files), in load
+/// order, as the table merge takes them ([`tables::merge`]).
+pub(crate) fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> {
+    let sharing: Vec<At> = (plan.kept.iter().copied())
+        .filter(|&at| {
+            packs[at.pack].components[at.component].built.is_none() && plan.raw(at).any(|r| r.table)
+        })
+        .collect();
+    (plan.cars_of_mut(&sharing).into_iter().zip(&sharing))
+        .map(|(cars, at)| {
+            let pack = &packs[at.pack];
+            let c = &pack.components[at.component];
+            Sharer {
+                label: format!("{} / {}", pack.id, c.label),
+                path: c.path.clone(),
+                cars,
+            }
+        })
+        .collect()
+}
+
 /// Reads the packs in `cars` from `host` (archives unpacked into `cache`), rebuilds `patches.txt`
 /// resources when the game folder is known, and plans with the packs in order of their names.
 pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>) -> Session {
@@ -81,8 +103,8 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     // what s21 cars' valet.ini ask as the game runs, for the package's script
     log.extend(crate::write::valet::runtimes(host, &packs, &mut plan));
     // tables two kept cars change: merged, and served with the new cars' shared tables
-    let tables = game.map_or_else(crate::write::tables::Merged::default, |t| {
-        crate::write::tables::merge(host, &packs, &mut plan, t, cache)
+    let tables = game.map_or_else(tables::Merged::default, |t| {
+        tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
     let mut shared = game.map_or_else(crate::write::copies::Shared::default, |t| {
         crate::write::copies::shared(host, &packs, &plan, t, cache)
