@@ -9,6 +9,7 @@
 use std::borrow::Cow;
 use std::fmt;
 
+use crate::le::{u16_at, u32_at};
 use crate::text::usize_of;
 
 /// The sample rate made, in samples a second.
@@ -127,15 +128,6 @@ struct Parsed<'a> {
     data: &'a [u8],
 }
 
-fn u16_at(b: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(b.get(at..at + 2)?.try_into().ok()?))
-}
-
-fn u32_at(b: &[u8], at: usize) -> Option<u32> {
-    let end = at + size_of::<u32>();
-    Some(u32::from_le_bytes(b.get(at..end)?.try_into().ok()?))
-}
-
 /// The chunks of `b` up to `data`: the `fmt ` chunk's layout and the samples.
 fn parse(b: &[u8]) -> Result<Parsed<'_>, Error> {
     if b.get(..RIFF.len()) != Some(RIFF.as_slice())
@@ -147,7 +139,7 @@ fn parse(b: &[u8]) -> Result<Parsed<'_>, Error> {
     let mut at = FIRST_CHUNK;
     while at + CHUNK_HEAD <= b.len() {
         let tag = &b[at..at + size_of::<u32>()];
-        let len = u32_at(b, at + size_of::<u32>()).ok_or(Error::NotWav)?;
+        let len = u32_at(b, at + size_of::<u32>()).map_err(|_| Error::NotWav)?;
         let body = at + CHUNK_HEAD;
         if tag == FMT {
             fmt = Some((body, len));
@@ -172,15 +164,15 @@ fn parse(b: &[u8]) -> Result<Parsed<'_>, Error> {
 
 /// The layout of the `fmt ` chunk at `at`, an extensible one by its sub-format.
 fn layout(b: &[u8], at: usize) -> Option<Layout> {
-    let mut format = u16_at(b, at)?;
+    let mut format = u16_at(b, at).ok()?;
     if format == EXTENSIBLE {
-        format = u16_at(b, at + FMT_SUBFORMAT)?;
+        format = u16_at(b, at + FMT_SUBFORMAT).ok()?;
     }
     Some(Layout {
         format,
-        channels: u16_at(b, at + FMT_CHANNELS)?,
-        rate: u32_at(b, at + FMT_RATE)?,
-        bits: u16_at(b, at + FMT_BITS)?,
+        channels: u16_at(b, at + FMT_CHANNELS).ok()?,
+        rate: u32_at(b, at + FMT_RATE).ok()?,
+        bits: u16_at(b, at + FMT_BITS).ok()?,
     })
 }
 
@@ -193,7 +185,7 @@ fn is_one_form(b: &[u8], p: &Parsed<'_>, most: usize) -> bool {
         && p.data.len() == len - HEADER
         && len.is_multiple_of(2)
         && len <= HEADER + most * 2
-        && u32_at(b, RIFF_LEN_AT).is_some_and(|l| usize_of(l).saturating_add(CHUNK_HEAD) == len)
+        && u32_at(b, RIFF_LEN_AT).is_ok_and(|l| usize_of(l).saturating_add(CHUNK_HEAD) == len)
 }
 
 /// Whether the layout is one [`canonical`] reads.

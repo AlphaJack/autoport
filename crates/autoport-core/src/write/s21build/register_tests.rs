@@ -112,7 +112,7 @@ fn fragments_combined_merge_as_they_do_apart() {
     let at = |block: u32| Place { block, at: 0 };
     assert_eq!(one.records, [at(0), at(1)]);
     assert_eq!(one.fixes, [at(1)]);
-    assert_eq!(rd64(&one.blocks[1].bytes, 0).unwrap(), 2 | 8 << REF_SHIFT);
+    assert_eq!(u64_at(&one.blocks[1].bytes, 0).unwrap(), 2 | 8 << REF_SHIFT);
     // a reference outside its fragment
     w64(&mut linked.blocks[0].bytes, 0, 2);
     assert!(combine(&[linked]).is_err());
@@ -185,10 +185,10 @@ fn walk_entries_are_added_in_key_order() {
     assert_eq!(r.iter().map(|x| x.0).collect::<Vec<_>>(), WALK_TYPES);
     let at = offset(r[0].2).unwrap();
     let keys: Vec<u64> = (0..r[0].1 / 16)
-        .map(|i| rd64(&m, at + 16 * i).unwrap())
+        .map(|i| u64_at(&m, at + 16 * i).unwrap())
         .collect();
     assert_eq!(keys, [10, 20, 30]);
     let root = offset(r[1].2).unwrap();
-    assert_eq!(usize::from(rd16(&m, root + WALK_COUNT).unwrap()), 3);
-    assert_eq!(rd64(&m, root + WALK_REF).unwrap(), 1);
+    assert_eq!(usize::from(u16_at(&m, root + WALK_COUNT).unwrap()), 3);
+    assert_eq!(u64_at(&m, root + WALK_REF).unwrap(), 1);
 }

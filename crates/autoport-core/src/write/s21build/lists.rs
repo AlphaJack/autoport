@@ -20,7 +20,8 @@ use vicerpf_core::hash::joaat;
 use crate::ir::s21::{self, Append, Place};
 
 use super::bytes::{
-    ALIGN, Error, R, U32, U64, bytes_at, list_check, pad, put, rd32, rd64, rdn, span, u32_of, us,
+    ALIGN, Error, R, U32, U64, bytes_at, list_check, pad, put, rdn, span, u32_at, u32_of, u64_at,
+    us,
 };
 
 const MAGIC: &[u8] = b"PSIN";
@@ -83,7 +84,7 @@ pub(super) fn parse(d: &[u8]) -> R<Psin> {
     let mut sizes = Vec::new();
     loop {
         sizes.push(rdn(d, at + ROW_SIZE)?);
-        let filler = rd64(d, at + ROW_FILLER)?;
+        let filler = u64_at(d, at + ROW_FILLER)?;
         at += ROW;
         if bytes_at::<U64>(d, at)? == [HEAD_PAD; U64] || filler != FILLER {
             break;
@@ -137,7 +138,7 @@ pub(super) fn build(p: &Psin) -> R<Vec<u8>> {
 fn list(p: &Psin, (bi, o): (usize, usize)) -> R<(usize, usize, usize)> {
     let b = p.blocks.get(bi - 1).ok_or(Error::List("no such block"))?;
     let n = rdn(b, o)?;
-    let q = rd64(b, o + LIST_REF)?;
+    let q = u64_at(b, o + LIST_REF)?;
     let block = us(q & REF_BLOCK)?
         .checked_sub(1)
         .ok_or(Error::List("a null list"))?;
@@ -159,7 +160,7 @@ fn text(p: &Psin, raw: &[u8]) -> R<String> {
         let n = usize::from(last & !INLINE);
         return Ok(String::from_utf8_lossy(span(raw, 0..n)?).into_owned());
     }
-    let v = rd64(raw, 0)?;
+    let v = u64_at(raw, 0)?;
     let l = usize::from(u16::from_le_bytes(bytes_at(raw, TEXT_LENGTH)?));
     let b = us(v & REF_BLOCK)?
         .checked_sub(1)
@@ -189,7 +190,8 @@ fn grow(p: &mut Psin, at: (usize, usize), size: usize, new: &[Vec<u8>]) -> R<()>
     put(b, o + U32, &m.to_le_bytes())?;
     let r = u64::try_from(tb + 1).map_err(|_| Error::Size)?
         | u64::try_from(start).map_err(|_| Error::Size)? << REF_SHIFT;
-    put(b, o + LIST_REF, &r.to_le_bytes())
+    put(b, o + LIST_REF, &r.to_le_bytes())?;
+    Ok(())
 }
 
 /// An inline text item (s21build `inline`).
@@ -223,7 +225,7 @@ pub fn merge(data: &[u8], cars: &[String]) -> R<Vec<u8>> {
     let lights = texts(&p, LIGHTS)?;
     let hashes: Vec<u32> = items(&p, HASHES, U32)?
         .iter()
-        .map(|r| rd32(r, 0))
+        .map(|r| u32_at(r, 0).map_err(Error::from))
         .collect::<R<_>>()?;
     let a = cars.iter().map(|c| inline(c)).collect::<R<Vec<_>>>()?;
     let b = cars
@@ -384,7 +386,7 @@ fn move_array(
     align: usize,
 ) -> R<()> {
     let Items { size, count: n } = items;
-    let q = rd64(&p.blocks[rb], ro)?;
+    let q = u64_at(&p.blocks[rb], ro)?;
     let c = usize::from(u16::from_le_bytes(bytes_at(&p.blocks[rb], ro + U64)?));
     let tb = us(q & REF_BLOCK)?
         .checked_sub(1)
@@ -409,7 +411,8 @@ fn move_array(
     let b = &mut p.blocks[rb];
     put(b, ro, &r.to_le_bytes())?;
     put(b, ro + U64, &m.to_le_bytes())?;
-    put(b, ro + U64 + size_of::<u16>(), &m.to_le_bytes())
+    put(b, ro + U64 + size_of::<u16>(), &m.to_le_bytes())?;
+    Ok(())
 }
 
 /// The end of the last top-level `<Item>` of the XML list after `<data>`, with its line end

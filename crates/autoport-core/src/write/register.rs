@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::hash::name_hash as h64;
 use crate::ir::Renaming;
 use crate::ir::s21::{Block as FragmentBlock, Fragment, Place};
+use crate::le::{self, put32, put64, u16_at, u32_at, u64_at};
 use crate::span::Span;
 use vicerpf_core::hash::joaat as h32;
 
@@ -96,6 +97,12 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::CutShort
+    }
+}
+
 /// The bytes of `d` at `at`.
 ///
 /// # Errors
@@ -117,51 +124,6 @@ struct Link {
     block: usize,
     at: usize,
     to: (usize, usize),
-}
-
-/// A little-endian word at `o`, for the s21 car writer too.
-///
-/// # Errors
-/// The bytes end before.
-pub fn at16(d: &[u8], o: usize) -> Result<u16, Error> {
-    let b = cut(d, Span { at: o, len: 2 })?;
-    Ok(u16::from_le_bytes([b[0], b[1]]))
-}
-
-/// A little-endian word at `o`, for the s21 car writer too.
-///
-/// # Errors
-/// The bytes end before.
-pub fn at32(d: &[u8], o: usize) -> Result<u32, Error> {
-    let mut w = [0; size_of::<u32>()];
-    let n = w.len();
-    w.copy_from_slice(cut(d, Span { at: o, len: n })?);
-    Ok(u32::from_le_bytes(w))
-}
-
-/// A little-endian word at `o`, for the s21 car writer too.
-///
-/// # Errors
-/// The bytes end before.
-pub fn at64(d: &[u8], o: usize) -> Result<u64, Error> {
-    let mut w = [0; size_of::<u64>()];
-    let n = w.len();
-    w.copy_from_slice(cut(d, Span { at: o, len: n })?);
-    Ok(u64::from_le_bytes(w))
-}
-
-/// A little-endian word at `o`, for the s21 car writer too.
-pub fn put32(d: &mut [u8], o: usize, v: u32) {
-    if let Some(s) = d.get_mut(o..o + size_of::<u32>()) {
-        s.copy_from_slice(&v.to_le_bytes());
-    }
-}
-
-/// A little-endian word at `o`, for the s21 car writer too.
-pub fn put64(d: &mut [u8], o: usize, v: u64) {
-    if let Some(s) = d.get_mut(o..o + size_of::<u64>()) {
-        s.copy_from_slice(&v.to_le_bytes());
-    }
 }
 
 /// The root structure, the field holding a record's name, and a car's record.
@@ -337,35 +299,35 @@ impl<'d> Reg<'d> {
             fields: BTreeMap::new(),
             recs: Vec::new(),
         };
-        let blocks = at64(&r.d, BLOCK_TABLE)?;
+        let blocks = u64_at(&r.d, BLOCK_TABLE)?;
         let t = r.off(blocks)?;
-        for k in 0..usize::from(at16(&r.d, BLOCK_COUNT)?) {
+        for k in 0..usize::from(u16_at(&r.d, BLOCK_COUNT)?) {
             let b = t + BLOCK_ROW * k;
-            let at = at64(&r.d, b + BLOCK_AT)?;
+            let at = u64_at(&r.d, b + BLOCK_AT)?;
             let block = Block {
-                ty: at32(&r.d, b)?,
-                size: at32(&r.d, b + BLOCK_SIZE)? as usize,
+                ty: u32_at(&r.d, b)?,
+                size: u32_at(&r.d, b + BLOCK_SIZE)? as usize,
                 at: r.off(at)?,
             };
             r.blocks.push(block);
         }
-        let structs = at64(&r.d, STRUCT_TABLE)?;
+        let structs = u64_at(&r.d, STRUCT_TABLE)?;
         let t = r.off(structs)?;
-        for k in 0..usize::from(at16(&r.d, STRUCT_COUNT)?) {
+        for k in 0..usize::from(u16_at(&r.d, STRUCT_COUNT)?) {
             let a = t + STRUCT_ROW * k;
-            let h = at32(&r.d, a)?;
-            let fields = at64(&r.d, a + STRUCT_FIELDS)?;
+            let h = u32_at(&r.d, a)?;
+            let fields = u64_at(&r.d, a + STRUCT_FIELDS)?;
             let p = r.off(fields)?;
-            let n = (at32(&r.d, a + STRUCT_COUNTS)? >> HIGH_HALF) as usize;
-            r.size_of.insert(h, at32(&r.d, a + STRUCT_SIZE)? as usize);
+            let n = (u32_at(&r.d, a + STRUCT_COUNTS)? >> HIGH_HALF) as usize;
+            r.size_of.insert(h, u32_at(&r.d, a + STRUCT_SIZE)? as usize);
             let mut l = Vec::with_capacity(n);
             for i in 0..n {
                 let f = p + FIELD_ROW * i;
                 l.push(Field {
-                    hash: at32(&r.d, f)?,
-                    at: at32(&r.d, f + FIELD_AT)? as usize,
-                    kind: at32(&r.d, f + FIELD_KIND)?,
-                    extra: at32(&r.d, f + FIELD_EXTRA)?,
+                    hash: u32_at(&r.d, f)?,
+                    at: u32_at(&r.d, f + FIELD_AT)? as usize,
+                    kind: u32_at(&r.d, f + FIELD_KIND)?,
+                    extra: u32_at(&r.d, f + FIELD_EXTRA)?,
                 });
             }
             r.fields.insert(h, l);
@@ -376,11 +338,11 @@ impl<'d> Reg<'d> {
             .find(|b| b.ty == ROOT)
             .ok_or(Error::NoRoot)?
             .at;
-        let count = at32(&r.d, root + ROOT_COUNT)? as usize;
-        let first = at64(&r.d, root + ROOT_LIST)?;
+        let count = u32_at(&r.d, root + ROOT_COUNT)? as usize;
+        let first = u64_at(&r.d, root + ROOT_LIST)?;
         let (_, list) = r.loc(first)?;
         for i in 0..count {
-            let rec = at64(&r.d, list + W64 * i)?;
+            let rec = u64_at(&r.d, list + W64 * i)?;
             let (ty, at) = r.loc(rec)?;
             let name = r.name_of(ty, at)?;
             r.recs.push(Rec { ty, at, name });
@@ -415,7 +377,8 @@ impl<'d> Reg<'d> {
     }
 
     fn name_of(&self, t: u32, o: usize) -> Result<u32, Error> {
-        self.name_at(t).map_or(Ok(0), |a| at32(&self.d, o + a))
+        self.name_at(t)
+            .map_or(Ok(0), |a| Ok(u32_at(&self.d, o + a)?))
     }
 
     fn size(&self, t: u32) -> Result<usize, Error> {
@@ -487,10 +450,10 @@ impl<'d> Reg<'d> {
 
     /// How many elements a pointing field at `o` has, their structure and where (0: none).
     fn target(&self, o: usize, k: u32) -> Result<(usize, u32, usize), Error> {
-        let v = at64(&self.d, o + ptr_off(k))?;
+        let v = u64_at(&self.d, o + ptr_off(k))?;
         let n = match k {
-            LIST => at32(&self.d, o)? as usize,
-            k if SHORT_LISTS.contains(&k) => usize::from(at16(&self.d, o + SHORT_COUNT)?),
+            LIST => u32_at(&self.d, o)? as usize,
+            k if SHORT_LISTS.contains(&k) => usize::from(u16_at(&self.d, o + SHORT_COUNT)?),
             _ => 1,
         };
         if n == 0 || v == 0 {
@@ -775,7 +738,7 @@ impl<'a> Piece<'a> {
                 let (c, tt, a) = self.r.target(o + i * size + p.at, p.k)?;
                 let here = at.1 + i * size + p.at + ptr_off(p.k);
                 if c == 0 {
-                    put64(&mut self.data[b], here, 0);
+                    put64(&mut self.data[b], here, 0)?;
                     continue;
                 }
                 let to = match p.k {
@@ -787,20 +750,21 @@ impl<'a> Piece<'a> {
                     block: b,
                     at: here,
                     to,
-                });
+                })?;
             }
         }
         Ok(at)
     }
 
-    fn point(&mut self, link: Link) {
+    fn point(&mut self, link: Link) -> Result<(), Error> {
         let Link { block: b, at, to } = link;
         put64(
             &mut self.data[b],
             at,
             (to.0 as u64 + 1) | (to.1 as u64) << BLOCK_BITS,
-        );
+        )?;
         self.fix.push((b, at));
+        Ok(())
     }
 
     fn text(&mut self, t: u32, o: usize) -> Result<(usize, usize), Error> {
@@ -867,14 +831,14 @@ impl<'a> Piece<'a> {
                     let (c, tt, a) = self.r.target(o + LIST_WIDTH * i, LIST)?;
                     let here = at.1 + LIST_WIDTH * i + LIST_POINTER;
                     if c == 0 {
-                        put64(&mut self.data[b], here, 0);
+                        put64(&mut self.data[b], here, 0)?;
                     } else {
                         let to = self.list(tt, Run { at: a, count: c }, e, level - 1)?;
                         self.point(Link {
                             block: b,
                             at: here,
                             to,
-                        });
+                        })?;
                     }
                 }
                 Ok(at)
@@ -974,9 +938,9 @@ impl Identity {
         }
         let word = |d: &[u8], o: usize, n: usize| -> Result<u64, Error> {
             if n == W32 {
-                at32(d, o).map(u64::from)
+                Ok(u64::from(u32_at(d, o)?))
             } else {
-                at64(d, o)
+                Ok(u64_at(d, o)?)
             }
         };
         // 1. records that differ from the game's, the car itself, and all that name the car
@@ -1015,7 +979,7 @@ impl Identity {
                 let name_at = v.name_at(x.ty).map(|a| x.at + a);
                 let mut hit = false;
                 for (o, n) in v.hashes(x.ty, x.at)? {
-                    if n == W32 && Some(o) != name_at && names.contains(&at32(&d, o)?) {
+                    if n == W32 && Some(o) != name_at && names.contains(&u32_at(&d, o)?) {
                         hit = true;
                     }
                 }
@@ -1068,20 +1032,20 @@ impl Identity {
                     continue;
                 }
                 if n == W32 {
-                    let was = at32(&d, o)?;
+                    let was = u32_at(&d, o)?;
                     if let Some(k) = to.get(&was) {
-                        put32(&mut d, o, *k);
+                        put32(&mut d, o, *k)?;
                         changed += 1;
                     } else if let (true, Some(k)) = (x.ty == CAR, loads.get(&was)) {
-                        put32(&mut d, o, *k);
+                        put32(&mut d, o, *k)?;
                         loaded.insert(was);
                         changed += 1;
                     } else if handling == HandlingRow::Own && was == dj {
-                        put32(&mut d, o, nj);
+                        put32(&mut d, o, nj)?;
                         changed += 1;
                     }
-                } else if at64(&d, o)? == d64 {
-                    put64(&mut d, o, n64);
+                } else if u64_at(&d, o)? == d64 {
+                    put64(&mut d, o, n64)?;
                     changed += 1;
                 }
             }

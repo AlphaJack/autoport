@@ -9,6 +9,7 @@ use std::io;
 use std::path::PathBuf;
 
 use crate::error::FileError;
+use crate::le;
 
 /// Which check of a texture pool's directory failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +83,12 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::NotCtex
+    }
+}
+
 /// Bytes of a texture's record; the table lists every record, then every key (`u64`).
 pub const RECORD: usize = 16;
 /// Bytes of a page: the unit of addresses and of the small tile alignment.
@@ -89,22 +96,6 @@ pub const PAGE: u32 = 4096;
 /// In a record: the word with the address in pages (its [`PAGE_BITS`]; all set: not placed).
 pub const RECORD_PAGE_AT: usize = 2 * size_of::<u32>();
 pub const PAGE_BITS: u32 = 0x1f_ffff;
-
-/// The little-endian `u32` at `at` of `d`, when it has one there.
-#[must_use]
-pub fn u32_at(d: &[u8], at: usize) -> Option<u32> {
-    let end = at.checked_add(size_of::<u32>())?;
-    let bytes = d.get(at..end)?.try_into().ok()?;
-    Some(u32::from_le_bytes(bytes))
-}
-
-/// The little-endian `u64` at `at` of `d`, when it has one there.
-#[must_use]
-pub fn u64_at(d: &[u8], at: usize) -> Option<u64> {
-    let end = at.checked_add(size_of::<u64>())?;
-    let bytes = d.get(at..end)?.try_into().ok()?;
-    Some(u64::from_le_bytes(bytes))
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Piece {
@@ -218,7 +209,7 @@ impl Pool {
 /// The texture's address in its pool, from its record (`None`: not placed).
 #[must_use]
 pub fn base_of(record: &[u8; RECORD]) -> Option<u64> {
-    let page = u32_at(record, RECORD_PAGE_AT)? & PAGE_BITS;
+    let page = le::u32_at(record, RECORD_PAGE_AT).ok()? & PAGE_BITS;
     (page != 0 && page != PAGE_BITS).then_some(u64::from(page) * u64::from(PAGE))
 }
 

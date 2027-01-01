@@ -38,6 +38,12 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<crate::le::Short> for Error {
+    fn from(e: crate::le::Short) -> Self {
+        Self::Short { at: e.at }
+    }
+}
+
 pub type R<T> = Result<T, Error>;
 
 pub(super) const U32: usize = size_of::<u32>();
@@ -45,37 +51,12 @@ pub(super) const U64: usize = size_of::<u64>();
 /// Blocks and items start at multiples of this.
 pub(super) const ALIGN: usize = 16;
 
-pub(super) fn bytes_at<const N: usize>(d: &[u8], at: usize) -> R<[u8; N]> {
-    let end = at.checked_add(N).ok_or(Error::Size)?;
-    d.get(at..end)
-        .and_then(|s| <[u8; N]>::try_from(s).ok())
-        .ok_or(Error::Short { at })
-}
-
-pub(super) fn rd16(d: &[u8], at: usize) -> R<u16> {
-    Ok(u16::from_le_bytes(bytes_at(d, at)?))
-}
-
-pub(super) fn rd32(d: &[u8], at: usize) -> R<u32> {
-    Ok(u32::from_le_bytes(bytes_at(d, at)?))
-}
-
-pub(super) fn rd64(d: &[u8], at: usize) -> R<u64> {
-    Ok(u64::from_le_bytes(bytes_at(d, at)?))
-}
+pub(super) use crate::le::{bytes_at, put, put16, put32, put64, u16_at, u32_at, u64_at};
 
 /// The `u32` at `at` as a size or offset.
 pub(super) fn rdn(d: &[u8], at: usize) -> R<usize> {
-    let v = rd32(d, at)?;
+    let v = u32_at(d, at)?;
     us(v)
-}
-
-pub(super) fn put(d: &mut [u8], at: usize, v: &[u8]) -> R<()> {
-    let end = at.checked_add(v.len()).ok_or(Error::Size)?;
-    d.get_mut(at..end)
-        .ok_or(Error::Short { at })?
-        .copy_from_slice(v);
-    Ok(())
 }
 
 pub(super) fn span(d: &[u8], range: Range<usize>) -> R<&[u8]> {

@@ -25,6 +25,7 @@ use vicerpf_core::hash::joaat;
 
 use crate::hash::name_hash;
 use crate::ir::lamps::{Lamp, Lamps};
+use crate::le;
 
 mod layout;
 mod pso;
@@ -177,6 +178,12 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<le::Short> for Error {
+    fn from(e: le::Short) -> Self {
+        Self::PastEnd { at: e.at }
+    }
+}
 
 /// The game's presets file, checked to be laid out as [`apply`] reads and writes it.
 #[derive(Debug, Clone)]
@@ -389,8 +396,8 @@ pub fn apply(presets: &Presets, request: Request<'_>, lights: &mut [u8]) -> R<Ma
     made.file = Some(ztyp::write(&p, &preset)?);
     let key = name_hash(&name);
     for &(row, k) in &m.rows {
-        put(lights, row + PRESET, key.to_le_bytes());
-        put(lights, row + PRESET_GROUP, keys[k].to_le_bytes());
+        put(lights, row + PRESET, key.to_le_bytes())?;
+        put(lights, row + PRESET_GROUP, keys[k].to_le_bytes())?;
     }
     made.lines.push(format!(
         "{} lamp rows on a light preset of the car's own ({name}.{EXT}, {} groups, from preset {:016x})",

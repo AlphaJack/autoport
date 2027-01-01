@@ -5,6 +5,8 @@
 //! image whose entry point returns `TRUE`, with no imports, and an empty relocation block so the
 //! loader may place it anywhere.
 
+use autoport_core::le::{self, Short};
+
 /// The DOS header's size; the PE header follows it (`e_lfanew`).
 const PE_AT: usize = 0x40;
 /// Where the DOS header names the PE header's offset.
@@ -63,9 +65,15 @@ const OPTIONAL_FIXED: usize = 112;
 /// The bytes of one data directory.
 const DIRECTORY: usize = 8;
 
-#[must_use]
-pub fn switch() -> Vec<u8> {
-    let mut out = Out(vec![0; usize::try_from(FILE_SIZE).unwrap_or_default()]);
+/// The switch's bytes.
+///
+/// # Errors
+/// A field written past the file's end: the layout's sizes disagree.
+pub fn switch() -> Result<Vec<u8>, Short> {
+    let mut out = Out {
+        file: vec![0; usize::try_from(FILE_SIZE).unwrap_or_default()],
+        short: Ok(()),
+    };
     out.bytes(0, DOS_MAGIC);
     out.u32(LFANEW_AT, u32::try_from(PE_AT).unwrap_or_default());
     out.bytes(PE_AT, PE_MAGIC);
@@ -95,7 +103,7 @@ pub fn switch() -> Vec<u8> {
     out.bytes(raw(TEXT_RAW), CODE);
     out.u32(raw(RELOC_RAW), TEXT_RVA);
     out.u32(raw(RELOC_RAW) + WORD, RELOC_BLOCK);
-    out.0
+    out.short.map(|()| out.file)
 }
 
 /// Where the COFF file header holds the optional header's size, then the file flags.
@@ -169,12 +177,16 @@ fn section(out: &mut Out, at: usize, s: &Section) {
     f.u32(s.flags);
 }
 
-struct Out(Vec<u8>);
+/// The file written, and the first write past its end: the writes after it are skipped.
+struct Out {
+    file: Vec<u8>,
+    short: Result<(), Short>,
+}
 
 impl Out {
     fn bytes(&mut self, at: usize, b: &[u8]) {
-        if let Some(to) = self.0.get_mut(at..at + b.len()) {
-            to.copy_from_slice(b);
+        if self.short.is_ok() {
+            self.short = le::put(&mut self.file, at, b);
         }
     }
 
@@ -218,17 +230,19 @@ impl Fields<'_> {
 mod tests {
     use super::*;
 
+    use autoport_core::le::{u16_at, u32_at};
+
     fn at16(b: &[u8], at: usize) -> u16 {
-        u16::from_le_bytes([b[at], b[at + 1]])
+        u16_at(b, at).unwrap()
     }
 
     fn at32(b: &[u8], at: usize) -> u32 {
-        u32::from_le_bytes(b[at..at + 4].try_into().unwrap())
+        u32_at(b, at).unwrap()
     }
 
     #[test]
     fn an_x64_dll_whose_entry_returns_true() {
-        let b = switch();
+        let b = switch().unwrap();
         assert_eq!(b.len(), 0x600);
         assert_eq!(&b[..2], b"MZ");
         let pe = usize::try_from(at32(&b, 0x3c)).unwrap();

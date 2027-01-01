@@ -13,6 +13,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::error::{self, FileError};
+use crate::le::{u16_at, u32_at};
 use crate::write::carcopy::{self, Game};
 
 /// The loose file's head (`RSC8`, version, flags, size words).
@@ -75,13 +76,9 @@ impl From<carcopy::Error> for Error {
     }
 }
 
-fn u32_at(b: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(*b.get(at..)?.first_chunk()?))
-}
-
 /// The resource offset a pointer at `at` points to.
 fn pointee(b: &[u8], at: usize) -> Option<usize> {
-    let p = u32_at(b, at)?.checked_sub(VIRTUAL)?;
+    let p = u32_at(b, at).ok()?.checked_sub(VIRTUAL)?;
     usize::try_from(p).ok()
 }
 
@@ -91,11 +88,11 @@ fn pointee(b: &[u8], at: usize) -> Option<usize> {
 pub fn cleared(file: &[u8]) -> Option<Vec<u8>> {
     let mut body = file.get(HEAD..)?.to_vec();
     let dir = pointee(&body, DIRECTORY)?;
-    let count = u16::from_le_bytes(*body.get(COUNT..)?.first_chunk()?);
+    let count = u16_at(&body, COUNT).ok()?;
     let owner = (0..usize::from(count))
         .rev()
         .map(|i| dir + RECORD * i)
-        .find(|&p| u32_at(&body, p) == Some(OWNER))?;
+        .find(|&p| u32_at(&body, p) == Ok(OWNER))?;
     let slot = pointee(&body, owner + BLOCK)? + SLOT_AT;
     body.get_mut(slot..slot + SLOT)?.fill(0);
     Some(body)

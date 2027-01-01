@@ -105,8 +105,8 @@ fn points_inside_their_part_move_to_its_end() {
     assert_eq!(&points[..own], own_bytes);
     assert_eq!(&points[own..own + 4], &[0xee; 4]);
     assert_eq!(fr.fixes[0].to.at, 48);
-    assert_eq!(rd32(&fr.parts[0].bytes, POINTS_AT).unwrap(), 3);
-    assert_eq!(rd16(&fr.parts[2].bytes, SLOTS + SLOT_RANGE).unwrap(), 2);
+    assert_eq!(u32_at(&fr.parts[0].bytes, POINTS_AT).unwrap(), 3);
+    assert_eq!(u16_at(&fr.parts[2].bytes, SLOTS + SLOT_RANGE).unwrap(), 2);
     let rest: Vec<u8> = REST.iter().flat_map(|w| w.to_le_bytes()).collect();
     assert!(got.ends_with(&rest));
 }

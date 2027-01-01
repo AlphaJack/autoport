@@ -3,6 +3,7 @@
 //! FORMATS.md -> "The vehicle catalogue" (the same resource format).
 
 use super::{Error, R};
+use crate::le;
 
 /// The header: its magic, the root's reference, the schema and directory pointers, the schema
 /// row and pool counts (`u16`), and the size the game keeps of it in 4 KiB pages (0: all).
@@ -107,24 +108,16 @@ struct Field {
 pub(super) struct Words<'a>(pub(super) &'a [u8]);
 
 impl Words<'_> {
-    fn word<const N: usize>(self, at: usize) -> R<[u8; N]> {
-        self.0
-            .get(at..)
-            .and_then(<[u8]>::first_chunk)
-            .copied()
-            .ok_or(Error::PastEnd { at })
-    }
-
     pub(super) fn u16(self, at: usize) -> R<u16> {
-        self.word(at).map(u16::from_le_bytes)
+        Ok(le::u16_at(self.0, at)?)
     }
 
     pub(super) fn u32(self, at: usize) -> R<u32> {
-        self.word(at).map(u32::from_le_bytes)
+        Ok(le::u32_at(self.0, at)?)
     }
 
     pub(super) fn u64(self, at: usize) -> R<u64> {
-        self.word(at).map(u64::from_le_bytes)
+        Ok(le::u64_at(self.0, at)?)
     }
 
     /// The `u32` at `at` as a size or a count.

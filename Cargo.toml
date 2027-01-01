@@ -107,6 +107,7 @@ layers = [
         "autoport_core::lib::foreign",
         "autoport_core::lib::game",
         "autoport_core::lib::hash",
+        "autoport_core::lib::le",
         "autoport_core::lib::names",
         "autoport_core::lib::signature",
         "autoport_core::lib::sound",

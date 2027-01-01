@@ -1,6 +1,7 @@
 //! Where a fragment's geometry keeps its buffers: the pointer walk `or-io`'s geometry writer takes
 //! (`write/geometry/mod.rs`, `locate`), which it does not make public.
 
+use autoport_core::le::{u16_at, u32_at, u64_at};
 use or_io::gta6::headerless::GeometryAt;
 
 /// A pointer word's tag nibble (bits 28 to 31) for each section, and the offset bits.
@@ -39,13 +40,8 @@ pub struct Places {
     pub index_data: (usize, usize),
 }
 
-fn word(v: &[u8], at: usize) -> Option<u64> {
-    let bytes = v.get(at..at + WORD)?;
-    Some(u64::from_le_bytes(bytes.try_into().ok()?))
-}
-
 fn to(v: &[u8], at: usize, tag: u64) -> Option<usize> {
-    let w = word(v, at)?;
+    let w = u64_at(v, at).ok()?;
     if w >> u32::BITS != 0 || w >> TAG_SHIFT != tag {
         return None;
     }
@@ -53,8 +49,8 @@ fn to(v: &[u8], at: usize, tag: u64) -> Option<usize> {
 }
 
 fn data(v: &[u8], buffer: usize) -> Option<(usize, usize)> {
-    let count = v.get(buffer + BUFFER_WORDS..buffer + BUFFER_WORDS + COUNT)?;
-    let words = usize::try_from(u32::from_le_bytes(count.try_into().ok()?)).ok()?;
+    let count = u32_at(v, buffer + BUFFER_WORDS).ok()?;
+    let words = usize::try_from(count).ok()?;
     let start = to(v, buffer + BUFFER_DATA, PHYSICAL)?;
     Some((start, COUNT * words))
 }
@@ -79,7 +75,7 @@ pub fn model(v: &[u8], of: ModelOf) -> Option<(usize, usize)> {
     let level = to(v, root + LEVELS + WORD * of.level, VIRTUAL)?;
     let models = to(v, level, VIRTUAL)?;
     let at = to(v, models + WORD * of.model, VIRTUAL)?;
-    Some((at, usize::from(half(v, at + GEOMETRY_COUNT)?)))
+    Some((at, usize::from(u16_at(v, at + GEOMETRY_COUNT).ok()?)))
 }
 
 /// Where the virtual pointer at `at` points.
@@ -124,14 +120,14 @@ pub fn row0(v: &[u8], at: GeometryAt) -> Option<usize> {
         let Some(l) = to(v, drawable + LEVELS + WORD * level, VIRTUAL) else {
             continue;
         };
-        let count = usize::from(half(v, l + MODEL_COUNT)?);
+        let count = usize::from(u16_at(v, l + MODEL_COUNT).ok()?);
         if count == 0 {
             continue;
         }
         let list = to(v, l, VIRTUAL)?;
         for m in 0..count {
             let model = to(v, list + WORD * m, VIRTUAL)?;
-            let n = usize::from(half(v, model + GEOMETRY_COUNT)?);
+            let n = usize::from(u16_at(v, model + GEOMETRY_COUNT).ok()?);
             if (level, m) == (at.level, at.model) && at.geometry < n {
                 place = Some(before + at.geometry);
             }
@@ -140,11 +136,6 @@ pub fn row0(v: &[u8], at: GeometryAt) -> Option<usize> {
     }
     let row = to(v, table, VIRTUAL)?;
     Some(row + ROW0_BYTES * place?)
-}
-
-fn half(v: &[u8], at: usize) -> Option<u16> {
-    let bytes = v.get(at..at + 2)?;
-    Some(u16::from_le_bytes(bytes.try_into().ok()?))
 }
 
 #[cfg(test)]

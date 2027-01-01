@@ -14,6 +14,7 @@
 
 use super::parts::s21_kind;
 use super::{Base, Car, RowSet, Rows};
+use crate::le::le32;
 use crate::names::PartKind;
 
 /// What of a car an s21 car carries.
@@ -293,12 +294,6 @@ pub struct Item {
 pub struct Moved {
     pub items: Items,
     pub align: u32,
-}
-
-/// `n` as the little-endian `u32` the s21 files count in (saturated).
-#[must_use]
-pub fn le32(n: usize) -> [u8; size_of::<u32>()] {
-    u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes()
 }
 
 impl Items {

@@ -17,7 +17,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::bytes::{
-    ALIGN, Error, R, U32, U64, bytes_at, pad, put, rd16, rd32, rd64, rdn, span, u32_of, us,
+    ALIGN, Error, R, U32, U64, bytes_at, pad, put, put16, put32, put64, rdn, span, u16_at, u32_at,
+    u32_of, u64_at, us,
 };
 use crate::ir::s21::{Block, Fragment, Place, WALK_ENTRY, WalkEntry};
 
@@ -125,7 +126,7 @@ fn address(o: usize) -> R<u64> {
 
 /// The offset of the address at `at` of `d`.
 fn ptr(d: &[u8], at: usize) -> R<usize> {
-    let v = rd64(d, at)?;
+    let v = u64_at(d, at)?;
     offset(v)
 }
 
@@ -157,18 +158,6 @@ fn u16_of(v: usize) -> R<u16> {
     u16::try_from(v).map_err(|_| Error::Size)
 }
 
-fn put16(d: &mut [u8], at: usize, v: u16) -> R<()> {
-    put(d, at, &v.to_le_bytes())
-}
-
-fn put32(d: &mut [u8], at: usize, v: u32) -> R<()> {
-    put(d, at, &v.to_le_bytes())
-}
-
-fn put64(d: &mut [u8], at: usize, v: u64) -> R<()> {
-    put(d, at, &v.to_le_bytes())
-}
-
 /// A block: type, size, address.
 type Row = (u32, usize, u64);
 
@@ -178,13 +167,13 @@ type Row = (u32, usize, u64);
 /// The table is cut short.
 pub fn rows(d: &[u8]) -> R<Vec<Row>> {
     let t = ptr(d, BLOCKS_AT)?;
-    (0..usize::from(rd16(d, BLOCK_COUNT_AT)?))
+    (0..usize::from(u16_at(d, BLOCK_COUNT_AT)?))
         .map(|k| {
             let at = t + ROW * k;
             Ok((
-                rd32(d, at)?,
+                u32_at(d, at)?,
                 rdn(d, at + ROW_SIZE)?,
-                rd64(d, at + ROW_ADDRESS)?,
+                u64_at(d, at + ROW_ADDRESS)?,
             ))
         })
         .collect()
@@ -200,7 +189,7 @@ pub type Schemas = BTreeMap<u32, (usize, Vec<[u32; 4]>)>;
 pub fn schemas(d: &[u8]) -> R<Schemas> {
     let t = ptr(d, SCHEMAS_AT)?;
     let mut out = BTreeMap::new();
-    for k in 0..usize::from(rd16(d, SCHEMA_COUNT_AT)?) {
+    for k in 0..usize::from(u16_at(d, SCHEMA_COUNT_AT)?) {
         let a = t + SCHEMA_ROW * k;
         let fields_at = ptr(d, a + SCHEMA_FIELDS)?;
         let count = rdn(d, a + SCHEMA_FLAGS)? >> FIELD_COUNT_SHIFT;
@@ -208,15 +197,15 @@ pub fn schemas(d: &[u8]) -> R<Schemas> {
             .map(|i| {
                 let f = fields_at + FIELD * i;
                 Ok([
-                    rd32(d, f)?,
-                    rd32(d, f + U32)?,
-                    rd32(d, f + 2 * U32)?,
-                    rd32(d, f + FIELD - U32)?,
+                    u32_at(d, f)?,
+                    u32_at(d, f + U32)?,
+                    u32_at(d, f + 2 * U32)?,
+                    u32_at(d, f + FIELD - U32)?,
                 ])
             })
             .collect::<R<Vec<_>>>()?;
         let size = rdn(d, a + SCHEMA_SIZE)?;
-        out.insert(rd32(d, a)?, (size, fields));
+        out.insert(u32_at(d, a)?, (size, fields));
     }
     Ok(out)
 }
@@ -236,13 +225,13 @@ fn register(d: &[u8]) -> R<Register> {
         .ok_or(Error::Register("no root block"))?;
     let root = offset(root_row.2)?;
     let n = rdn(d, root + ROOT_COUNT)?;
-    let list_ref = rd64(d, root + ROOT_LIST)?;
+    let list_ref = u64_at(d, root + ROOT_LIST)?;
     let (block, at) = split_ref(list_ref)?;
     let row = rows
         .get(block)
         .ok_or(Error::Register("a reference to no block"))?;
     let at = offset(row.2)? + at;
-    let list = (0..n).map(|i| rd64(d, at + U64 * i)).collect::<R<_>>()?;
+    let list = (0..n).map(|i| u64_at(d, at + U64 * i)).collect::<R<_>>()?;
     Ok(Register { rows, root, list })
 }
 
@@ -303,7 +292,7 @@ pub fn record_names(schemas: &Schemas, f: &Fragment) -> R<Vec<u32>> {
             continue;
         };
         let at = us(p.at)? + us(field[FIELD_OFFSET])?;
-        let name = rd32(&block.bytes, at)?;
+        let name = u32_at(&block.bytes, at)?;
         if name != 0 && seen.insert(name) {
             out.push(name);
         }
@@ -320,7 +309,7 @@ fn relocate(data: &mut [Vec<u8>], fixes: &[Place], base: usize) -> R<()> {
         let block = data
             .get_mut(bt)
             .ok_or(Error::Register("a fix-up outside the fragment"))?;
-        let v = rd64(block, bo)?;
+        let v = u64_at(block, bo)?;
         let to = us(v & REF_BLOCK)?;
         check(
             (1..=blocks).contains(&to),
@@ -440,7 +429,7 @@ fn walk(
 
 /// Where the references to blocks added after the first `nb` lie, as offsets (s21build `refs`).
 fn refs(z: &[u8], r: &[Row], s: &Schemas, nb: usize) -> R<BTreeSet<usize>> {
-    let ok = |o: usize| rd64(z, o).is_ok_and(|v| added_ref(r, nb, v));
+    let ok = |o: usize| u64_at(z, o).is_ok_and(|v| added_ref(r, nb, v));
     let mut l = BTreeSet::new();
     for &(t, k, q) in r {
         let a = offset(q)?;
@@ -575,13 +564,13 @@ fn holes(
         let mut x = hole.to_vec();
         let lim = TABLE_SLACK.min((b - a).saturating_sub(TABLE_SLACK - 1));
         let hit = (0..lim).step_by(HALF_ALIGN).any(|g| {
-            rd32(out, a + g).is_ok_and(|t| t == first_type)
-                && rd32(out, a + g + U32).is_ok_and(|n| us(n).is_ok_and(|n| n == first_size))
+            u32_at(out, a + g).is_ok_and(|t| t == first_type)
+                && u32_at(out, a + g + U32).is_ok_and(|n| us(n).is_ok_and(|n| n == first_size))
         });
         if hit {
             let g = (0..TABLE_SLACK)
                 .step_by(HALF_ALIGN)
-                .find(|&g| rd32(out, a + g).is_ok_and(|t| t == first_type))
+                .find(|&g| u32_at(out, a + g).is_ok_and(|t| t == first_type))
                 .unwrap_or(0);
             old_table = Some(a + g);
             items.push((a + g, a + g + ROW * nb, Item::Table));
@@ -649,11 +638,13 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
     } = blocks(out, &r, &s, nb, whole)?;
     let heads: Vec<usize> = [SCHEMAS_AT, ENUMS_AT, THIRD_AT]
         .into_iter()
-        .filter(|&o| rd64(out, o).is_ok_and(|v| (BASE..address(size).unwrap_or(BASE)).contains(&v)))
+        .filter(|&o| {
+            u64_at(out, o).is_ok_and(|v| (BASE..address(size).unwrap_or(BASE)).contains(&v))
+        })
         .collect();
     let cut = heads
         .iter()
-        .map(|&o| rd64(out, o).and_then(offset))
+        .map(|&o| u64_at(out, o).map_err(Error::from).and_then(offset))
         .collect::<R<Vec<_>>>()?
         .into_iter()
         .min()
@@ -728,7 +719,7 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
             .position(|(x, &a)| a <= o && o < a + x.1)
             .ok_or(Error::Register("a reference outside the blocks"))?;
         let (j, base) = place.get(&i).copied().unwrap_or((i, 0));
-        let v = rd64(out, o)?;
+        let v = u64_at(out, o)?;
         let (to, at) = split_ref(v)?;
         let &(jj, off) = place
             .get(&to)
@@ -789,7 +780,7 @@ fn close(out: &[u8], mut z: Vec<u8>, ends: &Closing<'_>) -> R<Vec<u8>> {
     z.extend(span(out, cut..end)?);
     let moved = |v: u64| -> R<u64> { address(offset(v)? - cut + b) };
     for &o in heads {
-        let v = rd64(out, o)?;
+        let v = u64_at(out, o)?;
         let v = moved(v)?;
         put64(&mut z, o, v)?;
     }
@@ -803,13 +794,13 @@ fn close(out: &[u8], mut z: Vec<u8>, ends: &Closing<'_>) -> R<Vec<u8>> {
         (SCHEMAS_AT, SCHEMA_COUNT_AT, SCHEMA_ROW, SCHEMA_FIELDS),
         (ENUMS_AT, ENUM_COUNT_AT, ENUM_ROW, ENUM_POINTER),
     ] {
-        let q = rd64(&z, head)?;
+        let q = u64_at(&z, head)?;
         if !(BASE..address(z.len())?).contains(&q) {
             continue;
         }
-        for k in 0..usize::from(rd16(&z, count)?) {
+        for k in 0..usize::from(u16_at(&z, count)?) {
             let o = offset(q)? + step * k + at;
-            let v = rd64(&z, o)?;
+            let v = u64_at(&z, o)?;
             if (BASE..address(size)?).contains(&v) {
                 let at = offset(v)?;
                 check(at >= cut, "a table pointing before the tables")?;
@@ -843,16 +834,16 @@ pub fn walk_merge(d: &[u8], entries: &[WalkEntry]) -> R<Vec<u8>> {
     let b = rows(d)?;
     check(b.iter().map(|x| x.0).eq(WALK_TYPES), "not the walk list")?;
     let root = offset(b[1].2)?;
-    let one = rd64(d, root)?;
-    let n = usize::from(rd16(d, root + WALK_COUNT)?);
-    let c = usize::from(rd16(d, root + WALK_CAPACITY)?);
+    let one = u64_at(d, root)?;
+    let n = usize::from(u16_at(d, root + WALK_COUNT)?);
+    let c = usize::from(u16_at(d, root + WALK_CAPACITY)?);
     check(
         one == 1 && n == c && n * WALK_ENTRY == b[0].1,
         "the walk list's root",
     )?;
     let at0 = offset(b[0].2)?;
     let mut e: Vec<[u8; WALK_ENTRY]> = (0..n)
-        .map(|i| bytes_at(d, at0 + WALK_ENTRY * i))
+        .map(|i| bytes_at(d, at0 + WALK_ENTRY * i).map_err(Error::from))
         .collect::<R<_>>()?;
     let mut keys: BTreeSet<[u8; WALK_KEY]> = e.iter().map(walk_key).collect();
     for x in entries.iter().map(|x| x.encode()) {
@@ -860,7 +851,7 @@ pub fn walk_merge(d: &[u8], entries: &[WalkEntry]) -> R<Vec<u8>> {
             e.push(x);
         }
     }
-    e.sort_by_key(|x| rd64(x, 0).unwrap_or_default());
+    e.sort_by_key(|x| u64_at(x, 0).unwrap_or_default());
     let m = e.len();
     if m == n {
         return Ok(d.to_vec());

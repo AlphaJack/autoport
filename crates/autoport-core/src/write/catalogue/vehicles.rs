@@ -177,7 +177,8 @@ pub(super) fn apply(
         match &s.value {
             Value::Enum(entry) => {
                 kind(&[T_ENUM])?;
-                put32(row, off, t.enum_value(extra, entry)?);
+                let v = t.enum_value(extra, entry)?;
+                put32(row, off, v)?;
             }
             Value::I32(v) => {
                 kind(&[T_I32])?;
@@ -198,7 +199,7 @@ pub(super) fn apply(
             }
             Value::Hash(key) => {
                 kind(&[T_HASH])?;
-                put32(row, off, *key);
+                put32(row, off, *key)?;
             }
         }
     }

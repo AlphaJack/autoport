@@ -14,6 +14,7 @@ use crate::ir::s21::{
     WalkEntry,
 };
 pub use crate::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
+use crate::le;
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
@@ -123,10 +124,8 @@ pub fn diff(d: &[u8]) -> Result<Diff, Error> {
     let wrong = || Error::Diff("S21DIFF1 of the wrong length");
     let outside = || Error::Diff("a change outside");
     let bytes = |at: usize, n: usize| d.get(at..at.checked_add(n)?);
-    let u32_at =
-        |at: usize| -> Option<u32> { Some(u32::from_le_bytes(bytes(at, U32)?.try_into().ok()?)) };
-    let u64_at =
-        |at: usize| -> Option<u64> { Some(u64::from_le_bytes(bytes(at, U64)?.try_into().ok()?)) };
+    let u32_at = |at: usize| le::u32_at(d, at).ok();
+    let u64_at = |at: usize| le::u64_at(d, at).ok();
     let size = u64_at(DIFF_SIZE).ok_or_else(wrong)?;
     let fnv = u64_at(DIFF_FNV).ok_or_else(wrong)?;
     let count = u32_at(DIFF_COUNT).ok_or_else(wrong)?;
@@ -165,10 +164,7 @@ pub fn fragment(f: &[u8]) -> Result<Fragment, Error> {
         return Err(Error::Fragment("not an S21REG01 file"));
     }
     let outside = || Error::Fragment("an S21REG01 block outside");
-    let u32_at = |at: usize| -> Result<u32, Error> {
-        let b = f.get(at..at + U32).ok_or_else(outside)?;
-        Ok(u32::from_le_bytes(b.try_into().map_err(|_| outside())?))
-    };
+    let u32_at = |at: usize| le::u32_at(f, at).map_err(|_| outside());
     let count = |at: usize| usize::try_from(u32_at(at)?).map_err(|_| outside());
     let (blocks, records, fixes) = (
         count(FRAGMENT_TYPES)?,
@@ -344,13 +340,10 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
     let cut = || Error::Patch("cut short".into());
     let bytes = |o: usize, n: usize| b.get(o..o + n).ok_or_else(cut);
     let u32_at = |o: usize| -> Result<usize, Error> {
-        let raw: [u8; U32] = bytes(o, U32)?.try_into().map_err(|_| cut())?;
-        usize::try_from(u32::from_le_bytes(raw)).map_err(|_| cut())
+        let v = le::u32_at(b, o).map_err(|_| cut())?;
+        usize::try_from(v).map_err(|_| cut())
     };
-    let u64_at = |o: usize| -> Result<u64, Error> {
-        let raw: [u8; U64] = bytes(o, U64)?.try_into().map_err(|_| cut())?;
-        Ok(u64::from_le_bytes(raw))
-    };
+    let u64_at = |o: usize| le::u64_at(b, o).map_err(|_| cut());
     if !b.starts_with(PATCH_MAGIC) {
         return Err(Error::Patch("no magic".into()));
     }
@@ -715,12 +708,8 @@ pub fn dll_files(dll: &[u8]) -> Result<Vec<(String, std::ops::Range<usize>)>, Er
 /// A 64-bit PE image's sections: (virtual address with the image base, virtual size, file offset,
 /// file size).
 fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
-    let u16_at = |o: usize| Some(u16::from_le_bytes(dll.get(o..o + 2)?.try_into().ok()?));
-    let u32_at = |o: usize| {
-        Some(u32::from_le_bytes(
-            dll.get(o..o + size_of::<u32>())?.try_into().ok()?,
-        ))
-    };
+    let u16_at = |o: usize| le::u16_at(dll, o).ok();
+    let u32_at = |o: usize| le::u32_at(dll, o).ok();
     if dll.get(..2)? != b"MZ" {
         return None;
     }
@@ -730,7 +719,7 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
         return None;
     }
     let base_at = pe + IMAGE_BASE;
-    let base = u64::from_le_bytes(dll.get(base_at..base_at + U64)?.try_into().ok()?);
+    let base = le::u64_at(dll, base_at).ok()?;
     let count = usize::from(u16_at(pe + SECTION_COUNT)?);
     let first = pe + OPTIONAL + usize::from(u16_at(pe + OPTIONAL_SIZE)?);
     (0..count)
