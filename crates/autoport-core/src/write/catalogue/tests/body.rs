@@ -225,7 +225,7 @@ fn table(tail: usize) -> Vec<u8> {
         (POOL_HASHES, keys),
         (APPEARANCE.tag, app),
         (PRESET.tag, pre),
-        (GROUP.tag, vec![grp].concat()),
+        (GROUP.tag, grp),
         (MODEL.tag, model),
         (VISUAL.tag, visuals),
         (PART.tag, parts),

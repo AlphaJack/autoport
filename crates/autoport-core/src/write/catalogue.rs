@@ -28,6 +28,7 @@ use crate::hash::{joaat_exact, name_hash};
 use crate::ir::s21::Fragment;
 use vicerpf_core::rpf::Entry;
 
+mod added;
 mod body;
 mod cloning;
 mod errors;

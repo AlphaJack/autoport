@@ -29,10 +29,11 @@ pub enum Value {
     Body(Body),
 }
 
-/// A Vehicle Forge package's own body: the donor's body visual and body part cloned under the
-/// car's name, one appearance with the fewest donor parts (its roof, damage options and plates
-/// taken off), and the presets that choose the body, their optional roof, damage, plate and wheel
-/// choices set to none.
+/// A Vehicle Forge package's own body.
+///
+/// The donor's body visual and body part cloned under the car's name, one appearance with the
+/// fewest donor parts (its roof, damage options and plates taken off), and the presets that
+/// choose the body, their optional roof, damage, plate and wheel choices set to none.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Body {
     /// Donor attachments taken off the body part, by their name after `<donor>_` (`omitVisuals`).

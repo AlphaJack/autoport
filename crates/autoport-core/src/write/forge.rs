@@ -28,9 +28,11 @@ pub enum Error {
 /// its body and wheel header under the car's name.
 const CLASS_FILE: &str = "/vehicleclass.zmt";
 
-/// `edits` put in the copy's files: the handling values in its handling patch, the names in its
-/// American English labels, which stand for every language's, and the donor's wheel header taken
-/// out of its class file when Vehicle Forge binds none.
+/// `edits` put in the copy's files.
+///
+/// The handling values go in its handling patch, the names in its American English labels,
+/// which stand for every language's, and the donor's wheel header comes out of its class file
+/// when Vehicle Forge binds none.
 ///
 /// # Errors
 /// The copied record has no such field, or the copy's labels or class file don't read.

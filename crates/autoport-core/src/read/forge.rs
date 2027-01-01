@@ -410,14 +410,14 @@ mod tests {
         assert_eq!(b.omit, ["aerial_lr_mnt_02"]);
         assert_eq!(b.induction, Induction::Off);
         assert_eq!(b.wheels, ["rims", "calipers"]);
-        for bad in [
+        for other in [
             serde_json::json!({"importedWheelAssembly": ["calipers"]}),
             serde_json::json!({"importedWheelAssembly": ["rims", "rims"]}),
             serde_json::json!({"importedWheelAssembly": ["spokes", "tyres"]}),
             serde_json::json!({"importedWheelAssembly": []}),
             serde_json::json!({"omitVisuals": "roof"}),
         ] {
-            assert!(body_of(bad).is_err());
+            assert!(body_of(other).is_err());
         }
         let header = |j: Json| edits(&Manifest::from(j)).unwrap().wheel_header;
         assert_eq!(header(serde_json::json!({})), WheelHeader::Off);
