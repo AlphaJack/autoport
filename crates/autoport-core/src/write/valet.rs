@@ -9,7 +9,7 @@
 //! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`crate::sound`);
 //! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
 //!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
-//!   its pieces kept on rather than the joints named ([`runtimes`]);
+//!   its pieces kept on rather than the joints named ([`put_runtime`]);
 //! - `valet_glow.txt`: the car's [`Glow`](crate::ir::glow::Glow) node, its points of light,
 //!   which the s21 writer puts in the car's model item of its models fragment
 //!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
