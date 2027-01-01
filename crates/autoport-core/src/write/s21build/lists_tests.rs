@@ -70,32 +70,35 @@ fn cars_go_on_the_three_lists_once() {
 }
 
 #[test]
-fn a_fragment_appends_parts_and_array_items() {
+fn an_append_adds_parts_and_array_items() {
     let d = car_list();
-    let mut f = FRAGMENT_MAGIC.to_vec();
-    // one part (8 bytes to block 0), one fix-up in it, one array of one item, no move
-    for v in [1u32, 1, 1, 0] {
-        f.extend(v.to_le_bytes());
-    }
-    for v in [0u32, 8] {
-        f.extend(v.to_le_bytes());
-    }
-    f.extend([0u8; 8]);
-    // the fix-up: at 0 of block 0's part, a reference to its own start
-    for v in [0u32, 0, 0, 0] {
-        f.extend(v.to_le_bytes());
-    }
-    // the cars' array (block 4, 0-based, at 64): one item, no fix-ups
-    for v in [4u32, 64, 16, 1] {
-        f.extend(v.to_le_bytes());
-    }
-    f.extend(short("bcps"));
-    f.extend(0u32.to_le_bytes());
-    let m = psin_append(&d, &[f.clone()]).unwrap();
+    let place = |block, at| Place { block, at };
+    // one part (8 bytes to block 0) with a reference at 0 to its own start, one item of the cars'
+    // array (block 4, 0-based, at 64), no move
+    let mut f = Append {
+        parts: vec![s21::Part {
+            block: 0,
+            bytes: vec![0; 8],
+        }],
+        fixes: vec![s21::Reference {
+            from: place(0, 0),
+            to: place(0, 0),
+        }],
+        appended: vec![s21::Items {
+            array: place(4, 64),
+            size: 16,
+            items: vec![s21::Item {
+                bytes: short("bcps"),
+                references: Vec::new(),
+            }],
+        }],
+        moved: Vec::new(),
+    };
+    let m = psin_append(&d, std::slice::from_ref(&f)).unwrap();
     assert_eq!(names(&m).unwrap(), ["fast", "bcps"]);
     let p = parse(&m).unwrap();
     assert_eq!(rd64(&p.blocks[0], 32).unwrap(), 1 | 32 << REF_SHIFT);
-    f.push(0);
+    f.parts[0].block = 99;
     assert!(psin_append(&d, &[f]).is_err());
 }
 
@@ -104,7 +107,7 @@ fn tints_and_rigs_take_the_cars_items() {
     let tints = b"<x>\r\n  <data>\r\n    <Item><a /></Item>\r\n  </data>\r\n</x>";
     let flat = tints_unindented(tints);
     assert!(flat.starts_with(b"<x>\r\n<data>"));
-    let m = tints_merge(&flat, &[b"<Item>b</Item>\r\n".to_vec()]).unwrap();
+    let m = tints_merge(&flat, &["<Item>b</Item>\r\n".to_owned()]).unwrap();
     let text = String::from_utf8(m).unwrap();
     assert!(text.contains("<Item><a /></Item>\r\n<Item>b</Item>\r\n</data>"));
     assert!(tints_merge(b"<data></data>", &[]).is_err());

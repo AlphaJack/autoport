@@ -17,8 +17,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
-use autoport_core::model::{Component, Format, Pack, Support};
-use autoport_core::plan::plan;
+use autoport_core::ir::Format;
+use autoport_core::model::{Component, Pack, Support};
+use autoport_core::plan::{assets, plan};
 use autoport_core::{load_packs, rebuild_decoded, write::apply, write::metadata, write::package};
 use autoport_io::Disk;
 use sha2::{Digest, Sha256};
@@ -730,7 +731,7 @@ fn every_layout_end_to_end() {
     );
 
     // The VISE package: stream files by pack, textures apart, nothing that waits.
-    let staged = package::collect(&Disk, &packs, &plan);
+    let staged = package::stage(&assets::cars(&Disk, &packs, &plan));
     let names: Vec<&str> = staged
         .iter()
         .map(|s| s.rel.rsplit('/').next().unwrap())
@@ -776,7 +777,7 @@ fn every_layout_end_to_end() {
 
     // cars-metadata.json: the stock cars replaced, once each.
     let doc: serde_json::Value =
-        serde_json::from_str(&metadata::render(&packs, &plan.kept)).unwrap();
+        serde_json::from_str(&metadata::render(&plan.listed(&plan.kept))).unwrap();
     let models: Vec<&str> = doc["cars"]
         .as_array()
         .unwrap()

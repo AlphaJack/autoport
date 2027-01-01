@@ -12,15 +12,17 @@ use std::path::{Path, PathBuf};
 use crate::cache::Cache;
 use crate::error::FileError;
 use crate::files::{Changes, Files, Host, Op};
-use crate::model::{Component, Format, Pack, Support};
+use crate::game::OpenError;
+use crate::game::find_game_file;
+use crate::ir::Format;
+use crate::model::{Component, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
-use crate::read::formats::{ctex, dfx2, opensix, patches_txt, text, vrv1};
-use crate::read::game::OpenError;
-use crate::read::game::find_game_file;
+use crate::read::formats::{ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::Below as _;
 use crate::span::Span;
-use crate::write::rebuild::RebuildError;
-use crate::{hash, read::game, read::scan, read::stock};
+use crate::write::apply::Serve;
+use crate::write::rebuild::{RebuildError, Rebuilt};
+use crate::{game, game::stock, hash, read::scan, text};
 use fixes::Bases;
 
 mod fixes;
@@ -222,8 +224,13 @@ fn run(
                     })
                 }
                 Format::OpenSixLite | Format::OpenSixFix if !cars_built => {
-                    { redirects(host, c, game_dir, cache, (&mut game, bases)) }
-                        .map(|n| format!("{n} redirected entries rebuilt as files"))
+                    { redirects(host, c, game_dir, cache, (&mut game, bases)) }.map(|r| {
+                        let ranges = match r.ranges {
+                            0 => String::new(),
+                            n => format!(", {n} byte ranges of tables named by key"),
+                        };
+                        format!("{} redirected entries rebuilt as files{ranges}", r.files)
+                    })
                 }
                 Format::CzftReplace
                     if waits_for_car == cars_built
@@ -542,14 +549,14 @@ fn recipe(
 }
 
 /// Rebuilds the entries an `OpenSix` Lite component (one section of the list) redirects, a car
-/// fix's over the data of the pack it fixes (`bases`); the number of files.
+/// fix's over the data of the pack it fixes (`bases`).
 fn redirects(
     host: &dyn Host,
     c: &mut Component,
     game_dir: &Path,
     cache: Cache<'_>,
     (game, bases): (&mut Game, &Bases),
-) -> Result<usize, Error> {
+) -> Result<Rebuilt, Error> {
     let (lite, files, edits) = fixes::inputs(host, c, bases)?;
     let section = (lite.section(&c.label)).ok_or(Error::OpenSix(opensix::Error::NoRedirects))?;
     let key = hash::name_hash(&format!("{}#{}", c.path.to_string_lossy(), c.label));
@@ -567,13 +574,54 @@ fn redirects(
             c.replaces.push(m);
         }
     }
+    c.notes.extend(r.notes.iter().cloned());
     c.built = Some(out);
-    Ok(r.files)
+    Ok(r)
+}
+
+/// The byte ranges of the redirected tables of every kept `OpenSix` Lite component of `packs`
+/// ([`crate::write::rebuild::SERVE`]), but those over a range of `taken` (the shared tables'),
+/// with a line for the log for each component that loses some.
+pub(crate) fn redirect_ranges(
+    fs: &dyn Files,
+    packs: &[Pack],
+    plan: &crate::plan::Plan,
+    taken: &[Serve],
+) -> (Vec<Serve>, Vec<String>) {
+    let over = |s: &Serve| {
+        let end = s.offset + s.bytes.len() as u64;
+        (taken.iter()).any(|t| {
+            t.file.eq_ignore_ascii_case(&s.file)
+                && t.offset < end
+                && s.offset < t.offset + t.bytes.len() as u64
+        })
+    };
+    let (mut out, mut log) = (Vec::new(), Vec::new());
+    for at in &plan.kept {
+        let (pack, c) = (&packs[at.pack], &packs[at.pack].components[at.component]);
+        let redirects = matches!(c.format, Format::OpenSixLite | Format::OpenSixFix);
+        let (true, Support::Ready, Some(built)) = (redirects, &c.support, &c.built) else {
+            continue;
+        };
+        let (kept, lost): (Vec<Serve>, Vec<Serve>) = crate::write::rebuild::served(fs, built)
+            .into_iter()
+            .partition(|s| !over(s));
+        if !lost.is_empty() {
+            log.push(format!(
+                "{} / {}: {} byte ranges of its tables left out; the new cars' shared tables change the same bytes",
+                pack.id,
+                c.label,
+                lost.len()
+            ));
+        }
+        out.extend(kept);
+    }
+    (out, log)
 }
 
 /// Stock models whose resources (`<model>.zft`, `_hi`, `_mid`, `_lo`) are in `dir`.
 pub(crate) fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
-    let mut out: Vec<String> = scan::files_under(fs, dir)
+    let mut out: Vec<String> = crate::files::files_under(fs, dir)
         .iter()
         .filter_map(|f| f.file_stem()?.to_str().map(str::to_owned))
         .filter_map(|stem| {
@@ -590,7 +638,7 @@ pub(crate) fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
 
 /// The `.ctex` files of a Czft folder (not its add-ons in `new/`).
 fn ctex_files(fs: &dyn Files, dir: &Path) -> Vec<PathBuf> {
-    scan::files_under(fs, dir)
+    crate::files::files_under(fs, dir)
         .into_iter()
         .filter(|f| {
             f.extension()
@@ -607,7 +655,7 @@ fn read_pools(fs: &dyn Files, game_dir: &Path) -> Vec<(String, ctex::Pool)> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for f in scan::files_under(fs, &dir) {
+    for f in crate::files::files_under(fs, &dir) {
         let is_pool = f
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"));
@@ -638,11 +686,11 @@ fn textures(
     let out = out_dir(cache, "textures", c);
     let mut inputs = files.clone();
     if let Some(d) = find_game_file(host, game_dir, POOLS) {
-        inputs.extend(scan::files_under(host, &d));
+        inputs.extend(crate::files::files_under(host, &d));
     }
     let inputs = stamp(host, &inputs);
     let (converted, names) = if fresh(host, &out, &inputs) {
-        let converted = scan::files_under(host, &out)
+        let converted = crate::files::files_under(host, &out)
             .iter()
             .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
             .count();
@@ -826,7 +874,7 @@ mod tests {
         let c = of(&packs, Format::CzftReplace);
         assert_eq!(c.support, Support::Ready, "{log:?}");
         let t = of(&packs, Format::ViseTextures);
-        let staged: Vec<PathBuf> = scan::files_under(&host, &t.path)
+        let staged: Vec<PathBuf> = crate::files::files_under(&host, &t.path)
             .into_iter()
             .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
             .collect();
@@ -837,7 +885,7 @@ mod tests {
         build(&host, &mut again, game_dir, cache);
         assert_eq!(of(&again, Format::CzftReplace).support, Support::Ready);
         let plan = crate::plan::plan(&again);
-        let files = crate::write::package::collect(&host, &again, &plan);
+        let files = crate::write::package::stage(&crate::plan::assets::cars(&host, &again, &plan));
         assert!(files.iter().any(|s| s.rel.starts_with("textures/")
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));

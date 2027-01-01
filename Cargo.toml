@@ -31,7 +31,14 @@ missing_debug_implementations = "warn"
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
-undocumented_unsafe_blocks = "allow"
+# Every unsafe block, all in the host crates' FFI, says why it holds. A host crate runs in the
+# game's process, where output goes nowhere and exiting or leaking takes the game with it: it logs.
+# The CLI and the benches print, which is their output (each crate expects it at its root).
+undocumented_unsafe_blocks = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+exit = "deny"
+mem_forget = "deny"
 mod_module_files = "deny"
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"

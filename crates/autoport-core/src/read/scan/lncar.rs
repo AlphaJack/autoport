@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use super::COPY;
 use super::names::lower_name;
 use crate::files::Files;
-use crate::model::{CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Support};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::lncar::{self, Switches};
 
 pub(super) use lncar::FILE;

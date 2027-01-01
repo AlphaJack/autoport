@@ -41,6 +41,23 @@ version_group = "autoport"
 
 # Only tests: nothing to release.
 [[package]]
+name = "autoport-io"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-converter"
+version_group = "autoport"
+
+# Vendored: not ours to release.
+[[package]]
+name = "vicerpf-core"
+release = false
+
+[[package]]
+name = "vicerpf-cars"
+release = false
+
+[[package]]
 name = "autoport-conventions"
 release = false
 

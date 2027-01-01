@@ -19,6 +19,7 @@
 
 use std::fmt;
 
+use crate::foreign::Held;
 use crate::hash::name_hash;
 use crate::signature::{self, Section};
 use vicerpf_core::hash::joaat;
@@ -77,6 +78,8 @@ pub enum Error {
     Taken,
     /// The host gave no game image.
     NoImage,
+    /// Another mod's patch is over the code or the call, read: left to it.
+    Held(Held),
 }
 
 impl fmt::Display for Error {
@@ -93,6 +96,10 @@ impl fmt::Display for Error {
             Self::Refused(how) => write!(f, "{how} failed"),
             Self::Taken => f.write_str("another mod patches the sound lookup's call; left to it"),
             Self::NoImage => f.write_str("the host gave no game image"),
+            Self::Held(h) => write!(
+                f,
+                "another mod patches the sound lookup's call: {h}; left to it"
+            ),
         }
     }
 }
@@ -358,7 +365,9 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
+    use crate::foreign::{self, Kind, LOOK};
     use crate::signature::tests::{image, reader};
+    use crate::span::Span;
 
     /// A made-up game: the pattern at 0x40 of its code, its call going to a function at 0x100.
     fn game(function: [u8; PROLOGUE.len()]) -> Vec<u8> {
@@ -414,6 +423,41 @@ mod tests {
             Err(Error::Scan(signature::Error::Found(2)))
         );
         assert_eq!(Call::read(0, [0x90; CALL_LEN]), Err(Error::NotCall));
+    }
+
+    /// A detour's jump over the code: not found, then found patched, read and named.
+    #[test]
+    fn a_jump_over_the_code_is_found_and_read() {
+        let mut b = game(PROLOGUE);
+        let at = 0x2040 + 4;
+        // jmp +0x1000_0000: out of the made-up image
+        b[at..at + CALL_LEN].copy_from_slice(&[0xE9, 0, 0, 0, 0x10]);
+        assert_eq!(call_in(&b), Err(Error::Scan(signature::Error::Found(0))));
+        let sections = signature::executable_sections(&b[..signature::HEADERS]).unwrap();
+        let rva = signature::find_patched(&sections, &PATTERN, reader(&b)).unwrap();
+        assert_eq!(rva, at);
+        let now: [u8; LOOK] = b[rva..rva + LOOK].try_into().unwrap();
+        let patch = foreign::classify(rva, now, |_| None);
+        assert_eq!(patch.kind, Kind::Jump);
+        assert!(patch.foreign(Span {
+            at: 0,
+            len: b.len()
+        }));
+        let held = Error::Held(Held {
+            rva,
+            patch,
+            module: Some("swap.asi".into()),
+        });
+        assert_eq!(
+            held.to_string(),
+            "another mod patches the sound lookup's call: a jump to 0x10002049 at game +0x2044, \
+             into swap.asi; left to it"
+        );
+        // the code as the game has it is no patch
+        assert_eq!(
+            signature::find_patched(&sections, &PATTERN, reader(&game(PROLOGUE))),
+            Err(signature::Error::Found(0))
+        );
     }
 
     #[test]

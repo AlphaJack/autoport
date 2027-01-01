@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use super::Error;
 use crate::files::Files;
-use crate::model::{Component, Format, Pack, Refusal, Support};
+use crate::ir::Format;
+use crate::model::{Component, Pack, Refusal, Support};
 use crate::read::formats::dfx2;
 use crate::read::formats::opensix::{self, Appended, Lite, Section};
 use crate::write::rebuild::FileEdits;
@@ -16,7 +17,7 @@ use crate::write::rebuild::FileEdits;
 /// came from (where its data may be).
 pub(super) struct Base {
     dir: PathBuf,
-    outer: Option<PathBuf>,
+    outer: Vec<PathBuf>,
 }
 
 /// The pack each fix is built over, by the fix's folder and section.
@@ -45,7 +46,7 @@ fn base_of(fs: &dyn Files, packs: &[Pack], fix: &Component) -> Option<((usize, u
             if c.format != Format::OpenSixLite || c.label != fix.label || !waits {
                 continue;
             }
-            let Ok(base) = opensix::read(fs, &c.path, c.outer.as_deref()) else {
+            let Ok(base) = opensix::read(fs, &c.path, &c.outer) else {
                 continue;
             };
             let has = |stem: &String| {
@@ -109,14 +110,14 @@ pub(super) fn inputs(
     bases: &Bases,
 ) -> Result<(Lite, Vec<Appended>, Vec<FileEdits>), Error> {
     if c.format != Format::OpenSixFix {
-        let mut lite = opensix::read(fs, &c.path, c.outer.as_deref()).map_err(Error::OpenSix)?;
+        let mut lite = opensix::read(fs, &c.path, &c.outer).map_err(Error::OpenSix)?;
         let files = std::mem::take(&mut lite.files);
         return Ok((lite, files, Vec::new()));
     }
     let key = (c.path.clone(), c.label.clone());
     let base = bases.get(&key).ok_or_else(|| Error::NotFixed(Vec::new()))?;
     let lite = opensix::read_list(fs, &c.path).map_err(Error::OpenSix)?;
-    let data = opensix::read(fs, &base.dir, base.outer.as_deref()).map_err(Error::OpenSix)?;
+    let data = opensix::read(fs, &base.dir, &base.outer).map_err(Error::OpenSix)?;
     Ok((lite, data.files, edits(fs, &c.path)?))
 }
 

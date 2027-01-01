@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use vicerpf_cars::modpack::{cut, resource_file, virt_of};
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, patch};
 use vicerpf_core::rpf::Entry;
@@ -12,9 +13,11 @@ use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, label
 use crate::error;
 use crate::files::Files;
 use crate::ir::{Asset, Car, Named, Patch};
-use crate::read::changeset::{CarFile, rename_paths};
+use crate::names;
 use crate::read::rows;
 use crate::span::Span;
+use crate::text::short_list;
+use crate::vise::changeset::{CarFile, rename_paths};
 
 /// A stock entry to change by other means than a vicerpf patch: s21 cars' shared tables
 /// (`s21cars.rs`).
@@ -191,7 +194,7 @@ fn installed(
         for (path, bytes) in *files {
             if path.strip_ext(patch::SUFFIX).is_some() {
                 // read into the cars' rows: `merged.patches`
-            } else if path.starts_with(rows::LANG) {
+            } else if path.starts_with(names::LANG) {
                 // read into the cars' rows: `merged.labels`
                 if rows::text_table(path).is_none() {
                     out.left_out
@@ -293,8 +296,8 @@ fn replace_whole(
 
 /// A vicerpf mod's new entry `new` among `files`, made like the stock entry its `<new>.like`
 /// (`like`) names: an add-on file by its name. vise-vfs reads a resource's sizes from its `RSC8`
-/// head, so a resource without one is left out, as is one the game has no `like` entry for, or of
-/// another type.
+/// head; a resource without one gets the stock entry's ([`headless`]). Left out: a raw one whose
+/// split fails its checks, one the game has no `like` entry for, and one of another type.
 fn like_entry(
     game: &mut Game,
     new: &str,
@@ -328,14 +331,83 @@ fn like_entry(
         ));
         return None;
     }
-    if stock.rsc.is_some() && read_loose(bytes).is_err() {
-        left_out.push(format!(
-            "{new}: left out; a resource with no RSC8 head, from which vise-vfs reads its sizes"
-        ));
-        return None;
-    }
     let name = new.rsplit('/').next().unwrap_or(new).to_owned();
-    Some((name, bytes.clone()))
+    if stock.rsc.is_none() || read_loose(bytes).is_ok() {
+        return Some((name, bytes.clone()));
+    }
+    match headless(stock, bytes, new) {
+        Ok(b) => Some((name, b)),
+        Err(e) => {
+            left_out.push(format!(
+                "{new}: left out; a resource with no RSC8 head, whose blocks it can't part as {at}'s: {e}"
+            ));
+            None
+        }
+    }
+}
+
+/// A new resource `bytes` with no `RSC8` head as a loose file, under the head of the stock entry it
+/// is made like (`stock`): a sized file (`VRES`) gives its own sizes; a raw one keeps the stock
+/// entry's physical length, the rest being its virtual block ([`raw_virt`]). `name` is its path.
+pub(super) fn headless(mut stock: Stock, bytes: &[u8], name: &str) -> R<Vec<u8>> {
+    let (virt, body) = resource_file(bytes.to_vec());
+    stock.virt = virt.map_or_else(|| raw_virt(&stock.entry, &body, name), Ok)?;
+    stock.bytes = body;
+    stock.loose()
+}
+
+/// Where a resource's virtual block is mapped: a pointer into it is this plus an offset.
+const VIRTUAL_BASE: u64 = 0x5000_0000;
+/// Where its physical block is mapped.
+const PHYSICAL_BASE: u64 = 0x6000_0000;
+/// The addresses each block's base starts.
+const BLOCK_SPAN: u64 = 0x1000_0000;
+/// The bytes of a pointer.
+const POINTER: usize = 8;
+
+/// The virtual block of a raw resource `body` over the stock entry `stock` (0: the stock entry's
+/// sizes), by vicerpf's rule (`modpack::virt_of`): the physical block keeps its length and the rest
+/// is virtual. Nothing in a raw file says where its blocks part, so when its length is not the stock
+/// entry's and there is a physical block the split is checked: every pointer in the virtual block
+/// points inside its block, and no part lies across two memory blocks (vicerpf's `cut`).
+fn raw_virt(stock: &Entry, body: &[u8], name: &str) -> R<u64> {
+    let virt = virt_of(stock, body.len()).map_err(Error::Vicerpf)?;
+    let same = usize::try_from(stock.size).is_ok_and(|size| size == body.len());
+    if stock.virt == 0 || stock.size == stock.virt || same {
+        return Ok(virt);
+    }
+    if let Some((at, target)) = stray_pointer(body, virt) {
+        return Err(Error::StrayPointer { at, target });
+    }
+    let kind = name
+        .rsplit_once('.')
+        .and_then(|(_, ext)| ext.get(1..))
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    cut(body, &kind, virt).map_or(Ok(virt), |why| Err(Error::Cut(why)))
+}
+
+/// The first pointer in the virtual block of `body` (its first `virt` bytes) past the end of the
+/// block it points into: (offset, pointer).
+fn stray_pointer(body: &[u8], virt: u64) -> Option<(usize, u64)> {
+    let phys = u64::try_from(body.len()).ok()?.checked_sub(virt)?;
+    let end = usize::try_from(virt).ok()?.min(body.len());
+    body[..end]
+        .as_chunks::<POINTER>()
+        .0
+        .iter()
+        .enumerate()
+        .find_map(|(i, word)| {
+            let target = u64::from_le_bytes(*word);
+            let inside = |(base, size): (u64, u64)| {
+                target
+                    .checked_sub(base)
+                    .filter(|offset| *offset < BLOCK_SPAN)
+                    .map(|offset| offset < size)
+            };
+            let outside = inside((VIRTUAL_BASE, virt)).or_else(|| inside((PHYSICAL_BASE, phys)));
+            (outside == Some(false)).then_some((i * POINTER, target))
+        })
 }
 
 /// What a mod's `stream/` file is in place of.
@@ -485,6 +557,7 @@ impl Game {
 
 /// The changed stock tables of [`install`], named for the package and for byte ranges.
 fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
+    let mut resized = Vec::new();
     for (path, s) in stock {
         let name = path.rsplit('/').next().unwrap_or(path).to_owned();
         let bytes = s.loose()?;
@@ -504,12 +577,32 @@ fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
             out.changed
                 .push((s.archive, s.entry.clone(), s.bytes.clone()));
         } else {
-            out.left_out.push(format!(
-                "{path}: not as byte ranges, its virtual block changes size"
-            ));
+            resized.push(path.as_str());
         }
     }
+    out.left_out.extend(resized_lines(&resized));
     Ok(())
+}
+
+/// The lines for the tables at `paths` left out of byte ranges, one per file name: every
+/// language's `global.zldbmt` is one line, with the archives it is in.
+fn resized_lines(paths: &[&str]) -> Vec<String> {
+    let mut by_name: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for path in paths {
+        let (archive, name) = path.rsplit_once('/').unwrap_or(("", path));
+        by_name.entry(name).or_default().push(archive.to_owned());
+    }
+    by_name
+        .into_iter()
+        .map(|(name, archives)| {
+            let subject = match archives.as_slice() {
+                [one] if one.is_empty() => name.to_owned(),
+                [one] => format!("{one}/{name}"),
+                many => format!("{name} in {} archives ({})", many.len(), short_list(many)),
+            };
+            format!("{subject}: not as byte ranges, its virtual block changes size")
+        })
+        .collect()
 }
 
 /// A changed stock table `path` under its file name, and under its path in `data.rpf`.
@@ -547,5 +640,41 @@ pub(super) fn stock_model(file: &str) -> bool {
         .strip_suffix("_hi")
         .or_else(|| stem.strip_suffix("_mid"))
         .unwrap_or(stem);
-    crate::read::stock::is_stock(car)
+    crate::game::stock::is_stock(car)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tables_left_out_are_one_line_per_name() {
+        let langs = [
+            "american",
+            "brazilian",
+            "french",
+            "german",
+            "italian",
+            "polish",
+            "russian",
+        ];
+        let mut paths: Vec<String> = langs
+            .iter()
+            .map(|l| format!("data.rpf/data/lang/{l}_final.rpf/global.zldbmt"))
+            .collect();
+        paths.push("packs.rpf/v.rpf/lights_and_vehicleinfo.zmt".into());
+        let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+        assert_eq!(
+            resized_lines(&refs),
+            [
+                "global.zldbmt in 7 archives (data.rpf/data/lang/american_final.rpf, \
+                 data.rpf/data/lang/brazilian_final.rpf, data.rpf/data/lang/french_final.rpf, \
+                 data.rpf/data/lang/german_final.rpf, data.rpf/data/lang/italian_final.rpf, \
+                 data.rpf/data/lang/polish_final.rpf and 1 more): not as byte ranges, its \
+                 virtual block changes size",
+                "packs.rpf/v.rpf/lights_and_vehicleinfo.zmt: not as byte ranges, its virtual \
+                 block changes size",
+            ]
+        );
+    }
 }

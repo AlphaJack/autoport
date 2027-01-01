@@ -20,7 +20,7 @@ use std::sync::Mutex;
 use std::{fmt, fs, io};
 
 use autoport_vise::entry::{self, Early};
-use autoport_vise::write::run::{self, Layout, Process, Vise};
+use autoport_vise::write::run::{self, Layout, Local, Process, Started, Vise};
 use pengvin_mod::events::{EVENT_EXCLUDE_SELF, Events};
 use pengvin_mod::{Host, LogLevel, NativeMod, Utf8, declare_mod};
 
@@ -129,6 +129,7 @@ impl Autoport {
         reason = "the host: this mod's data folder"
     )]
     fn start(host: Host) -> Result<Self, InitError> {
+        let clock = Started::now(Local::now());
         let data = PathBuf::from(host.data_dir());
         let game = PathBuf::from(host.title_dir());
         if data.as_os_str().is_empty() || game.as_os_str().is_empty() {
@@ -145,19 +146,20 @@ impl Autoport {
         };
         let none = |_: &str| None;
         let layout = layout(host, &data);
-        let mut done = run::run_with(&layout, &process, &none);
+        let mut done = run::run_with(&layout, &process, &none, &clock);
         if !done.sounds.is_empty() {
             // during init too: a call hook is staged before the game runs
             let hooked = sound::hook(host, done.sounds.clone());
             if let Err(e) = &hooked {
-                host.log(LogLevel::Warn, &format!("autoport: engine sound: {e}"));
+                host.log(LogLevel::Warn, &format!("{}engine sound: {e}", run::SOURCE));
             }
             done.sound(hooked);
         }
         host.log(
             LogLevel::Info,
             &format!(
-                "autoport: what loaded is in VISE's log and {}",
+                "{}what loaded is in VISE's log and {}",
+                run::SOURCE,
                 data.join(run::LOG_FILE).display()
             ),
         );

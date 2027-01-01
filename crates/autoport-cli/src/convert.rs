@@ -14,10 +14,10 @@ use autoport_converter::write::s21::switch::switch;
 use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
 use autoport_core::files::Files as _;
+use autoport_core::game::{Archives, Error as GameError, OpenError, loose};
 use autoport_core::ir::{self, Asset, Body, Car, ModelName, Named, Origin};
-use autoport_core::read::game::{Archives, Error as GameError, OpenError, loose};
 use autoport_core::read::v_meta;
-use autoport_core::write::{carcopy, s21cars};
+use autoport_core::write::{carcopy, catalogue, s21cars};
 use bytes::Bytes;
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser as _};
 use clap::{Args, ValueEnum};
@@ -365,10 +365,17 @@ fn matched(model: &str, body: Option<Body>, d: &Donor) -> Result<(), Failure> {
     }
 }
 
-/// What of `car` the output of `kind` leaves out, for the log.
+/// What of `car` the output of `kind` leaves out, for the log. An add-on's model values go in the
+/// register written for it (`make`), the rest as `ir::s21::parts` says.
 fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
     match kind {
-        Kind::Addon => ir::s21::parts(car).left,
+        Kind::Addon => {
+            let mut rest = car.clone();
+            rest.catalogue
+                .fields
+                .retain(|s| s.rows != catalogue::Rows::Model);
+            ir::s21::parts(&rest).left
+        }
         Kind::Replacement => {
             let unplaced = ir::vise::unplaced(car);
             if unplaced.is_empty() {

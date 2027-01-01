@@ -1,5 +1,8 @@
 use super::*;
 use crate::files::Memory;
+use crate::ir::{Format, Named};
+use crate::model::{Component, Pack, Support};
+use crate::plan::assets::cars;
 use crate::plan::plan;
 
 /// Whole files staged by their place, the first car's kept; parts and zip entries left out.
@@ -67,7 +70,7 @@ fn writes_swaps_and_removes() {
         c.support = Support::Ready;
     }
     let packs = vec![pack];
-    let files = collect(&host, &packs, &plan(&packs));
+    let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 2);
     assert!(files.iter().all(|f| f.rel.starts_with("stream/celta_zip_")));
     assert!(files.iter().any(|f| f.rel.ends_with("/addon/new.zft")));
@@ -97,11 +100,19 @@ fn writes_swaps_and_removes() {
             .unwrap()
             .unchanged
     );
-    // a script: the package's entry, and a change
+    // a script: the package's entry and its module, and a change
+    let luau = Luau {
+        entry: "--".into(),
+        modules: vec![(crate::write::runtime::PATH.into(), "-- module".into())],
+    };
     assert!(
-        !write(&host, &packages, &files, None, Some("--"))
+        !write(&host, &packages, &files, None, Some(&luau))
             .unwrap()
             .unchanged
+    );
+    assert_eq!(
+        host.get(&root.join(crate::write::runtime::PATH)).unwrap(),
+        b"-- module"
     );
     let json: serde_json::Value =
         serde_json::from_slice(&host.get(&root.join("vise.mod.json")).unwrap()).unwrap();
@@ -139,10 +150,10 @@ fn rebuilt_resources_staged() {
         skipped: Vec::new(),
         errors: Vec::new(),
     }];
-    assert_eq!(collect(&host, &packs, &plan(&packs)), []);
+    assert_eq!(stage(&cars(&host, &packs, &plan(&packs))), []);
     packs[0].components[0].support = Support::Ready;
     packs[0].components[0].built = Some(built);
-    let files = collect(&host, &packs, &plan(&packs));
+    let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 1);
     assert!(files[0].rel.starts_with("stream/") && files[0].rel.ends_with("/elegy_hi.zft"));
 }
@@ -168,13 +179,13 @@ fn carloader_models_only() {
         (c.replaces.as_slice(), &c.support),
         (["comet7".to_owned()].as_slice(), &Support::Ready)
     );
-    let files = collect(&host, &packs, &plan(&packs));
+    let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 1);
     assert!(files[0].rel.ends_with("/comet7_hi.zft"));
 
     host.put(&loader.join("comet7.ctex"), b"t".as_slice());
     let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
-    assert_eq!(collect(&host, &packs, &plan(&packs)), []);
+    assert_eq!(stage(&cars(&host, &packs, &plan(&packs))), []);
 }
 
 #[test]
@@ -212,7 +223,7 @@ fn addon_sets_declared() {
         b"mycar_hi.zft"
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar_mid.zft"));
 }
@@ -258,7 +269,7 @@ fn addon_catalogue_staged() {
             .registered
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft") && !patch.contains("lonely"));
     let lonely = root
@@ -342,10 +353,82 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
     );
     let tables = root.join("tables");
     let fragment = host.get(&tables.join("register.s21reg")).unwrap();
-    assert_eq!(fragment, combine(&[piece]).unwrap());
+    assert_eq!(fragment, combine(&[piece]).unwrap().encode());
     let manifest: serde_json::Value =
         serde_json::from_slice(&host.get(&tables.join("tables.json")).unwrap()).unwrap();
     assert_eq!(manifest["register"], "register.s21reg");
+}
+
+/// A pack's catalogue that changes the game's records (the Golf R Mk7.5's), with a register
+/// fragment staged for vise-vfs, whose merged register would replace it: the register is built
+/// over it with the fragments and staged in its place; the fragment and the manifest's
+/// `register` are taken out.
+#[test]
+fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
+    use crate::write::s21build::register::{merge, tests as made_up};
+    let host = Memory::new();
+    let src = Path::new("src");
+    let base = src.join(vise::REGISTER_FILE);
+    host.put(&base, loose_of(made_up::synthetic()));
+    let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
+    let mut files = vec![Staged {
+        src: base.clone(),
+        rel: at.clone(),
+    }];
+    let cars = made_up::fragment(0x44);
+    let manifest =
+        br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["s21car"]}"#
+            .to_vec();
+    for (name, bytes) in [
+        ("register.s21reg", cars.encode()),
+        ("tables.json", manifest),
+    ] {
+        host.put(&src.join(name), bytes);
+        files.push(Staged {
+            src: src.join(name),
+            rel: format!("tables/{name}"),
+        });
+    }
+    let changing = |piece| Changing {
+        file: files[0].clone(),
+        piece,
+    };
+    let mut own = OwnRows::default();
+    let added = made_up::fragment(0x33);
+    let both = Registers {
+        staged: Some(&cars),
+        fragments: vec![added.clone()],
+    };
+    let writes = over_changed(&host, &files, changing(None), both, &mut own).unwrap();
+    let merged = merge(&made_up::synthetic(), &[cars.clone(), added]).unwrap();
+    assert_eq!(writes[0].0, at);
+    assert_eq!(&writes[0].1[16..], &merged[..]);
+    assert_eq!(writes[1].0, "tables/tables.json");
+    let json: serde_json::Value = serde_json::from_slice(&writes[1].1).unwrap();
+    assert_eq!(json.get("register"), None);
+    assert_eq!(json["vehicles"], serde_json::json!(["s21car"]));
+    assert_eq!(own.taken, ["tables/register.s21reg"]);
+    // nothing to merge: nothing written, the pack's catalogue loads as it is
+    let mut own = OwnRows::default();
+    let nothing = Registers {
+        staged: None,
+        fragments: Vec::new(),
+    };
+    let none = over_changed(&host, &files[..1], changing(None), nothing, &mut own).unwrap();
+    assert_eq!(none, Writes::new());
+    // no register: it stays whole, and its own records go to vise-vfs with the fragments
+    host.put(&base, b"not a resource".as_slice());
+    let mut own = OwnRows::default();
+    let piece = Some(made_up::fragment(0x55));
+    let staged = Registers {
+        staged: Some(&cars),
+        fragments: Vec::new(),
+    };
+    let writes = over_changed(&host, &files, changing(piece), staged, &mut own).unwrap();
+    let rels: Vec<&str> = writes.iter().map(|(r, _)| r.as_str()).collect();
+    assert_eq!(rels, ["tables/register.s21reg", "tables/tables.json"]);
+    assert_eq!(own.taken, Vec::<String>::new());
+    assert!(own.log[0].starts_with(&format!("{at}: vise-vfs's merged register replaces it;")));
 }
 
 /// A catalogue a pack ships that does not read stays whole; its add-ons, with no donor, stay out.
@@ -392,8 +475,7 @@ fn addon_rows_go_in_the_register_fragment() {
         });
     }
     // the cars' fragment (no blocks) and the manifest, as the shared tables stage them
-    let mut cars = b"S21REG01".to_vec();
-    cars.resize(24, 0);
+    let cars = Fragment::default().encode();
     let manifest = br#"{"schema":"vise.table_merge.v1","vehicles":["s21car"]}"#.to_vec();
     for (name, bytes) in [("register.s21reg", cars), ("tables.json", manifest)] {
         host.put(&src.join(name), bytes);
@@ -402,7 +484,8 @@ fn addon_rows_go_in_the_register_fragment() {
             rel: format!("tables/{name}"),
         });
     }
-    let stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+    let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
+    stock.staged = Some(Fragment::default());
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
@@ -418,7 +501,7 @@ fn addon_rows_go_in_the_register_fragment() {
     // the staged sources stay as they were
     assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft"));
 }
@@ -459,8 +542,8 @@ fn needs_beside_each_model_of_the_pack() {
         c.requests = vec![0x24f9, 0x24f9, 1];
     }
     let p = plan(&packs);
-    let files = collect(&host, &packs, &p);
-    let got = needs(&packs, &p, &files);
+    let files = stage(&cars(&host, &packs, &p));
+    let got = needs(&cars(&host, &packs, &p), &files);
     assert_eq!(got.len(), 1);
     let (rel, text) = got.iter().next().unwrap();
     assert!(rel.ends_with("/comet7_hi.zft.needs"));
@@ -696,7 +779,7 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
         )
     );
     let patch = host
-        .read_string(&root.join(crate::read::changeset::PATCH))
+        .read_string(&root.join(crate::vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/s21car.zft"));
 }

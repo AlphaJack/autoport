@@ -20,9 +20,10 @@ use std::collections::BTreeMap;
 
 use vicerpf_cars::newcar;
 
+use super::s21::Fragment;
 use super::{Base, Car, RowSet, TableId, TableRows};
 use crate::names::PartKind;
-use crate::text::{dot_or_empty, lower_alnum};
+use crate::text::{dot_or_empty, lower_alnum, short_list};
 
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
@@ -136,16 +137,18 @@ pub struct Tables {
     pub left: Vec<String>,
     /// The cars' register fragments (`S21REG01`), when vise-vfs may merge the register: nothing
     /// else changes it. [`Tables::hand_register`] hands it over.
-    pub register: Option<Vec<Vec<u8>>>,
+    pub register: Option<Vec<Fragment>>,
     /// The keys of the entries vise-vfs merges.
     keys: Vec<u64>,
+    /// The tables left to Autoport and why, before [`tables`] makes them [`Self::left`].
+    held: Vec<(String, Why)>,
 }
 
 impl Tables {
     /// Hands the register to vise-vfs: `fragment`, the cars' fragments made one, as the manifest's
     /// `register` (none: no rows of the cars, the stock register stays). Autoport then stages no
     /// copy of it; the package adds its add-ons' rows to the fragment.
-    pub fn hand_register(&mut self, fragment: Option<Vec<u8>>) {
+    pub fn hand_register(&mut self, fragment: Option<&Fragment>) {
         self.register = None;
         self.keys.push(REGISTER);
         let Some(fragment) = fragment else {
@@ -157,7 +160,7 @@ impl Tables {
         };
         self.files.insert(at, json);
         self.files
-            .insert(format!("{DIR}/{REGISTER_DATA}"), fragment);
+            .insert(format!("{DIR}/{REGISTER_DATA}"), fragment.encode());
         self.merged.push(REGISTER_KEY.to_owned());
     }
 
@@ -219,6 +222,20 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
+/// The manifest `manifest` with no register fragment; `None` when nothing is left in it for
+/// vise-vfs to merge, or it is no JSON object: vise-vfs refuses either.
+#[must_use]
+pub fn without_register(manifest: &[u8]) -> Option<Vec<u8>> {
+    let serde_json::Value::Object(mut json) = serde_json::from_slice(manifest).ok()? else {
+        return None;
+    };
+    json.remove(REGISTER_KEY);
+    [VEHICLES, "parts", "diffs"]
+        .iter()
+        .any(|k| json.contains_key(*k))
+        .then(|| serde_json::Value::Object(json).to_string().into_bytes())
+}
+
 /// Whether a table changed by the path whose file name is `name` (lowercase) may be the entry
 /// `key`, staged as `file`: a name that is no table's may be one of the lists named by number.
 fn may_be(name: &str, key: u64, file: Option<&str>) -> bool {
@@ -239,7 +256,7 @@ struct Given {
     names: Vec<String>,
     items: BTreeMap<PartKind, Vec<Vec<u8>>>,
     /// The cars' register fragments.
-    frags: Vec<Vec<u8>>,
+    frags: Vec<Fragment>,
     /// Entries replaced whole or by a diff: the first car's rows of each.
     entries: BTreeMap<(String, u64, u64), RowSet>,
     /// The file names of the tables changed by their path (lowercase).
@@ -250,7 +267,10 @@ impl Given {
     fn add(&mut self, car: &Car) {
         let own = super::s21::parts(car);
         self.frags.extend(own.register);
-        for (kind, b) in own.parts {
+        for (kind, rows) in own.parts {
+            let Some(b) = rows.s21_part() else {
+                continue;
+            };
             let items = self.items.entry(kind).or_default();
             if !items.contains(&b) {
                 items.push(b);
@@ -312,6 +332,21 @@ fn left(what: &str, why: Why) -> String {
     format!("shared tables: {what} not merged by vise-vfs; {}", why.0)
 }
 
+/// One line per reason for the tables left to Autoport (`held`), in the order of their first.
+fn grouped(held: Vec<(String, Why)>) -> Vec<String> {
+    let mut by_why: Vec<(Why, Vec<String>)> = Vec::new();
+    for (what, why) in held {
+        match by_why.iter_mut().find(|(w, _)| *w == why) {
+            Some((_, whats)) => whats.push(what),
+            None => by_why.push((why, vec![what])),
+        }
+    }
+    by_why
+        .into_iter()
+        .map(|(why, whats)| left(&short_list(&whats), why))
+        .collect()
+}
+
 /// Whether vise-vfs takes `name` as a car name: 1 to 15 printable ASCII characters, no space.
 fn car_name(name: &str) -> bool {
     (1..=MAX_NAME).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_graphic())
@@ -349,12 +384,12 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
         None
     };
     match register {
-        Some(why) => out.left.push(left(REGISTER_KEY, why)),
+        Some(why) => out.held.push((REGISTER_KEY.to_owned(), why)),
         None => out.register = Some(given.frags.clone()),
     }
     if given.items.contains_key(&PartKind::Tints) {
-        out.left.push(left(
-            PartKind::Tints.as_str(),
+        out.held.push((
+            PartKind::Tints.as_str().to_owned(),
             Why("vise-vfs does not serve them"),
         ));
     }
@@ -364,6 +399,7 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     for (at, rows) in &given.entries {
         diff(&given, at, rows, ext, &mut manifest, &mut out);
     }
+    out.left = grouped(std::mem::take(&mut out.held));
     let vehicles: Vec<serde_json::Value> = manifest.vehicles.into_iter().map(Into::into).collect();
     let lists: Vec<(&str, Vec<serde_json::Value>)> = [
         (VEHICLES, vehicles),
@@ -412,7 +448,7 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
             Takes::Names | Takes::Items(_) => None,
         });
     if let Some(why) = why {
-        out.left.push(left(table.name(), why));
+        out.held.push((table.name().to_owned(), why));
         return;
     }
     if table.takes == Takes::Names {
@@ -441,15 +477,16 @@ fn diff(
 ) {
     let (file, archive, key) = (at.0.as_str(), at.1, at.2);
     let what = format!("{file}/0x{key:016x}");
-    let RowSet::Diff { bytes, virt: 0 } = rows else {
+    let RowSet::Diff { diff, virt: 0 } = rows else {
         let why = if matches!(rows, RowSet::Diff { .. }) {
             Why("its diff changes the entry's virtual size")
         } else {
             Why("replaced whole, and vise-vfs takes diffs only")
         };
-        out.left.push(left(&what, why));
+        out.held.push((what, why));
         return;
     };
+    let bytes = diff.encode();
     let shared = TABLES.iter().any(|table| table.key == key) || [REGISTER, TINTS].contains(&key);
     let why = if shared {
         Some(Why("a shared table's entry"))
@@ -465,11 +502,11 @@ fn diff(
         None
     };
     if let Some(why) = why {
-        out.left.push(left(&what, why));
+        out.held.push((what, why));
         return;
     }
     let Some(ty) = ext(Located { file, archive, key }).filter(|ty| entry_type(ty)) else {
-        out.left.push(left(&what, Why("its type is not known")));
+        out.held.push((what, Why("its type is not known")));
         return;
     };
     let data = format!("diffs/{}-{key:016x}.s21diff", manifest.diffs.len());
@@ -488,7 +525,7 @@ fn diff(
         );
     }
     manifest.diffs.push(entry);
-    out.files.insert(format!("{DIR}/{data}"), bytes.to_vec());
+    out.files.insert(format!("{DIR}/{data}"), bytes);
     out.keys.push(key);
     out.merged.push(what);
 }
@@ -498,12 +535,11 @@ fn diff(
 #[must_use]
 pub fn unplaced(car: &Car) -> Vec<String> {
     let mut out = Vec::new();
-    let rows = car.shared.iter().map(|t| (&t.table, &t.rows));
-    for (table, r) in rows {
-        let what = match r {
+    for t in &car.shared {
+        let what = match t.rows {
             RowSet::XmlPatch(_) => "a vicerpf patch",
             RowSet::Whole { .. } => "a whole entry",
-            RowSet::Merged(_) if *table == TableId::Tints => "tint items",
+            RowSet::Tints(_) => "tint items",
             RowSet::Xml(_) => "V metadata",
             RowSet::Labels(_) => "labels",
             _ => continue,
@@ -527,13 +563,52 @@ pub fn unplaced(car: &Car) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{CarCopy, Component, CopySource, Format};
+    use crate::ir::parts::Merge;
+    use crate::ir::s21::{Append, Change, Diff, Part, WalkEntry};
+    use crate::ir::{Format, Kind, Origin};
+
+    /// An `S21DIFF1` putting `n` at the start of a stock entry of one byte.
+    fn one_byte(n: u8) -> Diff {
+        Diff {
+            size: 1,
+            fnv: 0,
+            reserved: 0,
+            changes: vec![Change {
+                at: 0,
+                bytes: vec![n],
+            }],
+        }
+    }
+
+    /// Where the tests' cars are read from: an s21 component.
+    fn from() -> Origin {
+        Origin {
+            format: Some(Format::S21),
+            path: "p".into(),
+            label: "P".into(),
+            pack: String::new(),
+        }
+    }
 
     /// A new car `name` of an s21 component, with no rows yet.
     fn car(name: &str) -> Car {
-        let mut c = Component::new(Format::S21, "p".into(), "P");
-        c.adds = vec![name.into()];
-        Car::of(&c).remove(0)
+        Car::new(name, Kind::AddOn { donor: None }, from())
+    }
+
+    /// Items of `kind` with `bytes` in them: an append of a part, or the bytes merged.
+    fn part(kind: PartKind, bytes: Vec<u8>) -> TableRows {
+        kind.rows(match kind.how() {
+            Merge::Psin => RowSet::PsinAppend(Append {
+                parts: vec![Part { block: 0, bytes }],
+                ..Append::default()
+            }),
+            Merge::Walk => RowSet::Walk(WalkEntry {
+                key: u64::from(bytes[0]),
+                value: u64::from(bytes[1]),
+            }),
+            Merge::Tints => RowSet::Tints(String::from_utf8(bytes).unwrap()),
+            Merge::Rig => RowSet::RigItems(bytes),
+        })
     }
 
     fn rows(table: TableId, rows: RowSet) -> TableRows {
@@ -553,8 +628,8 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["one".into()])),
-            PartKind::Models.rows(vec![1]),
-            PartKind::Walk.rows(vec![2; 16]),
+            part(PartKind::Models, vec![1]),
+            part(PartKind::Walk, vec![2; 16]),
             rows(
                 TableId::Entry {
                     file: "levels.rpf".into(),
@@ -562,7 +637,7 @@ mod tests {
                     key: 0xcd,
                 },
                 RowSet::Diff {
-                    bytes: vec![3].into(),
+                    diff: one_byte(3),
                     virt: 0,
                 },
             ),
@@ -571,8 +646,8 @@ mod tests {
         b.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["two".into()])),
             // the same part from two cars goes in once
-            PartKind::Models.rows(vec![1]),
-            PartKind::Models.rows(vec![4]),
+            part(PartKind::Models, vec![1]),
+            part(PartKind::Models, vec![4]),
         ];
         let mut asked = Vec::new();
         let t = tables(&[a, b], &mut |at: Located<'_>| {
@@ -612,8 +687,15 @@ mod tests {
             }])
         );
         assert!(m.get("register").is_none());
-        assert_eq!(t.files["tables/parts/models-1.bin"], [4]);
-        assert_eq!(t.files["tables/diffs/0-00000000000000cd.s21diff"], [3]);
+        let four = part(PartKind::Models, vec![4]);
+        let RowSet::PsinAppend(four) = four.rows else {
+            panic!("models are not appended")
+        };
+        assert_eq!(t.files["tables/parts/models-1.bin"], four.encode());
+        assert_eq!(
+            t.files["tables/diffs/0-00000000000000cd.s21diff"],
+            one_byte(3).encode()
+        );
         assert!(t.serves("vehiclecontent.zmt"));
         assert!(t.serves("0x92769C3150AB96C9.zmt"));
         assert!(t.serves("0x00000000000000cd.zmt"));
@@ -624,10 +706,10 @@ mod tests {
     #[test]
     fn tables_changed_otherwise_stay_with_autoport() {
         let mut a = car("one");
-        a.catalogue.base = Base::Given(RowSet::Register(vec![1]));
+        a.catalogue.base = Base::Given(RowSet::Register(Fragment::default()));
         a.shared = vec![
-            PartKind::Handling.rows(vec![1]),
-            PartKind::Tints.rows(vec![2]),
+            part(PartKind::Handling, vec![1]),
+            part(PartKind::Tints, vec![2]),
             rows(TableId::Handling, RowSet::XmlPatch("{}".into())),
             rows(
                 TableId::Content,
@@ -651,7 +733,7 @@ mod tests {
                     key: 2,
                 },
                 RowSet::Diff {
-                    bytes: vec![1].into(),
+                    diff: one_byte(1),
                     virt: 0,
                 },
             ),
@@ -677,7 +759,7 @@ mod tests {
         assert!(t.left[2].ends_with(PATCHED.0), "{}", t.left[2]);
         assert!(t.left[4].ends_with("its type is not known"));
         // nothing else changes the register: its fragments may go to vise-vfs
-        assert_eq!(t.register, Some(vec![vec![1]]));
+        assert_eq!(t.register, Some(vec![Fragment::default()]));
     }
 
     #[test]
@@ -685,8 +767,8 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["one".into()])),
-            PartKind::Rims.rows(vec![1]),
-            PartKind::Handling.rows(vec![2]),
+            part(PartKind::Rims, vec![1]),
+            part(PartKind::Handling, vec![2]),
             rows(
                 TableId::Path("levels.rpf/levels/americas/vehicles/sheet.zmt".into()),
                 RowSet::XmlPatch("{}".into()),
@@ -696,6 +778,19 @@ mod tests {
         assert_eq!(t.merged, ["vehicles", "handling"]);
         assert_eq!(t.left, [left("rims", PATCHED)]);
         assert!(t.serves("vehiclehandling.zmt") && !t.serves("0xa95e3468b8ac9fca.zmt"));
+    }
+
+    #[test]
+    fn tables_left_for_one_reason_are_one_line() {
+        let held = ["vehicles", "models", "tints"]
+            .into_iter()
+            .zip([PATCHED, PATCHED, TOO_BIG])
+            .map(|(what, why)| (what.to_owned(), why))
+            .collect();
+        assert_eq!(
+            grouped(held),
+            [left("vehicles, models", PATCHED), left("tints", TOO_BIG)]
+        );
     }
 
     #[test]
@@ -713,15 +808,18 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![rows(TableId::Content, RowSet::Names(vec!["one".into()]))];
         let mut t = tables(std::slice::from_ref(&a), &mut no_type);
-        t.hand_register(Some(b"S21REG01".to_vec()));
+        t.hand_register(Some(&Fragment::default()));
         let m = manifest(&t);
         assert_eq!(m["register"], "register.s21reg");
         assert_eq!(m["vehicles"], serde_json::json!(["one"]));
-        assert_eq!(t.files["tables/register.s21reg"], b"S21REG01");
+        assert_eq!(
+            t.files["tables/register.s21reg"],
+            Fragment::default().encode()
+        );
         assert!(t.register.is_none() && t.serves("lights_and_vehicleinfo.zmt"));
         // no manifest yet: one is made
         let mut t = tables(&[], &mut no_type);
-        t.hand_register(Some(b"S21REG01".to_vec()));
+        t.hand_register(Some(&Fragment::default()));
         assert_eq!(manifest(&t)["schema"], "vise.table_merge.v1");
         // no fragment: the stock register stays, Autoport's copy is not staged
         let mut t = tables(&[], &mut no_type);
@@ -743,17 +841,11 @@ mod tests {
 
     #[test]
     fn rows_with_no_place_in_the_merge() {
-        let mut c = Component::new(Format::CzftAddon, "p".into(), "P");
-        c.copy = Some(CarCopy {
-            name: "car".into(),
-            shown: "Car".into(),
-            donor: Some("donor1".into()),
-            source: CopySource::Models,
-        });
-        let mut car = Car::of(&c).remove(0);
+        let donor = Some("donor1".into());
+        let mut car = Car::new("car", Kind::AddOn { donor }, from());
         car.shared
             .push(rows(TableId::Handling, RowSet::XmlPatch("{}".into())));
-        car.shared.push(PartKind::Rig.rows(vec![1]));
+        car.shared.push(part(PartKind::Rig, vec![1]));
         assert_eq!(
             unplaced(&car),
             [
@@ -761,5 +853,20 @@ mod tests {
                 "car: catalogue rows cloned from a donor"
             ]
         );
+    }
+
+    /// A pack's register built whole: the manifest loses its `register`, and goes when nothing
+    /// else is in it.
+    #[test]
+    fn the_register_taken_out_of_the_manifest() {
+        let both =
+            br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["a"]}"#;
+        let json: serde_json::Value =
+            serde_json::from_slice(&without_register(both).unwrap()).unwrap();
+        assert_eq!(json.get(REGISTER_KEY), None);
+        assert_eq!(json["vehicles"], serde_json::json!(["a"]));
+        let alone = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg"}"#;
+        assert_eq!(without_register(alone), None);
+        assert_eq!(without_register(b"[]"), None);
     }
 }

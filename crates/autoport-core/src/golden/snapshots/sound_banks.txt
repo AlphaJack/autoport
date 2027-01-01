@@ -1,0 +1,94 @@
+# start 1
+## log
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== streetfighter
+  [byte-range .dat] engine.dat -> loads
+      1 ranges, 0.0 MiB
+      1 ranges of audio.rpf (file named by the installer script)
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/834b00685a482f77.bin	70	0
+    ranges/ranges.json	259	0
+packages/autoport/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
+packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "834b00685a482f77.bin",
+          "expect_sha256": "af4ec907becf30f89e3b701d9a478354ce09c45de9b3601c3f381a34eabd13af",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 1 pack(s)
+== streetfighter
+  [byte-range .dat] engine.dat -> loads
+      1 ranges, 0.0 MiB
+      1 ranges of audio.rpf (file named by the installer script)
+  1 installer file(s), never run
+package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/834b00685a482f77.bin	70	0
+    ranges/ranges.json	259	0
+packages/autoport/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
+packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "834b00685a482f77.bin",
+          "expect_sha256": "af4ec907becf30f89e3b701d9a478354ce09c45de9b3601c3f381a34eabd13af",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

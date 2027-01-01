@@ -12,13 +12,18 @@ use vicerpf_core::rpf::{COL_CHUNKS, COL_HASH32, COL_LOC, COL_NAME};
 use vicerpf_core::write::{Change, empty_archive_bytes, rebuild};
 
 use crate::files::{Files, Memory};
+use crate::game::open_archive;
 use crate::hash::name_hash;
-use crate::read::game::open_archive;
 
 /// Entry type of a table (`.zmt`), as in the game.
 pub(crate) const TABLE: u8 = 11;
 /// Entry type given to models (`.zft`) here.
 pub(crate) const MODEL: u8 = 6;
+/// Entry type of a model's ray-tracing tree (`.zbft`), as in the game.
+pub(crate) const TREE: u8 = 17;
+/// The archive of ray-tracing trees, and `fast_hi`'s tree in it ([`add_trees`]).
+pub(crate) const TREES: &str = "pack/core_bvh4/core_bvh4.rpf";
+pub(crate) const FAST_TREE: &[u8] = b"fast_hi's ray-tracing tree";
 /// Entry type of a nested archive.
 const NESTED: u8 = 0;
 /// Free bytes at the end of the vehicle catalogue (`crate::write::catalogue::tests::synthetic`).
@@ -33,9 +38,20 @@ const COLUMNS: &[(u64, u16)] = &[
     (COL_CHUNKS, 8),
 ];
 
-/// The executable of the test game: no keys, the two entry types' extensions.
+/// The executable of the test game: no keys, the entry types' extensions.
 pub(crate) fn exe() -> Exe {
-    Exe::empty_with_exts(&[(TABLE, "zmt"), (MODEL, "zft")])
+    Exe::empty_with_exts(&[(TABLE, "zmt"), (MODEL, "zft"), (TREE, "zbft")])
+}
+
+/// Puts [`TREES`] in the test game in `dir`, with `fast_hi`'s tree under
+/// `levels/vehicles/fast_bvh`.
+pub(crate) fn add_trees(host: &Memory, dir: &Path) {
+    let trees = archive(vec![entry("fast_hi", TREE, FAST_TREE.to_vec())]);
+    let file = TREES.split('/').fold(dir.to_path_buf(), |p, c| p.join(c));
+    host.put(
+        &file,
+        archive(vec![entry("levels/vehicles/fast_bvh", NESTED, trees)]),
+    );
 }
 
 /// An entry named `path` (its name key) of type `ty`.
@@ -95,17 +111,55 @@ enum Kind {
 /// The audio metadata file of [`s21_game`]'s `audio.rpf`, by the path it is opened by.
 pub(crate) const REL: &str = "config/game_common.dat581.rel";
 
-/// `audio.rpf`'s untyped entries: a manifest naming `game_common`, and [`REL`] (type 581, its
-/// length, a body).
+/// The key list of [`rel`].
+const ENGINES: &str = "engines";
+
+/// [`REL`], made up: the sound objects of a game whose one engine is [`CAR`]'s, and the key list
+/// of the engines by 32-bit name ([`ENGINES`]).
+fn rel() -> Vec<u8> {
+    use crate::audio::{self, ENGINE, GAME_OBJECTS, ITEMS, Key, LIST_HEAD, Settings};
+    use vicerpf_core::hash::joaat;
+    const ENGINE_LEN: usize = 16;
+    let mut data = ITEMS.to_le_bytes().to_vec();
+    let car = u32::try_from(data.len()).unwrap();
+    let mut engine = vec![0; ENGINE_LEN];
+    engine[0] = ENGINE;
+    data.extend(engine);
+    let list = u32::try_from(data.len()).unwrap();
+    for w in [LIST_HEAD, 1, joaat(CAR), car] {
+        data.extend(w.to_le_bytes());
+    }
+    let objects = [(CAR, car), (ENGINES, list)];
+    let mut short: Vec<Key<u32>> = (objects.iter())
+        .map(|&(n, at)| Key { key: joaat(n), at })
+        .collect();
+    short.sort_by_key(|k| audio::order(k.key));
+    let mut long: Vec<Key<u64>> = (objects.iter())
+        .map(|&(n, at)| Key {
+            key: name_hash(n),
+            at,
+        })
+        .collect();
+    long.sort_by_key(|k| audio::order(k.key));
+    let s = Settings {
+        kind: GAME_OBJECTS,
+        data,
+        groups: Vec::new(),
+        unread: Vec::new(),
+        short,
+        long,
+        places: [Vec::new(), Vec::new(), Vec::new()],
+        names: Vec::new(),
+        named: Vec::new(),
+    };
+    s.write().unwrap()
+}
+
+/// `audio.rpf`'s untyped entries: a manifest naming `game_common`, and [`REL`] ([`rel`]).
 fn audio() -> Vec<Change> {
-    const REL_TYPE: u32 = 581;
-    const BODY: &[u8] = b"stock";
-    let mut rel = REL_TYPE.to_le_bytes().to_vec();
-    rel.extend(u32::try_from(BODY.len()).unwrap().to_le_bytes());
-    rel.extend(BODY);
     [
         ("manifest", b"BaseCommon:game_common:GameObjects\n".to_vec()),
-        (REL, rel),
+        (REL, rel()),
     ]
     .into_iter()
     .map(|(path, bytes)| Change {

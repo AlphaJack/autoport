@@ -6,13 +6,15 @@
 //! it: FORMATS.md -> "Valet (`valet.ini`)"; written into the game's tables by `write/valet.rs`.
 //!
 //! After Valet's `src/loader/features.c` (`f_ini`, `f_setting`, `f_hex`, `f_name_code`,
-//! `f_read_car`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and its
+//! `f_read_car`, `f_glow_file`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`), and its
 //! `docs/valet-ini.md`.
 
 use std::collections::BTreeSet;
 use std::fmt;
 
 use vicerpf_core::hash::joaat;
+
+use crate::ir::glow::{Bar, Glow, Point};
 
 /// The file, in the car's folder; Valet's own lamp and glow files beside it.
 pub const FILE: &str = "valet.ini";
@@ -45,22 +47,45 @@ const TEXTS: u32 = 7;
 const DENTS: &str = "dents";
 const KEEP: &str = "keep";
 const PRINT: &str = "print";
+/// `[dents]` `ends` and `middle`, and what Valet takes when one is not given.
+const ENDS: &str = "ends";
+const MIDDLE: &str = "middle";
+const WHOLE: f32 = 1.0;
+/// `[keep]` `joints`, of which Valet takes up to [`JOINTS`].
+const JOINTS_KEY: &str = "joints";
+const JOINTS: usize = 6;
 /// Longest text Valet hands the script hook.
 const WORDS: usize = 63;
 const COMMENT: char = ';';
 const HEX: u32 = 16;
+/// `valet_glow.txt`'s lines: `bar <lamp code, hex> <first point> <how many>` and
+/// `point <x> <y> <z> <how far along the bar>`, each from the line's start.
+const BAR: &str = "bar";
+const POINT: &str = "point";
+/// Most bars and points Valet reads of it (features.c `F_BARS`, `F_SPOTS`).
+const BARS: usize = 64;
+const POINTS: usize = 4000;
 
-/// Why a `valet.ini` asks nothing of Valet.
+/// Why a `valet.ini`, or its `valet_glow.txt`, asks nothing of Valet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     /// No `[car] code`: Valet leaves the car alone.
     NoCode,
+    /// `valet_glow.txt` names no lamp (no `bar` line): Valet adds no points.
+    NoBars,
+    /// A bar of `valet_glow.txt` names points past its last: Valet adds none.
+    PastPoints { lamp: u32 },
 }
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoCode => write!(f, "{FILE}: no [{CAR}] {CODE}, left alone"),
+            Self::NoBars => write!(f, "{GLOW}: no points of light added; it has no {BAR} line"),
+            Self::PastPoints { lamp } => write!(
+                f,
+                "{GLOW}: no points of light added; {BAR} {lamp:08x} names points it does not have"
+            ),
         }
     }
 }
@@ -90,12 +115,31 @@ pub enum Ask {
     Spoiler,
     /// `[dents] print`: dents scaled.
     Dents,
-    /// `[keep] print`: parts that stay on.
+    /// `[keep] print` with joints: parts that stay on.
     Keep,
 }
 
+/// `[dents]`: the share of a dent that shows at the front and rear (`ends`) and at the doors
+/// (`middle`), from 0 (none) to 1 (as the game has it), the player's `<car>.ini` over the car's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shares {
+    pub ends: f32,
+    pub middle: f32,
+}
+
+impl Shares {
+    /// Whether Valet takes them: each from 0 to 1, one below 1 (`f_read_car`, `f_dents`).
+    #[must_use]
+    pub fn taken(self) -> bool {
+        let share = 0.0..=WHOLE;
+        share.contains(&self.ends)
+            && share.contains(&self.middle)
+            && (self.ends < WHOLE || self.middle < WHOLE)
+    }
+}
+
 /// What a `valet.ini` asks.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Valet {
     /// The car's 64-bit name code, and its donor's.
     pub code: u64,
@@ -107,6 +151,10 @@ pub struct Valet {
     pub parts: Vec<Item>,
     /// `[names]`: texts by their label's 32-bit name.
     pub texts: Vec<(u32, String)>,
+    /// `[dents]` `ends` and `middle`, with [`Ask::Dents`].
+    pub dents: Option<Shares>,
+    /// `[keep]` `joints`: the model's joint numbers whose parts stay on, with [`Ask::Keep`].
+    pub joints: Vec<i64>,
 }
 
 impl Valet {
@@ -119,12 +167,12 @@ impl Valet {
 
 /// An INI file's sections, each with its keys, in their order.
 #[derive(Debug, Default)]
-struct Ini {
+pub(super) struct Ini {
     sections: Vec<(String, Vec<(String, String)>)>,
 }
 
 impl Ini {
-    fn parse(text: &str) -> Self {
+    pub(super) fn parse(text: &str) -> Self {
         let mut ini = Self::default();
         for line in text.lines().map(str::trim) {
             if let Some(name) = line.strip_prefix('[').and_then(|l| l.split_once(']')) {
@@ -139,8 +187,8 @@ impl Ini {
         ini
     }
 
-    /// The value of `key` in `section`, the first of each; `None` when not there or empty.
-    fn get(&self, at: Key<'_>) -> Option<&str> {
+    /// The value of `key` in `section`, the first of each, empty or not; `None` when not there.
+    pub(super) fn given(&self, at: Key<'_>) -> Option<&str> {
         let Key { section, key } = at;
         let keys = &self
             .sections
@@ -148,7 +196,12 @@ impl Ini {
             .find(|(s, _)| s.eq_ignore_ascii_case(section))?
             .1;
         let (_, v) = keys.iter().find(|(k, _)| k.eq_ignore_ascii_case(key))?;
-        Some(v.as_str()).filter(|v| !v.is_empty())
+        Some(v.as_str())
+    }
+
+    /// [`Ini::given`], `None` when empty too.
+    fn get(&self, at: Key<'_>) -> Option<&str> {
+        self.given(at).filter(|v| !v.is_empty())
     }
 
     /// A hex number as `strtoull` reads it: leading digits, an optional `0x`; 0 for none.
@@ -164,9 +217,9 @@ impl Ini {
 
 /// A key of a section.
 #[derive(Clone, Copy)]
-struct Key<'a> {
-    section: &'a str,
-    key: &'a str,
+pub(super) struct Key<'a> {
+    pub(super) section: &'a str,
+    pub(super) key: &'a str,
 }
 
 const CAR_CODE: Key<'_> = Key {
@@ -201,16 +254,39 @@ const KEEP_PRINT: Key<'_> = Key {
     section: KEEP,
     key: PRINT,
 };
+const DENTS_ENDS: Key<'_> = Key {
+    section: DENTS,
+    key: ENDS,
+};
+const DENTS_MIDDLE: Key<'_> = Key {
+    section: DENTS,
+    key: MIDDLE,
+};
+const KEEP_JOINTS: Key<'_> = Key {
+    section: KEEP,
+    key: JOINTS_KEY,
+};
 
-/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); 0 for none.
-fn hex(v: &str) -> u64 {
+/// The leading hex number of `v` (`strtoull(v, NULL, 16)`); `None` for none.
+fn hex_of(v: &str) -> Option<u64> {
     let v = v.trim_start();
     let v = v
         .strip_prefix("0x")
         .or_else(|| v.strip_prefix("0X"))
         .unwrap_or(v);
     let end = v.find(|c: char| !c.is_ascii_hexdigit()).unwrap_or(v.len());
-    u64::from_str_radix(&v[..end], HEX).unwrap_or(0)
+    u64::from_str_radix(&v[..end], HEX).ok()
+}
+
+/// [`hex_of`], 0 for none.
+fn hex(v: &str) -> u64 {
+    hex_of(v).unwrap_or(0)
+}
+
+/// The leading decimal number of `v` (`%u`); `None` for none.
+fn decimal(v: &str) -> Option<u32> {
+    let end = v.find(|c: char| !c.is_ascii_digit()).unwrap_or(v.len());
+    v[..end].parse().ok()
 }
 
 /// The leading decimal number of `v` (`atoi`); 0 for none.
@@ -222,6 +298,58 @@ fn leading_int(v: &str) -> i64 {
         .unwrap_or(digits.len());
     let n: i64 = digits[..end].parse().unwrap_or(0);
     if v.starts_with('-') { -n } else { n }
+}
+
+/// The leading number of `v` as `strtof` reads it; `None` for none.
+fn float(v: &str) -> Option<f32> {
+    let v = v.trim_start();
+    let mut end = v.len();
+    loop {
+        if let Ok(n) = v[..end].parse() {
+            return Some(n);
+        }
+        end = v[..end].char_indices().next_back()?.0;
+    }
+}
+
+/// The leading number of `v` as `atof` reads it; 0 for none.
+fn leading_float(v: &str) -> f32 {
+    float(v).unwrap_or(0.0)
+}
+
+/// A setting as Valet's `f_setting` reads it: the player's file over the car's, then `otherwise`;
+/// a value given empty counts.
+fn setting<'a>(files: [&'a Ini; 2], at: Key<'_>, otherwise: &'a str) -> &'a str {
+    let [theirs, ours] = files;
+    theirs
+        .given(at)
+        .or_else(|| ours.given(at))
+        .unwrap_or(otherwise)
+}
+
+/// `[dents]` `ends` and `middle`, by [`setting`]; 1 when not given.
+fn shares(files: [&Ini; 2]) -> Shares {
+    let whole = WHOLE.to_string();
+    Shares {
+        ends: leading_float(setting(files, DENTS_ENDS, &whole)),
+        middle: leading_float(setting(files, DENTS_MIDDLE, &whole)),
+    }
+}
+
+/// `[keep]` `joints`: up to [`JOINTS`] numbers, as `strtol` reads them one after the other.
+fn joints(ini: &Ini) -> Vec<i64> {
+    let mut out = Vec::new();
+    for word in ini.get(KEEP_JOINTS).unwrap_or_default().split_whitespace() {
+        let digits = word.strip_prefix(['-', '+']).unwrap_or(word);
+        if out.len() == JOINTS || !digits.starts_with(|c: char| c.is_ascii_digit()) {
+            break;
+        }
+        out.push(leading_int(word));
+        if digits.contains(|c: char| !c.is_ascii_digit()) {
+            break;
+        }
+    }
+    out
 }
 
 /// A text as Valet hands it on: at most [`WORDS`] bytes, cut at a character.
@@ -293,6 +421,74 @@ fn texts(ini: &Ini) -> Vec<(u32, String)> {
         .collect()
 }
 
+/// `v` cut to 16 bits, as Valet keeps a bar's numbers (`uint16_t`).
+fn low16(v: u32) -> u16 {
+    let [a, b, ..] = v.to_le_bytes();
+    u16::from_le_bytes([a, b])
+}
+
+/// A `bar` line, as `sscanf(line, "bar %x %u %u")` reads it.
+fn bar(line: &str) -> Option<Bar> {
+    let words: Vec<&str> = line.strip_prefix(BAR)?.split_whitespace().collect();
+    let [lamp, first, count, ..] = words[..] else {
+        return None;
+    };
+    let lamp = hex_of(lamp)?;
+    let first = decimal(first)?;
+    let count = decimal(count)?;
+    Some(Bar {
+        lamp: u32::try_from(lamp).ok()?,
+        first: low16(first),
+        count: low16(count),
+    })
+}
+
+/// A `point` line, as `sscanf(line, "point %f %f %f %f")` reads it.
+fn point(line: &str) -> Option<Point> {
+    let words: Vec<&str> = line.strip_prefix(POINT)?.split_whitespace().collect();
+    let [x, y, z, w, ..] = words[..] else {
+        return None;
+    };
+    let [Some(x), Some(y), Some(z), Some(w)] = [x, y, z, w].map(float) else {
+        return None;
+    };
+    Some([x, y, z, w])
+}
+
+/// Reads `text`, a `valet_glow.txt` beside the car whose model is `model` (its `[car] code`).
+///
+/// As Valet's `f_glow_file` does: its first 64 bars and 4000 points, other lines passed by. A
+/// bar's `first` counts from the first point of the file, which goes after the model item's own.
+///
+/// # Errors
+/// It has no bar, or a bar names points past its last: Valet adds none of them.
+pub fn glow(text: &str, model: u64) -> Result<Glow, Error> {
+    let mut out = Glow {
+        model,
+        points: Vec::new(),
+        bars: Vec::new(),
+    };
+    for line in text.lines() {
+        if out.bars.len() < BARS
+            && let Some(b) = bar(line)
+        {
+            out.bars.push(b);
+        } else if out.points.len() < POINTS
+            && let Some(p) = point(line)
+        {
+            out.points.push(p);
+        }
+    }
+    if out.bars.is_empty() {
+        return Err(Error::NoBars);
+    }
+    let past = |b: &&Bar| usize::from(b.first) + usize::from(b.count) > out.points.len();
+    if let Some(b) = out.bars.iter().find(past) {
+        return Err(Error::PastPoints { lamp: b.lamp });
+    }
+    Ok(out)
+}
+
 /// Reads `text`, a `valet.ini`, with the player's `<car>.ini` (`players`) over it where Valet takes
 /// one.
 ///
@@ -310,6 +506,12 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
         .get(GAUGES_ON)
         .map_or_else(|| ini.on(GAUGES_ON), |v| leading_int(v) != 0);
     let like = theirs.get(SOUND_LIKE).or_else(|| ini.get(SOUND_LIKE));
+    let dents = ini.hex(DENTS_PRINT) != 0;
+    let joints = if ini.hex(KEEP_PRINT) == 0 {
+        Vec::new()
+    } else {
+        joints(&ini)
+    };
     Ok(Valet {
         code,
         donor,
@@ -323,8 +525,8 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
                 Ask::Spoiler,
                 ini.get(SPOILER_JOINT).is_some_and(|v| leading_int(v) > 0),
             ),
-            (Ask::Dents, ini.hex(DENTS_PRINT) != 0),
-            (Ask::Keep, ini.hex(KEEP_PRINT) != 0),
+            (Ask::Dents, dents),
+            (Ask::Keep, !joints.is_empty()),
         ]
         .into_iter()
         .filter_map(|(a, on)| on.then_some(a))
@@ -332,6 +534,8 @@ pub fn read(text: &str, players: Option<&str>) -> Result<Valet, Error> {
         item: item(&ini),
         parts: parts(&ini),
         texts: texts(&ini),
+        dents: dents.then(|| shares([&theirs, &ini])),
+        joints,
     })
 }
 
@@ -411,5 +615,70 @@ print=66f3e931
         assert_eq!(hex("12zz"), 0x12);
         assert_eq!(leading_int(" -3x"), -3);
         assert_eq!(words(&"\u{e9}".repeat(40)).len(), 62);
+    }
+
+    #[test]
+    fn dents_take_the_player_s_shares_and_keep_needs_its_joints() {
+        let ini = "[car]\ncode=1\n[dents]\nprint=66f3e931\nends=0.4 ; front\nmiddle=0.8\n\
+                   [keep]\nprint=66f3e931\njoints=5 17 44,48 3";
+        let v = read(ini, None).unwrap();
+        let shares = v.dents.unwrap();
+        assert_eq!((shares.ends, shares.middle), (0.4, 0.8));
+        assert!(shares.taken());
+        assert_eq!(v.joints, [5, 17, 44]);
+        assert!(v.wants(Ask::Keep) && v.wants(Ask::Dents));
+        let theirs = read(ini, Some("[dents]\nends=1\nmiddle=")).unwrap();
+        let shares = theirs.dents.unwrap();
+        assert_eq!((shares.ends, shares.middle), (1.0, 0.0));
+        let whole = read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap();
+        assert!(!whole.dents.unwrap().taken());
+        let over = Shares {
+            ends: 1.5,
+            middle: 0.5,
+        };
+        assert!(!over.taken());
+        let no_joints = read("[car]\ncode=1\n[keep]\nprint=1\njoints=x", None).unwrap();
+        assert!(!no_joints.wants(Ask::Keep) && no_joints.dents.is_none());
+        assert_eq!(leading_float(" 0.25cm"), 0.25);
+        assert_eq!(leading_float("x"), 0.0);
+    }
+
+    /// Valet's sample lines, with lines it passes by: a bar's numbers cut to 16 bits, a point
+    /// with three numbers, a line that does not start with its word.
+    #[test]
+    fn glow_takes_bars_and_points_as_valet_reads_them() {
+        let text = "bar 0xb0fefe56 0 2\r\nbar 7b5e036f 65537 1 ; one\npoint 1 -2.5 0.25 0.5\n\
+                    point 0 0 1\n point 9 9 9 9\npoint 3 4 5 1e0\nbar x 1 1\n";
+        let g = glow(text, 7).unwrap();
+        assert_eq!(g.model, 7);
+        assert_eq!(
+            g.bars,
+            [
+                Bar {
+                    lamp: 0xb0fe_fe56,
+                    first: 0,
+                    count: 2
+                },
+                Bar {
+                    lamp: 0x7b5e_036f,
+                    first: 1,
+                    count: 1
+                }
+            ]
+        );
+        assert_eq!(g.points, [[1.0, -2.5, 0.25, 0.5], [3.0, 4.0, 5.0, 1.0]]);
+        assert_eq!(glow("point 1 2 3 4", 7), Err(Error::NoBars));
+        assert_eq!(
+            glow("bar 1f 1 1\npoint 1 2 3 4", 7),
+            Err(Error::PastPoints { lamp: 0x1f })
+        );
+        let many = "point 0 0 0 0\n".repeat(POINTS + 1);
+        let g = glow(&format!("bar 1 0 1\n{many}"), 7).unwrap();
+        assert_eq!(g.points.len(), POINTS);
+        assert!(
+            Error::PastPoints { lamp: 0x1f }
+                .to_string()
+                .contains("0000001f")
+        );
     }
 }

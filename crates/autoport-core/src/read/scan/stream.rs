@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stock_or_part};
-use super::walk::{Below as _, files_under, is_resource, is_v_resource};
+use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
-use crate::files::Files;
-use crate::model::{CarCopy, Component, CopySource, Format, Pack, Refusal, Support};
+use crate::files::{Files, files_under};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
 
 pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Ok(text) = fs.read_string(f) else {
@@ -91,8 +92,15 @@ pub(super) fn read_loose(
     }
 }
 
-/// vise-vfs `stream` folder: files replace the game's by name; `addon` folders add new ones.
-pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
+/// vise-vfs `stream` folder: files replace the game's by name; `addon` folders add new ones. Its
+/// pack's plugin may put files in it at start from a copy (`staged`, [`super::staged`]): read as
+/// its own.
+pub(super) fn read_stream(
+    fs: &dyn Files,
+    pack: &mut Pack,
+    stream: &Path,
+    staged: Option<StagedCopy>,
+) {
     let mut replaces = BTreeSet::new();
     let mut adds = BTreeSet::new();
     let files = files_under(fs, stream);
@@ -106,9 +114,11 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
         return;
     }
     // a whole vehicle catalogue with the pack's cars in it (the V Cars packs)
-    let catalogue = files
-        .iter()
-        .any(|f| lower_name(f) == crate::ir::vise::REGISTER_FILE);
+    let register = crate::ir::vise::REGISTER_FILE;
+    let catalogue = files.iter().any(|f| lower_name(f) == register)
+        || staged
+            .as_ref()
+            .is_some_and(|s| super::staged::holds(fs, s, register));
     for f in &files {
         if ext(f) != "zft" {
             continue;
@@ -146,6 +156,21 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
     } else {
         Support::Planned("milestone M2 (add-ons need catalogue entries)")
     };
+    note_adds(fs, stream, &mut c, catalogue);
+    if let Some(s) = &staged {
+        c.notes.push(format!(
+            "{}: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)",
+            s.files.strip_prefix(&pack.root).unwrap_or(&s.files).display()
+        ));
+    }
+    c.staged = staged;
+    pack.components.push(c);
+}
+
+/// What the component `c` of the `stream` folder notes of its new cars: the startup declarations
+/// they would take, and the rows of the vehicle catalogue the pack ships (`catalogue`).
+fn note_adds(fs: &dyn Files, stream: &Path, c: &mut Component, catalogue: bool) {
+    let register = crate::ir::vise::REGISTER_FILE;
     if c.adds.is_empty() {
         c.notes
             .push("handed to VISE as files by name (needs VISE)".into());
@@ -155,25 +180,24 @@ pub(super) fn read_stream(fs: &dyn Files, pack: &mut Pack, stream: &Path) {
             .into_iter()
             .filter_map(|f| {
                 let rel = f.strip_prefix(stream).ok()?.to_string_lossy().into_owned();
-                Some(crate::model::Staged { src: f, rel })
+                Some(crate::vise::Staged { src: f, rel })
             })
             .collect();
-        let d = crate::read::changeset::declare(&files, "");
+        let d = crate::vise::changeset::declare(&files, "");
         if !d.vehicles.is_empty() {
             c.notes.push(format!(
                 "complete add-on sets, startup declarations ready: {}",
                 d.vehicles.join(", ")
             ));
         }
+        c.notes.extend(d.parts_line());
         c.notes.extend(d.refused);
         if catalogue {
             c.notes.push(format!(
-                "new cars: their rows from the {} it ships, merged by vise-vfs at its start",
-                crate::ir::vise::REGISTER_FILE
+                "new cars: their rows from the {register} it ships, merged by vise-vfs at its start"
             ));
         }
     }
-    pack.components.push(c);
 }
 
 /// The new models `adds` that are cars: `<new car>_...` is one of that car's parts (the V Cars
@@ -191,7 +215,7 @@ fn new_cars(adds: &BTreeSet<String>) -> Vec<String> {
 }
 
 /// Vehicle Forge's package file, next to a car's `addon/` folder.
-const FORGE_PACKAGE: &str = "rvr-package.ini";
+pub(super) const FORGE_PACKAGE: &str = "rvr-package.ini";
 
 /// A `stream` folder whose new cars `adds` are all Vehicle Forge add-ons with a `template`: one car
 /// copy of the template per car, with the car's own models over it.
@@ -267,7 +291,7 @@ fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Opti
                 .count();
             if others > 0 {
                 c.notes.push(format!(
-                    "{others} other file(s) beside the set: left out, no part of a car (parts the pack's own script places)"
+                    "{others} other file(s) beside the set, no part of a car: its props (a .ztyp and the .zdr files beside it) go in the VISE package with the pack's own scripts, the rest is left out"
                 ));
             }
             c.copy = Some(CarCopy {

@@ -1,4 +1,4 @@
-//! The loose VI resource vise-vfs takes (`autoport_core::read::game::loose`).
+//! The loose VI resource vise-vfs takes (`autoport_core::game::loose`).
 //!
 //! `RSC8`, a version byte, `1f 00 00`, the two size words as the archive's index stores them, then
 //! the virtual and the physical section.

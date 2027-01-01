@@ -43,6 +43,14 @@ jobs:
         run: cargo fmt --all --check
       - name: Run cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+      # The core's compressed bytes depend on flate2's backend, which features of the whole build pick: each shipped
+      # crate and the tests' workspace build must get the one autoport-core pins (zlib-rs).
+      - name: One flate2 backend in every build
+        run: |
+          for p in autoport-vise autoport-pengvin autoport-cli; do
+            cargo tree -q -p "$p" -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"' || { echo "$p: flate2 without zlib-rs"; exit 1; }
+          done
+          cargo tree -q --workspace -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"'
 
   # Linux lints and docs, beside the build and tests below: the slowest job, split in two.
   lint:
@@ -91,7 +99,7 @@ jobs:
       - name: Build
         run: cargo build --workspace --locked
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-nextest
       # Every member, crates/conventions too: the code conventions, read from the sources.
@@ -132,7 +140,7 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-acyclic
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-acyclic@0.2.1
       - name: Modules are acyclic
@@ -175,7 +183,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --exclude pengvin-mod --all-targets --locked -- -D warnings
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-nextest
       - name: Test
@@ -241,6 +249,32 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: cargo bench -p autoport-core --bench scaling --locked
 
+  # What the VISE plugin reads of VISE's C ABI (crates/vise-plugin/abi/vise_abi.c: struct layouts, constants, the
+  # exports' and host calls' signatures, its numbers checked against the Rust declarations by a test there), compiled
+  # against vise.h of MIN_VISE and of VISE's latest release. A release that moves or changes one of them fails here.
+  vise-abi:
+    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile against VISE's headers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-core/src/write/package.rs)
+          latest=$(gh release view --repo letilav0/VISE --json tagName --jq .tagName)
+          echo "MIN_VISE $min, latest $latest"
+          [ -n "$min" ] && [ -n "$latest" ]
+          for tag in $(printf '%s\n' "$min" "$latest" | sort -u); do
+            mkdir -p "$RUNNER_TEMP/vise/$tag"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/vise/$tag/vise.h" "https://raw.githubusercontent.com/letilav0/VISE/$tag/sdk/include/vise.h"
+            gcc -std=c11 -fsyntax-only -I "$RUNNER_TEMP/vise/$tag" crates/vise-plugin/abi/vise_abi.c
+            echo "VISE $tag: ok"
+          done
+
   # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
   workflows:
     if: github.event_name == 'push' || github.event.pull_request.draft != true
@@ -254,7 +288,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install zizmor
-        uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: zizmor
       - name: Install actionlint
@@ -266,3 +300,48 @@ jobs:
         run: |
           ./actionlint
           zizmor --offline .
+
+  # The golden output's snapshots (crates/autoport-core/src/golden.rs) made anew, as an artifact to commit after a
+  # look at what changed. Only by hand (`gh workflow run ci.yml --ref <branch>`): CI's tests never set
+  # AUTOPORT_BLESS, so they check the committed snapshots.
+  golden-bless:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: "1.101.0"
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
+        with:
+          save-if: false
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: cargo-nextest
+      # As the linux job runs the tests: the whole workspace, whose features unify (flate2's backend among them, which
+      # the test game's compressed bytes depend on), each test in a process of its own.
+      - name: Print the snapshots
+        shell: bash
+        env:
+          AUTOPORT_BLESS: "1"
+        run: |
+          cargo nextest run --workspace --locked --no-capture golden:: > golden.out
+      - name: Write the snapshots
+        shell: bash
+        run: |
+          mkdir -p snapshots
+          awk '/^@@golden-begin /{f="snapshots/"$2".txt"; printf "" > f; next}
+               /^@@golden-end /{close(f); f=""; next}
+               f != "" {print >> f}' golden.out
+          ls snapshots
+      - name: Upload the snapshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-snapshots
+          path: snapshots/

@@ -4,7 +4,7 @@
 
 [![libertycity.net](https://img.shields.io/badge/libertycity.net-Autoport-00e5ff?style=for-the-badge&labelColor=0d0d0d)](https://libertycity.net/files/file252025.html)
 [![gta6-mods.fr](https://img.shields.io/badge/gta6--mods.fr-Autoport-ff00ff?style=for-the-badge&labelColor=0d0d0d)](https://gta6-mods.fr/en/autoport/)
-[![supported formats](https://img.shields.io/badge/supported%20formats-30-39ff14?style=for-the-badge&labelColor=0d0d0d)](FORMATS.md)
+[![supported formats](https://img.shields.io/badge/supported%20formats-31-39ff14?style=for-the-badge&labelColor=0d0d0d)](FORMATS.md)
 
 Autoport is the ultimate vehicles mod loader for [VISE](https://github.com/letilav0/VISE) and [PengVIn](https://radicle.network/nodes/iris.radicle.network/rad%3Az2K8fticzSEZb5PF9YDFk2GHY3V3b): just drop a car mod zip archive into a `cars/` folder and start your game.
 
@@ -30,6 +30,12 @@ Packs load in alphabetical order of their names and the first wins; remove a pac
 4. Start the game.
 
 Logs: `<runner>\autoport\autoport.log`
+
+#### With ViceHook
+
+[ViceHook](https://github.com/0x000NULL/vicehook) can stay installed beside VISE, but `autoport.asi` belongs in VISE's plugins folder, not in ViceHook's mods folder.
+ViceHook can run VISE plugins itself, but it doesn't start them early and has no vise-vfs, so cars couldn't reach the game that way: Autoport then does nothing and its log line says what to move.
+With both installed, keep each car in one loader: a car installed through ViceHook's installer (a vicerpf mod) and also put in `cars/` is two mods for one car.
 
 ### Linux (PengVIn)
 

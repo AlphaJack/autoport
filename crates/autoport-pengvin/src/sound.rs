@@ -18,7 +18,7 @@ use autoport_core::sound::{self, CALL_LEN, Call, Error, PROLOGUE, SOUND_ID, Tabl
 use pengvin_mod::Host;
 use pengvin_mod::hooks::Regs;
 
-use crate::signature::{image, read, sections};
+use crate::signature::{held, image, read, sections};
 
 static HOST: OnceLock<Host> = OnceLock::new();
 static TABLE: OnceLock<Table> = OnceLock::new();
@@ -42,10 +42,11 @@ fn fill(audio: usize) {
     let Some(now) = (unsafe { memory.read_val::<u32>(id) }) else {
         return;
     };
-    // SAFETY: as above.
+    // SAFETY: any bits are a valid `u64` too.
     let donor = table.fill(audio, now, |at| unsafe { memory.read_val::<u64>(at) });
     if let Some(d) = donor {
-        // SAFETY: the sound id the lookup reads next, 4 bytes for 4.
+        // SAFETY: the `u32` sound id the lookup reads next, 4 bytes for its 4, set to a donor's id
+        // the game itself uses over one that names no sound.
         unsafe { memory.write(id, &d.to_le_bytes()) };
     }
 }
@@ -70,7 +71,7 @@ unsafe extern "C" fn before(_user: usize, regs: *mut Regs) {
 ///
 /// # Errors
 /// No image, the call is not found once or its target is unknown code, or `PengVIn` refused the
-/// hook ([`Error::Taken`]: another mod patches the call).
+/// hook ([`Error::Held`]: another mod patches the call).
 #[expect(
     unsafe_code,
     reason = "the ABI's call hook, at a call found and checked"
@@ -110,6 +111,6 @@ pub fn hook(host: Host, table: Table) -> Result<String, Error> {
     if staged {
         Ok(sound::hooked(rva, start, cars))
     } else {
-        Err(Error::Taken)
+        Err(Error::Held(held(host, rva)))
     }
 }

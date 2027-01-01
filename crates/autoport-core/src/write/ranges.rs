@@ -15,8 +15,7 @@ use sha2::{Digest, Sha256};
 
 use crate::error::FileError;
 use crate::files::Files;
-use crate::read::formats::text::SHA_LEN;
-use crate::text::{MIB_SHIFT, dot_or_empty};
+use crate::text::{MIB_SHIFT, SHA_LEN, dot_or_empty};
 use crate::write::apply::{Serve, hex};
 
 /// The package folder vise-vfs reads ranges from.
@@ -104,7 +103,7 @@ pub fn entries(fs: &dyn Files, game: &Path, serve: &[Serve]) -> Result<Vec<Entry
     let mut out = Vec::new();
     for s in serve {
         check(&s.file)?;
-        let path = crate::read::game::find_game_file(fs, game, &s.file)
+        let path = crate::game::find_game_file(fs, game, &s.file)
             .ok_or_else(|| Error::Missing(s.file.clone()))?;
         let mut offset = s.offset;
         for piece in s.bytes.chunks(MAX_DATA) {

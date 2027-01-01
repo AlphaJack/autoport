@@ -1,0 +1,200 @@
+# start 1
+## log
+fusion / CZ Car: vehiclehandling.zmt: 1 values and 1 fields of its own
+fusion / CZ Car: car copy of fast: 8 add-on files
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+Autoport: 1 pack(s)
+== fusion
+  [Czft add-on] CZ Car -> loads
+      adds: czcar
+      cloned from fast
+package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on czcar shown Some("CZ Car") of fusion
+czcar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/fusion_600af2d5/addon/czcar.zft	48	0
+    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
+    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
+    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3303 bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 d091429445bbac1758d783c07da8da9bb4994527d33982f930422f55704ab019
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
+packages/autoport/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
+packages/autoport/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
+packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
+packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 8a02686fc91b356b853cf1cace459f1471501cdaa2c0d2ce6b52bf72037055c6
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "Czft add-on",
+      "kind": "addon",
+      "label": "CZ Car",
+      "model": "czcar",
+      "pack": "fusion",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+fusion / CZ Car: car copy made earlier
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+new cars' shared tables made earlier
+Autoport: 1 pack(s)
+== fusion
+  [Czft add-on] CZ Car -> loads
+      adds: czcar
+      cloned from fast
+package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on czcar shown Some("CZ Car") of fusion
+czcar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/fusion_600af2d5/addon/czcar.zft	48	0
+    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
+    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
+    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
+    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3303 bae408b55c0e633a5242a025624fd57899e66c392dd1ac49d34592c5f51bd854
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 d091429445bbac1758d783c07da8da9bb4994527d33982f930422f55704ab019
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
+packages/autoport/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
+packages/autoport/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
+packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
+packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 8a02686fc91b356b853cf1cace459f1471501cdaa2c0d2ce6b52bf72037055c6
+packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "Czft add-on",
+      "kind": "addon",
+      "label": "CZ Car",
+      "model": "czcar",
+      "pack": "fusion",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

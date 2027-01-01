@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, io};
 
-use super::text::{HEX, hex_bytes};
 use crate::files::Files;
+use crate::text::{HEX, hex_bytes};
 
 pub const LIST: &str = "opensix-lite.txt";
 const META_MAGIC: &[u8; 8] = b"O6LITE1\0";
@@ -223,12 +223,13 @@ fn data_parts(fs: &dyn Files, stem: &str, dirs: &[&Path]) -> Option<Vec<PathBuf>
     })
 }
 
-/// Reads the list in `dir` and every `<file>.o6meta` beside it; their data is in `dir` or
-/// `outer` (the pack folder of the archive `dir` was unpacked from).
+/// Reads the list in `dir` and every `<file>.o6meta` beside it; their data is in `dir` or the
+/// first of `outer` that has it (the pack folder of the archive `dir` was unpacked from, the cars
+/// folder).
 ///
 /// # Errors
 /// A file does not read, a line is not a redirect or an add, or a description is malformed.
-pub fn read(fs: &dyn Files, dir: &Path, outer: Option<&Path>) -> Result<Lite, Error> {
+pub fn read(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Lite, Error> {
     let mut lite = read_list(fs, dir)?;
     lite.files = appended(fs, dir, outer)?;
     Ok(lite)
@@ -283,7 +284,7 @@ pub fn read_list(fs: &dyn Files, dir: &Path) -> Result<Lite, Error> {
     Ok(out)
 }
 
-fn appended(fs: &dyn Files, dir: &Path, outer: Option<&Path>) -> Result<Vec<Appended>, Error> {
+fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appended>, Error> {
     let mut files = Vec::new();
     let mut metas: Vec<PathBuf> = fs
         .list(dir)
@@ -322,7 +323,9 @@ fn appended(fs: &dyn Files, dir: &Path, outer: Option<&Path>) -> Result<Vec<Appe
         let stem = m
             .file_stem()
             .map_or_default(|s| s.to_string_lossy().into_owned());
-        let dirs: Vec<&Path> = std::iter::once(dir).chain(outer).collect();
+        let dirs: Vec<&Path> = std::iter::once(dir)
+            .chain(outer.iter().map(PathBuf::as_path))
+            .collect();
         let data = data_parts(fs, &stem, &dirs).ok_or_else(|| Error::NoData(name.clone()))?;
         // the installer fills the size in; a pack that records it is checked
         if tail != 0 {
@@ -377,8 +380,10 @@ mod tests {
         for n in 1..=2 {
             host.put(&outer.join(format!("levels.o6tail.part{n}")), [0u8; 16]);
         }
-        assert!(matches!(read(&host, dir, None), Err(Error::NoData(_))));
-        let lite = read(&host, dir, Some(outer)).unwrap();
+        assert!(matches!(read(&host, dir, &[]), Err(Error::NoData(_))));
+        // the pack's top first (no data there), then the cars folder
+        let outer = [Path::new("pack").to_path_buf(), outer.to_path_buf()];
+        let lite = read(&host, dir, &outer).unwrap();
         assert_eq!(lite.files[0].data.len(), 2);
         let [s] = &lite.sections[..] else {
             panic!("one section")
@@ -407,7 +412,7 @@ mod tests {
                 list.lines().nth(1).unwrap()
             ),
         );
-        let lite = read(&host, dir, Some(outer)).unwrap();
+        let lite = read(&host, dir, &outer).unwrap();
         let names: Vec<_> = lite
             .sections
             .iter()
@@ -424,6 +429,6 @@ mod tests {
             ("levels.rpf", 0x5000, 0x4000, 0x39)
         );
         host.put(&dir.join(LIST), "redirect 1 2\n");
-        assert!(matches!(read(&host, dir, Some(outer)), Err(Error::Line(1))));
+        assert!(matches!(read(&host, dir, &outer), Err(Error::Line(1))));
     }
 }

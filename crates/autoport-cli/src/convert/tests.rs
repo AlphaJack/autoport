@@ -6,7 +6,7 @@
 )]
 
 use autoport_converter::write::s21::Name;
-use autoport_core::read::game::EXE;
+use autoport_core::game::EXE;
 
 use super::*;
 
@@ -141,6 +141,32 @@ fn a_loose_model_is_the_car_its_file_names_up_to_the_game() {
     assert!(matches!(car.kind, ir::Kind::AddOn { donor: Some(_) }));
     let e = refused(&a);
     assert!(e.starts_with(&game), "{e}");
+}
+
+/// A class from `vehicles.meta` goes in an add-on's register; a replacement keeps the stock car's
+/// rows and says it left it out.
+#[test]
+fn the_class_is_written_for_an_add_on_only() {
+    let dir = scratch("class");
+    std::fs::write(dir.join("elegy.yft"), b"a V model").unwrap();
+    let meta = dir.join("vehicles.meta");
+    std::fs::write(
+        &meta,
+        "<CVehicleModelInfo__InitDataList><InitDatas><Item><modelName>elegy</modelName>\
+         <vehicleClass>VC_SPORT</vehicleClass></Item></InitDatas></CVehicleModelInfo__InitDataList>",
+    )
+    .unwrap();
+    let mut a = args(&dir, Kind::Addon);
+    a.meta = vec![meta];
+    let i = inputs(&a).unwrap();
+    let d = donor("futo").unwrap();
+    let name = Some("myfu".to_owned());
+    let (car, left) = ir_car(&a, &d, name.as_ref(), &i).unwrap();
+    assert_eq!(left, Vec::<String>::new());
+    assert_eq!(car.catalogue.fields.len(), 1);
+    assert_eq!(unwritten(Kind::Addon, &car), Vec::<String>::new());
+    let left = unwritten(Kind::Replacement, &car);
+    assert!(left[0].contains("myfu: 1 catalogue fields set"), "{left:?}");
 }
 
 /// A model its `vehicles.meta` calls a bike is refused over a car donor.

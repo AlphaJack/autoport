@@ -1,7 +1,4 @@
-/// `v` as the little-endian u32 the s21 files count in (saturated).
-pub(super) fn le32(v: usize) -> [u8; 4] {
-    u32::try_from(v).unwrap_or(u32::MAX).to_le_bytes()
-}
+pub(super) use autoport_core::ir::s21::le32;
 
 /// The 32-bit name hash of `text` (case folded).
 pub(super) fn h32(text: &str) -> u32 {

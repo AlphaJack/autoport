@@ -25,7 +25,7 @@ fn own_files_are_the_models_and_the_texture_dictionary() {
         );
     }
 }
-use crate::model::Format;
+use crate::ir::Format;
 use vicerpf_cars::texttable;
 use vicerpf_core::hash::joaat;
 
@@ -288,6 +288,9 @@ fn a_forge_add_on_s_handling_overrides() {
         manifest.to_string(),
     );
     let mut c = Component::new(Format::ViseStream, car, "forgecar");
+    // decoded when scanned
+    let manifest = crate::read::forge::Manifest::from(manifest);
+    c.forge = Some(crate::read::forge::edits(&manifest).unwrap());
     let copy = CarCopy {
         name: "forgecar".into(),
         shown: "forgecar".into(),
@@ -429,8 +432,8 @@ fn no_game_no_car_copy_and_no_shared_tables() {
 }
 
 /// A kept car copy's shared tables: the vehicle model pool raised by the model it adds, staged
-/// in the package and in `data.rpf` staged whole with its byte ranges; made once, then read back
-/// from the cache the same.
+/// in the package and as byte ranges of `data.rpf`, not `data.rpf` whole; made once, then read
+/// back from the cache the same.
 #[test]
 fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     let host = Memory::new();
@@ -464,21 +467,11 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     for rel in [
         "stream/_shared/gameconfig.zmt",
         "overrides/platform/data/gameconfig.zmt",
-        "overrides/g/data.rpf",
     ] {
         assert!(staged.contains(&rel), "{rel}: {staged:?} {:?}", out.log);
     }
-    assert!(
-        out.log
-            .contains(&"data.rpf: staged whole as overrides/g/data.rpf".to_owned()),
-        "{:?}",
-        out.log
-    );
-    assert!(
-        out.serve.iter().any(|s| s.file == "data.rpf"),
-        "{:?}",
-        out.serve
-    );
+    assert!(!staged.contains(&"overrides/g/data.rpf"), "{staged:?}");
+    assert_eq!(ranged_pool(&host, &dir, &out.serve), models + 1);
     let again = shared(&host, &packs, &plan, &dir, Cache(&cache));
     assert_eq!(
         again.log.last().map(String::as_str),
@@ -548,22 +541,29 @@ fn a_damaged_shared_tables_cache_is_refused() {
     assert_eq!(Error::RangeName.to_string(), "bad range name");
 }
 
-/// A game file is staged whole with its byte ranges laid over it; a range past its end is an
-/// error, not a file of another length.
+/// The vehicle model pool the game in `dir` reads with the byte ranges of `serve` laid over its
+/// `data.rpf` (as vise-vfs serves them): what the old whole `overrides/g/data.rpf` held.
+fn ranged_pool(host: &Memory, dir: &Path, serve: &[Serve]) -> u32 {
+    let mut data = Vec::from(host.read(&dir.join(gameconfig::ARCHIVE)).unwrap());
+    for range in serve.iter().filter(|r| r.file == gameconfig::ARCHIVE) {
+        let at = usize::try_from(range.offset).unwrap();
+        data[at..at + range.bytes.len()].copy_from_slice(&range.bytes);
+    }
+    let ranged = crate::fixture::tests::game_with_exe(host, "copies_ranged");
+    host.put(&ranged.join(gameconfig::ARCHIVE), data);
+    let mut game = Game::fixture(host, &ranged);
+    let archives = game.archives_mut();
+    let (archive, entry) = archives
+        .find(gameconfig::ARCHIVE, hash::name_hash(gameconfig::NAME))
+        .unwrap();
+    gameconfig::vehicle_pool(&archives.read_entry(archive, &entry).unwrap())
+        .unwrap()
+        .1
+}
+
+/// The package paths of the game files rebuilt whole.
 #[test]
-fn a_game_file_staged_whole_has_its_ranges() {
-    let host = Memory::new();
-    let file = &Path::new("game").join("common.rpf");
-    host.put(file, *b"abcdef");
-    let patches = vec![(1, b"XY".to_vec()), (5, b"Z".to_vec())];
-    assert_eq!(
-        whole(&host, file, &patches).unwrap(),
-        Some(b"aXYdeZ".to_vec())
-    );
-    let past = vec![(5, b"ZZ".to_vec())];
-    let e = whole(&host, file, &past).unwrap_err();
-    assert_eq!(e.kind(), io::ErrorKind::InvalidData);
-    assert!(whole(&host, &Path::new("game").join("none.rpf"), &patches).is_err());
+fn a_game_file_rebuilt_whole_by_its_package_path() {
     assert_eq!(whole_file("overrides/g/common.rpf"), Some("common.rpf"));
     assert_eq!(whole_file("overrides/platform/data/gameconfig.zmt"), None);
     assert_eq!(whole_file("stream/g/common.rpf"), None);
@@ -736,4 +736,122 @@ fn an_installer_s_list_that_does_not_match_is_refused() {
             "stream/x.zft: made other bytes than the pack lists".to_owned(),
         ]
     );
+}
+
+/// A table vise-vfs merges and serves by its path is not staged whole there too: the game's
+/// handling list with the part handed to vise-vfs appended, as vise-vfs merges it, is the whole
+/// copy Autoport staged there before.
+#[test]
+fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
+    let host = Memory::new();
+    let mut game = Game::fixture(&host, &crate::fixture::game(&host, "copies_by_path"));
+    let renaming = Renaming {
+        donor: crate::fixture::CAR,
+        name: "ownrow",
+    };
+    let rows = s21cars::handling_rows(&mut game, renaming, &[]).unwrap();
+    let mut component = Component::new(Format::S21, "p".into(), "P");
+    component.adds = vec!["ownrow".into()];
+    let mut car = Car::of(&component).remove(0);
+    car.shared = vec![rows];
+    let cars = [car];
+    let mut log = Vec::new();
+    let installed =
+        carcopy::install_merged(&mut game, &cars, shared::merge(&cars, &mut log)).unwrap();
+    let rel = "platform/data/vehiclehandling.zmt";
+    let handed = vise::tables(&cars, &mut |_: Located<'_>| Some("zmt".into()));
+    assert!(handed.serves(rel), "{:?}", handed.left);
+    let manifest = &handed.files[&format!("{}/{}", vise::DIR, vise::MANIFEST)];
+    let json: serde_json::Value = serde_json::from_slice(manifest).unwrap();
+    assert_eq!(json["parts"][0]["table"], "handling", "{json}");
+    let data = json["parts"][0]["data"].as_str().unwrap();
+    let part = handed.files[&format!("{}/{data}", vise::DIR)].clone();
+    let archives = game.archives_mut();
+    let (archive, entry) = archives
+        .find("data.rpf", hash::name_hash("data/vehiclehandling"))
+        .unwrap();
+    let merged = crate::write::s21build::lists::psin_append(
+        &archives.read_entry(archive, &entry).unwrap(),
+        &[s21::append(&part).unwrap()],
+    );
+    assert_eq!(merged.unwrap(), installed.overrides[rel]);
+    let mut log = Vec::new();
+    let staged = by_path(&handed, installed.overrides, &mut log);
+    assert!(
+        !staged.contains_key(&format!("overrides/{rel}")),
+        "{staged:?}"
+    );
+    assert_eq!(
+        log,
+        [format!(
+            "{rel}: not staged whole by its path; vise-vfs serves its merge there"
+        )]
+    );
+}
+
+/// The language tables stay whole by their path, with one line saying why.
+#[test]
+fn language_tables_stay_whole_and_logged() {
+    let rel = "platform/data/lang/french_final.rpf/global.zmt";
+    let mut log = Vec::new();
+    let staged = by_path(
+        &vise::Tables::default(),
+        Files::from([(rel.to_owned(), b"t".to_vec())]),
+        &mut log,
+    );
+    assert_eq!(staged[&format!("overrides/{rel}")], b"t");
+    assert_eq!(
+        log,
+        [
+            "text tables of 1 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names"
+        ]
+    );
+}
+
+/// The handling table of a pack's staged copy (the V Cars packs'), the game's with rows appended:
+/// its rows go in the shared tables, held by a car of no name of the component; a table that is
+/// not the game's with rows appended is left out, logged.
+#[test]
+fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
+    use crate::model::StagedCopy;
+    use crate::write::s21build::lists::psin_append;
+    let host = Memory::new();
+    let dir = crate::fixture::game(&host, "copies_staged_handling");
+    let mut game = Game::fixture(&host, &dir);
+    let own = s21cars::handling_rows(
+        &mut game,
+        Renaming {
+            donor: crate::fixture::CAR,
+            name: "staged",
+        },
+        &[],
+    )
+    .unwrap();
+    let RowSet::PsinAppend(fragment) = own.rows else {
+        panic!("not a PsinAppend: {:?}", own.rows);
+    };
+    let (_, stock) = game.stock_forms(newcar::HANDLING).unwrap();
+    let pack = psin_append(&stock, &[fragment]).unwrap();
+    let mut c = Component::new(Format::ViseStream, dir.join("mods").join("stream"), "v");
+    c.staged = Some(StagedCopy {
+        order: 10,
+        files: dir.join("copy"),
+        at: Path::new("mods").join("stream"),
+    });
+    let table = scan::staged::handling(c.staged.as_ref().unwrap());
+    let mut log = Vec::new();
+    assert!(staged_handling(&mut game, &c, &mut log).is_none());
+    host.put(&table, pack);
+    let car = staged_handling(&mut game, &c, &mut log).unwrap();
+    assert_eq!(car.kind, Kind::Unnamed);
+    assert!(matches!(
+        car.shared.as_slice(),
+        [TableRows {
+            rows: RowSet::PsinAppend(_),
+            ..
+        }]
+    ));
+    host.put(&table, b"not a table".as_slice());
+    assert!(staged_handling(&mut game, &c, &mut log).is_none());
+    assert!(log.last().unwrap().contains("left out"), "{log:?}");
 }

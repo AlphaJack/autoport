@@ -4,11 +4,11 @@ use std::num::TryFromIntError;
 use std::{fmt, io};
 
 use crate::error::FileError;
+use crate::game::{Error, OpenError};
 use crate::read::formats::{ctex, dfx2, patches_txt};
-use crate::read::game::{Error, OpenError};
 use crate::write::{apply, rechunk};
 
-/// Why [`crate::read::game::Archives::rewrite_entry`] gives no patches.
+/// Why [`crate::game::Archives::rewrite_entry`] gives no patches.
 #[derive(Debug)]
 pub enum RewriteError {
     Archives(Error),
@@ -219,6 +219,11 @@ pub enum RebuildError {
         file: String,
         at: u64,
     },
+    /// A range puts a record at another address in place of a texture's.
+    RecordMoved {
+        file: String,
+        key: u64,
+    },
     /// A size does not fit its field.
     Size(TryFromIntError),
     /// A texture has no address in its pool.
@@ -305,6 +310,10 @@ impl fmt::Display for RebuildError {
                 "{file} at 0x{at:x}: not whole chunks of the pool (another game version?)"
             ),
             Self::Size(e) => write!(f, "{e}"),
+            Self::RecordMoved { file, key } => write!(
+                f,
+                "{file}: texture {key:016x}: a new record that moves its data, which only its chunks may change"
+            ),
             Self::NotPlaced { file, key } => write!(f, "{file}: texture {key:016x} not placed"),
             Self::ChunkEnd => f.write_str("pool chunk without an end"),
             Self::Inflate {

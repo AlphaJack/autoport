@@ -6,8 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, fs};
 
+use autoport_core::game::EXE;
 use autoport_core::names::Name as _;
-use autoport_core::read::game::EXE;
 
 /// What the search may look at besides the disk.
 pub struct Hints<'a> {

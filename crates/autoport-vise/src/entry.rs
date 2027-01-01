@@ -69,7 +69,8 @@ fn take() -> Option<Done> {
 /// `host` and `info` are null or valid, per VISE's contract.
 pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginInfoV1) -> Status {
     catch_unwind(AssertUnwindSafe(|| {
-        // SAFETY: per the contract.
+        // SAFETY: `info` is null (checked by `as_mut`) or points to a `PluginInfoV1` that VISE
+        // lends for this call only (this function's contract); it is not kept past it.
         let Some(info) = (unsafe { info.as_mut() }) else {
             return ERR_INVALID_ARG;
         };
@@ -85,9 +86,16 @@ pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginIn
         let Some(checked) = (unsafe { Host::from_ptr(host) }) else {
             return ERR_ABI_MISMATCH;
         };
+        if let Some(line) = system::refused(host) {
+            checked.log(LogLevel::Error, &line);
+            return OK;
+        }
         let done = take().unwrap_or_else(system::late);
         for (level, line) in &done.lines {
             checked.log(*level, line);
+        }
+        for line in system::notes() {
+            checked.log(LogLevel::Info, &line);
         }
         OK
     }))

@@ -1,0 +1,120 @@
+# start 1
+## log
+saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
+trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 2 pack(s)
+== saveiro
+  [XOR range delta] Iluminacao -> loads
+      1 ranges, 0.0 MiB
+      22 bytes of levels.rpf at 0x2000, checked against the stock range
+  1 installer file(s), never run
+== trailblazer
+  [XOR range delta] Perfil -> loads
+      1 ranges, 0.0 MiB
+      22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
+  1 installer file(s), never run
+package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/21317d84eb4e7ba8.bin	22	0
+    ranges/9c260b772e44c781.bin	22	0
+    ranges/ranges.json	413	0
+packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
+packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
+packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "21317d84eb4e7ba8.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "9c260b772e44c781.bin",
+          "expect_sha256": "6e7f5912cc148e60d61135de1081e3d799e879f628bdc698ab8d787cca9703fa",
+          "file": "levels.rpf",
+          "offset": "0x3000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
+trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
+Autoport: 2 pack(s)
+== saveiro
+  [XOR range delta] Iluminacao -> loads
+      1 ranges, 0.0 MiB
+      22 bytes of levels.rpf at 0x2000, checked against the stock range
+  1 installer file(s), never run
+== trailblazer
+  [XOR range delta] Perfil -> loads
+      1 ranges, 0.0 MiB
+      22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
+  1 installer file(s), never run
+package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/21317d84eb4e7ba8.bin	22	0
+    ranges/9c260b772e44c781.bin	22	0
+    ranges/ranges.json	413	0
+packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
+packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
+packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "21317d84eb4e7ba8.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "9c260b772e44c781.bin",
+          "expect_sha256": "6e7f5912cc148e60d61135de1081e3d799e879f628bdc698ab8d787cca9703fa",
+          "file": "levels.rpf",
+          "offset": "0x3000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

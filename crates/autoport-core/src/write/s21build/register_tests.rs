@@ -54,16 +54,15 @@ pub(crate) fn synthetic() -> Vec<u8> {
 }
 
 /// A fragment: one car block of 16 bytes of `fill`, one record at its start.
-pub(crate) fn fragment(fill: u8) -> Vec<u8> {
-    let mut f = FRAGMENT_MAGIC.to_vec();
-    for v in [1u32, 1, 0, 0] {
-        f.extend(v.to_le_bytes());
+pub(crate) fn fragment(fill: u8) -> Fragment {
+    Fragment {
+        blocks: vec![Block {
+            kind: CAR,
+            bytes: vec![fill; 16],
+        }],
+        records: vec![Place { block: 0, at: 0 }],
+        fixes: Vec::new(),
     }
-    f.extend(CAR.to_le_bytes());
-    f.extend(16u32.to_le_bytes());
-    f.extend([fill; 16]);
-    f.extend([0u8; 8]);
-    f
 }
 
 /// The bytes a record reference points at (16 of them).
@@ -91,10 +90,10 @@ fn fragments_add_records_into_the_stock_blocks() {
     assert_eq!(fills, [0x11, 0x22, 0x33, 0x44]);
     // the schemas moved with their field pointers
     assert_eq!(schemas(&merged).unwrap(), schemas(&stock).unwrap());
-    assert!(matches!(
-        merge(&stock, &[b"S21REG01".to_vec()]),
-        Err(Error::Register(_))
-    ));
+    // a fix-up outside the fragment
+    let mut lost = fragment(0x55);
+    lost.fixes.push(Place { block: 5, at: 0 });
+    assert!(matches!(merge(&stock, &[lost]), Err(Error::Register(_))));
 }
 
 #[test]
@@ -107,19 +106,16 @@ fn fragments_combined_merge_as_they_do_apart() {
     );
     // a later fragment's reference at a fix-up moves past the blocks before it
     let mut linked = fragment(0x55);
-    linked[FRAGMENT_FIXES..FRAGMENT_FIXES + 4].copy_from_slice(&1u32.to_le_bytes());
-    let block = FRAGMENT_HEAD + PAIR;
-    w64(&mut linked, block, 1 | 8 << REF_SHIFT);
-    linked.extend([0u8; 8]);
-    let one = fragment_of(&combine(&[a, linked]).unwrap());
-    assert_eq!(one.records, [(0, 0), (1, 0)]);
-    assert_eq!(one.fixes, [(1, 0)]);
-    assert_eq!(rd64(&one.types[1].1, 0).unwrap(), 2 | 8 << REF_SHIFT);
-    assert!(combine(&[b"S21REG01".to_vec()]).is_err());
-}
-
-fn fragment_of(f: &[u8]) -> Fragment {
-    super::fragment(f).unwrap()
+    linked.fixes.push(Place { block: 0, at: 0 });
+    w64(&mut linked.blocks[0].bytes, 0, 1 | 8 << REF_SHIFT);
+    let one = combine(&[a, linked.clone()]).unwrap();
+    let at = |block: u32| Place { block, at: 0 };
+    assert_eq!(one.records, [at(0), at(1)]);
+    assert_eq!(one.fixes, [at(1)]);
+    assert_eq!(rd64(&one.blocks[1].bytes, 0).unwrap(), 2 | 8 << REF_SHIFT);
+    // a reference outside its fragment
+    w64(&mut linked.blocks[0].bytes, 0, 2);
+    assert!(combine(&[linked]).is_err());
 }
 
 #[test]
@@ -138,7 +134,7 @@ fn a_fragment_s_records_are_named_by_the_schema_s_name_field() {
 #[test]
 fn a_fragment_of_an_unknown_type_is_refused() {
     let mut f = fragment(1);
-    f[FRAGMENT_HEAD..FRAGMENT_HEAD + 4].copy_from_slice(&0xDEAD_BEEFu32.to_le_bytes());
+    f.blocks[0].kind = 0xDEAD_BEEF;
     assert_eq!(
         merge(&synthetic(), &[f]),
         Err(Error::UnknownType(0xDEAD_BEEF))
@@ -175,12 +171,15 @@ fn walk_list() -> Vec<u8> {
 #[test]
 fn walk_entries_are_added_in_key_order() {
     let d = walk_list();
-    let entry = |k: u64| [k.to_le_bytes(), (k + 1).to_le_bytes()].concat();
+    let entry = |key: u64| WalkEntry {
+        key,
+        value: key + 1,
+    };
     assert_eq!(walk_merge(&d, &[entry(30)]).unwrap(), d);
     let m = walk_merge(&d, &[entry(20)]).unwrap();
     // a key given twice goes in once, with the first entry's value
     let mut again = entry(20);
-    again[8] ^= 1;
+    again.value ^= 1;
     assert_eq!(walk_merge(&d, &[entry(20), again, entry(30)]).unwrap(), m);
     let r = rows(&m).unwrap();
     assert_eq!(r.iter().map(|x| x.0).collect::<Vec<_>>(), WALK_TYPES);
@@ -192,5 +191,4 @@ fn walk_entries_are_added_in_key_order() {
     let root = offset(r[1].2).unwrap();
     assert_eq!(usize::from(rd16(&m, root + WALK_COUNT).unwrap()), 3);
     assert_eq!(rd64(&m, root + WALK_REF).unwrap(), 1);
-    assert!(walk_merge(&d, &[vec![0; 8]]).is_err());
 }

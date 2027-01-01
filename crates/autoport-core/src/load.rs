@@ -2,7 +2,8 @@ use std::path::{Path, PathBuf};
 
 use crate::cache::Cache;
 use crate::files::{Files, Host};
-use crate::model::{Format, Pack, PackError, Range, Support};
+use crate::ir::{Format, Range};
+use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
 use crate::{hash, read::memo, read::scan, read::unpack};
 
@@ -25,9 +26,13 @@ pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
         if name.starts_with('.') {
             continue;
         }
-        let Some(pack) = open(host, &name, &path, cache, &mut memo) else {
+        let Some(mut pack) = open(host, &name, &path, cache, &mut memo) else {
             continue;
         };
+        // data a pack's files name may lie at its top or loose in the cars folder
+        for c in &mut pack.components {
+            c.outer = vec![pack.root.clone(), dir.to_path_buf()];
+        }
         let inner = if pack.components.is_empty() {
             inner_archives(host, &pack.root)
         } else {
@@ -44,7 +49,7 @@ pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
                 continue;
             };
             for c in &mut inner.components {
-                c.outer = Some(pack.root.clone());
+                c.outer = vec![inner.root.clone(), pack.root.clone(), dir.to_path_buf()];
             }
             packs.push(inner);
         }
@@ -83,7 +88,7 @@ const MAX_INNER: usize = 16;
 
 /// Archives inside a pack that has nothing else to load (at most [`MAX_INNER`]).
 fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = scan::files_under(fs, root)
+    let mut found: Vec<PathBuf> = crate::files::files_under(fs, root)
         .into_iter()
         .filter(|f| unpack::sniff(fs, f).is_some())
         .collect();
@@ -221,9 +226,9 @@ pub fn rebuild_ranges(
 }
 
 /// Marks the raw ranges of ready components that fall in a table of the game
-/// ([`crate::model::Range::table`]), so the plan lets two cars share it. Lines for the log.
+/// ([`crate::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
-    use crate::read::game::{Archives, Hit, TABLE};
+    use crate::game::{Archives, Hit, TABLE};
     let mut game = match Archives::open(fs, game_dir) {
         Ok(t) => t,
         Err(e) => return vec![format!("tables shared by cars not looked for: {e}")],
@@ -242,3 +247,6 @@ pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<S
     }
     Vec::new()
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,6 +1,12 @@
 //! What the benches share: the [`Phased`] paths a bench counts stage by stage, and
 //! [`callgrind::main`], which fails when a stage's cost grows faster than its input allows.
 
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a bench's tables and failures are its output"
+)]
+
 pub mod callgrind;
 pub mod functions;
 pub mod path;

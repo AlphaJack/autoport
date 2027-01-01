@@ -5,6 +5,7 @@
 // No FFI here, unlike the host crates.
 #![deny(unsafe_code)]
 
+pub mod audio;
 pub mod cache;
 pub mod error;
 pub mod files;
@@ -14,6 +15,10 @@ pub mod files;
     reason = "`pub(crate)`: the test game, for other modules' tests"
 )]
 pub(crate) mod fixture;
+pub mod foreign;
+pub mod game;
+#[cfg(test)]
+mod golden;
 pub mod hash;
 pub mod ir;
 pub mod load;

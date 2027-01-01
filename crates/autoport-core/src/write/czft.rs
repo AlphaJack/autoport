@@ -20,9 +20,10 @@ use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::{joaat, name64};
 
 use crate::files::Files;
+use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
 use crate::names::{MetaTag, PatchKey};
-use crate::read::register::{self, Reg};
+use crate::read::register::{self, Reg, Renaming};
 use crate::read::table_diff::{self, Change, List, Step, Versions};
 use crate::write::bikepack;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
@@ -140,20 +141,24 @@ fn field(name: &str) -> String {
     format!("{TYPE}{:08X}", joaat(name))
 }
 
-/// Sets the lamps and the box of the class items of `car` in the pack's class file `pack` in the
-/// copy's class file among `files`, as a `.bikepack`'s are.
+/// Sets the pack's class items of the car (`car.name`, a copy of `car.donor`) from its class
+/// sheet `pack` in the copy's class file among `files`.
 ///
-/// The car's three models are the copy's already (car copy names them). What was set and left
-/// out, for the log.
+/// When the sheet has the donor's items too, it is the class the copy's file comes from, and
+/// every field of the car's items where they differ from the copy's is taken: the lamp points and
+/// the lamp groups that index them, the box, its list number and the rest. Otherwise only the
+/// lamps and the box are taken, as a `.bikepack`'s are; the other fields stay the donor's. The
+/// car's three models are the copy's already (car copy names them). What was set and left out,
+/// for the log.
 ///
 /// # Errors
 /// A class file does not read, or the copy's does not take the pack's fields.
 pub fn class(
     files: &mut BTreeMap<String, Vec<u8>>,
     pack: &[u8],
-    car: &str,
+    car: Renaming<'_>,
 ) -> Result<Vec<String>, Error> {
-    let at = bikepack::class_path(car);
+    let at = bikepack::class_path(car.name);
     let d = files.get(&at).ok_or(Error::NoClass)?;
     let x = newcar::xml(d).map_err(Error::Vicerpf)?;
     let px = newcar::xml(pack).map_err(Error::Vicerpf)?;
@@ -166,17 +171,22 @@ pub fn class(
     Ok(log)
 }
 
-/// The copy's class file (`from` of `classes`) with the lamps and box of the class items of `car`
-/// in the pack's (`to`, both as XML), when they differ; and the log.
-fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<String>), Error> {
+/// The copy's class file (`from` of `classes`) with the fields of the class items of `car` in the
+/// pack's (`to`, both as XML) that [`class`] takes, when they differ; and the log.
+fn class_xml(
+    classes: Versions<'_>,
+    car: Renaming<'_>,
+) -> Result<(Option<String>, Vec<String>), Error> {
     let Versions { from: x, to: pack } = classes;
-    let (name, key) = (model_key(car), field("name"));
+    let (name, key) = (model_key(car.name), field("name"));
     let items = List {
         name: bikepack::ITEMS,
         key: &key,
     };
     let theirs = table_diff::rows(x, items)?;
     let mine = table_diff::rows(pack, items)?;
+    let donor = model_key(car.donor);
+    let whole = mine.iter().any(|r| r.key == donor);
     let (mut log, mut edits, mut left) = (Vec::new(), Vec::new(), BTreeSet::new());
     for r in mine.iter().filter(|r| r.key == name) {
         let Some(t) = theirs.iter().find(|t| t.ty == r.ty && t.key == name) else {
@@ -192,7 +202,7 @@ fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<St
         };
         let (kept, other): (Vec<Change>, Vec<Change>) = table_diff::changes(item)?
             .into_iter()
-            .partition(|c| c.field().is_some_and(|f| SHAPE.contains(&f)));
+            .partition(|c| whole || c.field().is_some_and(|f| SHAPE.contains(&f)));
         left.extend(other.iter().filter_map(|c| c.field().map(str::to_owned)));
         if !kept.is_empty() {
             let fields: BTreeSet<&str> = kept.iter().filter_map(Change::field).collect();
@@ -209,12 +219,12 @@ fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<St
     }
     if !left.is_empty() {
         log.push(format!(
-            "{CLASS}: left out {}",
+            "{CLASS}: left out {}; the sheet has no item of the donor, so it may be of another class",
             left.into_iter().collect::<Vec<_>>().join(", ")
         ));
     }
     if mine.iter().all(|r| r.key != name) {
-        log.push(format!("{CLASS}: no item of {car}"));
+        log.push(format!("{CLASS}: no item of {}", car.name));
     }
     if edits.is_empty() {
         return Ok((None, log));
@@ -231,7 +241,7 @@ fn class_xml(classes: Versions<'_>, car: &str) -> Result<(Option<String>, Vec<St
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Catalogue {
     /// As an `S21REG01` piece, when it has any.
-    pub piece: Option<Vec<u8>>,
+    pub piece: Option<Fragment>,
     /// Their 32-bit names (those that have one), compared for clashes (`plan.rs`).
     pub names: Vec<u32>,
     /// How many of the game's records it says otherwise: left out of the piece.
@@ -430,7 +440,7 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
         };
         let record =
             r.ty.strip_prefix(TYPE)
-                .and_then(|h| u32::from_str_radix(h, crate::read::formats::text::HEX).ok())
+                .and_then(|h| u32::from_str_radix(h, crate::text::HEX).ok())
                 .ok_or_else(|| Error::Type(r.ty.clone()))?;
         let record_row = Versions {
             from: theirs[k].xml,
@@ -466,6 +476,12 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
 mod tests {
     use super::*;
 
+    /// The car of the class tests and its donor.
+    const CZCAR: Renaming<'static> = Renaming {
+        donor: "donor",
+        name: "czcar",
+    };
+
     /// A class file with an item of `car`: its key, the box's lower corner, lamp points and a field
     /// no code names.
     fn class_file(car: &str, low: &str, lamps: &[&str], other: u32) -> String {
@@ -493,7 +509,7 @@ mod tests {
             from: &copied,
             to: &pack,
         };
-        let (out, log) = class_xml(classes, "czcar").unwrap();
+        let (out, log) = class_xml(classes, CZCAR).unwrap();
         let want = class_file(
             "czcar",
             "-1, -3, 0, 0",
@@ -505,7 +521,7 @@ mod tests {
             log,
             [
                 "the class file: item _0x35113883: _0x9C727D67, _0xD54FAEAC of its own",
-                "the class file: left out _0x00000099"
+                "the class file: left out _0x00000099; the sheet has no item of the donor, so it may be of another class"
             ]
         );
         let other = class_file("other", "-1, -3, 0, 0", &[], 2);
@@ -513,8 +529,36 @@ mod tests {
             from: &copied,
             to: &other,
         };
-        let (out, log) = class_xml(classes, "czcar").unwrap();
+        let (out, log) = class_xml(classes, CZCAR).unwrap();
         assert_eq!((out, log.len()), (None, 1));
+    }
+
+    /// A sheet that lists the donor's items is the copy's class: every field of the car's items
+    /// that differs is taken.
+    #[test]
+    fn the_donor_s_class_gives_every_field_of_the_car_s_items() {
+        let copied = class_file("czcar", "-1, -2, 0, 0", &["0, 1, 0, 0.5"], 1);
+        let car = class_file("czcar", "-1, -3, 0, 0", &["0, 1, 1, 0.5"], 2);
+        let donor = class_file("donor", "-1, -2, 0, 0", &["0, 1, 0, 0.5"], 1);
+        let item = |x: &str| {
+            let start = x.find("<Item ").unwrap();
+            x[start..x.rfind("</_0xB411FA7E>").unwrap()].to_owned()
+        };
+        let pack = format!(
+            r#"<r><_0xB411FA7E n="2">{}{}</_0xB411FA7E></r>"#,
+            item(&donor),
+            item(&car)
+        );
+        let classes = Versions {
+            from: &copied,
+            to: &pack,
+        };
+        let (out, log) = class_xml(classes, CZCAR).unwrap();
+        assert_eq!(out.unwrap(), car);
+        assert_eq!(
+            log,
+            ["the class file: item _0x35113883: _0x00000099, _0x9C727D67, _0xD54FAEAC of its own"]
+        );
     }
 
     /// A handling row of the copy: a record of two numbers and a flag.
@@ -522,13 +566,16 @@ mod tests {
 
     #[test]
     fn handling_rows_as_the_fragment_that_appends_them() {
+        use crate::ir::s21::{Append, Part};
         use crate::write::s21build::lists::{psin_append, tests::car_list};
         let stock = car_list();
-        let mut f = b"S21PSIN1".to_vec();
-        for v in [1u32, 0, 0, 0, 0, 8] {
-            f.extend(v.to_le_bytes());
-        }
-        f.extend([5u8; 8]);
+        let f = Append {
+            parts: vec![Part {
+                block: 0,
+                bytes: vec![5; 8],
+            }],
+            ..Append::default()
+        };
         let pack = psin_append(&stock, &[f]).unwrap();
         let rows = handling_rows(Against {
             stock: &stock,
@@ -537,7 +584,9 @@ mod tests {
         .unwrap();
         assert_eq!(rows.table, TableId::Handling);
         match rows.rows {
-            RowSet::PsinAppend(back) => assert_eq!(psin_append(&stock, &[back]).unwrap(), pack),
+            RowSet::PsinAppend(back) => {
+                assert_eq!(psin_append(&stock, &[back]).unwrap(), pack);
+            }
             other => assert_eq!(format!("{other:?}"), "PsinAppend"),
         }
         let swapped = Against {

@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use vicerpf_core::exe::MAGIC_DEC;
 use vicerpf_core::rpf::Entry;
 
-use super::{MODEL, NESTED, TABLE};
+use super::{MODEL, NESTED, TABLE, TREE};
 use crate::files::Memory;
+use crate::game::{Archives, EXE};
 use crate::hash::name_hash;
-use crate::model::{DataRef, Range};
-use crate::read::game::{Archives, EXE};
+use crate::ir::{DataRef, Range};
 
 /// The test game's executable as a file, for code that opens the game itself
 /// ([`Archives::open`]): a PE with only an `.rdata` section holding what vicerpf
@@ -57,6 +57,7 @@ pub(crate) fn exe_file() -> Vec<u8> {
             NESTED => "rpf".to_owned(),
             MODEL => "zft".to_owned(),
             TABLE => "zmt".to_owned(),
+            TREE => "zbft".to_owned(),
             n => format!("x{n}"),
         };
         let at = NAMES + ty * 8;

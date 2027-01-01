@@ -12,9 +12,11 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use autoport_core::signature::Error as ScanError;
-use autoport_core::sound::{self, CALL_LEN, Call, Error, PROLOGUE, Rel, SOUND_ID, Start, Table};
+use autoport_core::sound::{
+    self, CALL_LEN, Call, Error, PROLOGUE, Rel, SOUND_ID, STUB_LEN, Start, Table,
+};
 
-use crate::signature::{Image, read, sections};
+use crate::signature::{Image, held, read, sections};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
@@ -37,6 +39,8 @@ const REACH: usize = 0x7000_0000;
 const PAGE: usize = 0x1000;
 /// The bytes swapped at once.
 const WORD: usize = size_of::<u64>();
+// The stub fits in its page.
+const _: () = assert!(STUB_LEN <= PAGE);
 
 /// The game's lookup: `(audio object, spare sound id) -> sound`.
 type Lookup = extern "C" fn(usize, u32) -> usize;
@@ -63,21 +67,23 @@ extern "C" fn lookup(audio: usize, spare: u32) -> usize {
 /// set. The pointers are those the lookup follows itself.
 fn fill(table: &Table, audio: usize) {
     let id = (audio + SOUND_ID) as *mut u32;
-    // SAFETY: the game's audio object, which the lookup reads at this place too.
+    // SAFETY: `audio` is the non-null audio object the game passed to its lookup, which reads its
+    // sound id at `SOUND_ID` too; read unaligned, so no alignment is assumed.
     let now = unsafe { id.read_unaligned() };
-    // SAFETY: each pointer of the chain is checked not to be null by `Table::fill` first; they
-    // are the game's own, as the lookup follows them.
     let donor = table.fill(audio, now, |at| {
+        // SAFETY: `Table::fill` passes only non-null pointers of the chain the game's lookup
+        // follows itself, each to the game's 8-byte field; read unaligned.
         Some(unsafe { (at as *const u64).read_unaligned() })
     });
     if let Some(d) = donor {
-        // SAFETY: as above.
+        // SAFETY: `id` is the field read above, in the same live audio object; a sound id the game
+        // itself uses (the donor's) is written over one that names no sound.
         unsafe { id.write_unaligned(d) };
     }
 }
 
 /// Memory for the stub within a call's reach of `image`, holding `code`, executable.
-fn near(image: Image, code: &[u8]) -> Option<usize> {
+fn near(image: Image, code: &[u8; STUB_LEN]) -> Option<usize> {
     let end = (image.base + image.size).next_multiple_of(GRANULE);
     let start = image.base - image.base % GRANULE;
     let mut d = GRANULE;
@@ -86,7 +92,8 @@ fn near(image: Image, code: &[u8]) -> Option<usize> {
             .into_iter()
             .flatten()
         {
-            // SAFETY: asks for a fresh page at `at`; null when it is taken.
+            // SAFETY: only asks for a fresh page at `at`: the call returns null rather than touch
+            // memory already reserved there.
             let p = unsafe {
                 VirtualAlloc(
                     at as *mut c_void,
@@ -99,7 +106,9 @@ fn near(image: Image, code: &[u8]) -> Option<usize> {
                 continue;
             }
             let mut old = 0u32;
-            // SAFETY: the page is ours and writable; `code` is shorter than it.
+            // SAFETY: `p` is a fresh read-write page of `PAGE` bytes, ours alone, and `code` is
+            // `STUB_LEN <= PAGE` bytes (asserted above), so the copy stays inside it; `old` is a
+            // live out value.
             unsafe {
                 std::ptr::copy_nonoverlapping(code.as_ptr(), p.cast::<u8>(), code.len());
                 if VirtualProtect(p, PAGE, PAGE_EXECUTE_READ, &raw mut old) == 0 {
@@ -121,11 +130,14 @@ fn redirect(call: Call, to: usize) -> Result<(), Error> {
     let word = place - place % WORD;
     let at = (word as *mut u64).cast::<c_void>();
     let mut old = 0u32;
-    // SAFETY: the 8 bytes around the call's displacement, in the image's code.
+    // SAFETY: `at` is the aligned 8-byte word holding the call's displacement, in the image's
+    // committed code where `find` read the call; `old` is a live out value.
     if unsafe { VirtualProtect(at, WORD, PAGE_EXECUTE_READWRITE, &raw mut old) } == 0 {
         return Err(Error::Refused("VirtualProtect"));
     }
-    // SAFETY: aligned, writable now, and only ever accessed whole or by the game's reads.
+    // SAFETY: `word` is 8-aligned (rounded down to `WORD`), writable since the call above, and
+    // stays mapped with the image; nothing else in this process writes it other than whole, and
+    // the game only executes it.
     let atomic = unsafe { AtomicU64::from_ptr(word as *mut u64) };
     let now = atomic.load(Ordering::Acquire);
     let change = Rel {
@@ -137,7 +149,8 @@ fn redirect(call: Call, to: usize) -> Result<(), Error> {
             .compare_exchange(now, new, Ordering::AcqRel, Ordering::Acquire)
             .is_ok()
     });
-    // SAFETY: as above; its protection put back.
+    // SAFETY: the same word made writable above: `old` puts its previous protection back, and the
+    // cache is flushed for it.
     unsafe {
         VirtualProtect(at, WORD, old, &raw mut old);
         FlushInstructionCache(GetCurrentProcess(), at, WORD);
@@ -161,11 +174,17 @@ fn target_start(image: Image, target: usize) -> Result<Start, Error> {
 /// Gives the add-ons of `table` their donor's sound in `image`: a line for the log, or why not.
 ///
 /// # Errors
-/// The call is not found once, its target is unknown code, no stub fits near the image, or the
-/// call changed meanwhile.
+/// The call is not found once ([`Error::Held`] when another mod's patch is over it), its target
+/// is unknown code, no stub fits near the image, or the call changed meanwhile.
 pub fn hook(image: Image, table: Table) -> Result<String, Error> {
     let sections = sections(image)?;
-    let rva = sound::find(&sections, |rva, out| read(image, rva, out))?;
+    let rva = match sound::find(&sections, |rva, out| read(image, rva, out)) {
+        Err(Error::Scan(ScanError::Found(0))) => {
+            let patch = held(image, &sections, &sound::PATTERN);
+            return Err(patch.map_or(Error::Scan(ScanError::Found(0)), Error::Held));
+        }
+        found => found?,
+    };
     let mut bytes = [0u8; CALL_LEN];
     if !read(image, rva, &mut bytes) {
         return Err(Error::Scan(ScanError::Unread(rva)));

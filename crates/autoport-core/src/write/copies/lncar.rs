@@ -10,9 +10,9 @@ use vicerpf_cars::write::{loose_resource, read_loose};
 use super::{Error, Files, R};
 use crate::error;
 use crate::model::CarCopy;
-use crate::read::changeset::CarFile;
 use crate::read::formats::lncar::{self, Lncar, Model};
-use crate::read::{rows, scan};
+use crate::read::rows;
+use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
 use crate::write::catalogue::{self, Set, Value};
 
@@ -68,7 +68,7 @@ pub(super) fn over_copy(
     log: &mut Vec<String>,
 ) -> R<()> {
     let car = manifest(fs, dir)?;
-    let own = scan::files_under(fs, dir);
+    let own = crate::files::files_under(fs, dir);
     for m in &car.models {
         let at = format!("{}{}{}.zft", rows::STREAM, copy.name, m.tier.suffix());
         let path = own

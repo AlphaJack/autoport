@@ -1,5 +1,10 @@
 // No FFI here, unlike the host crates.
 #![deny(unsafe_code)]
+#![expect(
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command line tool: its reports and errors are its output"
+)]
 
 #[expect(
     clippy::redundant_pub_crate,
@@ -16,7 +21,8 @@ use autoport_core::{
     cache::Cache,
     load, load_packs,
     model::{Pack, Support},
-    plan, rebuild_decoded, report,
+    plan::{self, assets},
+    rebuild_decoded, report,
     write::apply,
     write::package,
     write::{copies, overlay, tables},
@@ -191,7 +197,7 @@ fn run(args: RunArgs) -> ExitCode {
         );
     }
     if let Some(packages) = packages {
-        let cars = package::cars(&Disk, &packs, &plan);
+        let cars = assets::cars(&Disk, &packs, &plan);
         let mut files = package::stage(&cars);
         let merged = dir.join(CACHE_DIR).join(overlay::MERGED);
         for line in overlay::merge(&Disk, &cars, &mut files, &merged) {
@@ -282,7 +288,7 @@ fn lap(since: Option<&mut Instant>, stage: &str) {
 }
 
 fn map_ranges(packs: &[Pack], plan: &plan::Plan, game: &Path) -> ExitCode {
-    use autoport_core::read::game::{Archives, Hit};
+    use autoport_core::game::{Archives, Hit};
     let mut archives = match Archives::open(&Disk, game) {
         Ok(t) => t,
         Err(e) => {

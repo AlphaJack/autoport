@@ -8,7 +8,8 @@ use sha2::Digest as _;
 
 use super::names::lower_name;
 use crate::files::Files;
-use crate::model::{CarCopy, Component, CopySource, ForgeFault, Format, Pack, Refusal, Support};
+use crate::ir::Format;
+use crate::model::{CarCopy, Component, CopySource, ForgeFault, Pack, Refusal, Support};
 use crate::names::{ForgeKey, ProjectKey};
 use crate::read::forge::Manifest;
 use crate::read::forge::json::field;
@@ -235,6 +236,10 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     if let Err(e) = crate::read::forge::catalogue(&doc) {
         why.push(ForgeFault::Catalogue(e.into()));
     }
+    match crate::read::forge::edits(&doc) {
+        Ok(edits) => c.forge = Some(edits),
+        Err(e) => why.push(ForgeFault::Edits(e.into())),
+    }
     why.extend(
         crate::read::forge::checks::package(&doc)
             .into_iter()
@@ -245,7 +250,7 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             .file_name()
             .filter(|n| n.to_string_lossy() == *file)
             .and_then(|_| fs.read(&dir.join(file)).ok());
-        let want = sum.as_str().and_then(crate::read::formats::text::hex32);
+        let want = sum.as_str().and_then(crate::text::hex32);
         let same = bytes.is_some_and(|b| want == Some(sha2::Sha256::digest(b).into()));
         if !same {
             why.push(ForgeFault::NotListed(file.clone()));

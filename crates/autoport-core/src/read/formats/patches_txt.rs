@@ -8,8 +8,8 @@ use std::path::Path;
 use crate::files::Files;
 use std::{fmt, io};
 
-use super::text;
-use crate::model::{DataRef, Range};
+use crate::ir::{DataRef, Range};
+use crate::text;
 
 /// Why a `patches.txt` does not read, or its chunks do not go back into a resource. `line` counts
 /// from 1.
@@ -214,7 +214,7 @@ pub fn put_chunks(
 #[must_use]
 pub fn resource_name<'a>(key: u64, stems: impl IntoIterator<Item = &'a str>) -> Option<String> {
     let hit = |n: &str| crate::hash::name_hash(n) == key;
-    for model in crate::read::stock::models() {
+    for model in crate::game::stock::models() {
         for suffix in ["", "_hi", "_mid", "_lo"] {
             let n = format!("{model}{suffix}");
             if hit(&n) {

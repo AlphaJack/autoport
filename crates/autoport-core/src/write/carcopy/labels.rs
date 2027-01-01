@@ -15,7 +15,7 @@ use vicerpf_core::rpf::Entry;
 
 use super::{Game, Install, R, Stock, TEXT_TABLE};
 use crate::hash::name_hash;
-use crate::read::rows::{FINAL, JSON, LANG};
+use crate::names::{FINAL, JSON, LANG};
 /// A language archive's name as the game hashes it: `data/lang/<language>_final`.
 const ARCHIVE_NAME: &str = "data/lang/";
 const ARCHIVE_END: &str = "_final";

@@ -10,18 +10,20 @@ use vicerpf_cars::newcar;
 use super::{Error, Files, PIECE, R, RECORDS};
 use crate::error;
 use crate::files::Op;
-use crate::model::{CarCopy, Component, CopySource, Format};
-use crate::read::changeset::{CAR_FILES, CarFile};
+use crate::ir::Format;
+use crate::ir::recipe::Build;
+use crate::model::{CarCopy, Component, CopySource};
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
+use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::czft;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
-use crate::{read::scan, read::unpack, write::s21cars};
+use crate::{read::unpack, write::s21cars};
 
 /// Largest `modifs.zip` entry read.
 const MAX_ENTRY: u64 = 256 << 20;
@@ -39,7 +41,7 @@ pub(super) fn read_files(
     root: &Path,
 ) -> R<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
-    for f in scan::files_under(fs, root) {
+    for f in crate::files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };
@@ -140,7 +142,7 @@ pub(super) fn mod_files(
             } else {
                 (&c.path, true)
             };
-            for f in scan::files_under(game.files(), dir) {
+            for f in crate::files::files_under(game.files(), dir) {
                 let name = f
                     .file_name()
                     .map_or_else(Default::default, |n| n.to_string_lossy());
@@ -159,15 +161,11 @@ pub(super) fn mod_files(
                 }
             }
             // an installed Vehicle Forge add-on's own handling values
-            let manifest = c.path.join(crate::read::forge::MANIFEST);
-            if records && game.files().is_file(&manifest) {
-                let m = game.files().read(&manifest).map_err(error::at(&manifest))?;
-                let m = crate::read::forge::Manifest::read(&m).map_err(Error::Forge)?;
-                crate::write::forge::handling(&mut files, &m).map_err(Error::Forge)?;
-                crate::write::forge::texts(&mut files, &m).map_err(Error::Forge)?;
+            if records && let Some(edits) = &c.forge {
+                crate::write::forge::apply(&mut files, edits).map_err(Error::ForgeEdits)?;
             }
             if c.format == Format::CzftAddon {
-                log.extend(czft_rows(game, &mut files, &c.path, &copy.name)?);
+                log.extend(czft_rows(game, &mut files, &c.path, copy)?);
             }
             Ok(files)
         }
@@ -175,7 +173,7 @@ pub(super) fn mod_files(
             let files = made(game)?;
             zip_files(game.files(), c, copy, files)
         }
-        CopySource::Recipe => recipe_files(game, &c.path, copy),
+        CopySource::Recipe(recipe) => recipe_files(game, recipe, copy),
         CopySource::OpenSix(item) => {
             let files = made(game)?;
             let place = Place {
@@ -204,8 +202,9 @@ fn opensix_files(fs: &dyn crate::files::Files, place: Place<'_>, mut files: File
 }
 
 /// A Czft add-on's own handling row and class items, from the installer's tables next to its
-/// folder `dir`, over the copy's.
-fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec<String>> {
+/// folder `dir`, over those of its copy `copy`.
+fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> R<Vec<String>> {
+    let car = copy.name.as_str();
     let mut log = Vec::new();
     let tables = czft::tables(game.files(), dir);
     let read = |game: &Game, t: &Path| game.files().read(t).map_err(error::at(t));
@@ -219,7 +218,7 @@ fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec
         let own = czft::catalogue(catalogues, czft::CATALOGUE).map_err(Error::Czft)?;
         log.extend(own.log);
         if let Some(p) = own.piece {
-            files.insert(PIECE.to_owned(), p);
+            files.insert(PIECE.to_owned(), p.encode());
             let names: Vec<String> = own.names.iter().map(u32::to_string).collect();
             files.insert(RECORDS.to_owned(), names.join("\n").into_bytes());
         }
@@ -235,7 +234,11 @@ fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, car: &str) -> R<Vec
     }
     if let Some(t) = &tables.class {
         let pack = read(&*game, t)?;
-        log.extend(czft::class(files, &pack, car).map_err(Error::Czft)?);
+        let names = Renaming {
+            donor: copy.donor.as_deref().unwrap_or_default(),
+            name: car,
+        };
+        log.extend(czft::class(files, &pack, names).map_err(Error::Czft)?);
     }
     Ok(log)
 }
@@ -268,14 +271,9 @@ fn own_record(of: CarFile<'_>, files: &Files) -> Option<String> {
     (CAR_FILES.contains(&stem) && files.contains_key(&at)).then_some(at)
 }
 
-/// Largest `MVP1` recipe read.
-const MAX_RECIPE: u64 = 64 << 20;
-
-/// An `MVP1` recipe's files, built from `car copy` of each of its donors to `copy.name`, but for
-/// the manifest (the car is named by the copy).
-fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
-    let bytes = read_capped(game.files(), dat, MAX_RECIPE)?;
-    let recipe = vicerpf::build_recipe(&bytes)?;
+/// An `MVP1` recipe's files (`recipe`, decoded when scanned), built from `car copy` of each of
+/// its donors to `copy.name`, but for the manifest (the car is named by the copy).
+fn recipe_files(game: &mut Game, recipe: &Build, copy: &CarCopy) -> R<Files> {
     let mut sources = Files::new();
     for donor in &recipe.donors {
         let made = carcopy::copy(
@@ -305,20 +303,9 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
         )?;
         sources.insert(part.path.clone(), game.archives().read_entry(a, &e)?);
     }
-    let mut files = multivia::build(&bytes, &sources).map_err(Error::Multivia)?;
+    let mut files = multivia::build(&recipe.recipe, &sources).map_err(Error::Multivia)?;
     files.remove(multivia::MANIFEST);
     Ok(files)
-}
-
-fn read_capped(fs: &dyn crate::files::Files, path: &Path, max: u64) -> R<Vec<u8>> {
-    let mut b = Vec::new();
-    fs.open(path)
-        .and_then(|f| f.take(max.saturating_add(1)).read_to_end(&mut b))
-        .map_err(error::at(path))?;
-    if u64::try_from(b.len()).map_or(true, |n| n > max) {
-        return Err(Error::TooBig(path.to_path_buf()));
-    }
-    Ok(b)
 }
 
 /// An installer's files: `liste.txt` of `modifs.zip` over `car copy`'s.

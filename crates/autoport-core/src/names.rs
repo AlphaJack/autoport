@@ -79,6 +79,8 @@ names! {
         ModelName = "modelName",
         HandlingId = "handlingId",
         AudioNameHash = "audioNameHash",
+        VehicleClass = "vehicleClass",
+        TxdName = "txdName",
         HandlingName = "handlingName",
         LightSettings = "lightSettings",
         SirenSettings = "sirenSettings",
@@ -162,6 +164,16 @@ names! {
         Audio = "audio",
     }
 }
+
+/// Where a vicerpf mod's language archives are.
+pub const LANG: &str = "data.rpf/data/lang/";
+/// What ends the name of a vicerpf mod's language archive.
+pub const FINAL: &str = "_final.rpf";
+/// What ends a mod's labels of a text table.
+pub const JSON: &str = ".json";
+
+/// The file of a Vehicle Forge installed add-on that holds its [`ForgeKey`]s.
+pub const FORGE_MANIFEST: &str = "package.json";
 
 names! {
     /// A key of an add-on's `package.json` as Vehicle Forge installs it (`research/startup_package.py` `build`), or of
@@ -288,6 +300,15 @@ names! {
         Cars = "cars",
         Shown = "shown",
         Files = "files",
+    }
+}
+
+names! {
+    /// A key of ViceHook's `vicemod.json` that its installer requires.
+    pub ViceModKey {
+        Id = "id",
+        Name = "name",
+        Version = "version",
     }
 }
 

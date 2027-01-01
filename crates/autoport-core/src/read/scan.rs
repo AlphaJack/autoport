@@ -11,17 +11,25 @@ mod lncar;
 mod names;
 mod opensix_packs;
 pub mod recipe;
+mod registry;
+pub mod scripts;
+pub mod staged;
 mod stream;
+mod vicehook;
 mod vicerpf_mods;
 pub mod walk;
 
-use crate::files::Files;
+use crate::files::{Files, files_under};
+use crate::ir::Format;
 use crate::model::{
-    CarCopy, Component, CopySource, Format, Pack, PackError, Refusal, Skipped, SkippedFile, Support,
+    CarCopy, Component, CopySource, LooseFile, Pack, PackError, Refusal, Skipped, SkippedFile,
+    Support,
 };
 use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;
-use crate::read::formats::{car_json, dfx2, opensix, patches_txt, ranges, s21, vicerpf, vrv1};
+use crate::read::formats::{
+    car_json, dfx2, opensix, patches_txt, ranges, s21, vicemod, vicerpf, vrv1,
+};
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
@@ -29,7 +37,7 @@ use recipe::{read_car_recipe, recipe_files};
 pub use stream::SET_SHEET;
 use stream::{read_carloader, read_czft_car_txt, read_loose, read_stream};
 use vicerpf_mods::{read_build_recipe, read_vicerpf, read_vicerpf_installer};
-pub(crate) use walk::{Below, files_under, is_resource, is_v_resource, names_part, part_name};
+pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
 use walk::{ancestor_named, sniff_magic};
 
 /// Why a pack file that looks like a known layout does not read.
@@ -41,6 +49,8 @@ pub enum ReadError {
     Json(serde_json::Error),
     TooBig,
     Vicerpf(vicerpf::Error),
+    /// A ViceHook package's `vicemod.json`.
+    ViceMod(vicemod::Error),
     /// An installer's `modifs.zip` has no `liste.txt`.
     NoListe,
     CarRecipe(car_json::Error),
@@ -55,6 +65,7 @@ impl fmt::Display for ReadError {
             Self::Json(e) => write!(f, "{e}"),
             Self::TooBig => f.write_str("too big"),
             Self::Vicerpf(e) => write!(f, "{e}"),
+            Self::ViceMod(e) => write!(f, "{e}"),
             Self::NoListe => f.write_str("no liste.txt in modifs.zip"),
             Self::CarRecipe(e) => write!(f, "{e}"),
         }
@@ -134,7 +145,7 @@ pub fn scan_with(
         .collect();
     let vicerpf_dirs: BTreeSet<PathBuf> = files
         .iter()
-        .filter(|f| matches!(lower_name(f).as_str(), "vicerpf-mod.json" | "vicemod.json"))
+        .filter(|f| lower_name(f) == "vicerpf-mod.json")
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
@@ -156,15 +167,43 @@ pub fn scan_with(
         .collect();
     let script_model = ranges::model_from_script(&scripts);
     let switches = lncar::switches(fs, &files);
+    let copy = staged::chosen(root, &files);
+    let forge = registry::packages(root, &files);
+    let prepared = registry::Registry::of(&files, &forge);
+    let mut loose = Vec::new();
 
     for dir in &s21_dirs {
         read_s21(fs, &mut pack, dir);
     }
     read_s21_shared(&mut pack, &files, &s21_dirs);
 
-    let mut stream_roots = BTreeSet::new();
+    let mut stream_roots = forge.clone();
     let mut carloaders = BTreeSet::new();
     for f in &files {
+        match prepared.as_ref().and_then(|r| r.place(f)) {
+            Some(registry::Place::Loose(at)) => {
+                let len = fs.meta(f).map_or(0, |m| m.len);
+                loose.push(LooseFile {
+                    path: f.clone(),
+                    at,
+                    len,
+                });
+                continue;
+            }
+            Some(registry::Place::Prepared) => {
+                skip(&mut pack, f, Skipped::Prepared);
+                continue;
+            }
+            None => {}
+        }
+        if f.strip_prefix(root)
+            .ok()
+            .and_then(staged::copy_of)
+            .is_some()
+        {
+            staged::set_aside(&mut pack, f);
+            continue;
+        }
         let name = lower_name(f);
         let e = ext(f);
         let in_s21 = s21_dirs.iter().any(|d| f.starts_with(d))
@@ -178,7 +217,8 @@ pub fn scan_with(
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
-            ("vicerpf-mod.json" | "vicemod.json", _) => read_vicerpf(fs, &mut pack, f),
+            ("vicerpf-mod.json", _) => read_vicerpf(fs, &mut pack, f),
+            (vicehook::MANIFEST, _) => vicehook::read_package(fs, &mut pack, f),
             ("modifs.zip", _) => read_vicerpf_installer(fs, &mut pack, f, &scripts),
             ("car.txt", _) => read_czft_car_txt(fs, &mut pack, f),
             (lncar::FILE, _) => lncar::read_lncar(fs, &mut pack, f, switches.as_ref()),
@@ -193,6 +233,9 @@ pub fn scan_with(
             }
             (_, "ps1" | "py" | "cmd" | "bat" | "exe" | "sh") => {
                 skip(&mut pack, f, Skipped::Installer);
+            }
+            (_, "luau") if scripts::is_pack_script(fs, f, &pack) => {
+                skip(&mut pack, f, Skipped::PackScript);
             }
             (_, "luau") => skip(&mut pack, f, Skipped::Luau),
             (_, "lua") => skip(&mut pack, f, Skipped::Lua),
@@ -223,7 +266,11 @@ pub fn scan_with(
         }
     }
     for s in stream_roots {
-        read_stream(fs, &mut pack, &s);
+        let staged = copy.as_ref().and_then(|c| staged::mirror(fs, root, c, &s));
+        read_stream(fs, &mut pack, &s, staged);
+    }
+    if let Some(r) = &prepared {
+        r.attach(&mut pack.components, &forge, loose);
     }
     refuse_alternatives(fs, &mut pack);
     for c in carloaders {
@@ -231,6 +278,7 @@ pub fn scan_with(
     }
     read_loose(fs, &mut pack, &files, &s21_dirs);
     read_before_after(fs, &mut pack, &files, &scripts);
+    vicehook::set_aside_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
     if pack.components.is_empty() && pack.errors.is_empty() {
         pack.errors.push(PackError::NoLayout);
@@ -527,7 +575,7 @@ fn read_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
 fn read_opensix(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Some(dir) = f.parent() else { return };
     // the data may lie beside the archive this one came from: looked for again when built
-    let lite = match opensix::read(fs, dir, None).or_else(|e| match e {
+    let lite = match opensix::read(fs, dir, &[]).or_else(|e| match e {
         opensix::Error::NoData(_) => opensix::read_list(fs, dir),
         e => Err(e),
     }) {

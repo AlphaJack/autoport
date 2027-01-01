@@ -1,0 +1,28 @@
+# start 1
+## log
+Autoport: 1 pack(s)
+== americasm-new
+  [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
+      adds: brandnew
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+Autoport: 1 pack(s)
+== americasm-new
+  [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
+      adds: brandnew
+package: nothing to stage
+## package
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

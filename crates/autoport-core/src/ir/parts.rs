@@ -45,21 +45,19 @@ impl PartKind {
     /// Whether rows of `table` encoded as `rows` are items of this kind.
     #[must_use]
     pub fn takes(self, table: &TableId, rows: &RowSet) -> bool {
-        let psin = self.how() == Merge::Psin;
         let encoded = matches!(
-            (rows, psin),
-            (RowSet::PsinAppend(_), true) | (RowSet::Merged(_), false)
+            (rows, self.how()),
+            (RowSet::PsinAppend(_), Merge::Psin)
+                | (RowSet::Walk(_), Merge::Walk)
+                | (RowSet::Tints(_), Merge::Tints)
+                | (RowSet::RigItems(_), Merge::Rig)
         );
         self.table() == *table && encoded
     }
 
-    /// `bytes`, items of this kind, as rows.
+    /// `rows`, items of this kind, in its table.
     #[must_use]
-    pub fn rows(self, bytes: Vec<u8>) -> TableRows {
-        let rows = match self.how() {
-            Merge::Psin => RowSet::PsinAppend(bytes),
-            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
-        };
+    pub const fn rows(self, rows: RowSet) -> TableRows {
         TableRows {
             table: self.table(),
             rows,

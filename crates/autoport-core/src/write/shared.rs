@@ -4,15 +4,18 @@
 //! register every `S21REG01` fragment, the car list every name, the lists built from s21 parts
 //! their fragments or items, and entries replaced whole the first car's. vicerpf patches, entries
 //! replaced whole by their path and labels go with them, applied after them by `carcopy::install`,
-//! and rows cloned from a donor by `catalogue::extend` over them.
+//! and rows cloned from a donor by `catalogue::extend` over them. A car's points of light
+//! ([`Car::glow`]) go in its model item, in its models fragment, before that is merged.
 
 use std::collections::BTreeMap;
 
+use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
+use crate::ir::s21::Fragment;
 use crate::ir::{Car, RowSet, TableId};
 use crate::names::PartKind;
 use crate::write::carcopy::{Apply, Edit, Merged, Target, Virt};
-use crate::write::s21build::{self, lists, register};
+use crate::write::s21build::{self, glow, lists, register};
 
 /// The vehicle metadata archive of `packs.rpf` (the cars' sheets), its register and car list
 /// (s21build `main.rs` `SHEETS`, `MERGED`, `CONTENT`).
@@ -88,16 +91,19 @@ type Whole = BTreeMap<(String, u64, u64), (RowSet, String)>;
 /// What the cars give the shared tables, gathered.
 #[derive(Default)]
 struct Given {
-    frags: Vec<Vec<u8>>,
+    frags: Vec<Fragment>,
     names: Vec<String>,
-    parts: BTreeMap<PartKind, Vec<Vec<u8>>>,
+    parts: BTreeMap<PartKind, Vec<RowSet>>,
     whole: Whole,
 }
 
 impl Given {
     fn add(&mut self, car: &Car, log: &mut Vec<String>) {
         // the rows s21 has an encoding for: its register and parts
-        let own = crate::ir::s21::parts(car);
+        let mut own = crate::ir::s21::parts(car);
+        if let Some(g) = &car.glow {
+            log.push(format!("{}: {}", car.id, with_glow(g, &mut own.parts)));
+        }
         self.frags.extend(own.register);
         for (kind, b) in own.parts {
             let l = self.parts.entry(kind).or_default();
@@ -128,6 +134,33 @@ impl Given {
             }
         }
     }
+}
+
+/// The car's models fragments (in `parts`) with the points of light `g` in its model item; the
+/// line for the log.
+fn with_glow(g: &Glow, parts: &mut [(PartKind, RowSet)]) -> String {
+    let models = (parts.iter_mut()).filter_map(|(k, rows)| match rows {
+        RowSet::PsinAppend(a) if *k == PartKind::Models => Some(a),
+        _ => None,
+    });
+    for a in models {
+        match glow::apply(a, g) {
+            Ok(Some(with)) => {
+                *a = with;
+                return format!(
+                    "points of light: {} added for {} lamps in the car's model item",
+                    g.points.len(),
+                    g.bars.len()
+                );
+            }
+            Ok(None) => {}
+            Err(e) => return format!("points of light: left out, nothing touched; {e}"),
+        }
+    }
+    format!(
+        "points of light: left out; no models part of the car holds the item of the model {:016x}",
+        g.model
+    )
 }
 
 /// The edits of the game's shared tables with `cars`' rows (priority order).
@@ -196,8 +229,8 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
             let apply: Apply = Box::new(move |_: &[u8]| Ok(bytes.to_vec()));
             (apply, virt)
         }
-        RowSet::Diff { bytes, virt } => {
-            let apply: Apply = Box::new(move |stock: &[u8]| s21build::S21Diff(&bytes).apply(stock));
+        RowSet::Diff { diff, virt } => {
+            let apply: Apply = Box::new(move |stock: &[u8]| s21build::apply_diff(&diff, stock));
             (apply, virt)
         }
         _ => return None,
@@ -215,7 +248,7 @@ fn whole_edit(at: Target, rows: RowSet) -> Option<Edit> {
 
 /// The edit adding `frags` (`S21REG01` fragments, priority order) to the game's register.
 #[must_use]
-fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
+fn register_edit(frags: Vec<Fragment>) -> Edit {
     Edit {
         at: Target {
             file: PACKS.to_owned(),
@@ -234,22 +267,63 @@ fn register_edit(frags: Vec<Vec<u8>>) -> Edit {
 /// The tints with the cars' items (s21build `main.rs`): the stock lines without their
 /// indentation, the cars' items after the last. Of another size than the game's, they go in
 /// `common.rpf` rebuilt whole (`copies.rs`).
-fn tints(own: &[u8], parts: &[Vec<u8>]) -> Result<Vec<u8>, s21build::Error> {
+fn tints(own: &[u8], parts: &[String]) -> Result<Vec<u8>, s21build::Error> {
     lists::tints_merge(&lists::tints_unindented(own), parts)
 }
 
+/// The rows of `rows` `get` takes, in their order.
+fn of<T>(rows: &[RowSet], get: impl Fn(&RowSet) -> Option<T>) -> Vec<T> {
+    rows.iter().filter_map(get).collect()
+}
+
 /// The shared lists with the cars' parts (s21build `main.rs`): each list the parts of its kind.
-fn list_edits(parts: &BTreeMap<PartKind, Vec<Vec<u8>>>) -> Vec<Edit> {
+fn list_edits(parts: &BTreeMap<PartKind, Vec<RowSet>>) -> Vec<Edit> {
     let mut out = Vec::new();
     for s in &SHARED {
-        let Some(l) = parts.get(&s.kind).cloned() else {
+        let Some(l) = parts.get(&s.kind) else {
             continue;
         };
         let apply: Apply = match s.kind.how() {
-            Merge::Walk => Box::new(move |b: &[u8]| register::walk_merge(b, &l)),
-            Merge::Rig => Box::new(move |b: &[u8]| lists::rig_merge(b, &l)),
-            Merge::Psin => Box::new(move |b: &[u8]| lists::psin_append(b, &l)),
-            Merge::Tints => Box::new(move |b: &[u8]| tints(b, &l)),
+            Merge::Walk => {
+                let l = of(l, |r| {
+                    if let RowSet::Walk(w) = r {
+                        Some(*w)
+                    } else {
+                        None
+                    }
+                });
+                Box::new(move |b: &[u8]| register::walk_merge(b, &l))
+            }
+            Merge::Rig => {
+                let l = of(l, |r| {
+                    if let RowSet::RigItems(i) = r {
+                        Some(i.clone())
+                    } else {
+                        None
+                    }
+                });
+                Box::new(move |b: &[u8]| lists::rig_merge(b, &l))
+            }
+            Merge::Psin => {
+                let l = of(l, |r| {
+                    if let RowSet::PsinAppend(a) = r {
+                        Some(a.clone())
+                    } else {
+                        None
+                    }
+                });
+                Box::new(move |b: &[u8]| lists::psin_append(b, &l))
+            }
+            Merge::Tints => {
+                let l = of(l, |r| {
+                    if let RowSet::Tints(t) = r {
+                        Some(t.clone())
+                    } else {
+                        None
+                    }
+                });
+                Box::new(move |b: &[u8]| tints(b, &l))
+            }
         };
         out.push(Edit {
             at: Target {
@@ -268,6 +342,7 @@ fn list_edits(parts: &BTreeMap<PartKind, Vec<Vec<u8>>>) -> Vec<Edit> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::read::formats::s21::diff as s21_diff;
 
     #[test]
     fn a_diff_changes_the_stock_entry_and_a_whole_entry_takes_its_place() {
@@ -282,7 +357,7 @@ mod tests {
         let e = whole_edit(
             at(),
             RowSet::Diff {
-                bytes: bytes.into(),
+                diff: s21_diff(&bytes).unwrap(),
                 virt: 0,
             },
         )
@@ -303,11 +378,36 @@ mod tests {
         assert!(whole_edit(at(), RowSet::Names(Vec::new())).is_none());
     }
 
+    /// A car's points of light go in the models part that holds its model item, and the log says
+    /// how many, or why not.
+    #[test]
+    fn points_of_light_go_in_the_car_s_models_part() {
+        use crate::write::s21build::glow::tests::{ADDED, HEAD, OWN, bar, fragment, glow};
+        let stock = crate::read::formats::s21::append(&fragment(&OWN, &[(HEAD, 0, 1)], 0)).unwrap();
+        let g = glow(ADDED.to_vec(), vec![bar(HEAD, 1, 2)]);
+        let mut parts = vec![
+            (PartKind::Handling, RowSet::PsinAppend(stock.clone())),
+            (PartKind::Models, RowSet::PsinAppend(stock.clone())),
+        ];
+        let line = with_glow(&g, &mut parts);
+        assert!(line.contains("3 added for 1 lamps"), "{line}");
+        assert_eq!(parts[0].1, RowSet::PsinAppend(stock.clone()));
+        let with = glow::apply(&stock, &g).unwrap().unwrap();
+        assert_eq!(parts[1].1, RowSet::PsinAppend(with));
+        let other = Glow { model: 1, ..g };
+        let line = with_glow(&other, &mut parts);
+        assert!(line.contains("no models part"), "{line}");
+        let mut refused = vec![(PartKind::Models, RowSet::PsinAppend(stock.clone()))];
+        let line = with_glow(&glow(ADDED.to_vec(), vec![bar(7, 0, 1)]), &mut refused);
+        assert!(line.contains("nothing touched"), "{line}");
+        assert_eq!(refused[0].1, RowSet::PsinAppend(stock));
+    }
+
     #[test]
     fn tints_take_any_size() {
         let own = b"<x>\r\n  <data>\r\n    <Item><a /></Item>\r\n  </data>\r\n</x>";
-        let big = vec![b'z'; own.len()];
-        let out = String::from_utf8(tints(own, &[b"<Item/>".to_vec(), big]).unwrap()).unwrap();
+        let big = "z".repeat(own.len());
+        let out = String::from_utf8(tints(own, &["<Item/>".to_owned(), big]).unwrap()).unwrap();
         assert!(out.len() > own.len());
         assert!(out.contains("<Item/>") && out.contains("\n<Item><a /></Item>"));
     }

@@ -7,15 +7,23 @@
 //!   copied under the car's 64-bit name code, as a patch of that table;
 //! - `[roof]`: the convertible roofs' pool of `data/gameconfig` raised to 64 (`copies.rs`);
 //! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`crate::sound`);
+//! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
+//!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
+//!   its pieces kept on rather than the joints named ([`runtimes`]);
+//! - `valet_glow.txt`: the car's [`Glow`](crate::ir::glow::Glow) node, its points of light,
+//!   which the s21 writer puts in the car's model item of its models fragment
+//!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
+//! - `valet_lights.txt`: a light preset of the car's own, made with the car's files at start
+//!   (`write/valet_lamps.rs`, from `s21cars.rs`);
 //! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
-//!   game's item, price and unlock lists in memory), the moving spoiler, dents, kept parts, and
-//!   `valet_lights.txt` and `valet_glow.txt`.
+//!   game's item, price and unlock lists in memory), and the moving spoiler.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
 //!
 //! FORMATS.md -> "Valet (`valet.ini`)". After Valet's `src/loader/features.c` (`f_listed`,
-//! `f_roofs`, `f_check_register`; H4zeyaf, <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
+//! `f_roofs`, `f_check_register`, `f_dents`, `f_keep`, `f_glow_file`; `dents.h` `dn_share`; H4zeyaf,
+//! <https://github.com/H4zeyaf/Valet>, `d5a3df0`).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -23,14 +31,18 @@ use std::path::{Path, PathBuf};
 use vicerpf_cars::newcar;
 
 use crate::files::Files;
+use crate::game;
+use crate::hash::name_hash;
+use crate::ir::Format;
+use crate::ir::runtime::{Keep, Runtime};
 use crate::ir::{Base, Car, RowSet, TableId, TableRows};
-use crate::model::{Component, Format};
+use crate::model::{Component, Pack};
 use crate::names::PatchKey;
+use crate::plan::Plan;
 use crate::read::formats::s21;
-use crate::read::formats::text::hex64;
-use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, LIGHTS, Valet};
-use crate::read::game;
+use crate::read::formats::valet::{self, Ask, FILE, GLOW, Item, Shares, Valet};
 use crate::read::table_diff::{self, List};
+use crate::text::hex64;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::gameconfig::{self, Pool};
 use crate::xml::{self, element};
@@ -51,6 +63,11 @@ const TEXTS: &str = "global";
 const ENGLISH: &str = "american";
 /// What ends a player's file beside the car's switch, `<car>.ini`.
 const INI: &str = ".ini";
+/// Valet's rows of soft-body corners along the car (`dents.h` `dn_share`): about 2.4, 1.5 and 0.5 m
+/// from the middle, the outer two taking the share of the ends and the inner one the middle's. One
+/// dent scale for the car is their mean.
+const ROWS: f32 = 3.0;
+const ROWS_AT_ENDS: f32 = 2.0;
 
 /// Why the gauges' row is not made.
 #[derive(Debug)]
@@ -83,12 +100,12 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// A `valet.ini` read, and which of Valet's own files are beside it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A `valet.ini` read, and whether Valet's `valet_glow.txt` is beside it.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Found {
     pub valet: Valet,
-    pub lights: bool,
-    pub glow: bool,
+    /// The text of `valet_glow.txt`, when it is there.
+    pub glow: Option<String>,
 }
 
 /// The file of `dir` named `name` in any case.
@@ -113,8 +130,7 @@ pub(crate) fn find(fs: &dyn Files, c: &Component) -> Option<Result<Found, valet:
     });
     Some(valet::read(&text, players.as_deref()).map(|valet| Found {
         valet,
-        lights: named(fs, dir, LIGHTS).is_some(),
-        glow: named(fs, dir, GLOW).is_some(),
+        glow: named(fs, dir, GLOW).and_then(|p| fs.read_string(&p).ok()),
     }))
 }
 
@@ -263,7 +279,10 @@ fn live_dials(game: &mut Game, s: &s21::Car, own: OwnDials, out: &mut Vec<TableR
 /// Whether the car's register fragment names `item`'s code.
 fn registered(car: &Car, item: &Item) -> bool {
     let code = item.code.to_le_bytes();
-    matches!(&car.catalogue.base, Base::Given(RowSet::Register(r)) if r.windows(code.len()).any(|w| w == code))
+    let Base::Given(RowSet::Register(r)) = &car.catalogue.base else {
+        return false;
+    };
+    (r.blocks.iter()).any(|b| b.bytes.windows(code.len()).any(|w| w == code))
 }
 
 /// The lines for what needs Valet's own code in the game.
@@ -287,38 +306,106 @@ fn left_out(car: &Car, found: &Found) -> Vec<String> {
         let why = p.fault.unwrap_or("a mod shop item Valet adds as [item]'s");
         out.push(format!("[{}] {}: left out; {why}", p.section, p.id));
     }
-    for (asked, what, how) in [
-        (
-            v.wants(Ask::Spoiler),
-            "[spoiler]",
-            "a spoiler turned with the speed (spoiler.h)",
-        ),
-        (
-            v.wants(Ask::Dents),
-            "[dents]",
-            "the game's dents scaled (dents.h)",
-        ),
-        (
-            v.wants(Ask::Keep),
-            "[keep]",
-            "parts kept on in a crash (keep.h)",
-        ),
-        (
-            found.lights,
-            LIGHTS,
-            "each light set as the game makes it (features.c f_made)",
-        ),
-        (
-            found.glow,
-            GLOW,
-            "points of light added to the car's model line in memory (features.c f_points)",
-        ),
-    ] {
-        if asked {
-            out.push(format!("{what}: left out; {how} {code}"));
-        }
+    if v.wants(Ask::Spoiler) {
+        out.push(format!(
+            "[spoiler]: left out; a spoiler turned with the speed (spoiler.h) {code}"
+        ));
     }
     out
+}
+
+/// `valet_glow.txt` (`text`, beside the car whose model is `model`) as the car's
+/// [`Glow`](crate::ir::glow::Glow) node;
+/// the log line.
+fn glow(car: &mut Car, text: &str, model: u64) -> String {
+    match valet::glow(text, model) {
+        Ok(g) => {
+            let line = format!(
+                "{GLOW}: {} points of light for {} lamps, into the car's model item",
+                g.points.len(),
+                g.bars.len()
+            );
+            car.glow = Some(g);
+            line
+        }
+        Err(e) => e.to_string(),
+    }
+}
+
+/// `[dents]` as one dent scale for the whole car: the mean of Valet's rows of corners.
+#[must_use]
+pub fn dent_scale(shares: Shares) -> f32 {
+    ROWS_AT_ENDS.mul_add(shares.ends, shares.middle) / ROWS
+}
+
+/// The [`Runtime`] node of the car `id` that `v` asks for, if any, with lines for the log.
+#[must_use]
+pub fn runtime(id: &str, v: &Valet) -> (Option<Runtime>, Vec<String>) {
+    let mut lines = Vec::new();
+    let dents = v.dents.and_then(|shares| {
+        let scale = dent_scale(shares);
+        let (ends, middle) = (shares.ends, shares.middle);
+        if shares.taken() {
+            lines.push(format!(
+                "[dents]: a dent scale of {scale:.2} for the whole car, by the package's script; \
+                 approximated from ends {ends:.2} and middle {middle:.2} as (2 x ends + middle) / 3"
+            ));
+        } else if ends < 1.0 || middle < 1.0 {
+            lines.push(format!(
+                "[dents]: left alone; ends {ends:.2} and middle {middle:.2} go from 0 to 1"
+            ));
+        }
+        shares.taken().then_some(scale)
+    });
+    let keep = if v.wants(Ask::Keep) {
+        lines.push(format!(
+            "[keep]: every breakable piece of the car stays on, by the package's script; \
+             approximated, Valet keeps the parts of joints {:?} only",
+            v.joints
+        ));
+        Keep::All
+    } else {
+        Keep::Game
+    };
+    if dents.is_none() && keep == Keep::Game {
+        return (None, lines);
+    }
+    if v.code != name_hash(id) {
+        lines.push(format!(
+            "[car] code {:016x} is not the name code of the model {id} ({:016x}): the script \
+             looks for the vehicles of {:016x}",
+            v.code,
+            name_hash(id),
+            v.code
+        ));
+    }
+    let node = Runtime {
+        model: v.code,
+        dents,
+        keep,
+    };
+    (Some(node), lines)
+}
+
+/// Gives the kept s21 cars of `packs` with a `valet.ini` that asks for dents or kept parts their
+/// [`Runtime`] node, on the first car of each such component in `plan`. Lines for the log, each
+/// `<car>: valet.ini ...`.
+pub fn runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
+    let mut log = Vec::new();
+    for at in plan.kept.clone() {
+        let c = &packs[at.pack].components[at.component];
+        let Some(Ok(found)) = find(fs, c) else {
+            continue;
+        };
+        let Some(car) = plan.cars_mut(at).first_mut() else {
+            continue;
+        };
+        let (node, lines) = runtime(&car.id, &found.valet);
+        car.runtime = node;
+        let id = &car.id;
+        log.extend(lines.into_iter().map(|l| format!("{id}: {FILE} {l}")));
+    }
+    log
 }
 
 /// Puts what the `valet.ini` of the s21 car `s` (component `c`) asks that is data in `car`'s rows,
@@ -328,8 +415,7 @@ pub fn with_car(game: &mut Game, car: &mut Car, s: &s21::Car, c: &Component) -> 
     let own = OwnDials(s.grafts.iter().any(|g| {
         g.like.is_none()
             && g.file.eq_ignore_ascii_case(DIALS_FILE)
-            && u64::from_str_radix(&g.name, crate::read::formats::text::HEX)
-                .is_ok_and(|k| k == DIALS)
+            && u64::from_str_radix(&g.name, crate::text::HEX).is_ok_and(|k| k == DIALS)
     }));
     let (mut lines, by_valet) = match find(game.files(), c) {
         None => (Vec::new(), false),
@@ -376,6 +462,9 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
             gameconfig::NAME
         ));
     }
+    if let Some(text) = &found.glow {
+        lines.push(glow(car, text, v.code));
+    }
     lines.extend(left_out(car, found));
     let id = car.id.clone();
     lines
@@ -389,6 +478,7 @@ mod tests {
     use vicerpf_core::hash::joaat;
 
     use super::*;
+    use crate::ir::s21::{Block, Fragment};
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
     const TABLE: &str = r#"<Root><_0x311423E5><Item type="_0x69D5BF05"><_0x0B939623 hex="1">8877665544332211</_0x0B939623><_0x784A4453>28</_0x784A4453></Item></_0x311423E5></Root>"#;
@@ -453,6 +543,24 @@ mod tests {
     }
 
     #[test]
+    fn valet_glow_gives_the_car_its_node_or_says_why_not() {
+        let c = Component::new(Format::S21, "car".into(), "Car");
+        let mut car = Car::added("car", &c);
+        let line = glow(&mut car, "bar 1f 0 1\npoint 1 2 3 4\n", 9);
+        assert!(line.contains("1 points of light for 1 lamps"), "{line}");
+        let node = car.glow.take().unwrap();
+        assert_eq!(
+            (node.model, node.points.len(), node.bars[0].lamp),
+            (9, 1, 0x1f)
+        );
+        let line = glow(&mut car, "bar 1f 0 2\npoint 1 2 3 4\n", 9);
+        assert!(
+            car.glow.is_none() && line.contains("1f names points"),
+            "{line}"
+        );
+    }
+
+    #[test]
     fn roofs_raise_their_pool_and_say_so() {
         let mut d = gameconfig::tests::table(&[(ROOF_POOL, 11)]);
         let line = raise_roofs(&mut d);
@@ -467,18 +575,81 @@ mod tests {
         let c = Component::new(Format::S21, "car".into(), "Car");
         let mut car = Car::added("car", &c);
         let code = joaat("my_item");
-        car.catalogue.base = Base::Given(RowSet::Register(code.to_le_bytes().to_vec()));
+        car.catalogue.base = Base::Given(RowSet::Register(Fragment {
+            blocks: vec![Block {
+                kind: 1,
+                bytes: code.to_le_bytes().to_vec(),
+            }],
+            ..Fragment::default()
+        }));
         let ini = "[car]\ncode=1\n[sound]\nlike=schafters\n[item]\nid=my_item\nkit=1\ncopy=2\n\
                    [part1]\nid=hood\npart=1\ncopy=2\n[spoiler]\nparent=3\n[dents]\nprint=1\n[keep]\nprint=1";
         let found = Found {
             valet: valet::read(ini, None).unwrap(),
-            lights: true,
-            glow: false,
+            glow: None,
         };
         let lines = left_out(&car, &found);
-        assert_eq!(lines.len(), 6, "{lines:?}");
+        assert_eq!(lines.len(), 3, "{lines:?}");
         assert!(lines.iter().all(|l| l.contains("left out")));
         assert!(lines[0].contains("register names it"), "{}", lines[0]);
+    }
+
+    /// Valet's sample: 40% of a dent at the ends, 80% at the doors.
+    #[test]
+    fn dents_and_kept_parts_make_the_car_s_runtime_node() {
+        let code = name_hash("sl63");
+        let ini = format!(
+            "[car]\ncode={code:016x}\n[dents]\nprint=66f3e931\nends=0.4\nmiddle=0.8\n\
+             [keep]\nprint=66f3e931\njoints=5 17"
+        );
+        let (node, lines) = runtime("sl63", &valet::read(&ini, None).unwrap());
+        let node = node.unwrap();
+        assert_eq!(node.model, code);
+        assert!((node.dents.unwrap() - 0.533).abs() < 0.001, "{node:?}");
+        assert_eq!(node.keep, Keep::All);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[0].contains("0.53") && lines[1].contains("[5, 17]"));
+        let (other, lines) = runtime("other", &valet::read(&ini, None).unwrap());
+        assert!(
+            other.is_some() && lines[2].contains("is not the name code"),
+            "{lines:?}"
+        );
+        let (empty, lines) = runtime(
+            "sl63",
+            &valet::read("[car]\ncode=1\n[dents]\nprint=1", None).unwrap(),
+        );
+        assert!(empty.is_none() && lines.is_empty());
+        let over = "[car]\ncode=1\n[dents]\nprint=1\nends=2\nmiddle=0.5";
+        let (alone, lines) = runtime("c", &valet::read(over, None).unwrap());
+        assert!(
+            alone.is_none() && lines[0].contains("left alone"),
+            "{lines:?}"
+        );
+    }
+
+    #[test]
+    fn the_s21_car_in_the_plan_gets_its_node() {
+        let host = crate::files::Memory::new();
+        let dir = Path::new("mods").join("sl63");
+        host.put(
+            &dir.join(FILE),
+            b"[car]\ncode=1\n[keep]\nprint=1\njoints=5".to_vec(),
+        );
+        let mut c = Component::new(Format::S21, dir, "sl63");
+        c.adds = vec!["sl63".to_owned()];
+        let packs = [Pack {
+            id: "p".into(),
+            root: PathBuf::new(),
+            components: vec![c],
+            skipped: Vec::new(),
+            errors: Vec::new(),
+        }];
+        let mut plan = crate::plan::plan(&packs);
+        let log = runtimes(&host, &packs, &mut plan);
+        let node = plan.cars(plan.kept[0])[0].runtime.unwrap();
+        assert_eq!((node.model, node.dents, node.keep), (1, None, Keep::All));
+        assert_eq!(log.len(), 2, "{log:?}");
+        assert!(log[0].starts_with("sl63: valet.ini [keep]"), "{log:?}");
     }
 
     #[test]
@@ -489,14 +660,13 @@ mod tests {
             &dir.join("Valet.INI"),
             b"[car]\ncode=5\n[gauges]\non=1\n[car]\ndonor=6".to_vec(),
         );
-        host.put(&dir.join(LIGHTS), Vec::new());
         host.put(
             &Path::new("mods").join("MyCar.ini"),
             b"[gauges]\non=0".to_vec(),
         );
         let c = Component::new(Format::S21, dir, "mycar");
         let f = find(&host, &c).unwrap().unwrap();
-        assert_eq!((f.valet.code, f.lights, f.glow), (5, true, false));
+        assert_eq!((f.valet.code, f.glow), (5, None));
         assert!(!f.valet.wants(Ask::Gauges));
         let dll = Component::new(Format::S21Dll, "x.dll".into(), "x");
         assert!(find(&host, &dll).is_none());

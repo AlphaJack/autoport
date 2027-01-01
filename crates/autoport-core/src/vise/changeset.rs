@@ -6,11 +6,12 @@
 //! ([`TARGET`]) through a vise-vfs `.vpatch.json` ([`PATCH`]), and those paths are served with a
 //! second link of every file of the set under [`SDK_DIR`] (vise-vfs Layer 1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use crate::model::Staged;
 use crate::names::XmlPatchKey;
+use crate::text::short_list;
+use crate::vise::Staged;
 use vicerpf_core::hash::joaat;
 
 /// The changeset the patch edits: the virtual path the game opens.
@@ -25,6 +26,13 @@ const FILE_LIST: &str = "CDataFileMgr__ContentChangeSetDef/fileList";
 const MAX_OPS: usize = 4096;
 /// Longest name of a car.
 const MAX_NAME: usize = 48;
+/// The table every set has and a tuning part has not.
+const SET_TABLE: &str = "_vehicleinfostr.zmt";
+/// Why a set with a part missing is left out.
+const INCOMPLETE: &str = "needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt";
+
+/// The files of each add-on set, by stem and by suffix ([`vehicle_of`]).
+type Sets<'a> = BTreeMap<String, BTreeMap<&'static str, Vec<&'a Staged>>>;
 
 /// What the package gets for its add-ons.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -37,9 +45,25 @@ pub struct Declared {
     pub patch: Option<String>,
     /// Add-on files left out, with why.
     pub refused: Vec<String>,
+    /// Tuning parts, `<car>_<part>` beside a set of `<car>` with no table of their own (the V Cars
+    /// packs' `zentorno_gta5_zent_spoiler_12`): streamed with their car by name, no car to
+    /// declare.
+    pub parts: Vec<String>,
 }
 
 impl Declared {
+    /// One line for all [`Self::parts`], when there are any.
+    #[must_use]
+    pub fn parts_line(&self) -> Option<String> {
+        (!self.parts.is_empty()).then(|| {
+            format!(
+                "tuning parts: {} streamed with their car by name, not cars of their own ({})",
+                self.parts.len(),
+                short_list(&self.parts)
+            )
+        })
+    }
+
     /// Keeps only the add-ons in `keep` (those with catalogue rows), rewriting the patch.
     pub fn keep(&mut self, keep: &[String], mod_id: &str) {
         self.vehicles.retain(|v| keep.contains(v));
@@ -187,7 +211,72 @@ pub(crate) fn vehicle_of(name: &str) -> Option<(&str, &'static str)> {
 #[must_use]
 pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
     let mut out = Declared::default();
-    let mut sets: BTreeMap<String, BTreeMap<&'static str, Vec<&Staged>>> = BTreeMap::new();
+    let (sets, loose) = sets(files);
+    if !loose.is_empty() {
+        out.refused.push(format!(
+            "{}: not part of an add-on vehicle set",
+            short_list(&loose)
+        ));
+    }
+    for (stem, parts) in &sets {
+        match why_left_out(stem, parts) {
+            Some(INCOMPLETE) if is_part(stem, parts, &sets) => out.parts.push(stem.clone()),
+            Some(why) => out.refused.push(format!("{stem}: {why}")),
+            None => {
+                for (suffix, f) in parts {
+                    out.links.push(Staged {
+                        src: f[0].src.clone(),
+                        rel: format!("{SDK_DIR}/{stem}{suffix}"),
+                    });
+                }
+                out.vehicles.push(stem.clone());
+            }
+        }
+    }
+    if !out.vehicles.is_empty() {
+        out.patch = patch(&out.vehicles, mod_id);
+        if out.patch.is_none() {
+            out.refused.push(format!(
+                "{} add-ons: more declarations than one vise-vfs patch takes",
+                out.vehicles.len()
+            ));
+            out.vehicles.clear();
+            out.links.clear();
+        }
+    }
+    out
+}
+
+/// An archetype file's extension: it makes models of its own.
+pub(crate) const ARCHETYPES: &str = "ztyp";
+/// A prop's files: an archetype file, and the drawables its models are (`.zdr`), as VISE's
+/// custom props ship them.
+const PROP_KINDS: [&str; 2] = [ARCHETYPES, "zdr"];
+
+/// The `addon` folders among `files` that hold an archetype file: their `.ztyp` and `.zdr` files
+/// are props (models of their own, such as the dashboard parts a pack's script places), no
+/// vehicle's.
+fn prop_dirs(files: &[Staged]) -> BTreeSet<&Path> {
+    files
+        .iter()
+        .map(|f| Path::new(&f.rel))
+        .filter(|rel| in_addon(rel) && prop_kind(rel) == Some(ARCHETYPES))
+        .filter_map(Path::parent)
+        .collect()
+}
+
+/// `rel`'s extension when it is one of a prop's files ([`PROP_KINDS`]), lowercase.
+pub(crate) fn prop_kind(rel: &Path) -> Option<&'static str> {
+    let e = rel.extension()?;
+    PROP_KINDS.into_iter().find(|k| e.eq_ignore_ascii_case(k))
+}
+
+/// The add-on sets among `files` (those in a folder named `addon`), and the names of the files
+/// there that belong to none (props beside them aside, [`prop_dirs`]).
+fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
+    let mut sets = Sets::new();
+    let mut loose = Vec::new();
+    let props = prop_dirs(files);
     for f in files {
         let rel = Path::new(&f.rel);
         if !in_addon(rel) {
@@ -204,6 +293,10 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
         {
             continue;
         }
+        // a prop beside its archetype file
+        if prop_kind(rel).is_some() && rel.parent().is_some_and(|d| props.contains(d)) {
+            continue;
+        }
         match vehicle_of(&lower) {
             Some((stem, suffix)) => sets
                 .entry(stem.to_owned())
@@ -213,51 +306,39 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
                 .push(f),
             // a car copy's other data files, which its content list names (`carcopy.rs`)
             None if car_file_car(&lower).is_some() => {}
-            None => out
-                .refused
-                .push(format!("{name}: not part of an add-on vehicle set")),
+            None => loose.push(name.to_owned()),
         }
     }
-    for (stem, parts) in sets {
-        let why = if !valid_name(&stem) {
-            Some("not a valid vehicle name ([a-z0-9][a-z0-9_]{1,47})")
-        } else if crate::read::stock::is_stock(&stem) {
-            Some("a stock vehicle's name")
-        } else if parts.values().any(|v| v.len() > 1) {
-            Some("a file is there twice")
-        } else if ["", "_hi", "_mid"]
-            .iter()
-            .any(|s| !parts.contains_key(format!("{s}.zft").as_str()))
-            || !parts.contains_key("_vehicleinfostr.zmt")
-        {
-            Some("needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt")
-        } else {
-            None
-        };
-        if let Some(why) = why {
-            out.refused.push(format!("{stem}: {why}"));
-            continue;
-        }
-        for (suffix, f) in &parts {
-            out.links.push(Staged {
-                src: f[0].src.clone(),
-                rel: format!("{SDK_DIR}/{stem}{suffix}"),
-            });
-        }
-        out.vehicles.push(stem);
+    (sets, loose)
+}
+
+/// Why the set `stem` of `parts` is left out, when it is.
+fn why_left_out(stem: &str, parts: &BTreeMap<&'static str, Vec<&Staged>>) -> Option<&'static str> {
+    if !valid_name(stem) {
+        Some("not a valid vehicle name ([a-z0-9][a-z0-9_]{1,47})")
+    } else if crate::game::stock::is_stock(stem) {
+        Some("a stock vehicle's name")
+    } else if parts.values().any(|v| v.len() > 1) {
+        Some("a file is there twice")
+    } else if ["", "_hi", "_mid"]
+        .iter()
+        .any(|s| !parts.contains_key(format!("{s}.zft").as_str()))
+        || !parts.contains_key(SET_TABLE)
+    {
+        Some(INCOMPLETE)
+    } else {
+        None
     }
-    if !out.vehicles.is_empty() {
-        out.patch = patch(&out.vehicles, mod_id);
-        if out.patch.is_none() {
-            out.refused.push(format!(
-                "{} add-ons: more declarations than one vise-vfs patch takes",
-                out.vehicles.len()
-            ));
-            out.vehicles.clear();
-            out.links.clear();
-        }
-    }
-    out
+}
+
+/// Whether the set `stem` of `parts` is a tuning part of another set's car: no table of its own,
+/// and named `<car>_...` after a set with one. Looked up by each `<car>` the name can start with.
+fn is_part(stem: &str, parts: &BTreeMap<&'static str, Vec<&Staged>>, sets: &Sets<'_>) -> bool {
+    !parts.contains_key(SET_TABLE)
+        && stem.match_indices('_').any(|(at, _)| {
+            sets.get(&stem[..at])
+                .is_some_and(|p| p.contains_key(SET_TABLE))
+        })
 }
 
 /// The `vise.xml_patch.v1` document declaring each vehicle's three models; `None` past vise-vfs's
@@ -370,6 +451,57 @@ mod tests {
         assert_eq!(d.links, []);
         assert_eq!(d.patch, None);
         assert_eq!(d.refused.len(), 5, "{:?}", d.refused);
+    }
+
+    #[test]
+    fn tuning_parts_and_loose_files_are_one_line_each() {
+        let mut files = set("stream/v", "zentorno_gta5", false);
+        for n in 0..8 {
+            files.push(staged(&format!(
+                "stream/v/addon/zentorno_gta5_spoiler_{n}.zft"
+            )));
+            files.push(staged(&format!("stream/v/addon/0x{n}.zdr")));
+        }
+        // a table of its own: a car with a part missing, not a part
+        let mut broken = set("stream/w", "zentorno_gta5_broken", false);
+        broken.retain(|f| !f.rel.ends_with("_hi.zft"));
+        files.extend(broken);
+        // no `<car>_` before it: a car with a part missing
+        files.push(staged("stream/x/addon/zentorno_gta5x.zft"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, ["zentorno_gta5"]);
+        assert_eq!(d.parts.len(), 8, "{:?}", d.parts);
+        assert_eq!(
+            d.parts_line().unwrap(),
+            "tuning parts: 8 streamed with their car by name, not cars of their own \
+             (zentorno_gta5_spoiler_0, zentorno_gta5_spoiler_1, zentorno_gta5_spoiler_2, \
+             zentorno_gta5_spoiler_3, zentorno_gta5_spoiler_4, zentorno_gta5_spoiler_5 and 2 more)"
+        );
+        assert_eq!(
+            d.refused,
+            [
+                "0x0.zdr, 0x1.zdr, 0x2.zdr, 0x3.zdr, 0x4.zdr, 0x5.zdr and 2 more: not part of an add-on vehicle set",
+                "zentorno_gta5_broken: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt",
+                "zentorno_gta5x: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt",
+            ]
+        );
+        assert_eq!(declare(&files[..4], "autoport").parts_line(), None);
+    }
+
+    /// A `.ztyp` and the `.zdr`s beside it are props: no vehicle, and nothing left out.
+    #[test]
+    fn props_beside_a_set_are_no_vehicle() {
+        let mut files = set("stream/k", "kcar", false);
+        files.push(staged("stream/k/addon/dash.ztyp"));
+        files.push(staged("stream/k/addon/dash_needle.zdr"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, ["kcar"]);
+        assert!(d.refused.is_empty(), "{:?}", d.refused);
+        files.retain(|f| prop_kind(Path::new(&f.rel)) != Some(ARCHETYPES));
+        assert_eq!(
+            declare(&files, "autoport").refused,
+            ["dash_needle.zdr: not part of an add-on vehicle set"]
+        );
     }
 
     #[test]

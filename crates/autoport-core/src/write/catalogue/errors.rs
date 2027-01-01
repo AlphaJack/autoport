@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::read::game::{self, OpenError};
+use crate::game::{self, OpenError};
 
 use super::{ARCHIVE, NAME};
 

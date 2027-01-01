@@ -1,0 +1,107 @@
+# start 1
+## log
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+Autoport: 2 pack(s)
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/e98821b012a947f7.bin	462	0
+    ranges/ranges.json	260	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
+packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e901a39fc9b0fccf4cffeee57b26
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
+tables shared by cars merged earlier
+Autoport: 2 pack(s)
+== table-one
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+== table-two
+  [byte-range .dat] car.dat -> loads
+      1 ranges, 0.0 MiB
+      FASTMOD1: 1 ranges of levels.rpf
+      credits
+package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    ranges/e98821b012a947f7.bin	462	0
+    ranges/ranges.json	260	0
+    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
+packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
+packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e901a39fc9b0fccf4cffeee57b26
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e98821b012a947f7.bin",
+          "expect_sha256": "b488dec362bc499a5f39933f7633ca99a28e899c5d993c8ca26a9231d0122bc0",
+          "file": "levels.rpf",
+          "offset": "0x5000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

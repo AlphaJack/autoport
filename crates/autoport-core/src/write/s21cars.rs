@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
@@ -18,20 +19,25 @@ use crate::error::HandlingError;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op, Shared as FilesOf};
 use crate::hash::name_hash;
+use crate::ir::Format;
+use crate::ir::s21::{DIFF_MAGIC, Fragment};
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
-use crate::model::{Component, Format, Pack, Support};
+use crate::model::{Component, Pack, Support};
 use crate::names::PartKind;
-use crate::read::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::read::formats::s21::{self, Graft};
+use crate::read::formats::valet::LIGHTS;
+use crate::read::formats::valet_lights;
 use crate::read::register::Renaming;
 use crate::read::rows;
+use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Edit, Game, Keyed};
 use crate::write::rebuild;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
-use crate::write::s21build::{self, DIFF_MAGIC, S21Diff, register};
+use crate::write::s21build::{self, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
-use crate::{read::game, read::memo, read::scan};
+use crate::write::valet_lamps::{self, Presets, Request};
+use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
 
@@ -56,6 +62,8 @@ pub enum Error {
     Handling(HandlingError),
     /// The game's handling list did not change with the car's row in it.
     NoHandlingRow,
+    /// The game's light presets are not laid out as the car's own preset needs.
+    Lamps(valet_lamps::Error),
 }
 
 impl fmt::Display for Error {
@@ -78,6 +86,7 @@ impl fmt::Display for Error {
             Self::NoHandlingRow => {
                 f.write_str("the game's handling list did not take the car's row")
             }
+            Self::Lamps(e) => write!(f, "{e}"),
         }
     }
 }
@@ -115,7 +124,7 @@ impl From<FileError> for Error {
 }
 
 /// Bumped when the output for the same inputs changes.
-const VERSION: &str = "s21 4";
+const VERSION: &str = "s21 6";
 const STAMP: &str = ".inputs";
 /// [`Addons::requests`] of a built car, one hex key a line; its register records' names, alike.
 const REQUESTS: &str = ".requests";
@@ -124,6 +133,9 @@ const RECORDS: &str = ".records";
 const ADDON: &str = "addon";
 /// The car's description in its folder or DLL.
 const JSON: &str = "s21car.json";
+
+/// The entry type of a model's ray-tracing tree (`pack/core_bvh4/core_bvh4.rpf`, `.zbft`).
+const RAY_TRACING: u8 = 17;
 
 /// A resource's size words: the version nibbles kept, and (system word) its top flag.
 const SYS_KEEP: u32 = 0x8000_000F;
@@ -175,7 +187,7 @@ impl Source {
     /// The files whose changes the cache depends on.
     fn paths(&self, c: &Component) -> Vec<PathBuf> {
         match self {
-            Self::Dir(fs, d) => scan::files_under(&**fs, d),
+            Self::Dir(fs, d) => crate::files::files_under(&**fs, d),
             Self::Dll(..) => vec![c.path.clone()],
         }
     }
@@ -206,7 +218,7 @@ fn car_of(fs: &dyn crate::files::Files, c: &Component) -> R<(s21::Car, Source)> 
 }
 
 fn hex(v: &str) -> R<u64> {
-    u64::from_str_radix(v, crate::read::formats::text::HEX).map_err(|_| Error::Hex(v.to_owned()))
+    u64::from_str_radix(v, crate::text::HEX).map_err(|_| Error::Hex(v.to_owned()))
 }
 
 fn opt_hex(v: Option<&String>) -> R<Option<u64>> {
@@ -237,7 +249,8 @@ fn graft_bytes(game: &mut Game, g: &Graft, file: Vec<u8>) -> R<Vec<u8>> {
         None,
     )?;
     let stock = game.archives().read_entry(a, &e)?;
-    Ok(S21Diff(&file).apply(&stock)?)
+    let diff = s21::diff(&file)?;
+    Ok(s21build::apply_diff(&diff, &stock)?)
 }
 
 /// A new entry as a loose file: a resource under the `RSC8` header of its donor's size words with
@@ -362,6 +375,13 @@ fn loose_stem(car: &str, g: &Graft, key: u64, bytes: &mut [u8]) -> Option<String
     })
 }
 
+/// Whether `bytes` is the ray-tracing tree `e` of the game's archive `a` as it is: left out, as the
+/// game builds a model's tree from the model when it has none, and a tree that does not match the
+/// model is no use (vicerpf docs/FORMAT.md, "Ray tracing trees").
+fn donor_tree(game: &Game, (a, e): (usize, &Entry), bytes: &[u8]) -> R<bool> {
+    Ok(e.ty == Some(RAY_TRACING) && game.archives().read_entry(a, e)? == bytes)
+}
+
 /// The car's new entries as loose files ([`Addons`]); with [`Over::Loose`], its stock entries
 /// replaced whole instead, each made like itself.
 ///
@@ -390,6 +410,13 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
             },
             ty,
         )?;
+        if donor_tree(game, (a, &donor), &bytes)? {
+            out.notes.push(format!(
+                "{}: left out, its donor's ray-tracing tree as it is",
+                g.path
+            ));
+            continue;
+        }
         let ext = ext_of(game, ty.or(donor.ty)).map(str::to_owned);
         let sidecar = ext
             .as_deref()
@@ -466,7 +493,7 @@ pub fn build(
     cache: Cache<'_>,
 ) -> Vec<String> {
     let mut log = Vec::new();
-    let mut game: Option<Game> = None;
+    let mut opened = Opened::default();
     let cars: Vec<String> = packs
         .iter()
         .flat_map(|p| &p.components)
@@ -505,7 +532,7 @@ pub fn build(
                         game: game_dir,
                         out: &out,
                     },
-                    &mut game,
+                    &mut opened,
                 )
                 .map(|(n, cached)| {
                     let what = if c.format == Format::S21Grafts {
@@ -578,19 +605,19 @@ fn patches(host: &dyn Host, c: &Component, at: Folders<'_>) -> R<Option<Componen
             if s21build::fnv(&old) != part.old_fnv {
                 return Err(Error::PatchStock(p.file));
             }
-            ranges.push(crate::model::Range {
+            ranges.push(crate::ir::Range {
                 file: p.file.clone(),
                 offset: part.offset,
                 len: part.len as u64,
                 raw: true,
                 old_sha256: Some(Sha256::digest(&old).into()),
                 new_sha256: None,
-                file_stock: Some(crate::model::FileStock {
+                file_stock: Some(crate::ir::FileStock {
                     size: p.size,
                     sha256: None,
                 }),
                 table: false,
-                data: crate::model::DataRef {
+                data: crate::ir::DataRef {
                     path: copy.clone(),
                     offset: part.at as u64,
                     len: part.len as u64,
@@ -617,7 +644,7 @@ fn built_car(
     host: &dyn Host,
     c: &mut Component,
     at: Folders<'_>,
-    game: &mut Option<Game>,
+    opened: &mut Opened,
 ) -> R<(usize, bool)> {
     let Folders {
         game: game_dir,
@@ -626,6 +653,7 @@ fn built_car(
     let (car, src) = car_of(host, c)?;
     let mut paths = game_paths(game_dir, &car);
     paths.extend(src.paths(c));
+    let lamps = lamps_of(host, c, game_dir, &mut paths);
     let inputs = stamp(host, &paths);
     // a car's new entries are add-ons; shared grafts replace stock entries by name
     let (over, addon) = if c.format == Format::S21Grafts {
@@ -646,11 +674,19 @@ fn built_car(
             .collect::<R<_>>()?;
         return Ok((rebuild::built_files(host, &addon), true));
     }
+    let game = &mut opened.game;
     let g = match game {
         Some(g) => g,
         None => game.insert(Game::open(host, game_dir)?),
     };
-    let made = addons(g, &car, &src, over)?;
+    let mut made = addons(g, &car, &src, over)?;
+    if let Some(found) = lamps {
+        let want = Request {
+            car: &car.name,
+            lamps: &found.lamps,
+        };
+        own_lamps(g, &mut opened.presets, want, &mut made);
+    }
     let records = record_names(g, &car, &src)?;
     let mut ops = vec![Op::Remove(out.to_path_buf()), Op::Dir(addon.clone())];
     ops.extend(made.files.iter().map(|(name, bytes)| Op::Write {
@@ -682,12 +718,117 @@ fn built_car(
     Ok((made.files.len(), false))
 }
 
+/// The game's light presets and their entry, read once for the cars with lamps.
+#[derive(Debug)]
+struct Lamped {
+    entry: Entry,
+    presets: Presets,
+}
+
+/// What a build opens once: the game, and its light presets when a car has lamps
+/// (`valet_lights.txt`).
+#[derive(Debug, Default)]
+struct Opened {
+    game: Option<Game>,
+    presets: Option<R<Lamped>>,
+}
+
+/// The car's lights sheet as its loose file is named: `<car>_lights.zmt`.
+const LIGHTS_SHEET: &str = "lights";
+const SHEET_EXT: &str = "zmt";
+
+/// The lamps of the s21 car `c` (`valet_lights.txt`, which Valet reads from a car folder only), if
+/// any; the files its build then reads too go in `paths`.
+fn lamps_of(
+    host: &dyn Host,
+    c: &Component,
+    game_dir: &Path,
+    paths: &mut Vec<PathBuf>,
+) -> Option<valet_lights::Found> {
+    if c.format != Format::S21 {
+        return None;
+    }
+    let found = valet_lights::find(host, &c.path)?;
+    paths.extend(found.files.iter().cloned());
+    paths.push(game_dir.join(valet_lamps::FILE));
+    Some(found)
+}
+
+/// The game's light presets (`am_lights_proxy.ztyp`), checked.
+fn read_presets(game: &mut Game) -> R<Lamped> {
+    let at = Keyed {
+        file: valet_lamps::FILE,
+        archive: valet_lamps::ARCHIVE,
+        key: valet_lamps::ENTRY,
+    };
+    let (a, entry) = game.keyed(at, None)?;
+    let bytes = game.archives().read_entry(a, &entry)?;
+    let presets = Presets::parse(bytes).map_err(Error::Lamps)?;
+    Ok(Lamped { entry, presets })
+}
+
+/// Gives the car of `want` its own light preset: the preset file among `made`'s files, the rows
+/// of its lights sheet there pointed at it (`write/valet_lamps.rs`). Lines in `made.notes`.
+fn own_lamps(
+    game: &mut Game,
+    presets: &mut Option<R<Lamped>>,
+    want: Request<'_>,
+    made: &mut Addons,
+) {
+    let lines = match presets.get_or_insert_with(|| read_presets(game)) {
+        Ok(lamped) => lamp_files(lamped, want, &mut made.files),
+        Err(e) => vec![format!(
+            "left out; the game's light presets ({}): {e}",
+            valet_lamps::FILE
+        )],
+    };
+    made.notes
+        .extend(lines.into_iter().map(|l| format!("{LIGHTS}: {l}")));
+}
+
+/// [`own_lamps`] with the presets read: lines for the log.
+fn lamp_files(lamped: &Lamped, want: Request<'_>, files: &mut Files) -> Vec<String> {
+    let car = want.car.to_ascii_lowercase();
+    let sheet = format!(
+        "{}.{SHEET_EXT}",
+        CarFile {
+            car: &car,
+            file: LIGHTS_SHEET,
+        }
+        .loose_name()
+    );
+    let Some(file) = files.get_mut(&sheet) else {
+        return vec![format!("left out; the car has no {sheet} of its own")];
+    };
+    let head = match read_loose(file) {
+        Ok((_, body)) => file.len() - body.len(),
+        Err(e) => return vec![format!("left out; {sheet}: {e:#}")],
+    };
+    let made = match valet_lamps::apply(&lamped.presets, want, &mut file[head..]) {
+        Ok(m) => m,
+        Err(e) => return vec![format!("left out; {sheet}: {e}")],
+    };
+    let mut lines = made.lines;
+    if let Some(ztyp) = made.file {
+        let virt = ztyp.len() as u64;
+        match loose_graft(&lamped.entry, virt, &ztyp) {
+            Ok(loose) => {
+                let name = valet_lamps::file_name(&car);
+                files.insert(format!("{name}.{}", valet_lamps::EXT), loose);
+            }
+            Err(e) => lines = vec![format!("left out; {e}")],
+        }
+    }
+    lines
+}
+
 /// The names of the records the car's register fragment adds, by the game's register schemas.
 fn record_names(game: &mut Game, car: &s21::Car, src: &Source) -> R<Vec<u32>> {
     let Some(r) = &car.register else {
         return Ok(Vec::new());
     };
-    let fragment = src.read(r)?;
+    let file = src.read(r)?;
+    let fragment = s21::fragment(&file)?;
     fragment_names(game, &fragment)
 }
 
@@ -743,7 +884,7 @@ pub fn stock_register(game: &mut Game) -> R<Vec<u8>> {
 ///
 /// # Errors
 /// The game's register or the fragment does not read.
-pub fn fragment_names(game: &mut Game, fragment: &[u8]) -> R<Vec<u32>> {
+pub fn fragment_names(game: &mut Game, fragment: &Fragment) -> R<Vec<u32>> {
     let stock = stock_register(game)?;
     let schemas = register::schemas(&stock)?;
     Ok(register::record_names(&schemas, fragment)?)
@@ -756,7 +897,7 @@ fn shared_lists(host: &dyn Host, c: &Component, cars: &[String], out: &Path) -> 
     if !cars.contains(&target) {
         return Err(Error::NotInCar(format!("no pack has the s21 car {target}")));
     }
-    let text = stamp(host, &scan::files_under(host, &c.path));
+    let text = stamp(host, &crate::files::files_under(host, &c.path));
     crate::files::write(host, &out.join(STAMP), text)?;
     Ok(format!("lists for the s21 car {target}, used with it"))
 }
@@ -820,7 +961,7 @@ fn read_car(
                 virt: g.virt,
             }
         } else {
-            rows::s21_whole(file, g.virt)
+            rows::s21_whole(file, g.virt)?
         };
         car.shared.push(TableRows {
             table: TableId::Entry {
@@ -874,4 +1015,8 @@ pub fn edits(game: &mut Game, kept: &[&Component], log: &mut Vec<String>) -> R<V
 
 #[cfg(test)]
 #[path = "s21cars_tests.rs"]
-mod tests;
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: the s21 car, for the golden output's packs"
+)]
+pub(crate) mod tests;

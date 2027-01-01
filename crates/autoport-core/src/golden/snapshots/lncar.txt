@@ -1,0 +1,203 @@
+# start 1
+## log
+lncar / My Car: lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+lncar / My Car: models: the textures they name are looked up in fast's list only (`.like`)
+lncar / My Car: car copy of fast: 8 add-on files
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+Autoport: 1 pack(s)
+== lncar
+  [LNcarLoader add-on] My Car -> loads
+      adds: mycar
+      lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+      cloned from fast
+package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on mycar shown Some("My Car") of lncar
+mycar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3302 85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 23d1c3f4a9444fb29fd3c0209b0b7682fd0ea72c32163de7bcbcac03a52eb140
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "LNcarLoader add-on",
+      "kind": "addon",
+      "label": "My Car",
+      "model": "mycar",
+      "pack": "lncar",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+lncar / My Car: car copy made earlier
+text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
+not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+data.rpf: not rebuilt whole: a nested archive of it changes too
+new cars' shared tables made earlier
+Autoport: 1 pack(s)
+== lncar
+  [LNcarLoader add-on] My Car -> loads
+      adds: mycar
+      lncar.json: `rtMode` left out: a car copy has no ray-tracing shapes of its own; the game's are its donor's
+      cloned from fast
+package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on mycar shown Some("My Car") of lncar
+mycar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/lncar_c223999c/addon/mycar.zft	48	0
+    stream/lncar_c223999c/addon/mycar.zft.like	5	0
+    stream/lncar_c223999c/addon/mycar_hi.zft	48	0
+    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
+    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
+    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
+    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
+    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 9e15a21f5c4dc29de150aa855fd23cbb74193b81ce9105766f72e56f73aad949
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3302 85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 23d1c3f4a9444fb29fd3c0209b0b7682fd0ea72c32163de7bcbcac03a52eb140
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 48 62c43bf65758a3662637e84211c05bddb8aee5220e0fefc3c9dcd9b11275be72
+packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "LNcarLoader add-on",
+      "kind": "addon",
+      "label": "My Car",
+      "model": "mycar",
+      "pack": "lncar",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

@@ -18,19 +18,22 @@ use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::files::{Changes, Files, Host, Op};
+use vicerpf_cars::write::{loose_resource, read_loose};
 
-use crate::ir::{Asset, Car, Named, vise};
-use crate::model::{Component, Format, Pack, Support};
+use crate::files::{Changes, Files, Host, Op};
+use crate::ir::s21::Fragment;
+use crate::ir::{Asset, Car, vise};
 use crate::names::ViseModKey;
-use crate::plan::{self, Plan};
 use crate::write::spawn_menu;
 
 pub use crate::vise::ID;
+use crate::vise::{model_len, short_folder};
+
 /// The first VISE whose vise-vfs reads all Autoport writes.
 ///
 /// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`) and
 /// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686).
+/// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
 pub const MIN_VISE: [u32; 3] = [1, 2, 5];
 
 /// The three numbers VISE `version` starts with (`1.2.5`, or `1.2.5-pengvin.1` for `PengVIn`'s port).
@@ -53,10 +56,9 @@ pub fn vise_supported(version: &str) -> Option<bool> {
 /// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
 /// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
 pub const CATALOGUE: &str = "stream/_shared/lights_and_vehicleinfo.zmt";
-/// Where rebuilt files for vise-vfs's loose mount go, in a rebuilt folder and in the package.
-pub const OVERRIDES: &str = "overrides";
+pub use crate::vise::OVERRIDES;
 
-pub use crate::model::Staged;
+pub use crate::vise::Staged;
 
 /// Where VISE Manager moves a package it turns off: `packages/.disabled/<id>/`
 /// (`mod_package.hpp`, `disabled_directory_name`).
@@ -100,7 +102,7 @@ pub const VISE_CAPS: Caps = Caps {
 /// the patch, and their folders.
 const RESERVE_FILES: usize = 3;
 const RESERVE_ENTRIES: usize = 8;
-/// The patch's bytes: [`crate::read::changeset`]'s limit of declarations keeps it far under.
+/// The patch's bytes: [`crate::vise::changeset`]'s limit of declarations keeps it far under.
 const RESERVE_PATCH_BYTES: u64 = 1 << 20;
 
 /// What did not fit in the package: a pack's folder (`stream/<pack>`), or one file.
@@ -168,24 +170,6 @@ fn unit(rel: &str) -> &str {
     }
 }
 
-/// The kinds of file [`model_len`] groups by model: models, their textures and sidecars.
-const MODEL_KINDS: [&str; 8] = ["zft", "ztd", "zdr", "zdd", "zbft", "dgtex", NEEDS, LIKE];
-
-/// How long the name of the model is that the file `name` is part of: up to its first `.`, less
-/// a level of detail (`_hi`, `_mid`, `+hi`). `None` for a file of another kind (a table).
-fn model_len(name: &str) -> Option<usize> {
-    let (stem, _) = name.split_once('.')?;
-    let ext = name.rsplit('.').next()?;
-    if !MODEL_KINDS.iter().any(|k| ext.eq_ignore_ascii_case(k)) {
-        return None;
-    }
-    let base = ["_hi", "_mid", "+hi"]
-        .iter()
-        .find_map(|lod| stem.strip_suffix(lod))
-        .unwrap_or(stem);
-    (!base.is_empty()).then_some(base.len())
-}
-
 /// How long the name of the add-on car is that the file `name` of an `addon/` folder is part
 /// of: a model or table of its set, a data file of a car copy, or a `.zbft`, `.needs` or `.like`
 /// beside its model.
@@ -201,10 +185,10 @@ fn car_len(name: &str) -> Option<usize> {
     let base = base
         .strip_suffix(".zbft")
         .map_or_else(|| base.to_owned(), |stem| format!("{stem}.zft"));
-    crate::read::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
+    crate::vise::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
 }
 
-/// Whether [`changeset::declare`](crate::read::changeset::declare) may link the file a second
+/// Whether [`changeset::declare`](crate::vise::changeset::declare) may link the file a second
 /// time (an add-on's part): it then counts twice.
 fn may_link(rel: &str) -> bool {
     let p = Path::new(rel);
@@ -213,7 +197,7 @@ fn may_link(rel: &str) -> bool {
         .is_some_and(|n| n.eq_ignore_ascii_case("addon"))
         && p.file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(|n| crate::read::changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
+            .is_some_and(|n| crate::vise::changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
 }
 
 /// Keeps `files` (in priority order) within `caps` less `reserve` bytes: each pack's folder whole,
@@ -273,47 +257,6 @@ pub fn fit(
     (kept, out)
 }
 
-/// The files of every kept, ready vise-vfs component, in priority order: [`stage`] of [`cars`].
-#[must_use]
-pub fn collect(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Staged> {
-    stage(&cars(fs, packs, plan))
-}
-
-/// The kept components' cars ([`Plan::cars`]), in priority order, each with the files of its
-/// component the package stages (`assets`; none when it [`stages`] nothing).
-#[must_use]
-pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
-    let mut out = Vec::new();
-    for &at in &plan.kept {
-        let pack = &packs[at.pack];
-        let c = &pack.components[at.component];
-        let mut files = if stages(c) {
-            assets(fs, c, &short_folder(&pack.id))
-        } else {
-            Vec::new()
-        };
-        // the models of its cars another pack replaces first ([`Plan::dropped`])
-        let dropped: Vec<&str> = plan
-            .dropped
-            .iter()
-            .filter(|d| d.at == at)
-            .map(|d| d.stock.as_str())
-            .collect();
-        if !dropped.is_empty() {
-            files.retain(|f| {
-                let name = f.name.rsplit('/').next().unwrap_or(&f.name);
-                model_len(name)
-                    .is_none_or(|n| !dropped.iter().any(|m| m.eq_ignore_ascii_case(&name[..n])))
-            });
-        }
-        out.extend(plan.cars(at).iter().cloned().map(|mut car| {
-            car.assets.clone_from(&files);
-            car
-        }));
-    }
-    out
-}
-
 /// The package's files from `cars` (priority order).
 ///
 /// Each car's whole files, by their place in the package; of two at one place, the first keeps it. Parts of files and archive entries are
@@ -339,106 +282,21 @@ pub fn stage(cars: &[Car]) -> Vec<Staged> {
     out
 }
 
-/// The files of component `c` the package stages, named by their place in it: `stream/<folder>/`
-/// and `textures/<folder>/` for the pack's own (`folder`: the pack's), `overrides/` for files
-/// rebuilt for vise-vfs's loose mount (a path as the game opens it, the same for every pack).
-fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
-    // vise-vfs streams every file of a `stream` folder; of others, only the models.
-    // files Autoport built for it: all of them (but its own bookkeeping, `.inputs` ...)
-    let built = |rel: &Path| !rel.to_string_lossy().starts_with('.');
-    let wanted = |f: &Path, rel: &Path| match c.format {
-        _ if c.built.is_some() => built(rel),
-        // V resources beside the game's ones (RSC7) are no use to vise-vfs.
-        Format::ViseStream => !crate::read::scan::is_v_resource(fs, f),
-        Format::CzftReplace => {
-            rel.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("zft"))
-                && !crate::read::scan::names_part(rel, "new")
-        }
-        // One folder each (a sub-folder is a component of its own).
-        Format::LooseModels => {
-            rel.parent() == Some(Path::new("")) && crate::read::scan::is_resource(fs, f)
-        }
-        Format::ViseTextures => {
-            rel.parent() == Some(Path::new(""))
-                && rel
-                    .extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("dgtex"))
-        }
-        _ => false,
-    };
-    let root = c.built.as_ref().unwrap_or(&c.path);
-    let mut out = Vec::new();
-    for f in crate::read::scan::files_under(fs, root) {
-        let Ok(rel) = f.strip_prefix(root) else {
-            continue;
-        };
-        if !wanted(&f, rel) {
-            continue;
-        }
-        let rel: Vec<String> = rel.components().map(crate::read::scan::part_name).collect();
-        let name = if c.built.is_some() && rel.first().is_some_and(|t| t == OVERRIDES) {
-            rel.join("/")
-        } else {
-            // vise-textures reads `textures/`, vise-vfs `stream/`
-            let top = if c.format == Format::ViseTextures
-                || f.extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("dgtex"))
-            {
-                "textures"
-            } else {
-                "stream"
-            };
-            format!("{top}/{folder}/{}", rel.join("/"))
-        };
-        let len = fs.meta(&f).map_or(0, |m| m.len);
-        out.push(Named {
-            name,
-            asset: Asset::File {
-                path: f,
-                offset: 0,
-                len,
-            },
-        });
-    }
-    out
-}
-
-/// Whether the component's files go in the package (a ready vise-vfs or carloader folder, or
-/// resources rebuilt for it).
-#[must_use]
-pub fn stages(c: &Component) -> bool {
-    c.support == Support::Ready
-        && (c.built.is_some()
-            || matches!(
-                c.format,
-                Format::ViseStream
-                    | Format::CzftReplace
-                    | Format::LooseModels
-                    | Format::ViseTextures
-            ))
-}
-
 pub use crate::vise::{LIKE, NEEDS};
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;
 /// A `.needs` sidecar (vise-vfs) beside each staged model of a pack with stock textures to hold.
 ///
-/// The pack's kept components name them (`Component::requests`). By its place in the package:
+/// The pack's kept cars name them ([`Car::needs`]). By its place in the package:
 /// every key of the pack, one a line. A loose model has no texture list of its own; the sidecar
 /// adds to the one vise-vfs keeps. A pack with more than [`MAX_NEEDS`] keys gets none.
 #[must_use]
-pub fn needs(packs: &[Pack], plan: &Plan, files: &[Staged]) -> BTreeMap<String, Vec<u8>> {
+pub fn needs(cars: &[Car], files: &[Staged]) -> BTreeMap<String, Vec<u8>> {
     // each pack's keys, by its folder under `stream/`
     let mut keys: BTreeMap<String, Vec<u64>> = BTreeMap::new();
-    for at in &plan.kept {
-        let pack = &packs[at.pack];
-        let requests = &pack.components[at.component].requests;
-        if requests.is_empty() {
-            continue;
-        }
-        let k = keys.entry(short_folder(&pack.id)).or_default();
-        for &n in requests {
+    for car in cars.iter().filter(|car| !car.needs.is_empty()) {
+        let k = keys.entry(short_folder(&car.from.pack)).or_default();
+        for &n in &car.needs {
             if !k.contains(&n) {
                 k.push(n);
             }
@@ -526,19 +384,6 @@ pub fn made(
     (Changes::of(ops), staged)
 }
 
-/// Letters of a pack's name in its folder's name.
-const FOLDER_SLUG: usize = 16;
-
-/// A short folder name per pack (VISE skips files whose path passes 250 bytes): the first letters
-/// of the pack's settings key and its hash.
-fn short_folder(pack_id: &str) -> String {
-    let key = plan::pack_stem(pack_id);
-    let key = key.trim_start_matches("pack_");
-    let (slug, hash) = key.rsplit_once('_').unwrap_or(("", key));
-    let slug: String = slug.chars().take(FOLDER_SLUG).collect();
-    format!("{}_{hash}", slug.trim_end_matches('_'))
-}
-
 /// The manifest of a package of `count` files, which runs `script` when it has one.
 fn manifest(id: &str, count: usize, script: Option<&str>) -> String {
     let mut m = serde_json::json!({
@@ -552,6 +397,14 @@ fn manifest(id: &str, count: usize, script: Option<&str>) -> String {
         m[ViseModKey::Entry.as_str()] = spawn_menu::ENTRY.into();
     }
     m.to_string()
+}
+
+/// The package's Luau: its entry (`spawn_menu.rs`), and the modules the entry requires by their
+/// path in the package (`runtime.rs`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Luau {
+    pub entry: String,
+    pub modules: Vec<(String, String)>,
 }
 
 /// What [`write()`] did: files hard-linked, and files it had to copy (and why linking failed).
@@ -574,7 +427,8 @@ pub struct Written {
     pub packages: usize,
     /// VISE Manager turned the package off (`packages/.disabled/autoport/`): nothing was written.
     pub disabled: bool,
-    /// Lines for the log: game files several packs change, merged (`overlay.rs`).
+    /// Lines for the log: game files several packs change, merged (`overlay.rs`); files of one
+    /// game entry left out but the first, and tables staged by their names (`entries.rs`).
     pub merged: Vec<String>,
     /// Lines for the log: the vehicle catalogues packs ship whole, taken as their own rows.
     pub catalogues: Vec<String>,
@@ -631,7 +485,7 @@ pub fn write(
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> io::Result<Written> {
     let p = package(host, packages, files, catalogue, script);
     let applied = host.apply(&p.changes)?;
@@ -689,15 +543,15 @@ pub fn spread(packages: usize) -> String {
 /// Add-on sets among `files` get their declarations (`changeset.rs`). With `catalogue`, only
 /// those whose catalogue rows go in are declared and staged, the rows in the register fragment
 /// (`tables/`) or in the table staged as [`CATALOGUE`]; without, they are declared with no
-/// catalogue rows (no car). `script` is the package's Luau entry (`spawn_menu.rs`). The patch,
-/// the script and the tables go in [`ID`]; an add-on's second links go with its files.
+/// catalogue rows (no car). `script` is the package's Luau, its entry and modules ([`Luau`]). The
+/// patch, the scripts and the tables go in [`ID`]; an add-on's second links go with its files.
 #[must_use]
 pub fn package(
     host: &dyn Files,
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> Package {
     packaged(host, packages, files, catalogue, script, VISE_CAPS)
 }
@@ -708,7 +562,7 @@ fn packaged(
     packages: &Path,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
     caps: Caps,
 ) -> Package {
     if host.exists(&packages.join(DISABLED).join(ID)) {
@@ -791,7 +645,7 @@ fn fitted(
     packages: &Path,
     bins: &[Vec<Staged>],
     catalogue: Option<&crate::write::catalogue::Stock>,
-    script: Option<&str>,
+    script: Option<&Luau>,
 ) -> Package {
     let all = bins.concat();
     let from = if all.is_empty() { 0 } else { bins.len() };
@@ -822,7 +676,13 @@ fn fitted(
     } = catalogued(host, &all, catalogue);
     let mut contents = shared_out(bins, files, tables, declared.links);
     contents[0].patch = declared.patch;
-    contents[0].script = script;
+    contents[0].script = script.map(|s| s.entry.as_str());
+    contents[0].writes.extend(
+        script
+            .into_iter()
+            .flat_map(|s| &s.modules)
+            .map(|(rel, text)| (rel.clone(), text.clone().into_bytes())),
+    );
     let (mut ops, mut swaps, mut undo, mut leftover) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (n, c) in contents.into_iter().enumerate() {
@@ -935,7 +795,7 @@ fn built(
     }
     let named = [
         (
-            crate::read::changeset::PATCH,
+            crate::vise::changeset::PATCH,
             c.patch.map(String::into_bytes),
         ),
         (spawn_menu::ENTRY, c.script.map(|s| s.as_bytes().to_vec())),
@@ -959,7 +819,7 @@ fn built(
 /// Files the package writes in place of those staged: by their path in it.
 type Writes = Vec<(String, Vec<u8>)>;
 
-/// Why the add-ons' register fragment does not go in.
+/// Why the add-ons' register fragment does not go in, or the register is not built over a pack's.
 #[derive(Debug)]
 enum RegisterError {
     /// A staged file does not read.
@@ -967,6 +827,10 @@ enum RegisterError {
     Fragment(crate::write::s21build::Error),
     /// The staged manifest is no JSON object.
     Manifest,
+    /// A pack's catalogue is no loose resource, or the one built over it does not make one.
+    Loose(anyhow::Error),
+    /// A pack's catalogue is shorter than its header says.
+    CutShort,
 }
 
 impl std::fmt::Display for RegisterError {
@@ -975,46 +839,77 @@ impl std::fmt::Display for RegisterError {
             Self::Read(e) => write!(f, "{e}"),
             Self::Fragment(e) => write!(f, "{e}"),
             Self::Manifest => write!(f, "{}/{}: no JSON object", vise::DIR, vise::MANIFEST),
+            Self::Loose(e) => write!(f, "{e:#}"),
+            Self::CutShort => f.write_str("the catalogue is cut short"),
         }
     }
 }
 
-/// The register fragment staged among `files` (the cars' records) with `fragments` (the add-ons'
-/// rows) after it, and the manifest naming it (a new one when none is staged).
+/// A loose resource's two size words.
+const SIZE_WORDS: std::ops::Range<usize> = 8..16;
+
+/// The bytes of the file staged at `rel` among `files`, when one is.
+fn staged_bytes(
+    host: &dyn Files,
+    files: &[Staged],
+    rel: &str,
+) -> Result<Option<Vec<u8>>, RegisterError> {
+    files
+        .iter()
+        .find(|f| f.rel == rel)
+        .map(|f| host.read(&f.src).map(Vec::from))
+        .transpose()
+        .map_err(RegisterError::Read)
+}
+
+/// The register fragment staged among `files` (the cars' records, `staged`, decoded) with
+/// `fragments` (the add-ons' rows) after it, and the manifest naming it (a new one when none is
+/// staged).
 fn register_writes(
     host: &dyn Files,
     files: &[Staged],
-    fragments: Vec<Vec<u8>>,
+    staged: Option<&Fragment>,
+    fragments: Vec<Fragment>,
 ) -> Result<Writes, RegisterError> {
-    let staged = |rel: &str| {
-        files
-            .iter()
-            .find(|f| f.rel == rel)
-            .map(|f| host.read(&f.src).map(Vec::from))
-            .transpose()
-            .map_err(RegisterError::Read)
-    };
     let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
     let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
-    let fragments: Vec<Vec<u8>> = staged(&data)?.into_iter().chain(fragments).collect();
+    let fragments: Vec<Fragment> = staged.cloned().into_iter().chain(fragments).collect();
     let one =
         crate::write::s21build::register::combine(&fragments).map_err(RegisterError::Fragment)?;
-    let manifest = staged(&at)?;
+    let manifest = staged_bytes(host, files, &at)?;
     let json = vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?;
-    Ok(vec![(data, one), (at, json)])
+    Ok(vec![(data, one.encode()), (at, json)])
+}
+
+/// The register fragments merged over a catalogue a pack ships ([`over_changed`]): the cars' one
+/// staged (decoded), and the add-ons' rows after it.
+struct Registers<'a> {
+    staged: Option<&'a Fragment>,
+    fragments: Vec<Fragment>,
 }
 
 /// The vehicle catalogues packs ship whole among the staged files, as their own rows.
 #[derive(Debug, Default)]
 struct OwnRows {
     /// The `S21REG01` pieces of their own records, each once.
-    pieces: Vec<Vec<u8>>,
+    pieces: Vec<Fragment>,
     /// The folders (paths in the package) of those that gave rows: their add-ons need no donor.
     folders: Vec<String>,
     /// Those taken as rows, no longer staged whole.
     taken: Vec<String>,
     /// Lines for the log.
     log: Vec<String>,
+    /// The first that changes the game's records: when vise-vfs would merge a register, which
+    /// would replace it, the register is built over it instead ([`over_changed`]).
+    changes: Option<Changing>,
+}
+
+/// A vehicle catalogue a pack ships whole that changes the game's records: its file, and the
+/// records it adds as an `S21REG01` piece (they are in it).
+#[derive(Debug)]
+struct Changing {
+    file: Staged,
+    piece: Option<Fragment>,
 }
 
 impl OwnRows {
@@ -1022,7 +917,7 @@ impl OwnRows {
     /// in that catalogue's folder.
     fn covers(&self, files: &[Staged], vehicle: &str) -> bool {
         files.iter().any(|f| {
-            crate::read::changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
+            crate::vise::changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
                 && self.folders.iter().any(|d| {
                     f.rel
                         .strip_prefix(d.as_str())
@@ -1032,19 +927,27 @@ impl OwnRows {
     }
 }
 
+/// Whether the file staged at `rel` is a vehicle catalogue a pack ships whole in its stream folder
+/// (not [`CATALOGUE`]).
+fn ships_register(rel: &str) -> bool {
+    rel != CATALOGUE
+        && rel
+            .rsplit('/')
+            .next()
+            .is_some_and(|name| name.eq_ignore_ascii_case(vise::REGISTER_FILE))
+}
+
 /// The vehicle catalogues among `files` that packs ship whole in their stream folders (not
 /// [`CATALOGUE`]), as their own records over the game's (`stock`, decoded): those it adds go in
 /// the register fragment, and the catalogue is no longer staged whole. One that changes the
-/// game's records, adds none or does not read stays whole.
+/// game's records, adds none or does not read stays whole; of those that change the game's
+/// records only the first, the others left out.
 fn own_rows(host: &dyn Files, files: &[Staged], stock: &[u8]) -> OwnRows {
     let mut out = OwnRows::default();
     for f in files {
-        let Some((folder, name)) = f.rel.rsplit_once('/') else {
+        let Some((folder, _)) = f.rel.rsplit_once('/').filter(|_| ships_register(&f.rel)) else {
             continue;
         };
-        if f.rel == CATALOGUE || !name.eq_ignore_ascii_case(vise::REGISTER_FILE) {
-            continue;
-        }
         let read = host.read(&f.src).map_err(|e| e.to_string());
         let rows = read.and_then(|pack| {
             let catalogues = crate::write::s21build::psin_diff::Against { stock, pack: &pack };
@@ -1064,11 +967,28 @@ fn own_rows(host: &dyn Files, files: &[Staged], stock: &[u8]) -> OwnRows {
                     .push(format!("{}: staged whole; it adds no records", f.rel));
                 continue;
             }
-            (_, changed) => {
+            (piece, changed) => {
                 out.log.push(format!(
                     "{}: staged whole; it changes {changed} of the game's records",
                     f.rel
                 ));
+                if let Some(first) = &out.changes {
+                    // one whole register loads: the first pack's
+                    out.log.push(format!(
+                        "{}: left out; {} changes the game's records too, and loads",
+                        f.rel, first.file.rel
+                    ));
+                    out.taken.push(f.rel.clone());
+                    continue;
+                }
+                // its add-ons' records are in it
+                if piece.is_some() {
+                    out.folders.push(folder.to_owned());
+                }
+                out.changes = Some(Changing {
+                    file: f.clone(),
+                    piece,
+                });
                 continue;
             }
         };
@@ -1082,12 +1002,87 @@ fn own_rows(host: &dyn Files, files: &[Staged], stock: &[u8]) -> OwnRows {
     out
 }
 
+/// The register built over `base`, a catalogue a pack ships that changes the game's records, with
+/// the staged register fragment and `fragments` merged in, written in its place: vise-vfs's merged
+/// register, made of the game's and the fragments, would replace it. The staged fragment and the
+/// manifest's `register` are taken out (the manifest too, when nothing else is in it). With nothing
+/// to merge nothing is written, and the base loads as it is. When the register can't be built over
+/// it, the base stays whole and its own new records join `fragments` for vise-vfs
+/// ([`register_writes`]).
+fn over_changed(
+    host: &dyn Files,
+    files: &[Staged],
+    base: Changing,
+    fragments: Registers<'_>,
+    own: &mut OwnRows,
+) -> Result<Writes, RegisterError> {
+    let Registers { staged, fragments } = fragments;
+    let all: Vec<Fragment> = (staged.cloned().into_iter())
+        .chain(fragments.iter().cloned())
+        .collect();
+    if all.is_empty() {
+        return Ok(Vec::new());
+    }
+    let rel = &base.file.rel;
+    match built_over(host, files, &base.file, &all) {
+        Ok((writes, taken)) => {
+            own.log.push(format!(
+                "{rel}: the register built over it with {} register fragments, staged whole in place of vise-vfs's merged one",
+                all.len()
+            ));
+            own.taken.extend(taken);
+            Ok(writes)
+        }
+        Err(e) => {
+            own.log.push(format!(
+                "{rel}: vise-vfs's merged register replaces it; the register not built over it: {e}"
+            ));
+            let fragments: Vec<Fragment> = fragments.into_iter().chain(base.piece).collect();
+            register_writes(host, files, staged, fragments)
+        }
+    }
+}
+
+/// [`over_changed`]'s register built over `base` with `fragments`, and the manifest without the
+/// register: the files written, and the staged ones taken out.
+fn built_over(
+    host: &dyn Files,
+    files: &[Staged],
+    base: &Staged,
+    fragments: &[Fragment],
+) -> Result<(Writes, Vec<String>), RegisterError> {
+    let file = host.read(&base.src).map_err(RegisterError::Read)?;
+    let (virt, body) = read_loose(&file).map_err(RegisterError::Loose)?;
+    let decoded = usize::try_from(virt)
+        .ok()
+        .and_then(|v| body.get(..v))
+        .ok_or(RegisterError::CutShort)?;
+    let merged = crate::write::s21build::register::merge(decoded, fragments)
+        .map_err(RegisterError::Fragment)?;
+    let words = file.get(SIZE_WORDS).ok_or(RegisterError::CutShort)?;
+    let table = loose_resource(words, &merged, None).map_err(RegisterError::Loose)?;
+    let mut writes = vec![(base.rel.clone(), table)];
+    let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
+    let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
+    let mut taken = Vec::new();
+    if files.iter().any(|f| f.rel == data) {
+        taken.push(data);
+    }
+    if let Some(manifest) = staged_bytes(host, files, &at)? {
+        match vise::without_register(&manifest) {
+            Some(json) => writes.push((at, json)),
+            None => taken.push(at),
+        }
+    }
+    Ok((writes, taken))
+}
+
 /// The catalogue rows of the add-ons `vehicles` among `files`, over the game's `stock`.
 struct Rows {
     /// The files written for them.
     writes: Writes,
     /// The add-ons that went in, and those refused with why.
-    built: crate::write::catalogue::Built,
+    built: crate::write::catalogue::Built<()>,
     /// The catalogues packs ship whole, taken as their rows ([`own_rows`]).
     own: OwnRows,
 }
@@ -1109,20 +1104,29 @@ fn rows(
     };
     let (covered, rest): (Vec<String>, Vec<String>) =
         vehicles.iter().cloned().partition(|v| own.covers(files, v));
-    let mut built = if whole {
-        stock.build(&rest)
+    let (mut built, writes) = if whole {
+        let (file, built) = stock.build(&rest).split();
+        (
+            built,
+            file.map(|file| Ok(vec![(CATALOGUE.to_owned(), file)])),
+        )
     } else {
-        stock.fragment(&rest)
-    };
-    let file = built.file.take();
-    let writes = if whole {
-        file.map(|file| Ok(vec![(CATALOGUE.to_owned(), file)]))
-    } else {
-        let fragments: Vec<Vec<u8>> = std::mem::take(&mut own.pieces)
+        let (file, built) = stock.fragment(&rest).split();
+        let fragments: Vec<Fragment> = std::mem::take(&mut own.pieces)
             .into_iter()
             .chain(file)
             .collect();
-        (!fragments.is_empty()).then(|| register_writes(host, files, fragments))
+        let staged = stock.staged.as_ref();
+        let writes = match own.changes.take() {
+            Some(base) => {
+                let fragments = Registers { staged, fragments };
+                Some(over_changed(host, files, base, fragments, &mut own))
+            }
+            None => {
+                (!fragments.is_empty()).then(|| register_writes(host, files, staged, fragments))
+            }
+        };
+        (built, writes)
     };
     built.added.extend(covered);
     let writes = match writes {
@@ -1152,28 +1156,31 @@ fn catalogued(
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
 ) -> Catalogued {
-    let mut declared = crate::read::changeset::declare(files, ID);
-    let (table, addons, left, own) = match catalogue.filter(|_| !declared.vehicles.is_empty()) {
-        Some(stock) => {
-            let Rows { writes, built, own } = rows(host, files, stock, &declared.vehicles);
-            let left: Vec<String> = declared
-                .vehicles
-                .iter()
-                .filter(|v| !built.added.contains(v))
-                .cloned()
-                .collect();
-            declared.keep(&built.added, ID);
-            declared.refused.extend(built.refused);
-            (writes, built.added, left, own)
-        }
-        None => (Vec::new(), Vec::new(), Vec::new(), OwnRows::default()),
-    };
+    let mut declared = crate::vise::changeset::declare(files, ID);
+    // the catalogues packs ship go in the register, add-ons or not: one whole register loads
+    let shipped = files.iter().any(|f| ships_register(&f.rel));
+    let (table, addons, left, own) =
+        match catalogue.filter(|_| !declared.vehicles.is_empty() || shipped) {
+            Some(stock) => {
+                let Rows { writes, built, own } = rows(host, files, stock, &declared.vehicles);
+                let left: Vec<String> = declared
+                    .vehicles
+                    .iter()
+                    .filter(|v| !built.added.contains(v))
+                    .cloned()
+                    .collect();
+                declared.keep(&built.added, ID);
+                declared.refused.extend(built.refused);
+                (writes, built.added, left, own)
+            }
+            None => (Vec::new(), Vec::new(), Vec::new(), OwnRows::default()),
+        };
     // an add-on with no catalogue row stays out whole: vise-vfs registers its models from the
     // stream folder anyway, and the game crashes on a car with no row
     let files: Vec<Staged> = files
         .iter()
         .filter(|f| {
-            crate::read::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
+            crate::vise::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
                 && !own.taken.contains(&f.rel)
         })
         .cloned()
@@ -1189,7 +1196,7 @@ fn catalogued(
 
 /// What [`catalogued`] gives.
 struct Catalogued {
-    declared: crate::read::changeset::Declared,
+    declared: crate::vise::changeset::Declared,
     /// Files written in place of those staged.
     tables: Writes,
     /// The add-ons that went in.

@@ -24,6 +24,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::{joaat_exact, name_hash};
+use crate::ir::s21::Fragment;
 use vicerpf_core::rpf::Entry;
 
 mod cloning;
@@ -82,16 +83,40 @@ pub struct Stock {
     /// Add-ons whose rows the shared tables already hold (s21 cars': `copies.rs`): in, with no
     /// row of their own here.
     pub covered: BTreeSet<String>,
+    /// The cars' register fragment staged as `tables/register.s21reg`
+    /// ([`crate::ir::vise::REGISTER_DATA`]), decoded by the session: the add-ons' rows go in
+    /// after it.
+    pub staged: Option<Fragment>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub struct Built {
+pub struct Built<T = Vec<u8>> {
     /// The loose file ([`FILE`]), or the register fragment ([`Stock::fragment`]); `None` when no
     /// add-on went in.
-    pub file: Option<Vec<u8>>,
+    pub file: Option<T>,
     pub added: Vec<String>,
     /// Add-ons left out, with why.
     pub refused: Vec<String>,
+}
+
+impl<T> Built<T> {
+    /// The file, and the add-ons that went in and those refused, without it.
+    #[must_use]
+    pub fn split(self) -> (Option<T>, Built<()>) {
+        let Self {
+            file,
+            added,
+            refused,
+        } = self;
+        (
+            file,
+            Built {
+                file: None,
+                added,
+                refused,
+            },
+        )
+    }
 }
 
 impl Stock {
@@ -101,7 +126,7 @@ impl Stock {
     /// # Errors
     /// The game cannot be read, the table is not there once, or is laid out otherwise.
     pub fn from_game(fs: &dyn crate::files::Files, game_dir: &std::path::Path) -> R<Self> {
-        Self::read(crate::read::game::Archives::open(fs, game_dir)?)
+        Self::read(crate::game::Archives::open(fs, game_dir)?)
     }
 
     /// Builds over `decoded` (the game's table with other records added, as s21's) instead of
@@ -116,7 +141,7 @@ impl Stock {
     }
 
     /// [`Self::from_game`] from a game already open.
-    fn read(mut game: crate::read::game::Archives) -> R<Self> {
+    fn read(mut game: crate::game::Archives) -> R<Self> {
         let (archive, entry) = game.find(ARCHIVE, name_hash(NAME))?;
         if entry.ty.and_then(|t| game.ext(t)) != Some("zmt") {
             return Err(Error::NotZmt);
@@ -130,6 +155,7 @@ impl Stock {
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
             covered: BTreeSet::new(),
+            staged: None,
         })
     }
 
@@ -139,14 +165,14 @@ impl Stock {
     pub fn build(&self, vehicles: &[String]) -> Built {
         self.made(vehicles, &|addons: &[AddOn]| {
             let t = extend(&self.decoded, addons)?;
-            Ok(crate::read::game::loose(&self.entry, &t)?)
+            Ok(crate::game::loose(&self.entry, &t)?)
         })
     }
 
     /// As many of `vehicles` as go in, in order, as a register fragment ([`fragment`]) for
     /// vise-vfs to merge at its start: no room in the table needed.
     #[must_use]
-    pub fn fragment(&self, vehicles: &[String]) -> Built {
+    pub fn fragment(&self, vehicles: &[String]) -> Built<Fragment> {
         self.made(vehicles, &|addons: &[AddOn]| {
             fragment(&self.decoded, addons)
         })
@@ -154,7 +180,7 @@ impl Stock {
 
     /// As many of `vehicles` as `make` takes, in order (each is tried with those before it that
     /// went in), and what `make` makes of them.
-    fn made(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<Vec<u8>>) -> Built {
+    fn made<T: Default>(&self, vehicles: &[String], make: &dyn Fn(&[AddOn]) -> R<T>) -> Built<T> {
         let mut out = Built::default();
         let mut addons: Vec<AddOn> = Vec::new();
         let (covered, vehicles): (Vec<&String>, Vec<&String>) =
@@ -360,6 +386,25 @@ const MODEL: Spec = Spec {
 };
 /// Where the root keeps its vector of registered rows.
 const ROOT_VECTOR: usize = 40;
+
+/// Sets the model-row values of `sets` in `row`, a model definition that starts there.
+///
+/// Those of [`Rows::Model`], in a car's own `vehicleinfo` record of the type, by the names in the
+/// schema and enums of `table`, the game's catalogue decoded.
+///
+/// # Errors
+/// The table does not read, `row` is shorter than a model definition, or a value does not go in
+/// (as [`extend`] refuses it).
+pub fn set_model(table: &[u8], sets: &[Set], row: &mut [u8]) -> R<()> {
+    let t = Table::parse(table)?;
+    let size = row.len();
+    let row = row.get_mut(..MODEL.size).ok_or(Error::RowSize {
+        what: MODEL.what,
+        size,
+        want: MODEL.size,
+    })?;
+    vehicles::apply(&t, &MODEL, Rows::Model, sets, row)
+}
 
 #[derive(Debug, Clone, Copy)]
 struct Block {

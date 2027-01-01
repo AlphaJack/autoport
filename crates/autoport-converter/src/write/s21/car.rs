@@ -16,10 +16,11 @@ use autoport_core::ir;
 use autoport_core::names::PartKind;
 use autoport_core::text::lower_alnum;
 use autoport_core::vise::valid;
+use autoport_core::write::catalogue;
 
 use super::donors::Donor;
 use super::model::Model;
-use super::register::{HandlingRow, Identity, Reg, Renaming};
+use super::register::{self, CAR, HandlingRow, Identity, Reg, Renaming};
 use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
 use super::{Name, Refused, SUFFIXES, at64};
@@ -429,9 +430,10 @@ pub fn make(
             path,
         });
     }
+    let vehicleinfo = own_values(&stock[0].1, &car.catalogue.fields, &merged)?;
     let register = Reg::new(merged)?;
-    let id = Identity::new(&stock[0].1, &register, renaming, handling)?;
-    files.insert(format!("{name}.s21reg"), id.register.clone());
+    let id = Identity::new(&vehicleinfo, &register, renaming, handling)?;
+    files.insert(format!("{name}.s21reg"), id.register.encode());
     for (i, (k, old)) in stock.iter().enumerate() {
         let d = if i == 0 {
             id.info.clone()
@@ -521,9 +523,11 @@ pub fn make(
     let mut kinds = vec![PartKind::Models];
     kinds.extend(walk.is_some().then_some(PartKind::Walk));
     kinds.push(PartKind::Tints);
-    for (kind, bytes) in own.parts {
-        files.insert(format!("{name}.s21{kind}"), bytes);
-        kinds.push(kind);
+    for (kind, rows) in own.parts {
+        if let Some(bytes) = rows.s21_part() {
+            files.insert(format!("{name}.s21{kind}"), bytes);
+            kinds.push(kind);
+        }
     }
     files.insert(
         "s21car.json".into(),
@@ -534,6 +538,24 @@ pub fn make(
         class,
         files,
     })
+}
+
+/// The donor's `vehicleinfo` `info` with the car's own catalogue values `sets` (its class from its V
+/// metadata) in its model record, by the names of the game's register `merged`.
+fn own_values(info: &[u8], sets: &[ir::CatalogueField], merged: &[u8]) -> Result<Vec<u8>, Refused> {
+    let mut out = info.to_vec();
+    if sets.is_empty() {
+        return Ok(out);
+    }
+    let at = Reg::new(info)?
+        .recs
+        .iter()
+        .find(|r| r.ty == CAR)
+        .map(|r| r.at)
+        .ok_or(register::Error::NoCar)?;
+    let row = out.get_mut(at..).ok_or(register::Error::NoCar)?;
+    catalogue::set_model(merged, sets, row).map_err(|e| Refused::Catalogue(e.into()))?;
+    Ok(out)
 }
 
 /// `s21car.json`, written as LCK Car Maker writes it, with the parts of `kinds` in their order
@@ -695,6 +717,20 @@ mod tests {
         let car = s21::read(&j).unwrap();
         assert_eq!(car.sound.as_deref(), Some("jugular"));
         assert!(!json("a", &[], &[], Some("a\"b")).contains("sound"));
+    }
+
+    /// No values of its own: the donor's record as it is; values over a file that is no register
+    /// refuse the car.
+    #[test]
+    fn own_values_go_in_a_register_only() {
+        assert_eq!(own_values(b"info", &[], b"").unwrap(), b"info");
+        let class = ir::CatalogueField {
+            rows: catalogue::Rows::Model,
+            field: "vehicleClass".into(),
+            value: catalogue::Value::Enum("VC_SPORT".into()),
+        };
+        let e = own_values(b"info", &[class], b"").unwrap_err();
+        assert!(matches!(e, Refused::Register(_)), "{e}");
     }
 
     #[test]

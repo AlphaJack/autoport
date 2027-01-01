@@ -9,19 +9,22 @@ use std::collections::BTreeMap;
 
 use bytes::Bytes;
 
-use crate::read::changeset::{CarFile, rename_paths};
 use crate::read::formats::s21::{self, DIFF_MAGIC};
+use crate::vise::changeset::{CarFile, rename_paths};
 use vicerpf_cars::patch::SUFFIX;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
+use crate::ir::parts::Merge;
 use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
+use crate::names::{FINAL, JSON, LANG};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
-/// Its register as the catalogue's own rows (its paths renamed after it), its name on the content list
-/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know are left
-/// out, for the log; grafts are entries, not rows.
+/// Its register as the catalogue's own rows (its paths renamed after it; one that does not decode
+/// left out, for the log), its name on the content list
+/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know, and parts
+/// that do not decode, are left out, for the log; grafts are entries, not rows.
 ///
 /// # Errors
 /// A file does not read.
@@ -31,10 +34,14 @@ pub fn s21<E>(
     mut read: impl FnMut(&str) -> Result<Vec<u8>, E>,
 ) -> Result<Vec<String>, E> {
     let name = s.name.to_ascii_lowercase();
+    let mut left = Vec::new();
     if let Some(r) = &s.register {
         let mut f = read(r)?;
         rename_paths(&mut f, &name);
-        car.catalogue = Rows::from(Base::Given(RowSet::Register(f)));
+        match s21::fragment(&f) {
+            Ok(f) => car.catalogue = Rows::from(Base::Given(RowSet::Register(f))),
+            Err(e) => left.push(format!("{name}: {r}: {e}, left out")),
+        }
     }
     if s.content {
         car.shared.push(TableRows {
@@ -42,9 +49,11 @@ pub fn s21<E>(
             rows: RowSet::Names(vec![name.clone()]),
         });
     }
-    let mut left = Vec::new();
     for p in &s.parts {
-        car.shared.push(p.kind.rows(read(&p.path)?));
+        match part(p.kind.how(), read(&p.path)?) {
+            Ok(rows) => car.shared.push(p.kind.rows(rows)),
+            Err(e) => left.push(format!("{name}: {}: {e}, left out", p.path)),
+        }
     }
     left.extend(
         (s.unknown_parts.iter()).map(|k| format!("{name}: part kind {k} unknown, left out")),
@@ -52,16 +61,28 @@ pub fn s21<E>(
     Ok(left)
 }
 
+/// An s21 part file, decoded as the rows of its kind, merged `how`.
+fn part(how: Merge, file: Vec<u8>) -> Result<RowSet, s21::Error> {
+    Ok(match how {
+        Merge::Psin => RowSet::PsinAppend(s21::append(&file)?),
+        Merge::Walk => RowSet::Walk(s21::walk(&file)?),
+        Merge::Tints => RowSet::Tints(s21::tints(file)?),
+        Merge::Rig => RowSet::RigItems(file),
+    })
+}
+
 /// The rows of an s21 graft's `file` that replaces the entry of its table whole.
 ///
 /// A graft with no `like`; `virt` the entry's virtual size after it (0: the stock's): an `S21DIFF1` as the
 /// stock entry's changes, any other file as the whole entry. A diff over another entry than the
 /// one it replaces (its `from`) is no rows of that table: the caller makes it whole.
-#[must_use]
-pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
-    if file.starts_with(DIFF_MAGIC) {
+///
+/// # Errors
+/// An `S21DIFF1` that does not decode.
+pub fn s21_whole(file: Vec<u8>, virt: u64) -> Result<RowSet, s21::Error> {
+    Ok(if file.starts_with(DIFF_MAGIC) {
         RowSet::Diff {
-            bytes: file.into(),
+            diff: s21::diff(&file)?,
             virt,
         }
     } else {
@@ -69,7 +90,7 @@ pub fn s21_whole(file: Vec<u8>, virt: u64) -> RowSet {
             bytes: file.into(),
             virt,
         }
-    }
+    })
 }
 
 /// Fills `car`, a PROJECT OASIS add-on, with its own handling rows.
@@ -110,11 +131,6 @@ impl std::fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Where a vicerpf mod's language archives are, and what ends their names.
-pub const LANG: &str = "data.rpf/data/lang/";
-pub const FINAL: &str = "_final.rpf";
-/// What ends a mod's labels of a text table.
-pub const JSON: &str = ".json";
 /// A vicerpf mod's own description, no file of the game.
 const MOD_JSON: &str = "vicerpf-mod.json";
 /// What starts a vicerpf mod's streamed files (models, and stock files by name).
@@ -215,8 +231,12 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ir::Format;
+    use crate::ir::s21::{
+        Append, Block, Change, Diff, Fragment, Item, Items, Moved, Part, Place, Reference,
+    };
     use crate::ir::{Kind, parts::s21_kind};
-    use crate::model::{Component, Format};
+    use crate::model::Component;
     use crate::names::PartKind;
 
     fn add_on() -> Car {
@@ -240,12 +260,43 @@ mod tests {
         .unwrap();
         let mut car = add_on();
         assert_eq!(car.kind, Kind::AddOn { donor: None });
-        let left = s21(&mut car, &s, |p| Ok::<_, ()>(p.as_bytes().to_vec())).unwrap();
+        let fragment = Fragment {
+            blocks: vec![Block {
+                kind: 1,
+                bytes: vec![2, 3],
+            }],
+            records: vec![Place { block: 0, at: 0 }],
+            fixes: Vec::new(),
+        };
+        let to = Place { block: 1, at: 8 };
+        let items = Items {
+            array: Place { block: 2, at: 0 },
+            size: 2,
+            items: vec![Item {
+                bytes: vec![5, 6],
+                references: vec![(0, to)],
+            }],
+        };
+        let append = Append {
+            parts: vec![Part {
+                block: 1,
+                bytes: vec![4],
+            }],
+            fixes: vec![Reference { from: to, to }],
+            appended: vec![items.clone()],
+            moved: vec![Moved { items, align: 8 }],
+        };
+        let read = |p: &str| {
+            Ok::<_, ()>(match p {
+                "car.s21reg" => fragment.encode(),
+                "h" => append.encode(),
+                _ => p.as_bytes().to_vec(),
+            })
+        };
+        let left = s21(&mut car, &s, read).unwrap();
         assert_eq!(left.len(), 1);
-        assert_eq!(
-            car.catalogue.base,
-            Base::Given(RowSet::Register(b"car.s21reg".to_vec()))
-        );
+        assert_eq!(car.catalogue.base, Base::Given(RowSet::Register(fragment)));
+        assert_eq!(car.shared[1].rows, RowSet::PsinAppend(append));
         let kinds: Vec<Option<PartKind>> = car
             .shared
             .iter()
@@ -274,17 +325,24 @@ mod tests {
 
     #[test]
     fn an_s21_change_file_is_a_diff_and_any_other_the_whole_entry() {
-        let mut diff = DIFF_MAGIC.to_vec();
-        diff.push(1);
+        let diff = Diff {
+            size: 4,
+            fnv: 1,
+            reserved: 0,
+            changes: vec![Change {
+                at: 1,
+                bytes: vec![2],
+            }],
+        };
         assert_eq!(
-            s21_whole(diff.clone(), 2),
-            RowSet::Diff {
-                bytes: diff.into(),
-                virt: 2
-            }
+            s21_whole(diff.encode(), 2).unwrap(),
+            RowSet::Diff { diff, virt: 2 }
         );
+        let mut cut = DIFF_MAGIC.to_vec();
+        cut.push(1);
+        assert!(s21_whole(cut, 0).is_err());
         assert_eq!(
-            s21_whole(vec![1], 0),
+            s21_whole(vec![1], 0).unwrap(),
             RowSet::Whole {
                 bytes: vec![1].into(),
                 virt: 0

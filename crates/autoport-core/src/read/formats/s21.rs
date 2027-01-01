@@ -7,6 +7,12 @@ use std::fmt;
 
 use serde_json::Value;
 
+use crate::ir::s21::{
+    APPEND_MAGIC, Append, Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED,
+    DIFF_SIZE, Diff, FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC,
+    FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
+    WalkEntry,
+};
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
@@ -35,6 +41,16 @@ pub enum Error {
     Patch(String),
     /// The DLL's record of `s21car.json` does not read.
     RecordCut,
+    /// An `S21DIFF1` file is not one, or is cut short or of the wrong length.
+    Diff(&'static str),
+    /// An `S21REG01` file is not one, or is cut short or of the wrong length.
+    Fragment(&'static str),
+    /// An `S21PSIN1` file is not one, or is cut short or too long.
+    Append(&'static str),
+    /// A `.s21walk` file is not one walk entry.
+    Walk(&'static str),
+    /// A `.s21tints` file is not UTF-8 text.
+    Tints(&'static str),
     NoTable,
 }
 
@@ -49,6 +65,11 @@ impl fmt::Display for Error {
             Self::NotPe => f.write_str("not a 64-bit PE image"),
             Self::Patch(why) => write!(f, "S21PTCH1: {why}"),
             Self::RecordCut => f.write_str("the s21car.json record is cut off"),
+            Self::Diff(why)
+            | Self::Fragment(why)
+            | Self::Append(why)
+            | Self::Walk(why)
+            | Self::Tints(why) => f.write_str(why),
             Self::NoTable => f.write_str("no s21 file table"),
         }
     }
@@ -100,8 +121,7 @@ pub struct Patch {
 }
 
 pub const PATCH_MAGIC: &[u8] = b"S21PTCH1";
-/// What starts an `S21DIFF1` file (`.s21diff`: a stock entry's changes).
-pub const DIFF_MAGIC: &[u8] = b"S21DIFF1";
+pub use crate::ir::s21::DIFF_MAGIC;
 const U32: usize = size_of::<u32>();
 /// `S21PTCH1` header fields (layout: `FORMATS.md`).
 const PATCH_PARTS: usize = 12;
@@ -112,6 +132,229 @@ const PATCH_PATH: usize = 28;
 const PART_STARTS: usize = 24;
 const PART_FNV: usize = 32;
 const PART_HEAD: usize = 40;
+
+/// Decodes an `S21DIFF1` file (`.s21diff`, layout: [`crate::ir::s21::Diff`]).
+///
+/// # Errors
+/// Not an `S21DIFF1` file, a change past its end, or of the wrong length.
+pub fn diff(d: &[u8]) -> Result<Diff, Error> {
+    if !d.starts_with(DIFF_MAGIC) {
+        return Err(Error::Diff("not an S21DIFF1 file"));
+    }
+    let wrong = || Error::Diff("S21DIFF1 of the wrong length");
+    let outside = || Error::Diff("a change outside");
+    let bytes = |at: usize, n: usize| d.get(at..at.checked_add(n)?);
+    let u32_at =
+        |at: usize| -> Option<u32> { Some(u32::from_le_bytes(bytes(at, U32)?.try_into().ok()?)) };
+    let u64_at =
+        |at: usize| -> Option<u64> { Some(u64::from_le_bytes(bytes(at, U64)?.try_into().ok()?)) };
+    let size = u64_at(DIFF_SIZE).ok_or_else(wrong)?;
+    let fnv = u64_at(DIFF_FNV).ok_or_else(wrong)?;
+    let count = u32_at(DIFF_COUNT).ok_or_else(wrong)?;
+    let reserved = u32_at(DIFF_RESERVED).ok_or_else(wrong)?;
+    let mut at = DIFF_CHANGES;
+    let mut changes = Vec::new();
+    for _ in 0..count {
+        let offset = u32_at(at).ok_or_else(outside)?;
+        let len = u32_at(at + U32).ok_or_else(outside)?;
+        at += 2 * U32;
+        let len = usize::try_from(len).map_err(|_| outside())?;
+        let change = bytes(at, len).ok_or_else(outside)?;
+        at += len;
+        changes.push(Change {
+            at: offset,
+            bytes: change.to_vec(),
+        });
+    }
+    if at != d.len() {
+        return Err(wrong());
+    }
+    Ok(Diff {
+        size,
+        fnv,
+        reserved,
+        changes,
+    })
+}
+
+/// Decodes an `S21REG01` file (`.s21reg`, layout: [`crate::ir::s21::Fragment`]).
+///
+/// # Errors
+/// Not an `S21REG01` file, a block past its end, or of the wrong length.
+pub fn fragment(f: &[u8]) -> Result<Fragment, Error> {
+    if f.len() < FRAGMENT_HEAD || !f.starts_with(FRAGMENT_MAGIC) {
+        return Err(Error::Fragment("not an S21REG01 file"));
+    }
+    let outside = || Error::Fragment("an S21REG01 block outside");
+    let u32_at = |at: usize| -> Result<u32, Error> {
+        let b = f.get(at..at + U32).ok_or_else(outside)?;
+        Ok(u32::from_le_bytes(b.try_into().map_err(|_| outside())?))
+    };
+    let count = |at: usize| usize::try_from(u32_at(at)?).map_err(|_| outside());
+    let (blocks, records, fixes) = (
+        count(FRAGMENT_TYPES)?,
+        count(FRAGMENT_RECORDS)?,
+        count(FRAGMENT_FIXES)?,
+    );
+    let mut at = FRAGMENT_HEAD;
+    let mut out = Fragment::default();
+    for _ in 0..blocks {
+        let kind = u32_at(at)?;
+        let len = count(at + U32)?;
+        at += 2 * U32;
+        let bytes = f.get(at..at + len).ok_or_else(outside)?.to_vec();
+        out.blocks.push(Block { kind, bytes });
+        at += len.next_multiple_of(FRAGMENT_ALIGN);
+    }
+    if at + 2 * U32 * (records + fixes) != f.len() {
+        return Err(Error::Fragment("S21REG01 of the wrong length"));
+    }
+    for n in 0..records + fixes {
+        let place = Place {
+            block: u32_at(at)?,
+            at: u32_at(at + U32)?,
+        };
+        if n < records {
+            out.records.push(place);
+        } else {
+            out.fixes.push(place);
+        }
+        at += 2 * U32;
+    }
+    Ok(out)
+}
+
+/// An `S21PSIN1` file being read: its bytes and where the next number is.
+struct Words<'a> {
+    f: &'a [u8],
+    at: usize,
+}
+
+impl Words<'_> {
+    fn bytes(&mut self, n: usize) -> Result<&[u8], Error> {
+        let end = self.at.checked_add(n);
+        let b = (end.and_then(|e| self.f.get(self.at..e)))
+            .ok_or(Error::Append("S21PSIN1 cut short"))?;
+        self.at += n;
+        Ok(b)
+    }
+
+    fn word(&mut self) -> Result<u32, Error> {
+        let b = self.bytes(U32)?;
+        Ok(u32::from_le_bytes(
+            b.try_into()
+                .map_err(|_| Error::Append("S21PSIN1 cut short"))?,
+        ))
+    }
+
+    fn count(&mut self) -> Result<usize, Error> {
+        usize::try_from(self.word()?).map_err(|_| Error::Append("an S21PSIN1 count too large"))
+    }
+
+    fn place(&mut self) -> Result<Place, Error> {
+        let block = self.word()?;
+        Ok(Place {
+            block,
+            at: self.word()?,
+        })
+    }
+
+    /// Items for the array at `array`: their size and count, (with a moved array's alignment
+    /// between, by `align`) the items, then each one's references.
+    fn items(&mut self, array: Place, align: Option<&mut u32>) -> Result<Items, Error> {
+        let size = self.word()?;
+        let n = self.count()?;
+        if let Some(a) = align {
+            *a = self.word()?;
+        }
+        let len = usize::try_from(size).map_err(|_| Error::Append("an S21PSIN1 item too large"))?;
+        let mut items = Vec::new();
+        for _ in 0..n {
+            let bytes = self.bytes(len)?.to_vec();
+            items.push(Item {
+                bytes,
+                references: Vec::new(),
+            });
+        }
+        for i in &mut items {
+            for _ in 0..self.count()? {
+                let at = self.word()?;
+                i.references.push((at, self.place()?));
+            }
+        }
+        Ok(Items { array, size, items })
+    }
+}
+
+/// Decodes an `S21PSIN1` file (`.s21models`, `.s21rims`, `.s21handling`; layout:
+/// [`crate::ir::s21::Append`]).
+///
+/// # Errors
+/// Not an `S21PSIN1` file, cut short, or with bytes after its end.
+pub fn append(f: &[u8]) -> Result<Append, Error> {
+    if !f.starts_with(APPEND_MAGIC) {
+        return Err(Error::Append("not an S21PSIN1 file"));
+    }
+    let mut w = Words {
+        f,
+        at: APPEND_MAGIC.len(),
+    };
+    let parts = w.count()?;
+    let fixes = w.count()?;
+    let appended = w.count()?;
+    let moved = w.count()?;
+    let mut out = Append::default();
+    for _ in 0..parts {
+        let block = w.word()?;
+        let n = w.count()?;
+        let bytes = w.bytes(n)?.to_vec();
+        out.parts.push(crate::ir::s21::Part { block, bytes });
+    }
+    for _ in 0..fixes {
+        let from = w.place()?;
+        out.fixes.push(Reference {
+            from,
+            to: w.place()?,
+        });
+    }
+    for _ in 0..appended {
+        let array = w.place()?;
+        out.appended.push(w.items(array, None)?);
+    }
+    for _ in 0..moved {
+        let array = w.place()?;
+        let mut align = 0;
+        let items = w.items(array, Some(&mut align))?;
+        out.moved.push(Moved { items, align });
+    }
+    if w.at != f.len() {
+        return Err(Error::Append("bytes after an S21PSIN1's end"));
+    }
+    Ok(out)
+}
+
+/// Decodes a `.s21walk` file: one walk entry, its key and value (little-endian `u64` each).
+///
+/// # Errors
+/// Not [`WALK_ENTRY`] bytes long.
+pub fn walk(f: &[u8]) -> Result<WalkEntry, Error> {
+    let f =
+        <[u8; WALK_ENTRY]>::try_from(f).map_err(|_| Error::Walk("a walk entry is not 16 bytes"))?;
+    let (key, value) = f.split_at(size_of::<u64>());
+    let word = |b: &[u8]| u64::from_le_bytes(b.try_into().unwrap_or_default());
+    Ok(WalkEntry {
+        key: word(key),
+        value: word(value),
+    })
+}
+
+/// Decodes a `.s21tints` file: tint items, XML text.
+///
+/// # Errors
+/// Not UTF-8.
+pub fn tints(f: Vec<u8>) -> Result<String, Error> {
+    String::from_utf8(f).map_err(|_| Error::Tints("tint items that are not UTF-8 text"))
+}
 
 /// Reads an `S21PTCH1` file (layout: `FORMATS.md`, "s21 shared lists"). Only same-length parts
 /// are taken.
@@ -348,7 +591,7 @@ impl Car {
         (self.grafts.iter())
             .filter(|g| g.ty == Some(MODEL_TYPE))
             .find_map(|g| {
-                let key = u64::from_str_radix(g.like.as_deref()?, super::text::HEX).ok()?;
+                let key = u64::from_str_radix(g.like.as_deref()?, crate::text::HEX).ok()?;
                 let name = super::patches_txt::resource_name(key, [])?;
                 let base = LODS.iter().find_map(|l| name.strip_suffix(l));
                 Some(base.unwrap_or(&name).to_owned())
@@ -551,6 +794,17 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn walk_entries_and_tints_decode_and_encode_back() {
+        let f = [7u64.to_le_bytes(), 9u64.to_le_bytes()].concat();
+        let w = walk(&f).unwrap();
+        assert_eq!(w, WalkEntry { key: 7, value: 9 });
+        assert_eq!(w.encode().to_vec(), f);
+        assert!(walk(&f[1..]).is_err());
+        assert_eq!(tints(b"<Item />".to_vec()).unwrap(), "<Item />");
+        assert!(tints(vec![0xff]).is_err());
+    }
 
     #[test]
     fn reads_car() {

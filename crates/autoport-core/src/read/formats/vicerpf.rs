@@ -6,8 +6,9 @@
 use std::fmt;
 use std::io::Read;
 
-use super::text::{self, SHA_LEN};
+use crate::ir::recipe::StockPart;
 use crate::names::VicerpfKey;
+use crate::text::{self, SHA_LEN};
 
 /// Why a vicerpf mod's files, an installer's `liste.txt` and diffs, or an `MVP1` recipe do not read.
 #[derive(Debug)]
@@ -252,17 +253,6 @@ pub struct BuildRecipe {
 /// The folder of an `MVP1` recipe's sources that are the game's entries, as its installer
 /// extracts them with vicerpf: `donor/<file>/<archive>.rpf/<key>.<ext>`.
 pub const STOCK_DIR: &str = "donor";
-
-/// A game entry an `MVP1` recipe builds from as it is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StockPart {
-    /// Its path among the recipe's sources.
-    pub path: String,
-    /// The game file (`levels.rpf`), its nested archive's key and the entry's key.
-    pub file: String,
-    pub archive: u64,
-    pub key: u64,
-}
 
 impl StockPart {
     /// `path` when it names a game entry: `donor/<file>.rpf/<16 hex>.rpf/<16 hex>.<ext>`.
