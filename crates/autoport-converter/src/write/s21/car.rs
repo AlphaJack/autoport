@@ -23,7 +23,7 @@ use super::model::Model;
 use super::register::{self, CAR, HandlingRow, Identity, Reg};
 use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
-use super::{Name, Refused, SUFFIXES, at64};
+use super::{Name, Refused, SUFFIXES, u64_at};
 use autoport_core::ir::Renaming;
 
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
@@ -277,7 +277,7 @@ fn walk(list: &[u8], car: Renaming<'_>) -> Option<Vec<u8>> {
     list.as_chunks::<WALK_ROW>()
         .0
         .iter()
-        .find(|r| at64(r.as_slice(), 0).is_ok_and(|v| v == k))
+        .find(|r| u64_at(r.as_slice(), 0).is_ok_and(|v| v == k))
         .map(|r| {
             let mut r = r.to_vec();
             r[..WORD].copy_from_slice(&h64(car.name).to_le_bytes());
@@ -353,7 +353,7 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
     let mut hits = 0;
     let mut i = 0;
     while i + WORD <= d.len() {
-        if at64(d, i).is_ok_and(|v| v == was) {
+        if u64_at(d, i).is_ok_and(|v| v == was) {
             d[i..i + WORD].copy_from_slice(&now.to_le_bytes());
             hits += 1;
             i += HALF;

@@ -184,7 +184,7 @@ fn clone_model(
                 key: old,
             });
         };
-        put32(&mut payload, U32 * k, new);
+        put32(&mut payload, U32 * k, new)?;
         Ok(())
     };
     swap(
@@ -195,7 +195,7 @@ fn clone_model(
         if u32_at(&model, MODEL_HANDLING)? != handling_id.0 {
             return Err(Error::HandlingId(donor.to_owned()));
         }
-        put32(&mut model, MODEL_HANDLING, handling_id.1);
+        put32(&mut model, MODEL_HANDLING, handling_id.1)?;
         swap(
             &format!("{donor}/handlinginfo"),
             &format!("{name}_handlinginfo"),
@@ -207,12 +207,13 @@ fn clone_model(
             &mut model,
             field + ARRAY_REF,
             base + (((at - lo) as u64) << REF_OFFSET_SHIFT),
-        );
+        )?;
     }
     apply(t, &MODEL, Rows::Model, &add.sets, &mut model)?;
     let mut text = name.as_bytes().to_vec();
     text.push(0);
-    put64(&mut model, MODEL_NAME, adds.add(t, to.strings, &text)?);
+    let name_ref = adds.add(t, to.strings, &text)?;
+    put64(&mut model, MODEL_NAME, name_ref)?;
     let refs: Vec<usize> = arrays
         .iter()
         .map(|(field, ..)| field + ARRAY_REF)
@@ -248,7 +249,7 @@ fn clone_vehicle(
     let keys: Vec<u32> = std::iter::once(&from.group)
         .chain(&from.appearances)
         .chain(&from.presets)
-        .map(|r| u32_at(r, KEY))
+        .map(|r| u32_at(r, KEY).map_err(Error::from))
         .collect::<R<_>>()?;
     let ids = new_keys(t.b, name, &keys, reserved)?;
     let key = |k: u32| ids[&k];
@@ -261,11 +262,11 @@ fn clone_vehicle(
             if u32_at(&r, APPEARANCE_HANDLING)? != handling_id.0 {
                 return Err(Error::AppearanceHandling(donor.to_owned()));
             }
-            put32(&mut r, APPEARANCE_HANDLING, handling_id.1);
+            put32(&mut r, APPEARANCE_HANDLING, handling_id.1)?;
         }
         let k = key(u32_at(&r, KEY)?);
-        put32(&mut r, KEY, k);
-        put32(&mut r, APPEARANCE_FAMILY, key(family));
+        put32(&mut r, KEY, k)?;
+        put32(&mut r, APPEARANCE_FAMILY, key(family))?;
         apply(t, &APPEARANCE, Rows::Appearances, &add.sets, &mut r)?;
         refs.push(adds.add(t, to.appearance, &r)?);
     }
@@ -275,20 +276,20 @@ fn clone_vehicle(
             if u32_at(&r, PRESET_HANDLING)? != handling_id.0 {
                 return Err(Error::PresetHandling(donor.to_owned()));
             }
-            put32(&mut r, PRESET_HANDLING, handling_id.1);
+            put32(&mut r, PRESET_HANDLING, handling_id.1)?;
         }
         let k = key(u32_at(&r, KEY)?);
-        put32(&mut r, KEY, k);
-        put32(&mut r, PRESET_FAMILY, key(family));
-        put64(&mut r, PRESET_MODEL, id);
+        put32(&mut r, KEY, k)?;
+        put32(&mut r, PRESET_FAMILY, key(family))?;
+        put64(&mut r, PRESET_MODEL, id)?;
         if let Some(&p) = ids.get(&u32_at(&r, PRESET_PARENT)?) {
-            put32(&mut r, PRESET_PARENT, p);
+            put32(&mut r, PRESET_PARENT, p)?;
         }
         refs.push(adds.add(t, to.preset, &r)?);
     }
     let mut group = from.group.clone();
-    put32(&mut group, KEY, key(family));
-    put64(&mut group, GROUP_MODEL, id);
+    put32(&mut group, KEY, key(family))?;
+    put64(&mut group, GROUP_MODEL, id)?;
     refs.push(adds.add(t, to.group, &group)?);
 
     refs.push(clone_model(t, to, add, &from.model, adds)?);
@@ -321,8 +322,8 @@ pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     let mut out = relocate(&t, &area, &adds.by_pool)?;
     let n = u32::try_from(refs.len()).map_err(|_| Error::TooManyRows)?;
     let count = u32_at(&out, t.root + ROOT_VECTOR)? + n;
-    put32(&mut out, t.root + ROOT_VECTOR, count);
-    put32(&mut out, t.root + ROOT_VECTOR + ARRAY_COUNT, count);
+    put32(&mut out, t.root + ROOT_VECTOR, count)?;
+    put32(&mut out, t.root + ROOT_VECTOR + ARRAY_COUNT, count)?;
     verify(&t, &out, addons, &refs)?;
     Ok(out)
 }
@@ -395,7 +396,7 @@ pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Fragment> {
             pool: to + 1,
             offset,
         })?;
-        put64(&mut blocks[block], at, moved);
+        put64(&mut blocks[block], at, moved)?;
         fixes.push((block, at));
     }
     let word = |v: usize| u32::try_from(v).map_err(|_| Error::TooManyRows);
@@ -457,12 +458,10 @@ fn relocate(t: &Table<'_>, area: &[usize], adds: &BTreeMap<usize, Vec<u8>>) -> R
             out[*at + b.size..*at + n].copy_from_slice(extra);
         }
         let entry = t.dir + DIR_ENTRY * i;
-        put32(
-            out,
-            entry + DIR_SIZE,
-            u32::try_from(n).map_err(|_| Error::PoolTooLarge)?,
-        );
-        put64(out, entry + DIR_POINTER, pointer(*at)?);
+        let n32 = u32::try_from(n).map_err(|_| Error::PoolTooLarge)?;
+        put32(out, entry + DIR_SIZE, n32)?;
+        let p = pointer(*at)?;
+        put64(out, entry + DIR_POINTER, p)?;
         *at = align16(*at + n);
         Ok(())
     };

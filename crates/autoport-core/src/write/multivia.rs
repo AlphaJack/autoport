@@ -16,6 +16,7 @@ use sha2::Digest as _;
 use crate::ir::recipe::{
     Box3, DIMS, Data, Engine, HEAD, Make, Model, Origin, Piece, Recipe, Set, Source, TRI, Triangle,
 };
+use crate::le::{self, f32_at, put, u16_at, u32_at};
 use crate::text::SHA_LEN;
 
 #[derive(Debug)]
@@ -42,6 +43,12 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::Damaged
+    }
+}
 
 type R<T> = Result<T, Error>;
 
@@ -90,31 +97,6 @@ const GROUP_LEN: usize = 16;
 #[must_use]
 pub fn sha(b: &[u8]) -> [u8; SHA_LEN] {
     sha2::Sha256::digest(b).into()
-}
-
-fn u32_at(b: &[u8], at: usize) -> R<u32> {
-    let w = b.get(at..at + size_of::<u32>()).ok_or(Error::Damaged)?;
-    Ok(u32::from_le_bytes(
-        w.try_into().map_err(|_| Error::Damaged)?,
-    ))
-}
-
-fn u16_at(b: &[u8], at: usize) -> R<usize> {
-    let w = b.get(at..at + size_of::<u16>()).ok_or(Error::Damaged)?;
-    Ok(usize::from(u16::from_le_bytes(
-        w.try_into().map_err(|_| Error::Damaged)?,
-    )))
-}
-
-fn f32_at(b: &[u8], at: usize) -> R<f64> {
-    Ok(f64::from(f32::from_bits(u32_at(b, at)?)))
-}
-
-fn put(b: &mut [u8], at: usize, v: &[u8]) -> R<()> {
-    b.get_mut(at..at + v.len())
-        .ok_or(Error::Damaged)?
-        .copy_from_slice(v);
-    Ok(())
 }
 
 fn index(v: u32) -> usize {
@@ -203,7 +185,7 @@ fn model(m: &Model, sources: &BTreeMap<String, Vec<u8>>) -> R<Vec<u8>> {
             Set::Rule(rule) => {
                 let (scale, shift) = *RULES.get(usize::from(rule)).ok_or(Error::Damaged)?;
                 #[expect(clippy::cast_possible_truncation, reason = "as builder.cs: (float)v")]
-                let v = f32_at(stock, at)?.mul_add(scale, shift) as f32;
+                let v = f64::from(f32_at(stock, at)?).mul_add(scale, shift) as f32;
                 put(&mut sys, at, &v.to_le_bytes())?;
             }
         }
@@ -239,8 +221,8 @@ impl Bounds {
             step: [0.0; DIMS],
         };
         for k in 0..DIMS {
-            out.min[k] = f32::from_bits(u32_at(b, at + k * size_of::<f32>())?);
-            out.step[k] = f32::from_bits(u32_at(b, at + BOX_STEP + k * size_of::<f32>())?);
+            out.min[k] = f32_at(b, at + k * size_of::<f32>())?;
+            out.step[k] = f32_at(b, at + BOX_STEP + k * size_of::<f32>())?;
         }
         Self::of(&out)
     }
@@ -248,7 +230,7 @@ impl Bounds {
 
 /// The corners of each triangle of the index at `at`.
 fn triangles(b: &[u8], at: usize) -> R<Vec<[usize; TRI]>> {
-    let groups = u16_at(b, at)?;
+    let groups = usize::from(u16_at(b, at)?);
     let total = index(u32_at(b, at + TRIS_AT)?);
     let words = at + GROUPS_AT + GROUP_LEN * groups;
     let mut list = words + size_of::<u32>() * total;
@@ -264,7 +246,7 @@ fn triangles(b: &[u8], at: usize) -> R<Vec<[usize; TRI]>> {
             let mut t = [0; TRI];
             for (k, c) in t.iter_mut().enumerate() {
                 let local = index(w >> (CORNER_BITS * u32::try_from(k).unwrap_or(0)) & CORNER_MASK);
-                *c = u16_at(b, list + size_of::<u16>() * local)?;
+                *c = usize::from(u16_at(b, list + size_of::<u16>() * local)?);
             }
             out.push(t);
         }
@@ -366,7 +348,7 @@ fn piece(
 /// (from `pieces`) or the recipe's own, each group's corners listed as they first appear.
 fn relist(geo: &mut [u8], tri_index: usize, pieces: &[Renumbered], order: &[Triangle]) -> R<()> {
     let total = order.len();
-    let groups = u16_at(geo, tri_index)?;
+    let groups = usize::from(u16_at(geo, tri_index)?);
     if index(u32_at(geo, tri_index + TRIS_AT)?) != total {
         return Err(Error::Damaged);
     }

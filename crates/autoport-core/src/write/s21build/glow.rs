@@ -22,7 +22,9 @@
 use std::fmt;
 use std::ops::Range;
 
-use super::bytes::{Error as Bytes, R, U32, U64, put, rd16, rd32, rd64, rdn, span, u32_of, us};
+use super::bytes::{
+    Error as Bytes, R, U32, U64, put, rdn, span, u16_at, u32_at, u32_of, u64_at, us,
+};
 use crate::ir::glow::{Bar, Glow};
 use crate::ir::s21::Append;
 
@@ -94,6 +96,13 @@ impl From<Bytes> for Refused {
     }
 }
 
+/// A word past the fragment's end, as the fragment's reader says it.
+impl From<crate::le::Short> for Refused {
+    fn from(e: crate::le::Short) -> Self {
+        Self::Fragment(e.into())
+    }
+}
+
 /// Where the model item is: its part and offset, and its points' and groups' fix-ups.
 #[derive(Debug, Clone, Copy)]
 struct Item {
@@ -114,7 +123,7 @@ fn find_item(fr: &Append, model: u64) -> Option<Item> {
         (0..b.len().saturating_sub(ITEM - 1))
             .step_by(U64)
             .find_map(|at| {
-                if rd64(b, at + ITEM_MODEL).ok()? != model {
+                if u64_at(b, at + ITEM_MODEL).ok()? != model {
                     return None;
                 }
                 Some(Item {
@@ -144,12 +153,12 @@ fn set_bars(groups: &mut [u8], bars: &[Bar], count: usize) -> Result<(), Refused
             .flat_map(|g| (0..SLOTS).map(move |s| (g * GROUP, s)))
             .find(|&(g, s)| {
                 groups[g + s] < FREE
-                    && rd32(groups, g + SLOTS + s * SLOT).is_ok_and(|c| c == bar.lamp)
+                    && u32_at(groups, g + SLOTS + s * SLOT).is_ok_and(|c| c == bar.lamp)
             })
             .map(|(g, s)| g + SLOTS + s * SLOT + SLOT_RANGE)
             .ok_or(Refused::NoSlot(bar.lamp))?;
-        let first = rd16(groups, slot)?;
-        let n = rd16(groups, slot + size_of::<u16>())?;
+        let first = u16_at(groups, slot)?;
+        let n = u16_at(groups, slot + size_of::<u16>())?;
         if usize::from(first) + usize::from(n) > count {
             return Err(Refused::PastPoints(bar.lamp));
         }
@@ -187,8 +196,8 @@ pub fn apply(fragment: &Append, glow: &Glow) -> Result<Option<Append>, Refused> 
     };
     let mut fr = fragment.clone();
     let it = &fr.parts[item.part].bytes;
-    let count = rd32(it, item.at + POINTS_AT)?;
-    let capacity = rd32(it, item.at + POINTS_AT + U32)?;
+    let count = u32_at(it, item.at + POINTS_AT)?;
+    let capacity = u32_at(it, item.at + POINTS_AT + U32)?;
     if count != capacity || count == 0 {
         return Err(Refused::Points { count, capacity });
     }

@@ -13,6 +13,7 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use serde_json::Value;
 
 use crate::hash::sha256 as digest;
+use crate::le;
 use crate::names::CarJsonKey as Key;
 use crate::text::{SHA_LEN, hex_bytes, hex32};
 
@@ -392,9 +393,8 @@ pub fn build_table(t: &Table, mut d: Vec<u8>, pair: Pair) -> Result<Vec<u8>, Err
 /// The `i32` at word `n` of a patch, as a size.
 fn word(r: &[u8], n: usize) -> Option<usize> {
     let at = n.checked_mul(WORD)?;
-    let end = at.checked_add(WORD)?;
-    let b: [u8; WORD] = r.get(at..end)?.try_into().ok()?;
-    usize::try_from(i32::from_le_bytes(b)).ok()
+    let v = le::i32_at(r, at).ok()?;
+    usize::try_from(v).ok()
 }
 
 /// Builds `p` from the game's stock file and the pack's patch: copies of the stock bytes, then a

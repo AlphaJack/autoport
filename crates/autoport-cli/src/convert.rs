@@ -637,7 +637,8 @@ fn written(
                 for (f, b) in made.files {
                     files.insert(PathBuf::from(MODS).join(&name).join(f), b);
                 }
-                files.insert(PathBuf::from(MODS).join(format!("{name}.dll")), switch());
+                let dll = switch().map_err(|e| Failure::Car(e.into()))?;
+                files.insert(PathBuf::from(MODS).join(format!("{name}.dll")), dll);
             }
             _ => {
                 return Err(Failure::NoCar(car.id.to_string()));

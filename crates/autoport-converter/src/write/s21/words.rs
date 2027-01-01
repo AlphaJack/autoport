@@ -1,4 +1,4 @@
-pub(super) use autoport_core::ir::s21::le32;
+pub(super) use autoport_core::le::le32;
 
 /// The 32-bit name hash of `text` (case folded).
 pub(super) fn h32(text: &str) -> u32 {

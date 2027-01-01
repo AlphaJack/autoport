@@ -8,6 +8,7 @@ use super::pso::{
 };
 use super::{Error, R};
 use crate::ir::lamps::{Lamp, Smoke};
+use crate::le;
 
 /// `CMapTypes`, the root: its archetypes, a list of references.
 pub(super) const ARCHETYPES: usize = 0x18;
@@ -258,8 +259,8 @@ pub(super) fn group(p: &Pso<'_>, source: Source) -> R<(usize, Vec<usize>)> {
 }
 
 /// Writes `v` at `at`.
-pub(super) fn put<const N: usize>(b: &mut [u8], at: usize, v: [u8; N]) {
-    b[at..at + N].copy_from_slice(&v);
+pub(super) fn put<const N: usize>(b: &mut [u8], at: usize, v: [u8; N]) -> R<()> {
+    Ok(le::put(b, at, &v)?)
 }
 
 /// `v` as Valet's half float (`f_half`): 0 up to 0.0001, the most past 60000.
@@ -289,22 +290,23 @@ pub(super) fn whole(h: u16) -> f32 {
 
 /// Sets `lamp`'s values in `row`, a light row, as Valet sets them in the light made from it
 /// (`f_made`); its haze scaled by `haze` unless that is 1.
-pub(super) fn set(row: &mut [u8], lamp: &Lamp, haze: f32) {
-    put(row, LUMENS, lamp.lumens.to_le_bytes());
-    put(row, REACH, lamp.reach.to_le_bytes());
-    put(row, ALONG, half(lamp.size.along).to_le_bytes());
-    put(row, ACROSS, half(lamp.size.across).to_le_bytes());
+pub(super) fn set(row: &mut [u8], lamp: &Lamp, haze: f32) -> R<()> {
+    put(row, LUMENS, lamp.lumens.to_le_bytes())?;
+    put(row, REACH, lamp.reach.to_le_bytes())?;
+    put(row, ALONG, half(lamp.size.along).to_le_bytes())?;
+    put(row, ACROSS, half(lamp.size.across).to_le_bytes())?;
     let mut flags = Words(row).u32(FLAGS).unwrap_or_default();
     if lamp.smoke == Smoke::Passes {
         flags |= NOT_ON_SMOKE;
     }
-    put(row, FLAGS, (flags & !CUTTING_PLANE).to_le_bytes());
+    put(row, FLAGS, (flags & !CUTTING_PLANE).to_le_bytes())?;
     if (haze - 1.0).abs() > f32::EPSILON {
         for at in HAZE {
             let h = Words(row).u16(at).unwrap_or_default();
-            put(row, at, half(whole(h) * haze).to_le_bytes());
+            put(row, at, half(whole(h) * haze).to_le_bytes())?;
         }
     }
+    Ok(())
 }
 
 /// A preset group a lamp takes its lights from: the lamp (its place in [`Lamps::lamps`]), and the

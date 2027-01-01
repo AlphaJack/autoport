@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use crate::files::Files;
 use crate::ir::dfx2::{Block, Damage, Edits, Mode, Patch};
+use crate::le::{self, u32_at, u64_at};
 use crate::span::Span;
 
 /// The decoded edits start so.
@@ -80,6 +81,12 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::Short
+    }
+}
+
 /// A block's head, its data not yet read: the block and how many damage edits and patches it has.
 struct Head {
     block: Block,
@@ -124,16 +131,6 @@ fn varint_u32(d: &[u8], at: &mut usize) -> Result<u32, Error> {
 /// The bytes of `d` in `span`.
 fn bytes(d: &[u8], span: Span) -> Result<&[u8], Error> {
     span.of(d).ok_or(Error::Short)
-}
-
-fn u32_at(d: &[u8], at: usize) -> Result<u32, Error> {
-    let b = d.get(at..at + U32).ok_or(Error::Short)?;
-    Ok(u32::from_le_bytes(b.try_into().map_err(|_| Error::Short)?))
-}
-
-fn u64_at(d: &[u8], at: usize) -> Result<u64, Error> {
-    let b = d.get(at..at + U64).ok_or(Error::Short)?;
-    Ok(u64::from_le_bytes(b.try_into().map_err(|_| Error::Short)?))
 }
 
 /// A block's head at `at` of `d`, its data not yet read.

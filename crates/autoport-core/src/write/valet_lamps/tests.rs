@@ -165,31 +165,31 @@ fn b() -> u64 {
 
 fn light_row(lumens: f32) -> Vec<u8> {
     let mut row = vec![0u8; LIGHT_SIZE];
-    put(&mut row, LUMENS, lumens.to_le_bytes());
-    put(&mut row, REACH, 0.01f32.to_le_bytes());
-    put(&mut row, FLAGS, 0x4_0001u32.to_le_bytes());
+    put(&mut row, LUMENS, lumens.to_le_bytes()).unwrap();
+    put(&mut row, REACH, 0.01f32.to_le_bytes()).unwrap();
+    put(&mut row, FLAGS, 0x4_0001u32.to_le_bytes()).unwrap();
     for at in HAZE {
-        put(&mut row, at, 0x3c00u16.to_le_bytes());
+        put(&mut row, at, 0x3c00u16.to_le_bytes()).unwrap();
     }
     row
 }
 
 fn group_record(key: u32, n: u32, rows: u64) -> Vec<u8> {
     let mut g = vec![0u8; 0x18];
-    put(&mut g, 0, key.to_le_bytes());
-    put(&mut g, 8, n.to_le_bytes());
-    put(&mut g, 12, n.to_le_bytes());
-    put(&mut g, 16, rows.to_le_bytes());
+    put(&mut g, 0, key.to_le_bytes()).unwrap();
+    put(&mut g, 8, n.to_le_bytes()).unwrap();
+    put(&mut g, 12, n.to_le_bytes()).unwrap();
+    put(&mut g, 16, rows.to_le_bytes()).unwrap();
     g
 }
 
 fn archetype_record(name: u64, exts: u64, n: u16) -> Vec<u8> {
     let mut a = vec![0u8; 0xB8];
-    put(&mut a, NAME64, name.to_le_bytes());
-    put(&mut a, 0x20, name.to_le_bytes());
-    put(&mut a, EXTENSIONS, exts.to_le_bytes());
-    put(&mut a, EXTENSIONS + 8, n.to_le_bytes());
-    put(&mut a, EXTENSIONS + 10, n.to_le_bytes());
+    put(&mut a, NAME64, name.to_le_bytes()).unwrap();
+    put(&mut a, 0x20, name.to_le_bytes()).unwrap();
+    put(&mut a, EXTENSIONS, exts.to_le_bytes()).unwrap();
+    put(&mut a, EXTENSIONS + 8, n.to_le_bytes()).unwrap();
+    put(&mut a, EXTENSIONS + 10, n.to_le_bytes()).unwrap();
     a
 }
 
@@ -209,12 +209,12 @@ pub(crate) fn presets(light_size: usize) -> Vec<u8> {
     ]
     .concat();
     let mut lights = vec![0u8; 0x80];
-    put(&mut lights, 0x20, 2u32.to_le_bytes());
-    put(&mut lights, 0x24, 2u32.to_le_bytes());
-    put(&mut lights, 0x28, r(2, 0).to_le_bytes());
-    put(&mut lights, 0x60, 1u32.to_le_bytes());
-    put(&mut lights, 0x64, 1u32.to_le_bytes());
-    put(&mut lights, 0x68, r(2, 0x30).to_le_bytes());
+    put(&mut lights, 0x20, 2u32.to_le_bytes()).unwrap();
+    put(&mut lights, 0x24, 2u32.to_le_bytes()).unwrap();
+    put(&mut lights, 0x28, r(2, 0).to_le_bytes()).unwrap();
+    put(&mut lights, 0x60, 1u32.to_le_bytes()).unwrap();
+    put(&mut lights, 0x64, 1u32.to_le_bytes()).unwrap();
+    put(&mut lights, 0x68, r(2, 0x30).to_le_bytes()).unwrap();
     let refs: Vec<u8> = [r(6, 0), r(6, 0xB8), r(4, 0), r(3, 0), r(3, 0x40)]
         .iter()
         .flat_map(|x| x.to_le_bytes())
@@ -225,9 +225,9 @@ pub(crate) fn presets(light_size: usize) -> Vec<u8> {
     ]
     .concat();
     let mut root = vec![0u8; 0x50];
-    put(&mut root, 0x18, r(5, 0).to_le_bytes());
-    put(&mut root, 0x20, 2u16.to_le_bytes());
-    put(&mut root, 0x22, 2u16.to_le_bytes());
+    put(&mut root, 0x18, r(5, 0).to_le_bytes()).unwrap();
+    put(&mut root, 0x20, 2u16.to_le_bytes()).unwrap();
+    put(&mut root, 0x22, 2u16.to_le_bytes()).unwrap();
     resource(
         &types(light_size),
         &[
@@ -253,10 +253,10 @@ const HEADLIGHT: u64 = 0x2c9f_9d62_92f4_c1ac;
 
 fn lamp_row(code: u32, preset: u64, group: u32, at: f32) -> Vec<u8> {
     let mut row = vec![0u8; 0x40];
-    put(&mut row, CODE, code.to_le_bytes());
-    put(&mut row, PRESET, preset.to_le_bytes());
-    put(&mut row, PRESET_GROUP, group.to_le_bytes());
-    put(&mut row, OFFSET, at.to_le_bytes());
+    put(&mut row, CODE, code.to_le_bytes()).unwrap();
+    put(&mut row, PRESET, preset.to_le_bytes()).unwrap();
+    put(&mut row, PRESET_GROUP, group.to_le_bytes()).unwrap();
+    put(&mut row, OFFSET, at.to_le_bytes()).unwrap();
     row
 }
 

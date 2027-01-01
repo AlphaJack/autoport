@@ -4,9 +4,8 @@
 //! record; the pieces are checked against the pool's chunks: same offsets, same sizes, one after
 //! the other from the texture's address. `FORMATS.md`, "`.ctex`".
 
-use crate::ir::ctex::{
-    Error, PAGE, PAGE_BITS, Pool, RECORD, RECORD_PAGE_AT, Texture, base_of, u32_at,
-};
+use crate::ir::ctex::{Error, PAGE, PAGE_BITS, Pool, RECORD, RECORD_PAGE_AT, Texture, base_of};
+use crate::le::u32_at;
 
 const U32: usize = size_of::<u32>();
 const U64: usize = size_of::<u64>();
@@ -124,7 +123,7 @@ fn dgtex(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::ctex::u64_at;
+    use crate::le::u64_at;
     use crate::read::formats::ctex::{
         read, read_pool,
         tests::{ctex, pool},
@@ -141,12 +140,12 @@ mod tests {
         let rel = r"data\ttdb\vehicles\ttdb_vehicles_loose_0_1.ttpf";
         let d = to_dgtex(&t[0], &p, rel).unwrap().unwrap();
         assert_eq!(&d[..4], b"DGTX");
-        assert_eq!(u32_at(&d, 8), Some(1));
-        assert_eq!(u32_at(&d, 12), Some(65536));
-        assert_eq!(u64_at(&d, 16), Some(0x20));
-        assert_eq!(u32_at(&d, 32), Some(0xabc0_0000), "address bits cleared");
-        assert_eq!((u32_at(&d, 40), u32_at(&d, 44)), (Some(3 * 4096), Some(2)));
-        assert_eq!((u32_at(&d, 48), u32_at(&d, 52)), (Some(4096), Some(8192)));
+        assert_eq!(u32_at(&d, 8), Ok(1));
+        assert_eq!(u32_at(&d, 12), Ok(65536));
+        assert_eq!(u64_at(&d, 16), Ok(0x20));
+        assert_eq!(u32_at(&d, 32), Ok(0xabc0_0000), "address bits cleared");
+        assert_eq!((u32_at(&d, 40), u32_at(&d, 44)), (Ok(3 * 4096), Ok(2)));
+        assert_eq!((u32_at(&d, 48), u32_at(&d, 52)), (Ok(4096), Ok(8192)));
         assert_eq!(&d[178..178 + rel.len()], rel.as_bytes());
         assert_eq!(&d[512..], &data[..]);
         // a piece elsewhere: another game version

@@ -8,6 +8,7 @@ use std::{fmt, io};
 pub use crate::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
 
 use crate::files::Files;
+use crate::le;
 use crate::text::{HEX, hex_bytes};
 
 /// The second form of a pack's list, beside its [`PACK`].
@@ -351,10 +352,7 @@ fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appende
             .file_name()
             .map_or_default(|n| n.to_string_lossy().into_owned());
         let b = read_capped(fs, &m, MAX_META)?;
-        let u64_at = |o: usize| {
-            b.get(o..o + size_of::<u64>())
-                .and_then(|s| Some(u64::from_le_bytes(s.try_into().ok()?)))
-        };
+        let u64_at = |o: usize| le::u64_at(&b, o).ok();
         let (Some(size), Some(at), Some(tail), Some(header)) = (
             u64_at(META_SIZE),
             u64_at(META_DATA_END),

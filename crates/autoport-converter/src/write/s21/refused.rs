@@ -3,6 +3,7 @@
 
 use std::fmt;
 
+use autoport_core::le;
 use autoport_core::model::Failure;
 
 use super::car::LONGEST;
@@ -137,6 +138,13 @@ impl std::error::Error for Refused {
 impl From<register::Error> for Refused {
     fn from(e: register::Error) -> Self {
         Self::Register(e)
+    }
+}
+
+/// A word past the end of a game file, as the register says it.
+impl From<le::Short> for Refused {
+    fn from(e: le::Short) -> Self {
+        Self::Register(e.into())
     }
 }
 

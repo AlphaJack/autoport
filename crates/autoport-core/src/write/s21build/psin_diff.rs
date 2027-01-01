@@ -19,7 +19,7 @@
 //! fragment is checked to give the pack's table back over the game's, laid out that way, with
 //! each reference into the added bytes moved with them; any other change is refused.
 
-use super::bytes::{Error, R, U32, U64, list_check, rd16, rd64, rdn, span, u32_of, us};
+use super::bytes::{Error, R, U32, U64, list_check, rdn, span, u16_at, u32_of, u64_at, us};
 use super::lists::{self, LIST_REF, MOVED, Psin, REF_BLOCK, REF_SHIFT};
 use crate::ir::s21::{self, Append};
 
@@ -134,7 +134,7 @@ impl Plan {
         (first..bytes.len().saturating_sub(U64 - 1))
             .step_by(U64)
             .filter_map(|o| {
-                let w = rd64(bytes, o).ok()?;
+                let w = u64_at(bytes, o).ok()?;
                 self.target(w).map(|[b, t]| [o, b, t])
             })
             .collect()
@@ -208,7 +208,7 @@ impl Plan {
             let added =
                 (self.stock[k].next_multiple_of(U64)..b.len().saturating_sub(U64 - 1)).step_by(U64);
             for o in heads.chain(added) {
-                let w = rd64(b, o)?;
+                let w = u64_at(b, o)?;
                 if let Some([tb, to]) = self.target(w) {
                     let r = (tb + 1) as u64 | ((self.stock[tb] + to) as u64) << REF_SHIFT;
                     b[o..o + U64].copy_from_slice(&r.to_le_bytes());
@@ -289,8 +289,8 @@ pub fn psin_fragment(table: Against<'_>) -> R<Append> {
 /// The moved array whose reference is at `word` of `blocks`, when it is one.
 fn moved_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Option<Moved>> {
     let (Against { stock: a, pack: b }, Place { block: k, at: q }) = (blocks, word);
-    let old = rd64(a, q)?;
-    let new = rd64(b, q)?;
+    let old = u64_at(a, q)?;
+    let new = u64_at(b, q)?;
     let tb = us(new & REF_BLOCK)?.checked_sub(1);
     let to = us(new >> REF_SHIFT)?;
     let Some(tb) =
@@ -299,7 +299,10 @@ fn moved_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Option<Moved>> {
         return Ok(None);
     };
     let count = q + U64;
-    let (was, now) = (usize::from(rd16(a, count)?), usize::from(rd16(b, count)?));
+    let (was, now) = (
+        usize::from(u16_at(a, count)?),
+        usize::from(u16_at(b, count)?),
+    );
     let from = us(old >> REF_SHIFT)?;
     list_check(
         now > was
@@ -343,7 +346,7 @@ fn appended_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Appended> {
         now > was && rdn(b, q + U32)? == now && a.get(reference.clone()) == b.get(reference),
         "the pack changes the game's rows",
     )?;
-    let list = rd64(a, q + LIST_REF)?;
+    let list = u64_at(a, q + LIST_REF)?;
     let tb = us(list & REF_BLOCK)?
         .checked_sub(1)
         .ok_or(Error::List("a null list"))?;

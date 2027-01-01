@@ -15,6 +15,7 @@ pub const SUFFIXES: [&str; 3] = ["_hi", "_mid", ""];
 
 mod refused;
 
+use autoport_core::le::{put32, put64, u16_at, u32_at, u64_at};
 /// Why a car can't be made, and the readers of the game's little-endian words.
 pub use refused::{Name, Refused};
-use register::{at16, at32, at64, cut, put32, put64};
+use register::cut;

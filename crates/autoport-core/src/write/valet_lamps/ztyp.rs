@@ -60,13 +60,10 @@ struct Array {
 /// Puts `array` (`{count, count, ref}`) at `at`.
 fn put_array(b: &mut [u8], at: usize, array: Array) -> R<()> {
     let n = u32::try_from(array.count).map_err(|_| Error::TooLarge)?;
-    put(b, at, n.to_le_bytes());
-    put(b, at + ARRAY_CAPACITY, n.to_le_bytes());
-    put(
-        b,
-        at + ARRAY_REF,
-        pso::reference(array.first)?.to_le_bytes(),
-    );
+    put(b, at, n.to_le_bytes())?;
+    put(b, at + ARRAY_CAPACITY, n.to_le_bytes())?;
+    let reference = pso::reference(array.first)?;
+    put(b, at + ARRAY_REF, reference.to_le_bytes())?;
     Ok(())
 }
 
@@ -79,8 +76,9 @@ fn grow(out: &mut Vec<u8>, p: &Pso<'_>, index: usize, extra: &[u8]) -> R<()> {
     out.extend_from_slice(extra);
     let entry = p.directory + DIR_ENTRY * index;
     let size = u32::try_from(pool.size + extra.len()).map_err(|_| Error::TooLarge)?;
-    put(out, entry + DIR_SIZE, size.to_le_bytes());
-    put(out, entry + DIR_POINTER, pso::pointer(at)?.to_le_bytes());
+    put(out, entry + DIR_SIZE, size.to_le_bytes())?;
+    let pointer = pso::pointer(at)?;
+    put(out, entry + DIR_POINTER, pointer.to_le_bytes())?;
     Ok(())
 }
 
@@ -97,11 +95,11 @@ fn added(p: &Pso<'_>, preset: &Preset<'_>, rows_pool: usize) -> R<(Vec<u8>, Vec<
         };
         for &r in &from {
             let mut row = p.b.0[r..r + LIGHT.size].to_vec();
-            set(&mut row, &g.lamp, preset.haze);
+            set(&mut row, &g.lamp, preset.haze)?;
             rows.extend(row);
         }
         let mut rec = p.b.0[record..record + GROUP.size].to_vec();
-        put(&mut rec, GROUP_KEY, g.key.to_le_bytes());
+        put(&mut rec, GROUP_KEY, g.key.to_le_bytes())?;
         let array = Array {
             count: from.len(),
             first,
@@ -129,19 +127,19 @@ pub(super) fn write(p: &Pso<'_>, preset: &Preset<'_>) -> R<Vec<u8>> {
     };
     put_array(&mut out, lights + INSTANCES, array)?;
     let id = name_hash(&format!("{ID_OF}{}", preset.name));
-    put(&mut out, at + NAME64, name_hash(preset.name).to_le_bytes());
-    put(&mut out, at + NAME, joaat(preset.name).to_le_bytes());
-    put(&mut out, at + GUID, id.to_le_bytes());
-    put(&mut out, at + ID, id.to_le_bytes());
+    put(&mut out, at + NAME64, name_hash(preset.name).to_le_bytes())?;
+    put(&mut out, at + NAME, joaat(preset.name).to_le_bytes())?;
+    put(&mut out, at + GUID, id.to_le_bytes())?;
+    put(&mut out, at + ID, id.to_le_bytes())?;
     // the root's list: this archetype alone (VISE `map_types.py` `make`)
     let list = root(p)? + ARCHETYPES;
     let first = p.b.u64(list)?;
     let (_, slot) = p.at(first, pso::T_REF, size_of::<u64>())?;
-    put(&mut out, slot, r.to_le_bytes());
-    put(&mut out, list + LIST_COUNT, 1u16.to_le_bytes());
-    put(&mut out, list + LIST_CAPACITY, 1u16.to_le_bytes());
+    put(&mut out, slot, r.to_le_bytes())?;
+    put(&mut out, list + LIST_COUNT, 1u16.to_le_bytes())?;
+    put(&mut out, list + LIST_CAPACITY, 1u16.to_le_bytes())?;
     // the game keeps all of it: the moved pools are past the size it would keep
-    put(&mut out, KEPT_PAGES_AT, 0u16.to_le_bytes());
+    put(&mut out, KEPT_PAGES_AT, 0u16.to_le_bytes())?;
     grow(&mut out, p, rows_pool, &rows)?;
     grow(&mut out, p, groups_pool, &groups)?;
     out.resize(out.len().next_multiple_of(BLOCK), 0);

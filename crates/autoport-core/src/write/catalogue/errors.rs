@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::game::{self, OpenError};
+use crate::le;
 
 use super::{ARCHIVE, NAME};
 
@@ -242,6 +243,12 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+impl From<le::Short> for Error {
+    fn from(e: le::Short) -> Self {
+        Self::PastEnd { at: e.at }
+    }
+}
 
 impl From<OpenError> for Error {
     fn from(e: OpenError) -> Self {

@@ -12,6 +12,7 @@
 use std::fmt;
 
 use crate::foreign::{self, Held};
+use crate::le;
 
 /// The check's bytes.
 pub const PATTERN: [u8; 9] = [0x8A, 0x42, 0x08, 0xA8, 0x01, 0x0F, 0x94, 0xC2, 0xE9];
@@ -81,20 +82,21 @@ pub struct Section {
     pub size: usize,
 }
 
-/// The `N` bytes of `b` at `at`.
-fn bytes_at<const N: usize>(b: &[u8], at: usize) -> Option<[u8; N]> {
-    let end = at.checked_add(N)?;
-    b.get(at..end)?.try_into().ok()
+impl From<le::Short> for Error {
+    fn from(_: le::Short) -> Self {
+        Self::Headers
+    }
 }
 
+/// The `u16` at `at` of `b` as a size.
 fn u16_at(b: &[u8], at: usize) -> Result<usize, Error> {
-    let v = bytes_at(b, at).ok_or(Error::Headers)?;
-    Ok(usize::from(u16::from_le_bytes(v)))
+    Ok(usize::from(le::u16_at(b, at)?))
 }
 
+/// The `u32` at `at` of `b` as a size.
 fn u32_at(b: &[u8], at: usize) -> Result<usize, Error> {
-    let v = bytes_at(b, at).ok_or(Error::Headers)?;
-    usize::try_from(u32::from_le_bytes(v)).map_err(|_| Error::Headers)
+    let v = le::u32_at(b, at)?;
+    usize::try_from(v).map_err(|_| Error::Headers)
 }
 
 /// `PE\0\0`, at `e_lfanew`.
@@ -113,7 +115,7 @@ const FLAGS: usize = 36;
 /// They are not a PE image's headers.
 pub fn executable_sections(headers: &[u8]) -> Result<Vec<Section>, Error> {
     let pe = u32_at(headers, LFANEW)?;
-    if bytes_at(headers, pe) != Some(PE) {
+    if le::bytes_at(headers, pe) != Ok(PE) {
         return Err(Error::Headers);
     }
     let coff = pe + PE.len();

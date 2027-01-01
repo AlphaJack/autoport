@@ -9,9 +9,9 @@ use std::path::Path;
 use crate::error;
 use crate::files::Files;
 use crate::ir::ctex::{
-    Chunk, Error, GamePool, PAGE, Piece, Pool, PoolCheck, Pools, RECORD, Texture, is_pool, u32_at,
-    u64_at,
+    Chunk, Error, GamePool, PAGE, Piece, Pool, PoolCheck, Pools, RECORD, Texture, is_pool,
 };
+use crate::le::{u32_at, u64_at};
 
 /// Largest `.ctex` read.
 pub const MAX_CTEX: u64 = 256 << 20;
@@ -65,17 +65,17 @@ const ROW_VA_BITS: u64 = 0x3f_ffff;
 /// Not a `CZTX` version 1 file, or cut short.
 pub fn read(d: &[u8]) -> Result<Vec<Texture>, Error> {
     if d.get(..CTEX_MAGIC.len()) != Some(CTEX_MAGIC)
-        || u32_at(d, CTEX_VERSION_AT) != Some(CTEX_VERSION)
+        || u32_at(d, CTEX_VERSION_AT) != Ok(CTEX_VERSION)
     {
         return Err(Error::NotCtex);
     }
-    let count = u32_at(d, CTEX_COUNT_AT).ok_or(Error::NotCtex)? as usize;
+    let count = u32_at(d, CTEX_COUNT_AT)? as usize;
     let mut at = CTEX_TEXTURES_AT;
     let mut out = Vec::new();
     for _ in 0..count {
-        let key = u64_at(d, at).ok_or(Error::NotCtex)?;
-        let n = u32_at(d, at + TEX_PIECES).ok_or(Error::NotCtex)? as usize;
-        let len = u32_at(d, at + TEX_BYTES).ok_or(Error::NotCtex)? as usize;
+        let key = u64_at(d, at)?;
+        let n = u32_at(d, at + TEX_PIECES)? as usize;
+        let len = u32_at(d, at + TEX_BYTES)? as usize;
         let list = at + TEX_HEAD;
         let data_at = n
             .checked_mul(PIECE)
@@ -87,10 +87,10 @@ pub fn read(d: &[u8]) -> Result<Vec<Texture>, Error> {
         for i in 0..n {
             let p = list + i * PIECE;
             let piece = Piece {
-                offset: u64_at(d, p).ok_or(Error::NotCtex)?,
-                compressed: u32_at(d, p + PIECE_COMPRESSED).ok_or(Error::NotCtex)?,
-                size: u32_at(d, p + PIECE_SIZE).ok_or(Error::NotCtex)?,
-                place: u32_at(d, p + PIECE_PLACE).ok_or(Error::NotCtex)?,
+                offset: u64_at(d, p)?,
+                compressed: u32_at(d, p + PIECE_COMPRESSED)?,
+                size: u32_at(d, p + PIECE_SIZE)?,
+                place: u32_at(d, p + PIECE_PLACE)?,
             };
             let fits = (piece.place as usize)
                 .checked_add(piece.size as usize)
@@ -131,7 +131,7 @@ pub fn read_pool(r: &mut impl Read) -> Result<Pool, Error> {
     r.read_exact(&mut tail)
         .map_err(|_| Error::NotPool(PoolCheck::Short))?;
     if &tail[..TABLE_MAGIC.len()] != TABLE_MAGIC
-        || u32_at(&tail, TABLE_MAGIC.len()) != Some(TABLE_VERSION)
+        || u32_at(&tail, TABLE_MAGIC.len()) != Ok(TABLE_VERSION)
     {
         return Err(Error::NotPool(PoolCheck::Table));
     }

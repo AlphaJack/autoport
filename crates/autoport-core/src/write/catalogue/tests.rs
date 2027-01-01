@@ -120,15 +120,16 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
     let mut app = Vec::new();
     for (k, fam) in [(0xA1, 0xF1), (0xA2, 0xF1), (0xA3, 0xF2)] {
         let mut r = row(144);
-        put32(&mut r, 8, k);
-        put32(&mut r, 16, fam);
+        put32(&mut r, 8, k).unwrap();
+        put32(&mut r, 16, fam).unwrap();
         // an opaque colour
         r[COLOUR_AT + 3] = 0xFF;
         put32(
             &mut r,
             20,
             joaat(if fam == 0xF1 { "donor1" } else { "other" }),
-        );
+        )
+        .unwrap();
         app.extend(r);
     }
     let mut pre = Vec::new();
@@ -138,22 +139,23 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
         (0xB3, 0xF2, other, 0),
     ] {
         let mut r = row(240);
-        put32(&mut r, 8, k);
-        put32(&mut r, 12, fam);
+        put32(&mut r, 8, k).unwrap();
+        put32(&mut r, 12, fam).unwrap();
         put32(
             &mut r,
             16,
             joaat(if fam == 0xF1 { "donor1" } else { "other" }),
-        );
-        put64(&mut r, 24, m);
-        put32(&mut r, 124, parent);
+        )
+        .unwrap();
+        put64(&mut r, 24, m).unwrap();
+        put32(&mut r, 124, parent).unwrap();
         pre.extend(r);
     }
     let mut grp = Vec::new();
     for (fam, m) in [(0xF1, id), (0xF2, other)] {
         let mut r = row(208);
-        put32(&mut r, 8, fam);
-        put64(&mut r, 24, m);
+        put32(&mut r, 8, fam).unwrap();
+        put64(&mut r, 24, m).unwrap();
         grp.extend(r);
     }
     // pool numbers below: 1 refs, 2 strings, 3 keys, 4 app, 5 pre, 6 grp, 7 model, 8 trailer
@@ -171,10 +173,11 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
                 offset: name_off,
             })
             .unwrap(),
-        );
+        )
+        .unwrap();
         for (f, off, n) in deps {
-            put32(&mut r, f, n);
-            put32(&mut r, f + 4, n);
+            put32(&mut r, f, n).unwrap();
+            put32(&mut r, f + 4, n).unwrap();
             put64(
                 &mut r,
                 f + 8,
@@ -183,16 +186,18 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
                     offset: off,
                 })
                 .unwrap(),
-            );
+            )
+            .unwrap();
         }
         put32(
             &mut r,
             172,
             joaat(if name_off == 0 { "donor1" } else { "other" }),
-        );
+        )
+        .unwrap();
         // `other`'s seat layout
         if name_off != 0 {
-            put32(&mut r, LAYOUT_AT, 0x1A);
+            put32(&mut r, LAYOUT_AT, 0x1A).unwrap();
         }
         model.extend(r);
     }
@@ -220,13 +225,14 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
     // root block (after the directory)
     let nrefs = (3 + 3 + 2 + 2) as u32;
     let mut root = row(184);
-    put32(&mut root, 40, nrefs);
-    put32(&mut root, 44, nrefs);
+    put32(&mut root, 40, nrefs).unwrap();
+    put32(&mut root, 44, nrefs).unwrap();
     put64(
         &mut root,
         48,
         reference(Pooled { pool: 1, offset: 0 }).unwrap(),
-    );
+    )
+    .unwrap();
 
     let mut b = vec![0u8; 0x80];
     b[16..20].copy_from_slice(b"0DRP");
@@ -243,9 +249,9 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
     b.extend(&root);
     dir_entries.push((ROOT_TAG, root.len(), root_at));
     for (i, (tag, n, at)) in dir_entries.iter().enumerate() {
-        put32(&mut b, dir + 16 * i, *tag);
-        put32(&mut b, dir + 16 * i + 4, *n as u32);
-        put64(&mut b, dir + 16 * i + 8, pointer(*at).unwrap());
+        put32(&mut b, dir + 16 * i, *tag).unwrap();
+        put32(&mut b, dir + 16 * i + 4, *n as u32).unwrap();
+        put64(&mut b, dir + 16 * i + 8, pointer(*at).unwrap()).unwrap();
     }
     b.resize(align16(b.len()), 0);
     let types = types();
@@ -265,9 +271,9 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
             }
         }
         let row = schema + 32 * j;
-        put32(&mut b, row, *tag);
-        put64(&mut b, row + 16, pointer(at).unwrap());
-        put32(&mut b, row + 24, *size);
+        put32(&mut b, row, *tag).unwrap();
+        put64(&mut b, row + 16, pointer(at).unwrap()).unwrap();
+        put32(&mut b, row + 24, *size).unwrap();
         b[row + 30..row + 32].copy_from_slice(&(fields.len() as u16).to_le_bytes());
     }
     // one enum: its row, then its entries
@@ -280,8 +286,8 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
             b.extend(w.to_le_bytes());
         }
     }
-    put32(&mut b, enums, CLASS_ENUM);
-    put64(&mut b, enums + 8, pointer(entries).unwrap());
+    put32(&mut b, enums, CLASS_ENUM).unwrap();
+    put64(&mut b, enums + 8, pointer(entries).unwrap()).unwrap();
     b[enums + 16..enums + 18].copy_from_slice(&(CLASSES.len() as u16).to_le_bytes());
     put32(
         &mut b,
@@ -291,10 +297,11 @@ pub(crate) fn synthetic(tail: usize) -> Vec<u8> {
             offset: 0,
         })
         .unwrap() as u32,
-    );
-    put64(&mut b, 40, pointer(schema).unwrap());
-    put64(&mut b, 48, pointer(enums).unwrap());
-    put64(&mut b, 56, pointer(dir).unwrap());
+    )
+    .unwrap();
+    put64(&mut b, 40, pointer(schema).unwrap()).unwrap();
+    put64(&mut b, 48, pointer(enums).unwrap()).unwrap();
+    put64(&mut b, 56, pointer(dir).unwrap()).unwrap();
     b[72..74].copy_from_slice(&(types.len() as u16).to_le_bytes());
     b[74..76].copy_from_slice(&1u16.to_le_bytes());
     b[76..78].copy_from_slice(&((pools.len() + 1) as u16).to_le_bytes());
@@ -527,7 +534,7 @@ fn other_layouts_refused() {
     // a row size the schema does not agree with
     let schema = section(u64_at(&t, 40).unwrap()).unwrap();
     let mut corrupt = t.clone();
-    put32(&mut corrupt, schema + 24, 140);
+    put32(&mut corrupt, schema + 24, 140).unwrap();
     assert!(
         extend(&corrupt, &[])
             .unwrap_err()
@@ -537,13 +544,13 @@ fn other_layouts_refused() {
     // a field of another type
     let mut corrupt = t.clone();
     let fields = section(u64_at(&t, schema + 16).unwrap()).unwrap();
-    put32(&mut corrupt, fields + 8, T_HASH64);
+    put32(&mut corrupt, fields + 8, T_HASH64).unwrap();
     assert!(extend(&corrupt, &[]).is_err());
     // pools that do not follow each other
     let dir = section(u64_at(&t, 56).unwrap()).unwrap();
     let mut corrupt = t.clone();
     let at = section(u64_at(&t, dir + 16 + 8).unwrap()).unwrap();
-    put64(&mut corrupt, dir + 16 + 8, pointer(at + 32).unwrap());
+    put64(&mut corrupt, dir + 16 + 8, pointer(at + 32).unwrap()).unwrap();
     assert!(
         extend(&corrupt, &[])
             .unwrap_err()
