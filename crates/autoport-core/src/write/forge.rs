@@ -6,8 +6,10 @@
 
 use std::collections::BTreeMap;
 
+use vicerpf_cars::newcar::{WHEEL_HEADER, without_items};
+
 use crate::error::HandlingError;
-use crate::ir::ForgeEdits;
+use crate::ir::{ForgeEdits, WheelHeader};
 use crate::names::FORGE_MANIFEST;
 use crate::write::bikepack::set_handling;
 
@@ -19,15 +21,30 @@ pub enum Error {
     /// The copy's labels don't read.
     #[error("{FORGE_MANIFEST}: {0}", FORGE_MANIFEST = FORGE_MANIFEST)]
     Json(#[source] serde_json::Error),
+    /// The copy's class file does not read.
+    #[error("{FORGE_MANIFEST}: the class file: {0:#}", FORGE_MANIFEST = FORGE_MANIFEST)]
+    Class(#[source] anyhow::Error),
 }
 
-/// `edits` put in the copy's files: the handling values in its handling patch, the names in its
-/// American English labels, which stand for every language's.
+/// The copy's class file (`car copy`'s `<car>/vehicleclass.zmt`): the car's component catalogue,
+/// its body and wheel header under the car's name.
+const CLASS_FILE: &str = "/vehicleclass.zmt";
+
+/// `edits` put in the copy's files.
+///
+/// The handling values go in its handling patch, the names in its American English labels,
+/// which stand for every language's, and the donor's wheel header comes out of its class file
+/// when Vehicle Forge binds none.
 ///
 /// # Errors
-/// The copied record has no such field, or the copy's labels don't read.
+/// The copied record has no such field, or the copy's labels or class file don't read.
 pub fn apply(files: &mut BTreeMap<String, Vec<u8>>, edits: &ForgeEdits) -> Result<(), Error> {
     set_handling(files, &edits.handling).map_err(Error::Handling)?;
+    if edits.wheel_header == WheelHeader::Off {
+        for (_, bytes) in files.iter_mut().filter(|(at, _)| at.ends_with(CLASS_FILE)) {
+            *bytes = without_items(bytes, WHEEL_HEADER).map_err(Error::Class)?;
+        }
+    }
     let Some(texts) = &edits.texts else {
         return Ok(());
     };

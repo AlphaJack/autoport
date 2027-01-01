@@ -5,141 +5,22 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use vicerpf_core::hash::joaat;
 
+use super::added::{Additions, Room, new_keys, present};
+use super::body;
 use super::vehicles::{apply, dependency_arrays, find_vehicle};
 use super::words::{Pooled, align16, pointer, put32, put64, reference, u32_at, u64_at, usize_of};
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, ARRAY_COUNT, ARRAY_REF, ARRAY_WORDS, AddOn,
-    BYTE_VALUES, DIR_ENTRY, DIR_POINTER, DIR_SIZE, Error, GROUP, GROUP_MODEL, KEY, KEY_TRIES,
-    MODEL, MODEL_HANDLING, MODEL_NAME, POOL_HASHES, POOL_STRINGS, PRESET, PRESET_FAMILY,
-    PRESET_HANDLING, PRESET_MODEL, PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR,
-    Readback, Rows, Table, U32, U64,
+    DIR_ENTRY, DIR_POINTER, DIR_SIZE, Error, GROUP, GROUP_MODEL, KEY, MODEL, MODEL_HANDLING,
+    MODEL_NAME, POOL_HASHES, POOL_STRINGS, PRESET, PRESET_FAMILY, PRESET_HANDLING, PRESET_MODEL,
+    PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR, Readback, Rows, Table, U32, U64,
+    Value,
 };
 use crate::hash::name_hash;
+use crate::ir::catalogue::Body;
 use crate::ir::s21::{Block, Fragment, Place};
 
-/// What the 1 MiB limit of a pool counts: the pool grown in place, or only its new bytes (a
-/// register fragment's block, which vise-vfs lays beside the stock one when both do not fit).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Room {
-    Pool,
-    Added,
-}
-
-/// Bytes appended to pools, by pool index, and where they hold references to other new bytes.
-struct Additions {
-    by_pool: BTreeMap<usize, Vec<u8>>,
-    /// (pool index, offset in its new bytes) of each reference to new bytes.
-    refs_at: Vec<(usize, usize)>,
-    room: Room,
-}
-
-/// Vehicle Forge's limit on a pool (`StartupCapacityError`); no stock pool is larger. vise-vfs's
-/// limit on a register block (`MOST`) is the same.
-const POOL_LIMIT: usize = 1 << 20;
-
-impl Additions {
-    const fn new(room: Room) -> Self {
-        Self {
-            by_pool: BTreeMap::new(),
-            refs_at: Vec::new(),
-            room,
-        }
-    }
-
-    fn add(&mut self, t: &Table<'_>, pool: usize, bytes: &[u8]) -> R<u64> {
-        let extra = self.by_pool.entry(pool).or_default();
-        let off = t.blocks[pool].size + extra.len();
-        let counted = match self.room {
-            Room::Pool => off,
-            Room::Added => extra.len(),
-        };
-        if counted + bytes.len() > POOL_LIMIT {
-            return Err(Error::PoolLimit(pool + 1));
-        }
-        extra.extend_from_slice(bytes);
-        reference(Pooled {
-            pool: pool + 1,
-            offset: off,
-        })
-    }
-
-    /// [`Self::add`] of a row that holds references to new bytes at `refs` (offsets in the row).
-    fn add_row(&mut self, t: &Table<'_>, pool: usize, row: &[u8], refs: &[usize]) -> R<u64> {
-        let start = self.by_pool.get(&pool).map_or(0, Vec::len);
-        let r = self.add(t, pool, row)?;
-        self.refs_at
-            .extend(refs.iter().map(|at| (pool, start + at)));
-        Ok(r)
-    }
-}
-
-/// Which of `wanted` occur anywhere in `hay` as 4 little-endian bytes.
-fn present(hay: &[u8], wanted: &BTreeSet<u32>) -> BTreeSet<u32> {
-    // a first-byte filter keeps this one pass cheap without optimisation (tests)
-    let mut first = [false; BYTE_VALUES];
-    for v in wanted {
-        first[usize::from(v.to_le_bytes()[0])] = true;
-    }
-    let mut found = BTreeSet::new();
-    for (at, window) in hay.windows(U32).enumerate() {
-        if first[usize::from(hay[at])] {
-            let v = u32::from_le_bytes(window.try_into().unwrap_or_default());
-            if wanted.contains(&v) {
-                found.insert(v);
-            }
-        }
-    }
-    found
-}
-
-/// A new 32-bit key for each donor key: Jenkins one-at-a-time of `<name>_<key:08x>`, then of
-/// `..._<n>` while it is 0, taken, or anywhere in the stock table (Vehicle Forge `linked_id`).
-fn new_keys(
-    stock: &[u8],
-    name: &str,
-    keys: &[u32],
-    reserved: &BTreeSet<u32>,
-) -> R<BTreeMap<u32, u32>> {
-    let stem = |k: u32, n: u32| {
-        if n == 0 {
-            format!("{name}_{k:08x}")
-        } else {
-            format!("{name}_{k:08x}_{n}")
-        }
-    };
-    let first: BTreeSet<u32> = keys.iter().map(|&k| joaat(&stem(k, 0))).collect();
-    let taken_first = present(stock, &first);
-    let mut ids = BTreeMap::new();
-    for &k in keys {
-        if ids.contains_key(&k) {
-            return Err(Error::DonorKeyTwice {
-                name: name.to_owned(),
-                key: k,
-            });
-        }
-        let mut got = None;
-        for n in 0..KEY_TRIES {
-            let v = joaat(&stem(k, n));
-            let in_stock = if n == 0 {
-                taken_first.contains(&v)
-            } else {
-                !present(stock, &BTreeSet::from([v])).is_empty()
-            };
-            if v != 0 && !reserved.contains(&v) && !ids.values().any(|&x| x == v) && !in_stock {
-                got = Some(v);
-                break;
-            }
-        }
-        let id = got.ok_or_else(|| Error::NoFreeKey {
-            name: name.to_owned(),
-            key: k,
-        })?;
-        ids.insert(k, id);
-    }
-    Ok(ids)
-}
-
-/// The pools the writer appends to.
+/// The pools the writer appends to; those of an own body only when an add-on has one.
 struct Targets {
     appearance: usize,
     preset: usize,
@@ -147,6 +28,23 @@ struct Targets {
     model: usize,
     strings: usize,
     hashes: usize,
+    body: Option<body::Pools>,
+}
+
+/// How many appearances and presets an add-on has once cloned: its donor's, or those of its own
+/// body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Shape {
+    appearances: usize,
+    presets: usize,
+}
+
+/// The own body `add` asks for, if any ([`Rows::Body`]).
+fn body_of(add: &AddOn) -> Option<&Body> {
+    add.sets.iter().find_map(|s| match (&s.rows, &s.value) {
+        (Rows::Body, Value::Body(b)) => Some(b),
+        _ => None,
+    })
 }
 
 /// The donor's model definition with the add-on's name and its dependency keys, copied with the
@@ -222,14 +120,19 @@ fn clone_model(
     adds.add_row(t, to.model, &model, &refs)
 }
 
-/// Clones `add`'s donor rows into `adds`, returning the new rows' references.
+/// Clones `add`'s donor rows into `adds` (its own body's, when it has one), returning the new
+/// rows' references and how many appearances and presets it has.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one add-on's rows, each kind in turn"
+)]
 fn clone_vehicle(
     t: &Table<'_>,
     to: &Targets,
     add: &AddOn,
     adds: &mut Additions,
     reserved: &mut BTreeSet<u32>,
-) -> R<Vec<u64>> {
+) -> R<(Vec<u64>, Shape)> {
     let (name, donor) = (add.name.as_str(), add.donor.as_str());
     if !crate::vise::changeset::valid_name(name) {
         return Err(Error::InvalidName(name.to_owned()));
@@ -251,12 +154,44 @@ fn clone_vehicle(
         .chain(&from.presets)
         .map(|r| u32_at(r, KEY).map_err(Error::from))
         .collect::<R<_>>()?;
-    let ids = new_keys(t.b, name, &keys, reserved)?;
-    let key = |k: u32| ids[&k];
+    let mut ids = new_keys(t.b, name, &keys, reserved)?;
     let handling_id = (joaat(donor), joaat(name));
     let mut refs = Vec::new();
+    // each row with the offsets of its references to new bytes
+    let no_refs = |rows: &[Vec<u8>]| -> Vec<body::Fixed> {
+        rows.iter().map(|r| (r.clone(), Vec::new())).collect()
+    };
+    let (appearances, presets, group) = match (body_of(add), &to.body) {
+        (None, _) => (
+            no_refs(&from.appearances),
+            no_refs(&from.presets),
+            (from.group.clone(), Vec::new()),
+        ),
+        (Some(b), Some(pools)) => {
+            let owned = body::own(
+                t,
+                (pools, to.hashes),
+                body::Inputs {
+                    add,
+                    body: b,
+                    donor: &from,
+                    ids: &mut ids,
+                    reserved,
+                },
+                adds,
+            )?;
+            refs.extend(owned.refs);
+            (vec![owned.appearance], owned.presets, owned.group)
+        }
+        (Some(_), None) => return Err(Error::OwnBody("no pools of its rows")),
+    };
+    let key = |k: u32| ids[&k];
+    let shape = Shape {
+        appearances: appearances.len(),
+        presets: presets.len(),
+    };
 
-    for r in &from.appearances {
+    for (r, fixes) in &appearances {
         let mut r = r.clone();
         if add.handling {
             if u32_at(&r, APPEARANCE_HANDLING)? != handling_id.0 {
@@ -268,9 +203,9 @@ fn clone_vehicle(
         put32(&mut r, KEY, k)?;
         put32(&mut r, APPEARANCE_FAMILY, key(family))?;
         apply(t, &APPEARANCE, Rows::Appearances, &add.sets, &mut r)?;
-        refs.push(adds.add(t, to.appearance, &r)?);
+        refs.push(adds.add_row(t, to.appearance, &r, fixes)?);
     }
-    for r in &from.presets {
+    for (r, fixes) in &presets {
         let mut r = r.clone();
         if add.handling {
             if u32_at(&r, PRESET_HANDLING)? != handling_id.0 {
@@ -285,12 +220,12 @@ fn clone_vehicle(
         if let Some(&p) = ids.get(&u32_at(&r, PRESET_PARENT)?) {
             put32(&mut r, PRESET_PARENT, p)?;
         }
-        refs.push(adds.add(t, to.preset, &r)?);
+        refs.push(adds.add_row(t, to.preset, &r, fixes)?);
     }
-    let mut group = from.group.clone();
+    let (mut group, fixes) = group;
     put32(&mut group, KEY, key(family))?;
     put64(&mut group, GROUP_MODEL, id)?;
-    refs.push(adds.add(t, to.group, &group)?);
+    refs.push(adds.add_row(t, to.group, &group, &fixes)?);
 
     refs.push(clone_model(t, to, add, &from.model, adds)?);
 
@@ -298,7 +233,7 @@ fn clone_vehicle(
         return Err(Error::KeyShared(name.to_owned()));
     }
     reserved.extend(ids.values());
-    Ok(refs)
+    Ok((refs, shape))
 }
 
 /// `stock` with each of `addons` added; `stock` again, byte for byte, when there is none.
@@ -314,7 +249,7 @@ fn clone_vehicle(
 pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     let t = Table::parse(stock)?;
     let area = t.area()?;
-    let (mut adds, refs) = additions(&t, &area, addons, Room::Pool)?;
+    let (mut adds, refs, shapes) = additions(&t, &area, addons, Room::Pool)?;
     let packed: Vec<u8> = refs.iter().flat_map(|r| r.to_le_bytes()).collect();
     if !packed.is_empty() {
         adds.add(&t, t.refs, &packed)?;
@@ -324,18 +259,19 @@ pub fn extend(stock: &[u8], addons: &[AddOn]) -> R<Vec<u8>> {
     let count = u32_at(&out, t.root + ROOT_VECTOR)? + n;
     put32(&mut out, t.root + ROOT_VECTOR, count)?;
     put32(&mut out, t.root + ROOT_VECTOR + ARRAY_COUNT, count)?;
-    verify(&t, &out, addons, &refs)?;
+    verify(&t, &out, (addons, &shapes), &refs)?;
     Ok(out)
 }
 
 /// Each of `addons`' rows cloned into new bytes of the pools of `area` (`room` says what their
-/// limit counts), and the new rows' references, in the order the root vector takes them.
+/// limit counts), the new rows' references, in the order the root vector takes them, and each
+/// add-on's shape.
 fn additions(
     t: &Table<'_>,
     area: &[usize],
     addons: &[AddOn],
     room: Room,
-) -> R<(Additions, Vec<u64>)> {
+) -> R<(Additions, Vec<u64>, Vec<Shape>)> {
     let to = Targets {
         appearance: t.target(area, APPEARANCE.tag, "appearance")?,
         preset: t.target(area, PRESET.tag, "preset")?,
@@ -343,18 +279,26 @@ fn additions(
         model: t.target(area, MODEL.tag, "model")?,
         strings: t.target(area, POOL_STRINGS, "string")?,
         hashes: t.target(area, POOL_HASHES, "key list")?,
+        body: if addons.iter().any(|a| body_of(a).is_some()) {
+            Some(body::Pools::find(t, area)?)
+        } else {
+            None
+        },
     };
     let mut adds = Additions::new(room);
     let mut reserved = BTreeSet::new();
     let mut names = BTreeSet::new();
     let mut refs = Vec::new();
+    let mut shapes = Vec::new();
     for a in addons {
         if !names.insert(a.name.as_str()) {
             return Err(Error::AddedTwice(a.name.clone()));
         }
-        refs.extend(clone_vehicle(t, &to, a, &mut adds, &mut reserved)?);
+        let (more, shape) = clone_vehicle(t, &to, a, &mut adds, &mut reserved)?;
+        refs.extend(more);
+        shapes.push(shape);
     }
-    Ok((adds, refs))
+    Ok((adds, refs, shapes))
 }
 
 /// Each of `addons`' rows as a register fragment (`S21REG01`) over `stock`, for vise-vfs to merge.
@@ -371,7 +315,7 @@ fn additions(
 pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Fragment> {
     let t = Table::parse(stock)?;
     let area = t.area()?;
-    let (adds, refs) = additions(&t, &area, addons, Room::Added)?;
+    let (adds, refs, _) = additions(&t, &area, addons, Room::Added)?;
     let pools: Vec<usize> = adds.by_pool.keys().copied().collect();
     // a reference to new bytes as (fragment block, offset in it)
     let block_of = |pool: usize| pools.iter().position(|&other| other == pool);
@@ -425,7 +369,7 @@ pub fn fragment(stock: &[u8], addons: &[AddOn]) -> R<Fragment> {
 /// order from the root vector's pool on, and when that passes the directory, the fewest pools
 /// from the end of the area moved to the zero tail.
 fn relocate(t: &Table<'_>, area: &[usize], adds: &BTreeMap<usize, Vec<u8>>) -> R<Vec<u8>> {
-    let start = t.blocks[t.refs].at;
+    let start = t.area_start();
     let size = |i: usize| t.blocks[i].size + adds.get(&i).map_or(0, Vec::len);
     // where the last pool of `pools` ends when packed from `from`
     let end = |pools: &[usize], from: usize| {
@@ -477,8 +421,9 @@ fn relocate(t: &Table<'_>, area: &[usize], adds: &BTreeMap<usize, Vec<u8>>) -> R
 }
 
 /// What [`extend`] wrote reads back: old pool bytes unchanged, new references resolve, each
-/// add-on and its donor found, donor rows unchanged.
-fn verify(old: &Table<'_>, out: &[u8], addons: &[AddOn], refs: &[u64]) -> R<()> {
+/// add-on (of its shape) and its donor found, donor rows unchanged.
+fn verify(old: &Table<'_>, out: &[u8], cars: (&[AddOn], &[Shape]), refs: &[u64]) -> R<()> {
+    let (addons, shapes) = cars;
     let t = Table::parse(out)?;
     if t.blocks.len() != old.blocks.len() {
         return Err(Readback::PoolCount.into());
@@ -507,15 +452,15 @@ fn verify(old: &Table<'_>, out: &[u8], addons: &[AddOn], refs: &[u64]) -> R<()> 
         }
         t.address(*r, 1)?;
     }
-    for a in addons {
+    for (a, shape) in addons.iter().zip(shapes) {
         let readback = |e| Readback::Vehicle(Box::new(e));
         let (new, _) = find_vehicle(&t, &a.name).map_err(readback)?;
         let donor = find_vehicle(&t, &a.donor).map_err(readback)?;
         let before = find_vehicle(old, &a.donor)?;
         if donor.0 != before.0
             || !new.registered
-            || new.appearances.len() != before.0.appearances.len()
-            || new.presets.len() != before.0.presets.len()
+            || new.appearances.len() != shape.appearances
+            || new.presets.len() != shape.presets
         {
             return Err(Readback::Rows(a.name.clone()).into());
         }

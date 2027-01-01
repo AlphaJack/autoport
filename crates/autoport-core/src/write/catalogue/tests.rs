@@ -724,3 +724,5 @@ fn sets_values_in_a_model_record_of_another_file() {
     let e = set_model(&t, &sets, &mut short).unwrap_err();
     assert!(matches!(e, Error::RowSize { .. }), "{e}");
 }
+
+mod body;

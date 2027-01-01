@@ -317,6 +317,31 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
     put_models(host, &dir.join("addon"), "fcar");
 }
 
+/// An add-on as Vehicle Forge installs it (`package.json`) on its own body: attachments and the
+/// Phoenix's blowers taken off, its own rims and tyres, no donor wheel header. The test game has
+/// no Phoenix to copy.
+pub(super) fn forge_installed(host: &Memory, _game: &Path) {
+    use sha2::Digest as _;
+    let dir = cars().join("vfinst").join("vfcar");
+    let mut files = serde_json::Map::new();
+    let mut set = models("vfcar");
+    set.push(("vfcar_vehicleinfostr.zmt".into(), resource(b"info")));
+    for (name, bytes) in &set {
+        host.put(&dir.join(name), bytes.clone());
+        let sum = crate::text::hex_text(&sha2::Sha256::digest(bytes));
+        files.insert(name.clone(), sum.into());
+    }
+    let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "vfcar",
+        "modelHash": format!("{:016x}", crate::hash::name_hash("vfcar")),
+        "infoKey": format!("{:08x}", vicerpf_core::hash::joaat("vfcar_vehicleinfostr")),
+        "donor": "phoenix",
+        "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
+        "files": files, "startupBody": "00",
+        "omitVisuals": ["aerial_lr_mnt_02", "induction_hrmu_base_a"],
+        "importedWheelAssembly": ["rims", "tyres"]});
+    host.put(&dir.join("package.json"), doc.to_string());
+}
+
 /// A Vehicle Forge package update (the Revuelto's C69), in `cars/c69`, and the package it
 /// updates (C41, with its prepared install) in `cars/c41` when `with_base`.
 fn forge_update_packs(host: &Memory, with_base: Base) {

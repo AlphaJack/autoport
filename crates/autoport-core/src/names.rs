@@ -208,6 +208,7 @@ names! {
         PanelSections = "panelSections",
         OmitVisuals = "omitVisuals",
         ImportedWheelAssembly = "importedWheelAssembly",
+        DonorWheelCatalog = "donorWheelCatalog",
         ComponentCatalog = "componentCatalog",
         Binding = "binding",
         Profile = "profile",

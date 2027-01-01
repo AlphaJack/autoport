@@ -184,6 +184,9 @@ pub enum Error {
     NoEntry { tag: u32, entry: String },
     #[error("readback: {0}")]
     Readback(Readback),
+    /// A Vehicle Forge own body that the donor's rows do not make (`write/catalogue/body.rs`).
+    #[error("own body: {0}")]
+    OwnBody(&'static str),
 }
 
 impl From<le::Short> for Error {

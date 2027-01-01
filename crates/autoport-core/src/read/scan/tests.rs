@@ -189,9 +189,9 @@ fn forge_installed_package() {
     let c = &pack.components[0];
     assert_eq!(c.copy.as_ref().unwrap().donor.as_deref(), Some("phoenix"));
     assert!(
+        !c.notes.iter().any(|n| n.contains("left out")),
+        "{:?}",
         c.notes
-            .iter()
-            .any(|n| n.ends_with("left out: componentCatalog, omitVisuals"))
     );
     // a value Vehicle Forge does not write refuses it
     let mut number = doc.clone();

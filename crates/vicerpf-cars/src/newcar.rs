@@ -440,6 +440,28 @@ pub fn class(d: &[u8], donor: &str, new: &str) -> Result<Vec<u8>> {
     own_models(put(d, &e.apply(&x))?, donor, new)
 }
 
+/// Autoport: the type of a class file's wheel header, the car's wheel mounts and sizes.
+pub const WHEEL_HEADER: &str = CLASS_ITEMS[1];
+
+/// Autoport: `d`, a class file as [`class`] makes it, without its items of type `ty` (such as
+/// [`WHEEL_HEADER`]); `d` as it is when it has none.
+pub fn without_items(d: &[u8], ty: &str) -> Result<Vec<u8>> {
+    let x = xml(d)?;
+    let doc = Document::parse(&x)?;
+    let mut e = Edits::default();
+    let mut gone = 0;
+    for i in items(&doc, ITEMS)? {
+        if is(&i, ty) {
+            e.delete(i);
+            gone += 1;
+        }
+    }
+    if gone == 0 {
+        return Ok(d.to_vec());
+    }
+    put(d, &e.apply(&x))
+}
+
 /// One of the files the game loads and drops with a car, cut to the items under the car's own name and the pictures the
 /// new car's wraps name, which get names of `new`. Any other item has a name the donor's own file also has, and the game
 /// can keep the one of the two that is dropped first. Also returns the new names of the pictures, by their old ones.
