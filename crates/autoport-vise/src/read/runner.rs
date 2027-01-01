@@ -96,7 +96,7 @@ autoport_core::names! {
 
 /// The version of VISE in `runner`, from its `vise-bundle.json`.
 ///
-/// It is [`package::MIN_VISE`] or later (or does not start with three numbers), and VISE has its
+/// It is [`package::MIN_VISE`] or later (or is not a semantic version), and VISE has its
 /// table merge helper.
 ///
 /// # Errors
