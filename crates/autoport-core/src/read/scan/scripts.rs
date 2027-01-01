@@ -120,6 +120,6 @@ mod tests {
             .join("car_spawner.luau");
         host.put(&spawner, "-- spawner\n");
         assert!(!is_pack_script(&host, &spawner, &pack("p")));
-        assert!(is_loaded(Path::new("sounds/a/idle.WAV")) && !is_loaded(Path::new("a.png")));
+        assert!(is_loaded(Path::new("idle.WAV")) && !is_loaded(Path::new("a.png")));
     }
 }

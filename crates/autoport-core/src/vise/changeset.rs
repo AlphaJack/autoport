@@ -497,7 +497,7 @@ mod tests {
         let d = declare(&files, "autoport");
         assert_eq!(d.vehicles, ["kcar"]);
         assert!(d.refused.is_empty(), "{:?}", d.refused);
-        files.retain(|f| !f.rel.ends_with(".ztyp"));
+        files.retain(|f| prop_kind(Path::new(&f.rel)) != Some(ARCHETYPES));
         assert_eq!(
             declare(&files, "autoport").refused,
             ["dash_needle.zdr: not part of an add-on vehicle set"]

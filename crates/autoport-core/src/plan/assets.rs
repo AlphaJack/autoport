@@ -13,9 +13,10 @@ use crate::read::scan::{self, scripts, staged};
 use crate::vise::changeset::{ARCHETYPES, prop_kind};
 use crate::vise::{OVERRIDES, model_len, short_folder};
 
-/// The kept components' cars ([`Plan::cars`]), in priority order, each with the files of its
-/// component the package stages (`assets`; none when it [`stages`] nothing). The first of a pack
-/// has its pack's scripts ([`script`]).
+/// The kept components' cars ([`Plan::cars`]), in priority order.
+///
+/// Each has the files of its component the package stages (`assets`; none when it [`stages`]
+/// nothing); the first of a pack has its pack's scripts ([`script`]).
 #[must_use]
 pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     let mut out = Vec::new();
@@ -66,6 +67,11 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
     out
 }
 
+/// The names of `rel`'s components.
+fn parts(rel: &Path) -> Vec<String> {
+    rel.components().map(scan::part_name).collect()
+}
+
 /// A file of `fs` at `path`, whole, by `name`.
 fn whole(fs: &dyn Files, name: String, path: PathBuf) -> Named {
     let len = fs.meta(&path).map_or(0, |m| m.len);
@@ -94,7 +100,7 @@ fn script(fs: &dyn Files, pack: &Pack) -> Option<PackScript> {
             let Ok(rel) = f.strip_prefix(dir) else {
                 continue;
             };
-            let below: Vec<String> = rel.components().map(scan::part_name).collect();
+            let below = parts(rel);
             let in_lib = below.len() > 1 && below[0].eq_ignore_ascii_case(scripts::LIB);
             if !in_lib && scripts::is_loaded(&f) {
                 assets.push(whole(fs, below.join("/"), f));
@@ -170,7 +176,7 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         if !wanted(&f, rel) {
             continue;
         }
-        let rel: Vec<String> = rel.components().map(scan::part_name).collect();
+        let rel = parts(rel);
         let name = if c.built.is_some() && rel.first().is_some_and(|t| t == OVERRIDES) {
             rel.join("/")
         } else {
