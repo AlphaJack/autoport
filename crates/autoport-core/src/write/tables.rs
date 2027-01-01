@@ -460,7 +460,7 @@ fn merged(
         })
         .collect();
     let ext = game.ext(TABLE).unwrap_or("zmt");
-    let name = crate::read::formats::patches_txt::resource_name(g.entry.name, [])
+    let name = crate::game::stock::resource_name(g.entry.name, [])
         .unwrap_or_else(|| format!("0x{:016x}", g.entry.name));
     let rel = format!("{name}.{ext}");
     let path = dir.join(&rel);

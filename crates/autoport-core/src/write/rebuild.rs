@@ -557,11 +557,8 @@ pub fn rebuild_patches(
             .iter()
             .filter_map(|(_, r)| Some(r.data.path.file_stem()?.to_string_lossy().into_owned()))
             .collect();
-        let name = crate::read::formats::patches_txt::resource_name(
-            e.name,
-            stems.iter().map(String::as_str),
-        )
-        .unwrap_or_else(|| format!("0x{:016x}", e.name));
+        let name = crate::game::stock::resource_name(e.name, stems.iter().map(String::as_str))
+            .unwrap_or_else(|| format!("0x{:016x}", e.name));
         let data: Vec<bytes::Bytes> = pieces
             .iter()
             .map(|(_, r)| crate::write::apply::load(host, &r.data))
@@ -654,7 +651,7 @@ pub fn rebuild_ranges(
     let mut done = Rebuilt::default();
     pool_textures(host, game_dir, pools, out, &mut done)?;
     for (archive, e, patches) in groups {
-        let name = crate::read::formats::patches_txt::resource_name(e.name, [])
+        let name = crate::game::stock::resource_name(e.name, [])
             .unwrap_or_else(|| format!("0x{:016x}", e.name));
         let decoded =
             game.read_patched(archive, &e, patches)
@@ -830,7 +827,7 @@ pub fn rebuild_redirects(
                 .patched_entries(&game.exe, &patches)
                 .map_err(Error::Archive)?
             {
-                let known = crate::read::formats::patches_txt::resource_name(e.name, []);
+                let known = crate::game::stock::resource_name(e.name, []);
                 let by_key = known.is_none();
                 let name = known.unwrap_or_else(|| format!("0x{:016x}", e.name));
                 let data = read_entry(&game.exe, (&ar, &e), edited.as_ref(), &name)?;

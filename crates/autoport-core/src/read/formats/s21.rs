@@ -592,7 +592,7 @@ impl Car {
             .filter(|g| g.ty == Some(MODEL_TYPE))
             .find_map(|g| {
                 let key = u64::from_str_radix(g.like.as_deref()?, crate::text::HEX).ok()?;
-                let name = super::patches_txt::resource_name(key, [])?;
+                let name = crate::game::stock::resource_name(key, [])?;
                 let base = LODS.iter().find_map(|l| name.strip_suffix(l));
                 Some(base.unwrap_or(&name).to_owned())
             })

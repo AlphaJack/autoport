@@ -348,7 +348,7 @@ impl Like {
         if !model(&crate::vise::SIDECAR_MODELS) {
             return None;
         }
-        crate::read::formats::patches_txt::resource_name(key, [])
+        crate::game::stock::resource_name(key, [])
             .map(Self::Named)
             .or_else(|| model(&LIKE_BY_KEY).then_some(Self::Keyed(key)))
     }

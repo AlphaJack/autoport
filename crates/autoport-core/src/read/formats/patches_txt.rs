@@ -206,41 +206,6 @@ pub fn put_chunks(
     Ok(out)
 }
 
-/// The name of the resource with key `key`.
-///
-/// It is a stock model name (`<model>`, `_hi`, `_mid`, `_lo`), else a leading `_`-separated part of
-/// one of the pack's file names, with or without those suffixes (`elegy_aerial_histr_01_1139c4ed80`
-/// -> `elegy_aerial_histr_01_hi`), whichever hashes to `key`.
-#[must_use]
-pub fn resource_name<'a>(key: u64, stems: impl IntoIterator<Item = &'a str>) -> Option<String> {
-    let hit = |n: &str| crate::hash::name_hash(n) == key;
-    for model in crate::game::stock::models() {
-        for suffix in ["", "_hi", "_mid", "_lo"] {
-            let n = format!("{model}{suffix}");
-            if hit(&n) {
-                return Some(n);
-            }
-        }
-    }
-    for stem in stems {
-        let stem = stem.to_ascii_lowercase();
-        let mut cut = stem.len();
-        loop {
-            for suffix in ["", "_hi", "_mid", "_lo"] {
-                let n = format!("{}{suffix}", &stem[..cut]);
-                if hit(&n) {
-                    return Some(n);
-                }
-            }
-            match stem[..cut].rfind('_') {
-                Some(i) => cut = i,
-                None => break,
-            }
-        }
-    }
-    None
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -255,27 +220,6 @@ mod tests {
         assert_eq!(out[80..], stock[80..]);
         assert!(put_chunks(&stock, &[48, 32, 16], &[(1, &piece[..16])]).is_err());
         assert!(put_chunks(&stock[..90], &[48, 32, 16], &[]).is_err());
-    }
-
-    #[test]
-    fn names_resources() {
-        let key = crate::hash::name_hash;
-        assert_eq!(
-            resource_name(key("elegy_hi"), []).as_deref(),
-            Some("elegy_hi")
-        );
-        assert_eq!(
-            resource_name(
-                key("elegy_aerial_histr_01"),
-                ["elegy_aerial_histr_01_1139c4dd80"]
-            )
-            .as_deref(),
-            Some("elegy_aerial_histr_01")
-        );
-        assert_eq!(
-            resource_name(key("nothing_known"), ["levels_10d51bd010"]),
-            None
-        );
     }
 
     #[test]
