@@ -62,6 +62,12 @@ pub fn usize_of(v: u32) -> usize {
     usize::try_from(v).unwrap_or(usize::MAX)
 }
 
+/// The length `n` as a count of bytes: `u64::MAX` where it does not fit.
+#[must_use]
+pub fn len_u64(n: usize) -> u64 {
+    u64::try_from(n).unwrap_or(u64::MAX)
+}
+
 /// The 64-bit key written in hex in `s`.
 pub(crate) fn hex64(s: &str) -> Option<u64> {
     u64::from_str_radix(s, HEX).ok()

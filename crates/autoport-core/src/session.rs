@@ -357,7 +357,7 @@ impl Session {
                 packs
                     .modules
                     .iter()
-                    .map(|(_, t)| u64::try_from(t.len()).unwrap_or(u64::MAX)),
+                    .map(|(_, t)| crate::text::len_u64(t.len())),
             )
             .sum();
         files.append(&mut packs.files);

@@ -150,7 +150,7 @@ pub(crate) fn engines(fs: &dyn Files, cars: &[Car], room: u64) -> Engines {
             }
         };
         let bytes: u64 = (m.files.iter())
-            .map(|(_, b)| u64::try_from(b.len()).unwrap_or(u64::MAX))
+            .map(|(_, b)| crate::text::len_u64(b.len()))
             .sum();
         if used + bytes > room {
             out.log.push(format!(
