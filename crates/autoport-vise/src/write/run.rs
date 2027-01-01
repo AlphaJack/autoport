@@ -650,8 +650,12 @@ mod tests {
             )),
             "{log:#?}"
         );
-        assert_eq!(log[1], "[info +0.00s] VISE 1.2.5");
-        assert!(log[2].contains(" +0.25s] "), "{log:#?}");
+        // VISE's version is named once, in the header.
+        assert!(
+            log[1..].iter().all(|l| !l.ends_with("] VISE 1.2.5")),
+            "{log:#?}"
+        );
+        assert!(log[1].contains(" +0.25s] "), "{log:#?}");
         assert!(
             log.iter()
                 .any(|l| l.starts_with("[info ") && l.contains("] VISE package")),
