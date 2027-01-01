@@ -191,7 +191,7 @@ fn small(fs: &dyn Files, f: &Path, most: u64) -> Result<Vec<u8>, Error> {
     Ok(fs.read(f).map_err(Error::Io)?.to_vec())
 }
 
-/// The file `name` (lowercase) of `below` in `dir`.
+/// The file of `below` at `at`: its folder and its name (lowercase).
 fn beside<'a>(below: &[&'a PathBuf], at: (&Path, &str)) -> Option<&'a Path> {
     below
         .iter()
