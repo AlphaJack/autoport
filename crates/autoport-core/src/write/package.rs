@@ -44,8 +44,7 @@ pub const MIN_VISE: [u32; 3] = [1, 2, 5];
 #[must_use]
 pub fn vise_supported(version: &str) -> Option<bool> {
     let v = Version::parse(version).ok()?;
-    let [major, minor, patch] = MIN_VISE.map(u64::from);
-    Some((v.major, v.minor, v.patch) >= (major, minor, patch))
+    Some([v.major, v.minor, v.patch] >= MIN_VISE.map(u64::from))
 }
 /// Where the rebuilt vehicle catalogue goes in the package (a stock name: vise-vfs replaces it).
 /// s21 cars' table is staged at the same path; the catalogue, built over it, takes its place.
