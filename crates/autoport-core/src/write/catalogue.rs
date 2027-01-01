@@ -39,7 +39,8 @@ mod words;
 pub use clones::{Cloned, NoClone};
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
-pub use record::set_model_hash;
+use record::field_hash;
+pub use record::{own_hashes, set_model_hash, set_own};
 pub use vehicles::{Vehicle, vehicle};
 use words::{align16, section_at, u16_at, u32_at, u64_at, usize_at, usize_of};
 
@@ -544,7 +545,7 @@ impl<'a> Table<'a> {
     /// The one field of `spec`'s rows named `name`, which a value of `width` bytes fits.
     fn named(&self, spec: &Spec, name: &str, width: usize) -> R<Field> {
         let (size, fields) = self.named_fields(spec.tag)?;
-        let h = joaat_exact(name);
+        let h = field_hash(name);
         let hit: Vec<Field> = fields
             .into_iter()
             .filter(|f| f.0 == h)

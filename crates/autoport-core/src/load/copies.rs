@@ -24,7 +24,7 @@ use crate::write::czft;
 use crate::write::lncar;
 use crate::write::oasis;
 use crate::write::shared::{self, Room};
-use crate::{load::s21cars, read::cars::valet_roofs};
+use crate::{load::independent, load::s21cars, read::cars::valet_roofs};
 
 pub use crate::write::shared::{Shared, Unsigned, whole_file};
 
@@ -225,6 +225,11 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
             .copied()
             .filter(|c| s21cars::is_s21(c))
             .collect(),
+        independent: kept
+            .iter()
+            .copied()
+            .filter(|c| c.format == Format::OasisIndependent && c.support == Support::Ready)
+            .collect(),
     };
     (added, cars)
 }
@@ -308,8 +313,9 @@ fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Opt
 }
 
 /// The shared files by their path in the package, and the game entries they change: the new cars
-/// read (the s21 cars', a pack's staged handling rows, the car copies') and put in the game's
-/// tables (`shared::tables`).
+/// read (the s21 cars', a pack's staged handling rows, OASIS's independent cars', the car
+/// copies') and put in the game's tables (`shared::tables`), with the independent cars' own
+/// records.
 fn tables(
     game: &mut Game,
     new: &NewCars<'_>,
@@ -320,9 +326,12 @@ fn tables(
         copies,
         s21,
         staged,
+        independent: oasis,
     } = new;
+    let mut records = shared::Files::new();
     let mut cars = s21cars::cars(game, s21, log)?;
     cars.extend(staged.and_then(|c| staged_handling(game, c, log)));
+    cars.extend(independent::cars(game, oasis, &mut records));
     // car copies after the s21 cars
     let mut own = 0;
     for c in copies {
@@ -349,7 +358,9 @@ fn tables(
         added,
         roofs: valet_roofs(game.files(), s21),
     };
-    Ok(shared::tables(game, &cars, room, log)?)
+    let (mut files, changed) = shared::tables(game, &cars, room, log)?;
+    files.append(&mut records);
+    Ok((files, changed))
 }
 
 #[cfg(test)]

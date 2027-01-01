@@ -373,7 +373,7 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
         };
         let record =
             r.ty.strip_prefix(TYPE)
-                .and_then(|h| u32::from_str_radix(h, crate::text::HEX).ok())
+                .and_then(crate::text::hex_u32)
                 .ok_or_else(|| Error::Type(r.ty.clone()))?;
         let record_row = Versions {
             from: theirs[k].xml,

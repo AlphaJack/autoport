@@ -31,6 +31,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
+| [OASIS independent install (`vi-workshop-independent/`)](#oasis-independent-install-vi-workshop-independent) | Add-on | Imperative | none found yet | 🟡 [^independent] |
 | [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
 | [OpenSix Lite car fix (`edits-*.bin`)](#opensix-lite-car-fix-edits-bin) | Replacement | Imperative | [Real Vehicles Pack Car Fix 2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) | 🟡 [^dfx2] |
 | [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html) | 🟡 [^o6veh] |
@@ -65,6 +66,13 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     ([details](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)).
 [^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
     ([details](#oasis-vicar)).
+[^independent]: The car loads with no donor: its models and startup records, its rows of the
+    content list, handling and class sheet, its sounds and its script. The layout its pack's plugin
+    gives it is set in its own record; its boot storage and badges need VISE
+    [#783](https://github.com/letilav0/VISE/issues/783) and
+    [#784](https://github.com/letilav0/VISE/issues/784) and are left out, each named in the log
+    ([details](#oasis-independent-install-vi-workshop-independent)). Built and checked in tests
+    only; not yet tried in the game.
 [^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes are left out
     ([details](#lncarloader-lncarjson)).
 [^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
@@ -1818,6 +1826,59 @@ Also left out: `bindings/lamps.zmt`, which OASIS keeps as compiler evidence, nev
 (`src/features/03-export.js`), and the badges. The two `.dgtex` are new textures (key at +16) that only
 OASIS's own VISE plugin asks the game for, wired by the `.vibadge` table it reads from
 `mods/textures/VI-Workshop/` (`desktop/badges/plugin.cpp`, `metadata.hpp`).
+
+### OASIS independent install (`vi-workshop-independent/`)
+
+Seen in the Subaru WRX STI 2005 (an installer zip, `INSTALL.cmd` copying its `files/` into VODKA's
+folder). PROJECT OASIS's independent install (`desktop/ProfileIndependent.cs`,
+`IndependentUpload.cs`, commit `22079c9`) puts new cars with no donor in
+`mods/stream/vi-workshop-independent/`:
+
+```
+addon/<id>.zft, _hi.zft, _mid.zft   the models
+addon/vm<8 hex>.zmt                 the car's own vehicleinfo record (<8 hex>: the 32-bit name of <id>)
+addon/vg<8 hex>.zmt                 its geometry
+addon/<alias>.zmt                   its vehicleinfostr, hullinfo and handlinginfo, by names OASIS makes
+                                    of the 32-bit names of <id>/<kind>
+vehiclecontent.zmt                  the game's content list, its startup list grown by the 4 records'
+                                    names (not the geometry's)
+vehiclehandling.zmt                 the game's handling table with the car's row appended (the same
+                                    file again as mods/platform/data/vehiclehandling.zmt)
+vehicles_cars_<class>.zmt           the class sheet with the car's rows appended
+```
+
+beside `mods/audio/config/game_common.dat581.rel`, the badges in `mods/textures/VI-Workshop/`, the
+menus (`mods/VIWorkshop/addons.tsv`, `WorkshopSession/VehicleForge/addons.tsv`: id, key, shown
+name), the pack's plugins and its script. The content list's startup list names the car's records
+(OASIS's `StartupNames` reads it).
+
+Autoport reads one component per car of `addon/` that has its three models and its record
+(`read/scan/independent.rs`), shown by the menu's name. `addon/` is staged as add-on files
+(`stream/<pack>/addon/`). Each table beside it is read as the rows it appends to the game's
+(`read/independent.rs`, `write/shared.rs`), not staged whole: the content list's startup list and the
+class sheet's rows are merged by Autoport with the other cars' rows (vise-vfs takes only car names
+for the content list, and no class sheet but the compact one), the handling row by vise-vfs with
+the other cars'. A table that is not the game's with rows appended is left out, logged. The audio
+metadata is read as the sound objects it adds, as the V Cars packs' ([Sound banks](#sound-banks-audiorpf)),
+and the script (`scripts/<name>.luau`, with its `scripts/sounds/`) runs from the package as a pack
+script ([Loose add-on sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)). The menus are
+OASIS's own; Autoport's menu spawns the car.
+
+Its pack's plugins (read with their sources, not run):
+- `subaru-boot.asi` (cut down from Real Garages VI's `rgvi-loadout`, MIT), sent the car by the
+  script's `subaru.boot` event every 2 s: when the car has a boot door, it sets the model info's
+  word at `+0x36C` to the sedans' layout `0x92FF53C0` when it is 0, and sets the loadout and
+  storage bits of the car's lock record. The layout goes in as data: the model field hashed
+  `0x37B841D6` (`+1068` of a model definition, 0 in the car's record; `0x92FF53C0` in 17 of the 34
+  stock sedans on 1.0.2.1, so it looks like where `+0x36C` comes from) is set in the car's own
+  record when it is 0 and the pack ships the plugin (`_0x37B841D6` in the IR, the way vicerpf
+  names a field by its hash). The model field named `layout` (`+256`) is another one; the car's
+  record has the sedans' `0x5633CF1B` there already. The lock record's bits have no file-only way:
+  left out, logged, until VISE [#783](https://github.com/letilav0/VISE/issues/783).
+- `workshop-badges.asi` (OASIS, PolyForm Noncommercial): three hooks that add two new texture keys
+  (the two `.dgtex`, wired by `<id>.vibadge`) to the car's model's texture list. vise-textures
+  serves only keys a model asks for, so both are left out, logged, until VISE
+  [#784](https://github.com/letilav0/VISE/issues/784).
 
 ### AmericasM resource (`resource.toml`)
 

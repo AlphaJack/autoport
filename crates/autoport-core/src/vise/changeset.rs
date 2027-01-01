@@ -277,9 +277,10 @@ fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
     let mut sets = Sets::new();
     let mut loose = Vec::new();
     let props = prop_dirs(files);
+    let startup = startup_dirs(files);
     for f in files {
         let rel = Path::new(&f.rel);
-        if !in_addon(rel) {
+        if !in_addon(rel) || rel.parent().is_some_and(|d| startup.contains(d)) {
             continue;
         }
         let Some(name) = rel.file_name().and_then(|n| n.to_str()) else {
@@ -310,6 +311,41 @@ fn sets(files: &[Staged]) -> (Sets<'_>, Vec<String>) {
         }
     }
     (sets, loose)
+}
+
+/// A new car's own `vehicleinfo` record as PROJECT OASIS's independent install names it: `vm` and
+/// the 32-bit name of the car `stem`.
+#[must_use]
+pub fn startup_record(stem: &str) -> String {
+    format!("vm{:08x}.zmt", joaat(stem))
+}
+
+/// The `addon` folders among `files` with a new car whose own record ([`startup_record`]) is
+/// beside its model: PROJECT OASIS's independent cars, which the game's content list loads by
+/// their startup records, so they need no declaration.
+fn startup_dirs(files: &[Staged]) -> BTreeSet<&Path> {
+    let rels: BTreeSet<String> = files.iter().map(|f| f.rel.to_ascii_lowercase()).collect();
+    let mut out = BTreeSet::new();
+    for f in files {
+        let rel = Path::new(&f.rel);
+        let Some(dir) = rel.parent() else {
+            continue;
+        };
+        let lower = f
+            .rel
+            .rsplit('/')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let Some((stem, ".zft")) = vehicle_of(&lower) else {
+            continue;
+        };
+        let record = format!("{}/{}", dir.to_string_lossy(), startup_record(stem));
+        if in_addon(rel) && rels.contains(&record.to_ascii_lowercase()) {
+            out.insert(dir);
+        }
+    }
+    out
 }
 
 /// Why the set `stem` of `parts` is left out, when it is.
@@ -401,6 +437,26 @@ mod tests {
             .iter()
             .map(|n| staged(&format!("{dir}/addon/{n}")))
             .collect()
+    }
+
+    /// An OASIS independent car (its models and its own record `vm<name>.zmt` beside them, with
+    /// other startup records) needs no declaration and is no refused set; a set beside it still is.
+    #[test]
+    fn an_independent_car_is_neither_declared_nor_refused() {
+        let dir = "stream/w_1/addon";
+        let mut files: Vec<Staged> = ["vi_x.zft", "vi_x_hi.zft", "vi_x_mid.zft", "vsfswk0n1.zmt"]
+            .iter()
+            .map(|n| staged(&format!("{dir}/{n}")))
+            .collect();
+        files.push(staged(&format!("{dir}/{}", startup_record("vi_x"))));
+        assert_eq!(startup_record("vi_subaru_wrx_sti_custom"), "vm62600516.zmt");
+        let d = declare(&files, "autoport");
+        assert!(d.vehicles.is_empty() && d.refused.is_empty(), "{d:?}");
+        files.extend(set("stream/b_2", "mycar", false));
+        files.push(staged("stream/b_2/addon/lone.zmt"));
+        let d = declare(&files, "autoport");
+        assert_eq!(d.vehicles, ["mycar"]);
+        assert_eq!(d.refused.len(), 1, "{d:?}");
     }
 
     #[test]

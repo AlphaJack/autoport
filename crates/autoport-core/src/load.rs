@@ -13,6 +13,7 @@ use crate::{read::memo, read::scan, read::unpack};
 pub mod copies;
 pub mod forge_update;
 pub mod from_game;
+pub mod independent;
 pub mod s21cars;
 
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.

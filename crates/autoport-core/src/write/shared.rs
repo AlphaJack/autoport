@@ -23,16 +23,16 @@ use crate::game;
 use crate::hash::name_hash;
 use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
-use crate::ir::s21::Fragment;
+use crate::ir::s21::{Append, Fragment};
 use crate::ir::vise::{self, Located};
 use crate::ir::{Car, RowSet, TableId, TableRows};
-use crate::names::PartKind;
+use crate::names::{PartKind, STREAM};
 use crate::vise::Staged;
 use crate::write::apply::Serve;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
 use crate::write::gameconfig;
-use crate::write::s21build::psin_diff::Against;
+use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, glow, lists, register};
 use crate::write::{catalogue, valet};
 
@@ -112,8 +112,19 @@ type Whole = BTreeMap<(String, u64, u64), (RowSet, String)>;
 struct Given {
     frags: Vec<Fragment>,
     names: Vec<String>,
+    /// Rows appended to the car list's other lists (an OASIS independent car's startup records).
+    content: Vec<Append>,
+    /// Rows appended to class sheets, by the sheet's name (`vehicles_cars_coupe`).
+    sheets: BTreeMap<String, Vec<Append>>,
     parts: BTreeMap<PartKind, Vec<RowSet>>,
     whole: Whole,
+}
+
+/// `x` put at the end of `l`, unless `l` has it already.
+fn once<T: PartialEq + Clone>(l: &mut Vec<T>, x: &T) {
+    if !l.contains(x) {
+        l.push(x.clone());
+    }
 }
 
 impl Given {
@@ -133,6 +144,10 @@ impl Given {
         for t in &car.shared {
             match (&t.table, &t.rows) {
                 (TableId::Content, RowSet::Names(n)) => self.names.extend(n.iter().cloned()),
+                (TableId::Content, RowSet::PsinAppend(a)) => once(&mut self.content, a),
+                (TableId::ClassSheet(sheet), RowSet::PsinAppend(a)) => {
+                    once(self.sheets.entry(sheet.clone()).or_default(), a);
+                }
                 (
                     TableId::Entry { file, archive, key },
                     rows @ (RowSet::Whole { .. } | RowSet::Diff { .. }),
@@ -197,6 +212,8 @@ pub fn merge(cars: &[Car], log: &mut Vec<String>) -> Merged {
     let Given {
         frags,
         names,
+        content,
+        sheets,
         parts,
         whole,
     } = given;
@@ -204,18 +221,14 @@ pub fn merge(cars: &[Car], log: &mut Vec<String>) -> Merged {
     if !frags.is_empty() || !names.is_empty() {
         out.push(register_edit(frags));
     }
-    if !names.is_empty() {
-        out.push(Edit {
-            at: Target {
-                file: PACKS.to_owned(),
-                archive: SHEETS,
-                key: CONTENT,
-                path: Some(format!("{SHEETS_PATH}/vehiclecontent.zmt")),
-            },
-            virt: Virt::Same,
-            apply: Box::new(move |b: &[u8]| lists::merge(b, &names)),
-        });
+    if !names.is_empty() || !content.is_empty() {
+        out.push(content_edit(names, content));
     }
+    out.extend(
+        sheets
+            .into_iter()
+            .map(|(sheet, rows)| sheet_edit(&sheet, rows)),
+    );
     out.extend(list_edits(&parts));
     out.extend(
         whole
@@ -238,6 +251,44 @@ pub fn merge(cars: &[Car], log: &mut Vec<String>) -> Merged {
         merged.add(&car.shared);
     }
     merged
+}
+
+/// The edit of the car list: the rows appended to its lists (`appends`), then the cars' `names`.
+fn content_edit(names: Vec<String>, appends: Vec<Append>) -> Edit {
+    Edit {
+        at: Target {
+            file: PACKS.to_owned(),
+            archive: SHEETS,
+            key: CONTENT,
+            path: Some(format!("{SHEETS_PATH}/vehiclecontent.zmt")),
+        },
+        virt: Virt::Same,
+        apply: Box::new(move |b: &[u8]| {
+            // the appends first: each wants its list's items at their block's end, where the
+            // names' merge moves the lists it grows
+            if appends.is_empty() {
+                lists::merge(b, &names)
+            } else {
+                let appended = lists::psin_append(b, &appends)?;
+                lists::merge(&appended, &names)
+            }
+        }),
+    }
+}
+
+/// The edit appending `rows` to the class sheet `sheet` (`vehicles_cars_coupe`): found by its
+/// name, in whichever archive of the game holds it.
+fn sheet_edit(sheet: &str, rows: Vec<Append>) -> Edit {
+    Edit {
+        at: Target {
+            file: String::new(),
+            archive: 0,
+            key: name_hash(sheet),
+            path: Some(format!("{STREAM}{sheet}.zmt")),
+        },
+        virt: Virt::Same,
+        apply: Box::new(move |b: &[u8]| lists::psin_append(b, &rows)),
+    }
 }
 
 /// The edit putting `rows` in the entry `at`: the whole entry, or a diff applied to the stock one.
@@ -395,6 +446,12 @@ pub enum Error {
     Pool(#[from] gameconfig::Error),
     #[error("{0}")]
     Czft(#[source] czft::Error),
+    /// The game's table a pack's copy grows does not read.
+    #[error("the game's: {0}")]
+    Stock(#[source] carcopy::Error),
+    /// A pack's copy of a table is not the game's with rows appended.
+    #[error("{0}")]
+    Rows(#[source] s21build::Error),
 }
 
 type R<T> = Result<T, Error>;
@@ -465,7 +522,7 @@ pub fn tables(
         let mut handed = to_vise(game, cars, log);
         for (name, b) in i.tables {
             if !handed.serves(&name) {
-                files.insert(format!("stream/{FOLDER}/{name}"), b);
+                files.insert(staged_path(&name), b);
             }
         }
         files.append(&mut handed.files);
@@ -489,7 +546,7 @@ pub fn tables(
         }
         let loose = game::loose(&e, &raised)?;
         let name = path.rsplit('/').next().unwrap_or(&path);
-        files.insert(format!("stream/{FOLDER}/{name}"), loose.clone());
+        files.insert(staged_path(name), loose.clone());
         files.insert(
             format!("{}/platform/{path}", crate::write::package::OVERRIDES),
             loose,
@@ -513,6 +570,28 @@ pub fn staged_rows(game: &mut Game, pack: &[u8]) -> R<TableRows> {
         pack,
     };
     czft::handling_rows(table).map_err(Error::Czft)
+}
+
+/// The rows a pack's copy `pack` of the game's table at `path` appends, as an `S21PSIN1` fragment.
+///
+/// The copy is the game's table with rows appended: an OASIS independent car's content list,
+/// handling table or class sheet.
+///
+/// # Errors
+/// The game's table does not read, or `pack` is not it with rows appended.
+pub fn appended_rows(game: &mut Game, path: &str, pack: &[u8]) -> R<Append> {
+    let (_, stock) = game.stock_forms(path).map_err(Error::Stock)?;
+    let table = Against {
+        stock: &stock,
+        pack,
+    };
+    psin_fragment(table).map_err(Error::Rows)
+}
+
+/// The path in the package of a file `name` staged with the shared tables.
+#[must_use]
+pub fn staged_path(name: &str) -> String {
+    format!("stream/{FOLDER}/{name}")
 }
 
 /// The tables vise-vfs merges at its start, as rows rather than whole; the register as one fragment.
@@ -756,7 +835,11 @@ pub fn staged_in(dir: &Path, files: &Files) -> Vec<Staged> {
 }
 
 #[cfg(test)]
-mod tests {
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "`pub(crate)`: a car's appended rows, for the golden scenario"
+)]
+pub(crate) mod tests {
     use super::*;
     use crate::read::formats::s21::diff as s21_diff;
 
@@ -817,6 +900,73 @@ mod tests {
         let line = with_glow(&glow(ADDED.to_vec(), vec![bar(7, 0, 1)]), &mut refused);
         assert!(line.contains("nothing touched"), "{line}");
         assert_eq!(refused[0].1, RowSet::PsinAppend(stock));
+    }
+
+    /// An `S21PSIN1` append of one more car, `bcps`, to the made-up car list's cars (block 4 at
+    /// 64), as `psin_diff`'s tests build it.
+    pub(crate) fn one_more() -> Append {
+        let mut f = crate::ir::s21::APPEND_MAGIC.to_vec();
+        for v in [1u32, 1, 1, 0, 0, 8] {
+            f.extend(v.to_le_bytes());
+        }
+        f.extend([0u8; 8]);
+        for v in [0u32, 0, 0, 0, 4, 64, 16, 1] {
+            f.extend(v.to_le_bytes());
+        }
+        f.extend(b"bcps\0\0\0\0\0\0\0\0\0\0\0\x84");
+        f.extend(0u32.to_le_bytes());
+        crate::read::formats::s21::append(&f).unwrap()
+    }
+
+    /// Rows a car appends to the car list go in before the cars' names; those of a class sheet in
+    /// that sheet, found by its name.
+    #[test]
+    fn appended_rows_of_the_car_list_and_a_class_sheet() {
+        use crate::ir::{Kind, Origin, TableRows};
+        use crate::write::s21build::lists::tests::car_list;
+        let stock = car_list();
+        let edit = content_edit(vec!["zed".to_owned()], vec![one_more()]);
+        let out = (edit.apply)(&stock).unwrap();
+        assert_eq!(lists::names(&out).unwrap(), ["fast", "bcps", "zed"]);
+        let mut car = Car::new(
+            "wrx",
+            Kind::AddOn { donor: None },
+            Origin {
+                format: None,
+                path: "p".into(),
+                label: "wrx".into(),
+                pack: String::new(),
+            },
+        );
+        for table in [
+            TableId::Content,
+            TableId::ClassSheet("vehicles_cars_coupe".into()),
+        ] {
+            car.shared.push(TableRows {
+                table,
+                rows: RowSet::PsinAppend(one_more()),
+            });
+        }
+        let merged = merge(&[car.clone(), car], &mut Vec::new());
+        let paths: Vec<Option<&str>> = (merged.edits.iter())
+            .map(|e| e.at.path.as_deref())
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                Some(format!("{SHEETS_PATH}/vehiclecontent.zmt").as_str()),
+                Some("stream/vehicles_cars_coupe.zmt"),
+            ]
+        );
+        let mut edits = merged.edits.into_iter();
+        let content = edits.next().unwrap();
+        // the same rows of two cars go in once
+        let out = (content.apply)(&stock).unwrap();
+        assert_eq!(lists::names(&out).unwrap(), ["fast", "bcps"]);
+        let sheet = edits.next().unwrap();
+        assert_eq!(sheet.at.key, name_hash("vehicles_cars_coupe"));
+        let out = (sheet.apply)(&stock).unwrap();
+        assert_eq!(lists::names(&out).unwrap(), ["fast", "bcps"]);
     }
 
     #[test]

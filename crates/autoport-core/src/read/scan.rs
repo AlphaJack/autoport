@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 mod deltas;
 mod generators;
 mod hazey_sound;
+pub mod independent;
 mod lncar;
 mod names;
 mod opensix_packs;
@@ -259,6 +260,9 @@ pub fn scan_with(
         }
     }
     for s in stream_roots {
+        if independent::read(fs, &mut pack, &s) {
+            continue;
+        }
         let staged = copy.as_ref().and_then(|c| staged::mirror(fs, root, c, &s));
         read_stream(fs, &mut pack, &s, staged);
     }

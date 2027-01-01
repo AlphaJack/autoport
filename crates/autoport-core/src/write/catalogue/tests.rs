@@ -725,6 +725,38 @@ fn sets_values_in_a_model_record_of_another_file() {
     assert!(matches!(e, Error::RowSize { .. }), "{e}");
 }
 
+/// A key field named as vicerpf writes one whose name is not known (`_0x` and its hash) is found
+/// by that hash; a car's own record takes model-row keys, read back by the same name.
+#[test]
+fn a_field_by_its_hash_in_a_car_s_own_record() {
+    let t = synthetic(0);
+    let field = format!("_0x{:08X}", joaat_exact("layout"));
+    // `donor1`'s and `other`'s
+    assert_eq!(own_hashes(&t, &field).unwrap(), [0, 0x1A]);
+    let set = |value| Set {
+        rows: Rows::Model,
+        field: field.clone(),
+        value,
+    };
+    let out = set_own(&t, &[set(Value::Hash(0x92FF_53C0))]).unwrap();
+    assert_eq!(own_hashes(&out, &field).unwrap(), [0x92FF_53C0; 2]);
+    assert_eq!(own_hashes(&out, "layout").unwrap(), [0x92FF_53C0; 2]);
+    let model = vehicle(&out, "donor1").unwrap().model;
+    assert_eq!(u32_at(&model, LAYOUT_AT).unwrap(), 0x92FF_53C0);
+    assert!(matches!(
+        set_own(&t, &[set(Value::I32(1))]),
+        Err(Error::FieldKind { .. })
+    ));
+    let other = Set {
+        field: "_0xZZZZZZZZ".into(),
+        ..set(Value::Hash(1))
+    };
+    assert!(matches!(
+        set_own(&t, &[other]),
+        Err(Error::NamedField { .. })
+    ));
+}
+
 /// Add-ons whose rows vise-vfs's clone gives as the fragment has them are clone rows; the others,
 /// with why, keep their rows in the fragment.
 #[test]

@@ -8,6 +8,7 @@ pub mod czft;
 pub mod forge;
 pub mod formats;
 pub mod from_game;
+pub mod independent;
 pub mod memo;
 pub mod rows;
 pub mod s21cars;

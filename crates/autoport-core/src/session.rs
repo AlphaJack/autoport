@@ -138,6 +138,8 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     let mut packs = crate::load::load_packs(host, cars, cache);
     // package updates read over the packages they update
     crate::load::forge_update::pair(host, &mut packs);
+    // what OASIS's independent cars need of VISE that it has not
+    crate::load::independent::left_out(host, &packs);
     let mut log = game.map_or_else(Vec::new, |t| {
         crate::load::rebuild_decoded(host, &mut packs, t, cache)
     });

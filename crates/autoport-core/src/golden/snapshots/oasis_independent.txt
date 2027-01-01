@@ -1,0 +1,172 @@
+# start 1
+## log
+[warn +0.00s] wrx [OASIS independent install] vi_wrx: subaru-boot.asi: its boot storage left out; needs a VISE call that turns on a vehicle's boot storage (its loadout and storage bits, which the plugin sets in the game's memory); the script's events to it go unanswered
+[warn +0.00s] wrx [OASIS independent install] vi_wrx: vi_wrx.vibadge: its 2 badge texture(s) left out; needs vise-textures to serve new texture keys a model asks for (OASIS's workshop-badges.asi hooks the game's texture lookups for them)
+[info +0.00s] vi_wrx: vehiclecontent.zmt: its rows read as those it appends to the game's table
+[warn +0.00s] vi_wrx: vehicles_cars_coupe.zmt: left out; the game's: the game has no vehicles_cars_coupe.zmt
+[warn +0.00s] vi_wrx: its layout of subaru-boot.asi left out; its own record: 0 model fields named _0x37B841D6
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 372 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == wrx
+[info +0.00s]   [OASIS independent install] WRX 2005 -> loads
+[info +0.00s]       adds: vi_wrx
+[info +0.00s]       PROJECT OASIS independent car, no donor: its models and startup records as add-on files, its rows of the game's tables it ships whole read as row changes of the game's (vm62bcebb6.zmt)
+[info +0.00s]   Windows plugins, not loaded: subaru-boot.asi
+[info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+[info +0.00s] package: 10 files in 1 packages; unchanged false, disabled false, linked 10, copied 0
+[info +0.00s] wrx: 1 VISE script(s) run from the package (vi_wrx.luau), with 0 file(s) they load in assets/wrx_0b2318c6/ and 0 prop(s) in stream/wrx_0b2318c6/addon/
+[info +0.00s] add-on vi_wrx shown None of wrx
+## package
+packages/autoport/.autoport-stamp
+    {"description":"10 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/wrx_0b2318c6/addon/vi_wrx.zft	11	0
+    stream/wrx_0b2318c6/addon/vi_wrx_hi.zft	14	0
+    stream/wrx_0b2318c6/addon/vi_wrx_mid.zft	15	0
+    stream/wrx_0b2318c6/addon/vm62bcebb6.zmt	5264	0
+    stream/wrx_0b2318c6/addon/vsfswk0n1.zmt	23	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	372	0
+    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_pack_wrx_0b2318c6_1.luau	581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_pack_wrx_0b2318c6_1.luau 97 581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
+packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+packages/autoport/scripts/main.luau 3369 700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx.zft 11 607a727b879cdbb3e4a23d7bf81b07fb6d0dd477f72b9fdb9b55315448eb7a32
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx_hi.zft 14 7b97bed5632170881e805c1a8fb19f2737ec8c31d7221ef1a8a7a5cd33d72494
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx_mid.zft 15 c36edb0b0ed60cb61c655ec78f12ee98f1e2cff85d20a8197c641a72d6698640
+packages/autoport/stream/wrx_0b2318c6/addon/vm62bcebb6.zmt 5264 24623824d9c11b12d72b392acefbfe78af4fd951f87014ec0a505a75e50f7e9a
+packages/autoport/stream/wrx_0b2318c6/addon/vsfswk0n1.zmt 23 76c7f74e23216b189fac2d926c637e0edca797fd09c1a57c70a5e3e99b3e8e90
+packages/autoport/vise.mod.json 193 cc78666b7f4c3948373e6587d0a7a9b9889161c921c46b20a7324bf083fe1917
+    {
+      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "OASIS independent install",
+      "kind": "addon",
+      "label": "WRX 2005",
+      "model": "vi_wrx",
+      "pack": "wrx",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[warn +0.00s] wrx [OASIS independent install] vi_wrx: subaru-boot.asi: its boot storage left out; needs a VISE call that turns on a vehicle's boot storage (its loadout and storage bits, which the plugin sets in the game's memory); the script's events to it go unanswered
+[warn +0.00s] wrx [OASIS independent install] vi_wrx: vi_wrx.vibadge: its 2 badge texture(s) left out; needs vise-textures to serve new texture keys a model asks for (OASIS's workshop-badges.asi hooks the game's texture lookups for them)
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 372 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == wrx
+[info +0.00s]   [OASIS independent install] WRX 2005 -> loads
+[info +0.00s]       adds: vi_wrx
+[info +0.00s]       PROJECT OASIS independent car, no donor: its models and startup records as add-on files, its rows of the game's tables it ships whole read as row changes of the game's (vm62bcebb6.zmt)
+[info +0.00s]   Windows plugins, not loaded: subaru-boot.asi
+[info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
+[info +0.00s] package: 10 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] wrx: 1 VISE script(s) run from the package (vi_wrx.luau), with 0 file(s) they load in assets/wrx_0b2318c6/ and 0 prop(s) in stream/wrx_0b2318c6/addon/
+[info +0.00s] add-on vi_wrx shown None of wrx
+## package
+packages/autoport/.autoport-stamp
+    {"description":"10 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/wrx_0b2318c6/addon/vi_wrx.zft	11	0
+    stream/wrx_0b2318c6/addon/vi_wrx_hi.zft	14	0
+    stream/wrx_0b2318c6/addon/vi_wrx_mid.zft	15	0
+    stream/wrx_0b2318c6/addon/vm62bcebb6.zmt	5264	0
+    stream/wrx_0b2318c6/addon/vsfswk0n1.zmt	23	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	372	0
+    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_pack_wrx_0b2318c6_1.luau	581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_pack_wrx_0b2318c6_1.luau 97 581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
+packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+packages/autoport/scripts/main.luau 3369 700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx.zft 11 607a727b879cdbb3e4a23d7bf81b07fb6d0dd477f72b9fdb9b55315448eb7a32
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx_hi.zft 14 7b97bed5632170881e805c1a8fb19f2737ec8c31d7221ef1a8a7a5cd33d72494
+packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx_mid.zft 15 c36edb0b0ed60cb61c655ec78f12ee98f1e2cff85d20a8197c641a72d6698640
+packages/autoport/stream/wrx_0b2318c6/addon/vm62bcebb6.zmt 5264 24623824d9c11b12d72b392acefbfe78af4fd951f87014ec0a505a75e50f7e9a
+packages/autoport/stream/wrx_0b2318c6/addon/vsfswk0n1.zmt 23 76c7f74e23216b189fac2d926c637e0edca797fd09c1a57c70a5e3e99b3e8e90
+packages/autoport/vise.mod.json 193 cc78666b7f4c3948373e6587d0a7a9b9889161c921c46b20a7324bf083fe1917
+    {
+      "description": "10 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "OASIS independent install",
+      "kind": "addon",
+      "label": "WRX 2005",
+      "model": "vi_wrx",
+      "pack": "wrx",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

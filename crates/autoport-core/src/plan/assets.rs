@@ -154,6 +154,11 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         Format::ViseStream => !scan::is_v_resource(fs, f),
         // Czft's loader serves its folder's models and other game files by name, but `new/`
         Format::CzftReplace => scan::carloader_serves(rel) && !scan::names_part(rel, "new"),
+        // OASIS's independent cars: their own files; the tables beside them go in as their rows
+        // (`read/independent.rs`)
+        Format::OasisIndependent => rel
+            .parent()
+            .is_some_and(|p| p.as_os_str().eq_ignore_ascii_case(scan::independent::ADDON)),
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => rel.parent() == Some(Path::new("")) && scan::is_resource(fs, f),
         // A VISE package's patches (its `stream/` and `textures/` are components of their own).
@@ -256,8 +261,8 @@ fn is_handling(rel: &[String]) -> bool {
             .all(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
-/// Whether the component's files go in the package (a ready vise-vfs or carloader folder, or
-/// resources rebuilt for it).
+/// Whether the component's files go in the package (a ready vise-vfs or carloader folder, the
+/// files of an OASIS independent car, or resources rebuilt for it).
 #[must_use]
 pub fn stages(c: &Component) -> bool {
     c.support == Support::Ready
@@ -270,6 +275,7 @@ pub fn stages(c: &Component) -> bool {
                     | Format::ViseTextures
                     | Format::MountedFiles
                     | Format::VisePackage
+                    | Format::OasisIndependent
             ))
 }
 

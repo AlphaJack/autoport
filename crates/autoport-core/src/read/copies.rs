@@ -343,19 +343,22 @@ pub(crate) fn staged_handling(fs: &dyn Files, c: &Component) -> Option<PathBuf> 
     fs.is_file(&path).then_some(path)
 }
 
-/// The kept components with new cars: car copies (and packs of models with no car mod), s21
-/// cars, and the one whose pack's plugin's copy of its shared files is used
-/// ([`crate::model::StagedCopy::chosen`]).
+/// The kept components with new cars.
+///
+/// Car copies (and packs of models with no car mod), s21 cars, the one whose pack's plugin's copy
+/// of its shared files is used ([`crate::model::StagedCopy::chosen`]), and OASIS's independent
+/// cars.
 #[derive(Debug)]
 pub struct NewCars<'a> {
     pub copies: Vec<&'a Component>,
     pub s21: Vec<&'a Component>,
     pub staged: Option<&'a Component>,
+    pub independent: Vec<&'a Component>,
 }
 
 /// What the new cars' shared tables are made from, to tell whether their cache is current: the
-/// game's files in `game_dir`, the models `added`, and the stamps of `cars`' builds and of the
-/// pack's copy of the handling list.
+/// game's files in `game_dir`, the models `added`, the stamps of `cars`' builds and of the pack's
+/// copy of the handling list, and the files of the independent cars with their boot plugins.
 pub(crate) fn shared_inputs(
     fs: &dyn Files,
     game_dir: &Path,
@@ -366,6 +369,7 @@ pub(crate) fn shared_inputs(
         copies,
         s21,
         staged,
+        independent,
     } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -382,6 +386,13 @@ pub(crate) fn shared_inputs(
     inputs.push_str(&crate::read::s21cars::stamps(fs, s21));
     let handling = (staged.iter()).filter_map(|c| c.staged.as_ref().map(scan::staged::handling));
     inputs.push_str(&file_stamps(fs, handling));
+    // an independent car's tables and record, and the plugin that gives it its layout
+    let own = (independent.iter()).flat_map(|c| {
+        let mut paths = crate::files::files_under(fs, &c.path);
+        paths.extend(scan::independent::boot_plugin(fs, c));
+        paths
+    });
+    inputs.push_str(&file_stamps(fs, own));
     inputs
 }
 
