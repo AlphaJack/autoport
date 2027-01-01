@@ -69,7 +69,9 @@ pub fn parts(car: &Car) -> Parts {
     for t in &car.shared {
         let bytes = match &t.rows {
             RowSet::PsinAppend(a) => Some(a.encode()),
-            RowSet::Merged(b) => Some(b.clone()),
+            RowSet::Walk(w) => Some(w.encode().to_vec()),
+            RowSet::Tints(text) => Some(text.as_bytes().to_vec()),
+            RowSet::RigItems(b) => Some(b.clone()),
             _ => None,
         };
         match (s21_kind(&t.table, &t.rows), bytes) {
@@ -196,6 +198,29 @@ impl Fragment {
             out.extend(p.block.to_le_bytes());
             out.extend(p.at.to_le_bytes());
         }
+        out
+    }
+}
+
+/// The size of a walk entry (`.s21walk`): its key, then its value, a `u64` each.
+pub const WALK_ENTRY: usize = 16;
+
+/// A walk list entry (`.s21walk`), decoded: `read/formats/s21.rs` `walk` decodes it, and
+/// `s21build::register::walk_merge` adds it by its key, the first entry of a key kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WalkEntry {
+    pub key: u64,
+    pub value: u64,
+}
+
+impl WalkEntry {
+    /// The entry as the walk list holds it.
+    #[must_use]
+    pub fn encode(self) -> [u8; WALK_ENTRY] {
+        let mut out = [0; WALK_ENTRY];
+        let (key, value) = out.split_at_mut(size_of::<u64>());
+        key.copy_from_slice(&self.key.to_le_bytes());
+        value.copy_from_slice(&self.value.to_le_bytes());
         out
     }
 }
