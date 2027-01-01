@@ -13,27 +13,21 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::{joaat, name64};
 
-use crate::files::Files;
+use crate::ir::Renaming;
 use crate::ir::s21::Fragment;
 use crate::ir::{RowSet, TableId, TableRows};
-use crate::names::{MetaTag, PatchKey};
-use crate::read::register::{self, Reg, Renaming};
-use crate::read::table_diff::{self, Change, List, Step, Versions};
+pub use crate::names::CZFT_CATALOGUE as CATALOGUE;
+use crate::names::{CZFT_HANDLING as HANDLING, MetaTag, PatchKey};
 use crate::write::bikepack;
+use crate::write::register::{self, Reg};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
+use crate::write::table_diff::{self, Change, List, Step, Versions};
 
-/// The installer's handling table and vehicle catalogue, next to the car's folder.
-const HANDLING: &str = "vehiclehandling.zmt";
-pub const CATALOGUE: &str = "merged.zmt";
-/// The car's settings in its folder, and the one naming its group.
-const CAR_TXT: &str = "car.txt";
-const GROUP: &str = "group";
 /// The class file, for messages.
 const CLASS: &str = "the class file";
 /// The class item fields that are set: the lamp points and the box (`bikepack.rs`).
@@ -82,46 +76,6 @@ impl std::error::Error for Error {}
 impl From<table_diff::Error> for Error {
     fn from(e: table_diff::Error) -> Self {
         Self::Diff(e)
-    }
-}
-
-/// The installer's tables next to a car's folder that are read, each when the pack has it.
-#[derive(Debug, Default)]
-pub struct Tables {
-    pub handling: Option<PathBuf>,
-    pub catalogue: Option<PathBuf>,
-    /// The class file of the car's group (`car.txt` `group=`).
-    pub class: Option<PathBuf>,
-}
-
-impl Tables {
-    #[must_use]
-    pub fn paths(&self) -> Vec<PathBuf> {
-        (self
-            .handling
-            .iter()
-            .chain(&self.catalogue)
-            .chain(&self.class))
-        .cloned()
-        .collect()
-    }
-}
-
-/// The installer's tables next to the car's folder `dir`.
-#[must_use]
-pub fn tables(fs: &dyn Files, dir: &Path) -> Tables {
-    let Some(up) = dir.parent() else {
-        return Tables::default();
-    };
-    let there = |p: PathBuf| Some(p).filter(|p| fs.is_file(p));
-    let text = fs.read_string(&dir.join(CAR_TXT)).unwrap_or_default();
-    let group = crate::read::scan::CarTxt(&text).get(GROUP);
-    Tables {
-        handling: there(up.join(HANDLING)),
-        catalogue: there(up.join(CATALOGUE)),
-        class: group
-            .filter(|g| !g.contains(['/', '\\']) && !g.contains(".."))
-            .and_then(|g| there(up.join(format!("{}.zmt", g.to_ascii_lowercase())))),
     }
 }
 

@@ -10,7 +10,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io;
-use std::num::{ParseIntError, TryFromIntError};
+use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar;
@@ -20,12 +20,11 @@ use crate::cache::Cache;
 use crate::error::{self, FileError};
 use crate::files::{Host, Op};
 use crate::ir::Format;
+use crate::ir::Renaming;
 use crate::ir::vise::{self, Located};
 use crate::ir::{Asset, Base, Car, Kind, Named, Origin, RowSet, Rows, TableRows};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
-use crate::plan::Plan;
-use crate::read::formats::{opensix_pack, s21, vicerpf};
-use crate::read::register::Renaming;
+use crate::read::formats::{opensix_pack, s21};
 use crate::read::rows;
 use crate::vise::{Staged, changeset::CarFile};
 use crate::write::apply::Serve;
@@ -33,15 +32,15 @@ use crate::write::bikepack;
 use crate::write::carcopy::{self, Game};
 use crate::write::catalogue;
 use crate::write::czft;
+use crate::write::lncar;
 use crate::write::multivia;
 use crate::write::oasis;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::valet;
 use crate::{
-    game, hash, read::scan, read::unpack, write::gameconfig, write::s21cars, write::shared,
+    game, hash, load::s21cars, read::scan, read::unpack, write::gameconfig, write::shared,
 };
 
-mod lncar;
 mod sources;
 use sources::{folder_files, mod_files, no_car_mod, read_files, write_files};
 
@@ -52,7 +51,6 @@ pub enum Error {
     Car(carcopy::Error),
     Archives(game::Error),
     Unpack(unpack::Error),
-    Vicerpf(vicerpf::Error),
     Pool(gameconfig::Error),
     S21(s21cars::Error),
     Oasis(oasis::Error),
@@ -61,8 +59,9 @@ pub enum Error {
     Czft(czft::Error),
     Multivia(multivia::Error),
     OpenSix(opensix_pack::Error),
-    Lncar(crate::read::formats::lncar::Error),
+    Lncar(lncar::Error),
     Catalogue(catalogue::Error),
+    Rows(rows::Error),
     File(FileError),
     /// A file of the cache can't be read or written.
     Io(io::Error),
@@ -73,14 +72,8 @@ pub enum Error {
         name: String,
         source: io::Error,
     },
-    NoListe,
-    /// A `liste.txt` line names an entry `modifs.zip` does not have.
-    NoZipEntry {
-        path: String,
-        entry: String,
-    },
-    /// A size does not fit in memory.
-    Size(TryFromIntError),
+    /// A `liste.txt` diff reaches outside its source.
+    Diff,
     /// `car copy` did not make a file the list names.
     NotMade(String),
     /// `car copy` made other bytes than the list's diff is for.
@@ -101,7 +94,6 @@ impl fmt::Display for Error {
             Self::Car(e) => write!(f, "{e}"),
             Self::Archives(e) => write!(f, "{e}"),
             Self::Unpack(e) => write!(f, "{e}"),
-            Self::Vicerpf(e) => write!(f, "{e}"),
             Self::Pool(e) => write!(f, "{e}"),
             Self::S21(e) => write!(f, "{e}"),
             Self::Oasis(e) => write!(f, "{e}"),
@@ -112,13 +104,12 @@ impl fmt::Display for Error {
             Self::OpenSix(e) => write!(f, "{e}"),
             Self::Lncar(e) => write!(f, "{e}"),
             Self::Catalogue(e) => write!(f, "{e}"),
+            Self::Rows(e) => write!(f, "{e}"),
             Self::File(e) => write!(f, "{e}"),
             Self::Io(e) => write!(f, "{e}"),
             Self::NoDonor => f.write_str("no donor"),
             Self::ZipEntry { name, source } => write!(f, "{name}: {source}"),
-            Self::NoListe => f.write_str("no liste.txt"),
-            Self::NoZipEntry { path, entry } => write!(f, "{path}: no {entry} in modifs.zip"),
-            Self::Size(e) => write!(f, "{e}"),
+            Self::Diff => f.write_str("a diff reaches outside its source"),
             Self::NotMade(path) => write!(f, "{path}: car copy did not make it"),
             Self::OtherBytes(path) => write!(f, "{path}: car copy made other bytes"),
             Self::NotGameBytes(path) => {
@@ -151,12 +142,6 @@ impl From<unpack::Error> for Error {
     }
 }
 
-impl From<vicerpf::Error> for Error {
-    fn from(e: vicerpf::Error) -> Self {
-        Self::Vicerpf(e)
-    }
-}
-
 impl From<gameconfig::Error> for Error {
     fn from(e: gameconfig::Error) -> Self {
         Self::Pool(e)
@@ -166,6 +151,12 @@ impl From<gameconfig::Error> for Error {
 impl From<s21cars::Error> for Error {
     fn from(e: s21cars::Error) -> Self {
         Self::S21(e)
+    }
+}
+
+impl From<lncar::Error> for Error {
+    fn from(e: lncar::Error) -> Self {
+        Self::Lncar(e)
     }
 }
 
@@ -205,7 +196,7 @@ pub fn whole_file(rel: &str) -> Option<&str> {
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", crate::read::memo::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", crate::files::file_stamps(fs, paths))
 }
 
 fn game_paths(game_dir: &Path) -> Vec<PathBuf> {
@@ -238,7 +229,7 @@ pub fn build(
                 vec![c.path.clone()]
             });
             if c.format == Format::CzftAddon {
-                paths.extend(czft::tables(host, &c.path).paths());
+                paths.extend(crate::read::czft::tables(host, &c.path).paths());
             }
             let inputs = stamp(host, &paths);
             if host
@@ -398,18 +389,16 @@ fn own_names(fs: &dyn crate::files::Files, out: &Path) -> Vec<u32> {
     text.lines().filter_map(|l| l.parse().ok()).collect()
 }
 
-/// Each kept car copy's catalogue inputs into `stock`, from its built car (`built_car`).
+/// Each kept (load order) car copy's catalogue inputs into `stock`, from its built car (`built_car`).
 ///
 /// The donor of rows it clones, whether it has its own handling row to link ([`catalogue::AddOn::handling`]), and
 /// its own catalogue values ([`catalogue::AddOn::sets`]).
 pub fn catalogue_inputs(
     fs: &dyn crate::files::Files,
-    packs: &[Pack],
-    plan: &Plan,
+    kept: &[&Component],
     stock: &mut catalogue::Stock,
 ) {
-    for at in &plan.kept {
-        let c = &packs[at.pack].components[at.component];
+    for c in kept {
         let (Some(copy), Some(built)) = (&c.copy, &c.built) else {
             continue;
         };
@@ -465,13 +454,8 @@ pub struct Unsigned {
 /// The package folder the shared files go in.
 const FOLDER: &str = "_shared";
 
-/// The models the kept components add (sorted, once each), and the components that are new cars.
-fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
-    let kept: Vec<&Component> = plan
-        .kept
-        .iter()
-        .map(|at| &packs[at.pack].components[at.component])
-        .collect();
+/// The models the `kept` components add (sorted, once each), and the components that are new cars.
+fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
     let mut added: Vec<&str> = kept.iter().flat_map(|c| c.add_names()).collect();
     added.sort_unstable();
     added.dedup();
@@ -492,18 +476,14 @@ fn new_cars<'a>(packs: &'a [Pack], plan: &Plan) -> (Vec<&'a str>, NewCars<'a>) {
     (added, cars)
 }
 
-/// Puts the kept car-copy components in the game's tables together, and raises the vehicle model
-/// pool to the stock size plus every model kept components add. Written to `cache/carcopy/shared`.
+/// Puts the kept car-copy components in the game's tables together.
+///
+/// Raises the vehicle model pool to the stock size plus every model the `kept` components (load
+/// order) add. Written to `cache/carcopy/shared`.
 #[must_use]
-pub fn shared(
-    host: &dyn Host,
-    packs: &[Pack],
-    plan: &Plan,
-    game_dir: &Path,
-    cache: Cache<'_>,
-) -> Shared {
+pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
     let mut out = Shared::default();
-    let (added, cars) = new_cars(packs, plan);
+    let (added, cars) = new_cars(kept);
     if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() {
         return out;
     }
@@ -603,7 +583,7 @@ fn shared_inputs(
         stamp(fs, &game_paths(game_dir)),
         added.join(" ")
     );
-    inputs.push_str(&crate::read::memo::file_stamps(
+    inputs.push_str(&crate::files::file_stamps(
         fs,
         s21cars::game_files().map(|f| game_dir.join(f)),
     ));
@@ -612,7 +592,7 @@ fn shared_inputs(
     }
     inputs.push_str(&s21cars::stamps(fs, s21));
     let handling = (staged.iter()).filter_map(|c| c.staged.as_ref().map(scan::staged::handling));
-    inputs.push_str(&crate::read::memo::file_stamps(fs, handling));
+    inputs.push_str(&crate::files::file_stamps(fs, handling));
     inputs
 }
 
@@ -834,7 +814,10 @@ fn built_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car
         .and_then(|m| crate::read::forge::catalogue(&m).ok());
     car.catalogue.fields = sets.unwrap_or_default();
     if c.format == Format::Lncar {
-        car.catalogue.fields = lncar::catalogue_sets(fs, &c.path);
+        car.catalogue.fields = match c.copy.as_ref().map(|k| &k.source) {
+            Some(CopySource::Lncar(manifest)) => lncar::catalogue_sets(manifest),
+            _ => Vec::new(),
+        };
     }
     Ok(car)
 }
@@ -848,11 +831,11 @@ fn copy_car(fs: &dyn crate::files::Files, c: &Component, built: &Path) -> R<Car>
     let wanted: Vec<Named> = car
         .assets
         .iter()
-        .filter(|n| !n.name.starts_with(rows::STREAM))
+        .filter(|n| !n.name.starts_with(crate::names::STREAM))
         .cloned()
         .collect();
     let files = carcopy::read_assets(fs, &wanted)?;
-    rows::vicerpf(&mut car, &files).map_err(|e| Error::Car(e.into()))?;
+    rows::vicerpf(&mut car, &files).map_err(Error::Rows)?;
     Ok(car)
 }
 
@@ -994,7 +977,7 @@ fn tables(
         files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
-    let roofs = valet::roofs(game.files(), s21);
+    let roofs = crate::read::cars::valet_roofs(game.files(), s21);
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;
         if added > 0 {

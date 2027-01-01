@@ -1,7 +1,8 @@
 //! `LNcarLoader`'s add-ons: `lncar.json` with `baseCar` is a car copy of that stock car with the
-//! models the manifest names, built at start (`write/copies/lncar.rs`).
+//! models the manifest names, built at start (`write/lncar.rs`).
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use super::COPY;
 use super::names::lower_name;
@@ -40,7 +41,7 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
     c.sound = car.audio.clone().filter(|a| !a.is_empty());
     c.notes.extend(car.left_out_lines());
     let on = car.enabled && switches.is_none_or(|s| s.on(&car.name));
-    c.support = match &car.donor {
+    c.support = match car.donor.clone() {
         None => Support::Refused(Refusal::NoLncarDonor),
         Some(_) if !on => Support::Refused(Refusal::LncarOff),
         Some(donor) => {
@@ -48,8 +49,8 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
             c.copy = Some(CarCopy {
                 name: car.name.clone(),
                 shown: car.shown.clone(),
-                donor: Some(donor.clone()),
-                source: CopySource::Lncar,
+                donor: Some(donor),
+                source: CopySource::Lncar(Arc::new(car)),
             });
             Support::Planned(COPY)
         }

@@ -11,8 +11,8 @@ use base64::Engine as _;
 use base64::alphabet;
 use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 
+use crate::hash::sha256 as digest;
 use crate::names::CarJsonKey as Key;
 use crate::text::{SHA_LEN, hex_bytes, hex32};
 
@@ -353,11 +353,6 @@ pub fn join(piece: Piece, bytes: &[u8], out: &mut Vec<u8>) -> Result<(), Error> 
         return Err(Error::TooBig(at));
     }
     Ok(())
-}
-
-/// The SHA-256 of `b`.
-pub(crate) fn digest(b: &[u8]) -> Sha {
-    Sha256::digest(b).into()
 }
 
 /// Changes the joined pieces of `t` into the table, every change and the result checked.

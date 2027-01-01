@@ -17,19 +17,26 @@ use crate::names::{HandlingName, MetaFile};
 
 pub mod audio;
 pub mod catalogue;
+pub mod ctex;
+pub mod dfx2;
 pub mod engine;
 pub mod glow;
+pub mod installer;
 pub mod lamps;
+pub mod lncar;
 mod name;
+pub mod opensix;
 pub mod parts;
 pub mod recipe;
 pub mod runtime;
 pub mod s21;
+pub mod s21car;
 pub mod script;
 mod source;
+pub mod valet;
 pub mod vise;
 
-pub use name::ModelName;
+pub use name::{ModelName, Renaming};
 pub use source::{DataRef, FileStock, Format, Range};
 
 /// A value of a handling record, by its record type and the field's path in it

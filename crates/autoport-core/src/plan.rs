@@ -147,6 +147,23 @@ impl Plan {
             .map_or(&mut [], Vec::as_mut_slice)
     }
 
+    /// The cars of the components `ats`, each to change, in their order (`ats` apart).
+    pub fn cars_of_mut(&mut self, ats: &[At]) -> Vec<&mut [Car]> {
+        let mut all: BTreeMap<(usize, usize), &mut Vec<Car>> = (self.cars.iter_mut().enumerate())
+            .flat_map(|(p, of)| {
+                of.iter_mut()
+                    .enumerate()
+                    .map(move |(c, cars)| ((p, c), cars))
+            })
+            .collect();
+        ats.iter()
+            .map(|at| {
+                all.remove(&(at.pack, at.component))
+                    .map_or_default(Vec::as_mut_slice)
+            })
+            .collect()
+    }
+
     /// The byte ranges of component `at`'s cars.
     pub fn raw(&self, at: At) -> impl Iterator<Item = &Range> {
         self.cars(at).iter().flat_map(|car| &car.raw)

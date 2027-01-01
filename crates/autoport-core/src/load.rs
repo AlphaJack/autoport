@@ -5,7 +5,12 @@ use crate::files::{Files, Host};
 use crate::ir::{Format, Range};
 use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
+use crate::read::formats::ctex::game_pools;
 use crate::{hash, read::memo, read::scan, read::unpack};
+
+pub mod copies;
+pub mod from_game;
+pub mod s21cars;
 
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
 ///
@@ -106,12 +111,10 @@ pub fn rebuild_decoded(
     cache: Cache<'_>,
 ) -> Vec<String> {
     let mut game = None;
-    let mut log = crate::write::from_game::build(host, packs, game_dir, cache);
-    log.extend(crate::write::copies::build(host, packs, game_dir, cache));
-    log.extend(crate::write::s21cars::build(host, packs, game_dir, cache));
-    log.extend(crate::write::from_game::build_car_textures(
-        host, packs, game_dir, cache,
-    ));
+    let mut log = from_game::build(host, packs, game_dir, cache);
+    log.extend(copies::build(host, packs, game_dir, cache));
+    log.extend(s21cars::build(host, packs, game_dir, cache));
+    log.extend(from_game::build_car_textures(host, packs, game_dir, cache));
     for pack in packs.iter_mut() {
         for c in &mut pack.components {
             if c.format != Format::PatchesTxt || !matches!(c.support, Support::Planned(_)) {
@@ -119,7 +122,13 @@ pub fn rebuild_decoded(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
-            match crate::write::rebuild::rebuild_patches(host, c, game_dir, &mut game, &out) {
+            match crate::write::rebuild::rebuild_patches(
+                host,
+                (&c.path, &c.ranges),
+                game_dir,
+                &mut game,
+                &out,
+            ) {
                 Ok(r) => {
                     log.push(format!(
                         "{} / {}: {} resources {}{}",
@@ -138,7 +147,7 @@ pub fn rebuild_decoded(
                         }
                     ));
                     c.notes.extend(r.skipped);
-                    for m in crate::write::from_game::stock_models_in(host, &out) {
+                    for m in from_game::stock_models_in(host, &out) {
                         if !c.replaces.contains(&m) {
                             c.replaces.push(m);
                         }
@@ -188,8 +197,15 @@ pub fn rebuild_ranges(
             }
             let key = hash::name_hash(&c.path.to_string_lossy());
             let out = cache.join("rebuilt").join(format!("{key:016x}"));
+            let pools = game_pools(host, game_dir, raw.iter().map(|r| r.file.as_str()));
             let rebuilt = crate::write::rebuild::rebuild_ranges(
-                host, &c.path, &raw, game_dir, &mut game, cache, &out,
+                host,
+                &c.path,
+                (&raw, pools),
+                game_dir,
+                &mut game,
+                cache,
+                &out,
             );
             match rebuilt {
                 Ok(r) => {
@@ -217,7 +233,7 @@ pub fn rebuild_ranges(
         }
     }
     for (pi, ci, e) in failed {
-        let e = crate::write::apply::refusal(host, e, packs, pi, &packs[pi].components[ci]);
+        let e = crate::report::refusal(host, e, packs, pi, &packs[pi].components[ci]);
         let (id, c) = (&packs[pi].id, &packs[pi].components[ci]);
         log.push(format!("{id} / {}: not rebuilt as files: {e}", c.label));
         packs[pi].components[ci].support = Support::Refused(e);

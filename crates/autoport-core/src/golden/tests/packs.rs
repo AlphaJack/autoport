@@ -9,7 +9,7 @@ use vicerpf_cars::newcar::tests::{MASS, handled};
 use super::cars;
 use crate::files::Memory;
 use crate::fixture;
-use crate::read::register::Renaming;
+use crate::ir::Renaming;
 use crate::read::unpack::tests::zip;
 use crate::write::carcopy;
 

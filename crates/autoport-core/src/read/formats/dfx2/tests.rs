@@ -3,13 +3,13 @@ use std::io::Write as _;
 use super::*;
 use crate::files::Memory;
 
-fn zlib(d: &[u8]) -> Vec<u8> {
+pub(crate) fn zlib(d: &[u8]) -> Vec<u8> {
     let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
     e.write_all(d).unwrap();
     e.finish().unwrap()
 }
 
-fn var(mut v: u64) -> Vec<u8> {
+pub(crate) fn var(mut v: u64) -> Vec<u8> {
     let mut out = Vec::new();
     loop {
         let b = u8::try_from(v & 0x7f).unwrap();
@@ -23,16 +23,16 @@ fn var(mut v: u64) -> Vec<u8> {
 }
 
 /// One block: its head's numbers and its data.
-struct B {
-    at: u64,
-    sizes: [u32; 2],
-    mode: u32,
-    counts: [u32; 2],
-    data: Vec<u8>,
+pub(crate) struct B {
+    pub(crate) at: u64,
+    pub(crate) sizes: [u32; 2],
+    pub(crate) mode: u32,
+    pub(crate) counts: [u32; 2],
+    pub(crate) data: Vec<u8>,
 }
 
 /// The stored form of edits of `blocks`.
-fn stored(blocks: &[B]) -> Vec<u8> {
+pub(crate) fn stored(blocks: &[B]) -> Vec<u8> {
     let mut d = b"DFX2".to_vec();
     d.extend_from_slice(&u32::try_from(blocks.len()).unwrap().to_le_bytes());
     for b in blocks {
@@ -50,12 +50,12 @@ fn stored(blocks: &[B]) -> Vec<u8> {
 }
 
 /// The old block: 64 bytes 0, 1, 2, ...
-fn old() -> Vec<u8> {
+pub(crate) fn old() -> Vec<u8> {
     (0..64).collect()
 }
 
 /// Edits of four blocks: a zlib one, a moved one, a whole replacement and a plain one.
-fn sample() -> (Vec<u8>, u32) {
+pub(crate) fn sample() -> (Vec<u8>, u32) {
     let packed = u32::try_from(zlib(&old()).len()).unwrap();
     // damage edits at 2 * 2 = 4 (ff ff) and 4 + 2 * 3 = 10 (00 00), then "abc" at 20
     let ops = [
@@ -98,45 +98,24 @@ fn sample() -> (Vec<u8>, u32) {
 }
 
 #[test]
-fn blocks_change_as_carfix_changes_them() {
+fn blocks_decode_with_their_ops() {
     let (stored_edits, packed) = sample();
-    let edits = Edits::read(&stored_edits).unwrap();
-    assert_eq!(edits.len(), 4);
-    let mut want = old();
-    want[4..6].fill(0xff);
-    want[10..12].fill(0);
-    want[20..23].copy_from_slice(b"abc");
+    let edits = parse(&stored_edits).unwrap();
+    assert_eq!(edits.blocks.len(), 4);
     let zlib_block = edits.at(16).unwrap();
     assert_eq!(
         (zlib_block.mode, zlib_block.result()),
         (Mode::Zlib, (16, packed, 64))
     );
-    assert_eq!(edits.changed(zlib_block, &zlib(&old())).unwrap(), want);
-    let plain = edits.at(2048).unwrap();
-    assert_eq!(edits.changed(plain, &old()).unwrap(), want);
-    // moved: found where it goes, longer, its patch past the old end
+    let damage = [(2, true), (3, false)].map(|(pairs, set)| Damage { pairs, set });
+    assert_eq!(zlib_block.damage, damage);
+    let [p] = zlib_block.patches.as_slice() else {
+        panic!("one patch")
+    };
+    assert_eq!((p.skip, edits.bytes(p)), (20, Some(&b"abc"[..])));
+    // moved: found where it goes
     assert!(edits.at(512).is_none());
-    let moved = edits.at(4096).unwrap();
-    assert_eq!(moved.result(), (4096, 99, 80));
-    let mut longer = old();
-    longer.resize(80, 0);
-    longer[70..72].copy_from_slice(b"zz");
-    assert_eq!(edits.changed(moved, &zlib(&old())).unwrap(), longer);
-    let whole = edits.at(1024).unwrap();
-    assert_eq!(edits.whole(whole).unwrap(), b"12345");
-    assert!(matches!(
-        edits.changed(whole, b"12345"),
-        Err(Error::Whole { at: 1024 })
-    ));
-    assert!(matches!(
-        edits.whole(zlib_block),
-        Err(Error::Whole { at: 16 })
-    ));
-    // other data than the edits are for
-    assert!(matches!(
-        edits.changed(zlib_block, &zlib(&old()[1..])),
-        Err(Error::BlockSize { have: 63, .. })
-    ));
+    assert_eq!(edits.at(4096).unwrap().result(), (4096, 99, 80));
 }
 
 #[test]
@@ -148,26 +127,19 @@ fn malformed_edits_are_refused() {
         counts: [0, 1],
         data,
     };
-    let read = |blocks: &[B]| Edits::read(&stored(blocks));
+    let read = |blocks: &[B]| parse(&stored(blocks));
     assert!(matches!(read(&[block(5, Vec::new())]), Err(Error::Mode(5))));
     // a patch longer than the edits hold
     assert!(matches!(
         read(&[block(1, [var(0), var(9), b"ab".to_vec()].concat())]),
         Err(Error::Short)
     ));
-    // a patch past the end of its block
-    let e = read(&[block(1, [var(6), var(3), b"abc".to_vec()].concat())]).unwrap();
-    let b = e.at(0).unwrap();
-    assert!(matches!(
-        e.changed(b, &[0; 8]),
-        Err(Error::Outside { at: 0 })
-    ));
     let mut s = stored(&[]);
     s[0] += 1;
-    assert!(matches!(Edits::read(&s), Err(Error::Inflate)));
+    assert!(matches!(parse(&s), Err(Error::Inflate)));
     let mut no_magic = 4u32.to_le_bytes().to_vec();
     no_magic.extend(zlib(b"DFX1"));
-    assert!(matches!(Edits::read(&no_magic), Err(Error::Magic)));
+    assert!(matches!(parse(&no_magic), Err(Error::Magic)));
 }
 
 #[test]
@@ -192,8 +164,5 @@ fn files_go_with_the_data_their_names_say() {
         found["levels"],
         [dir.join("edits-1.bin"), dir.join("edits-2.bin")]
     );
-    assert_eq!(
-        read(&host, &found["levels"]).unwrap(),
-        Edits::read(&s).unwrap()
-    );
+    assert_eq!(read(&host, &found["levels"]).unwrap(), parse(&s).unwrap());
 }

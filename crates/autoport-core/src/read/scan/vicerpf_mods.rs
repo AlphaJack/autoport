@@ -11,6 +11,7 @@ use super::walk::ancestor_named;
 use super::{COPY, ReadError};
 use crate::files::{Files, Located as _, files_under};
 use crate::ir::Format;
+use crate::ir::installer::Make;
 use crate::ir::recipe::Build;
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::{mvp1, vicerpf};
@@ -80,6 +81,8 @@ fn installer_shown(fs: &dyn Files, dir: &Path) -> Option<String> {
 
 /// Largest manifest or list read from a vicerpf mod.
 const MAX_LIST: u64 = 1 << 20;
+/// Bytes read of an installer's zip entry at most.
+const MAX_ENTRY: u64 = 256 << 20;
 
 /// A manifest's text, read within [`MAX_LIST`].
 pub(super) fn manifest_text(fs: &dyn Files, f: &Path) -> Result<String, ReadError> {
@@ -210,34 +213,36 @@ fn tables_of(entries: &[String]) -> Vec<String> {
 /// An installer's `modifs.zip` + `liste.txt` (Seat Leon): a vicerpf mod made at install time from
 /// vicerpf's `car copy` of a stock car, the pack's diffs and stock entries of the game.
 pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, scripts: &str) {
-    let mut small: BTreeMap<String, String> = BTreeMap::new();
+    let mut entries: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let read = crate::read::unpack::zip_entries(fs, f, |name, is_dir, r| {
-        if !is_dir
-            && (name == "liste.txt"
-                || Path::new(name)
-                    .extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("neuf")))
-        {
-            let mut t = String::new();
-            // binary or big entries are not lists; skipped
-            if io::Read::read_to_string(&mut io::Read::take(r, MAX_LIST), &mut t).is_ok() {
-                small.insert(name.to_owned(), t);
-            }
+        if !is_dir {
+            let mut b = Vec::new();
+            io::Read::read_to_end(&mut io::Read::take(r, MAX_ENTRY), &mut b)
+                .map_err(ReadError::Io)?;
+            entries.insert(name.to_owned(), b);
         }
         Ok::<_, ReadError>(true)
     });
-    let lines = read.and_then(|()| {
-        let text = small.get("liste.txt").ok_or(ReadError::NoListe)?;
-        vicerpf::liste(text).map_err(ReadError::Vicerpf)
+    let installer = read.and_then(|()| {
+        let text = entries
+            .get("liste.txt")
+            .map(Vec::as_slice)
+            .map(std::str::from_utf8)
+            .and_then(Result::ok)
+            .ok_or(ReadError::NoListe)?;
+        vicerpf::installer(text, &entries).map_err(ReadError::Vicerpf)
     });
-    let lines = match lines {
-        Ok(l) => l,
+    let installer = match installer {
+        Ok(i) => i,
         Err(e) => return pack.errors.push(PackError::unread(f, e)),
     };
-    let manifest = lines
+    let manifest = installer
+        .files
         .iter()
-        .find(|l| l.path == "vicerpf-mod.json")
-        .and_then(|l| small.get(&l.entry))
+        .find_map(|l| match &l.make {
+            Make::New(b) if l.path == "vicerpf-mod.json" => std::str::from_utf8(b).ok(),
+            _ => None,
+        })
         .and_then(|t| vicerpf::manifest(t).ok());
     let copy = vicerpf::car_copy(scripts);
     let mut c = Component::new(Format::Vicerpf, f.to_path_buf(), folder_label(pack, f));
@@ -252,16 +257,16 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
     {
         c.adds.push(car.clone());
     }
-    let count = |k| lines.iter().filter(|l| l.kind == k).count();
-    let copied = count(vicerpf::Kind::Copied) + count(vicerpf::Kind::CopiedDiff);
+    let count = |k: fn(&Make) -> bool| installer.files.iter().filter(|l| k(&l.make)).count();
+    let diffs = count(|m| matches!(m, Make::CopiedDiff(_)));
+    let copied = count(|m| matches!(m, Make::Copied)) + diffs;
     c.notes.push(format!(
-        "liste.txt: {} new files, {copied} from vicerpf's `car copy`{} ({} with diffs), {} stock entries with diffs",
-        count(vicerpf::Kind::New),
+        "liste.txt: {} new files, {copied} from vicerpf's `car copy`{} ({diffs} with diffs), {} stock entries with diffs",
+        count(|m| matches!(m, Make::New(_))),
         copy.as_ref().map_or_else(String::new, |(d, n)| format!(" {d} {n}")),
-        count(vicerpf::Kind::CopiedDiff),
-        count(vicerpf::Kind::StockDiff)
+        count(|m| matches!(m, Make::StockDiff(_)))
     ));
-    let entries: Vec<String> = lines.iter().map(|l| l.path.clone()).collect();
+    let entries: Vec<String> = installer.files.iter().map(|l| l.path.clone()).collect();
     c.tables = tables_of(&entries);
     c.support = Support::Planned("milestone M2 (add-ons), built over vicerpf's `car copy` output");
     if let Some((donor, car)) = copy {
@@ -272,7 +277,7 @@ pub(super) fn read_vicerpf_installer(fs: &dyn Files, pack: &mut Pack, f: &Path, 
                 .map_or_else(|| car.clone(), |x| x.shown.clone()),
             name: car,
             donor: Some(donor),
-            source: CopySource::Liste,
+            source: CopySource::Liste(Arc::new(installer)),
         });
         c.support = Support::Planned(COPY);
     }

@@ -1,5 +1,9 @@
 //! Name hashes: the low 64 bits of `MurmurHash3_x64_128`, seed 0, over the lowercase name; and
 //! Jenkins one-at-a-time of a name as it is, for PSO schema names.
+//!
+//! And the SHA-256 of bytes, as packs record what they change.
+
+use sha2::{Digest, Sha256};
 
 // MurmurHash3's constants.
 /// `fmix64`'s shift and multipliers.
@@ -80,6 +84,12 @@ pub fn murmur3_x64_128(data: &[u8]) -> (u64, u64) {
     h1 = h1.wrapping_add(h2);
     h2 = h2.wrapping_add(h1);
     (h1, h2)
+}
+
+/// The SHA-256 of `b`.
+#[must_use]
+pub fn sha256(b: &[u8]) -> [u8; 32] {
+    Sha256::digest(b).into()
 }
 
 /// The game's 64-bit key of a name.

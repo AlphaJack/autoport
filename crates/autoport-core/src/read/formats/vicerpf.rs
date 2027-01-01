@@ -3,9 +3,11 @@
 //!
 //! Layouts: `FORMATS.md`, "vicerpf" and "Multivia recipe".
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::Read;
 
+use crate::ir::installer::{File, Installer, Make, Patch, Piece};
 use crate::ir::recipe::StockPart;
 use crate::names::VicerpfKey;
 use crate::text::{self, SHA_LEN};
@@ -21,8 +23,10 @@ pub enum Error {
     ListeLine { line: usize },
     /// A `liste.txt` path leaves the mod folder.
     ListePath { line: usize, path: String },
-    /// A diff reaches outside its source, itself or its result.
+    /// A diff reaches outside itself or its result.
     Diff,
+    /// A `liste.txt` line names an entry `modifs.zip` lacks.
+    NoEntry { path: String, entry: String },
     /// Not `MVP1`, or its body is damaged.
     Recipe,
     /// A recipe's path leaves the mod folder.
@@ -42,6 +46,7 @@ impl fmt::Display for Error {
                 write!(f, "liste.txt line {line}: unsafe path {path}")
             }
             Self::Diff => f.write_str("damaged diff"),
+            Self::NoEntry { path, entry } => write!(f, "{path}: no {entry} in modifs.zip"),
             Self::Recipe => f.write_str("damaged MVP1 recipe"),
             Self::RecipePath(path) => write!(f, "unsafe path {path}"),
         }
@@ -196,45 +201,76 @@ const I32: usize = size_of::<i32>();
 /// Bytes of a diff record's head: `at` and `n` (`i32` each).
 const DIFF_RECORD: usize = 2 * I32;
 
-/// An installer diff: records that copy bytes of a source or bring their own.
-#[derive(Debug, Clone, Copy)]
-pub struct Diff<'a>(pub &'a [u8]);
+/// An installer's `liste.txt` (`text`) and the other entries of its `modifs.zip`, decoded.
+///
+/// # Errors
+/// The list does not read, it names an entry the zip lacks, or a diff is damaged.
+pub fn installer(text: &str, entries: &BTreeMap<String, Vec<u8>>) -> Result<Installer, Error> {
+    let mut files = Vec::new();
+    for l in liste(text)? {
+        let size = usize::try_from(l.size).map_err(|_| Error::Diff)?;
+        let entry = || {
+            entries.get(&l.entry).ok_or_else(|| Error::NoEntry {
+                path: l.path.clone(),
+                entry: l.entry.clone(),
+            })
+        };
+        let patch = || -> Result<Patch, Error> {
+            let source = l.source.ok_or(Error::Diff)?;
+            let diff = entry()?;
+            Ok(Patch {
+                source,
+                pieces: pieces(diff, size)?,
+            })
+        };
+        let make = match l.kind {
+            Kind::New => Make::New(entry()?.clone()),
+            Kind::Copied => Make::Copied,
+            Kind::CopiedDiff => Make::CopiedDiff(patch()?),
+            Kind::StockDiff => Make::StockDiff(patch()?),
+        };
+        files.push(File {
+            path: l.path,
+            size,
+            sha256: l.sha256,
+            make,
+        });
+    }
+    Ok(Installer { files })
+}
 
-impl Diff<'_> {
-    /// The diff applied to `src`, making `size` bytes.
-    ///
-    /// # Errors
-    /// A record reaches outside `src`, the diff or the result.
-    pub fn apply(self, src: &[u8], size: usize) -> Result<Vec<u8>, Error> {
-        let diff = self.0;
-        let mut out = Vec::with_capacity(size);
-        let mut i = 0usize;
-        while i < diff.len() {
-            let rec = diff.get(i..i + DIFF_RECORD).ok_or(Error::Diff)?;
-            let at = i32::from_le_bytes(rec[..I32].try_into().map_err(|_| Error::Diff)?);
-            let n = usize::try_from(i32::from_le_bytes(
-                rec[I32..].try_into().map_err(|_| Error::Diff)?,
-            ))
-            .map_err(|_| Error::Diff)?;
-            i += DIFF_RECORD;
-            if n > size - out.len() {
-                return Err(Error::Diff);
-            }
-            let piece = if at < 0 {
-                let p = diff.get(i..i + n).ok_or(Error::Diff)?;
-                i += n;
-                p
-            } else {
-                let at = usize::try_from(at).map_err(|_| Error::Diff)?;
-                src.get(at..at + n).ok_or(Error::Diff)?
-            };
-            out.extend_from_slice(piece);
-        }
-        if out.len() != size {
+/// An installer diff's records, which copy bytes of a source or bring their own, making `size`
+/// bytes.
+fn pieces(diff: &[u8], size: usize) -> Result<Vec<Piece>, Error> {
+    let mut out = Vec::new();
+    let (mut i, mut made) = (0usize, 0usize);
+    while i < diff.len() {
+        let rec = diff.get(i..i + DIFF_RECORD).ok_or(Error::Diff)?;
+        let at = i32::from_le_bytes(rec[..I32].try_into().map_err(|_| Error::Diff)?);
+        let n = usize::try_from(i32::from_le_bytes(
+            rec[I32..].try_into().map_err(|_| Error::Diff)?,
+        ))
+        .map_err(|_| Error::Diff)?;
+        i += DIFF_RECORD;
+        if n > size - made {
             return Err(Error::Diff);
         }
-        Ok(out)
+        made += n;
+        out.push(if at < 0 {
+            let p = diff.get(i..i + n).ok_or(Error::Diff)?;
+            i += n;
+            Piece::Own(p.to_vec())
+        } else {
+            Piece::Source {
+                at: usize::try_from(at).map_err(|_| Error::Diff)?,
+                len: n,
+            }
+        });
     }
+    if made != size {
+        return Err(Error::Diff);
+    }
+    Ok(out)
 }
 
 /// What an `MVP1` build recipe makes, read up to its first model.
@@ -495,10 +531,13 @@ mod tests {
         d.extend_from_slice(b"AB");
         d.extend_from_slice(&3i32.to_le_bytes());
         d.extend_from_slice(&2i32.to_le_bytes());
-        assert_eq!(Diff(&d).apply(b"0123456", 4).unwrap(), b"AB34");
-        assert!(Diff(&d).apply(b"0123", 4).is_err(), "source too short");
-        assert!(Diff(&d).apply(b"0123456", 5).is_err(), "result too short");
-        assert!(Diff(&d[..9]).apply(b"0123456", 4).is_err(), "cut diff");
+        assert_eq!(
+            pieces(&d, 4).unwrap(),
+            [Piece::Own(b"AB".to_vec()), Piece::Source { at: 3, len: 2 }]
+        );
+        assert!(pieces(&d, 5).is_err(), "result too short");
+        assert!(pieces(&d, 3).is_err(), "result too long");
+        assert!(pieces(&d[..9], 4).is_err(), "cut diff");
     }
 
     fn mvp1() -> Vec<u8> {

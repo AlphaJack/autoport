@@ -16,6 +16,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hash::name_hash as h64;
+use crate::ir::Renaming;
 use crate::ir::s21::{Block as FragmentBlock, Fragment, Place};
 use crate::span::Span;
 use vicerpf_core::hash::joaat as h32;
@@ -940,13 +941,6 @@ const LOADED: [&str; 5] = [
     "handlinginfo",
     "lights",
 ];
-
-/// A car made over a donor: the donor's short name, and the new car's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Renaming<'a> {
-    pub donor: &'a str,
-    pub name: &'a str,
-}
 
 impl Identity {
     /// `info` (the donor's `vehicleinfo`) under the new car's name, checked against the game's

@@ -11,15 +11,18 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use vicerpf_cars::newcar;
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
 use crate::cache::Cache;
 use crate::error::HandlingError;
 use crate::error::{self, FileError};
-use crate::files::{Host, Op, Shared as FilesOf};
+use crate::files::{Host, Op, Shared as FilesOf, file_stamps};
+use crate::game;
 use crate::hash::name_hash;
 use crate::ir::Format;
+use crate::ir::Renaming;
 use crate::ir::s21::{DIFF_MAGIC, Fragment};
 use crate::ir::{Car, HandlingField, RowSet, TableId, TableRows};
 use crate::model::{Component, Pack, Support};
@@ -27,7 +30,6 @@ use crate::names::PartKind;
 use crate::read::formats::s21::{self, Graft};
 use crate::read::formats::valet::LIGHTS;
 use crate::read::formats::valet_lights;
-use crate::read::register::Renaming;
 use crate::read::rows;
 use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::write::bikepack::{patch_path, set_handling};
@@ -37,7 +39,6 @@ use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, register};
 use crate::write::shared::{self, PACKS, REGISTER, SHARED, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
-use crate::{game, read::memo};
 
 type R<T> = Result<T, Error>;
 
@@ -347,7 +348,7 @@ impl Like {
         if !model(&crate::vise::SIDECAR_MODELS) {
             return None;
         }
-        crate::read::formats::patches_txt::resource_name(key, [])
+        game::stock::resource_name(key, [])
             .map(Self::Named)
             .or_else(|| model(&LIKE_BY_KEY).then_some(Self::Keyed(key)))
     }
@@ -466,7 +467,7 @@ fn addons(game: &mut Game, car: &s21::Car, src: &Source, over: Over) -> R<Addons
 }
 
 fn stamp(fs: &dyn crate::files::Files, paths: &[PathBuf]) -> String {
-    format!("{VERSION}\n{}", memo::file_stamps(fs, paths))
+    format!("{VERSION}\n{}", file_stamps(fs, paths))
 }
 
 /// The game files a car reads: the executable and every file its grafts name.
@@ -842,8 +843,12 @@ pub fn handling_rows(game: &mut Game, car: Renaming<'_>, fields: &[HandlingField
     let mut files = carcopy::copy(game, car, None)?.files;
     set_handling(&mut files, fields).map_err(Error::Handling)?;
     // only the handling patch: the rest of the copy is the s21 car's own
-    let patch: BTreeMap<String, Vec<u8>> = files.remove_entry(&patch_path()).into_iter().collect();
-    let installed = carcopy::install(game, &[&patch], Vec::new())?;
+    let patch = files.remove(&patch_path()).ok_or(Error::NoHandlingRow)?;
+    let row = TableRows {
+        table: TableId::at(newcar::HANDLING),
+        rows: RowSet::XmlPatch(String::from_utf8_lossy(&patch).into_owned()),
+    };
+    let installed = carcopy::install(game, &[], &[vec![row]], Vec::new())?;
     let key = SHARED
         .iter()
         .find(|s| s.kind == PartKind::Handling)
@@ -942,7 +947,13 @@ fn read_car(
     let name = s.name.to_ascii_lowercase();
     let mut car = Car::added(&name, c);
     log.extend(rows::s21(&mut car, &s, |p| src.read(p))?);
-    log.extend(crate::write::valet::with_car(game, &mut car, &s, c));
+    let found = crate::read::cars::valet_of(game.files(), c);
+    log.extend(crate::write::valet::with_car(
+        game,
+        &mut car,
+        &s,
+        found.as_ref(),
+    ));
     for g in s.grafts.iter().filter(|g| g.like.is_none()) {
         let over = overrides
             .iter()

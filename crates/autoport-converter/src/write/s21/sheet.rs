@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use super::words::{h64, le32};
 use autoport_core::span::Span;
 
-use super::register::Renaming;
 use super::{Refused, SUFFIXES, at32, at64, cut, put32, put64};
+use autoport_core::ir::Renaming;
 
 const MAGIC: &[u8] = b"PSIN";
 const PIECE_MAGIC: &[u8] = b"S21PSIN1";

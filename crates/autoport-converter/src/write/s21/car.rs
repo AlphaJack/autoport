@@ -20,10 +20,11 @@ use autoport_core::write::catalogue;
 
 use super::donors::Donor;
 use super::model::Model;
-use super::register::{self, CAR, HandlingRow, Identity, Reg, Renaming};
+use super::register::{self, CAR, HandlingRow, Identity, Reg};
 use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
 use super::{Name, Refused, SUFFIXES, at64};
+use autoport_core::ir::Renaming;
 
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
 /// game's `file`.

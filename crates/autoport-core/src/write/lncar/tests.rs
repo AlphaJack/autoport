@@ -1,6 +1,7 @@
+use std::path::PathBuf;
+
 use super::*;
 use crate::files::Memory;
-use crate::read::formats::lncar::Tier;
 use vicerpf_core::hash::joaat;
 
 /// A loose resource of `virt` bytes of virtual block and the rest physical, version 0x26.
@@ -52,12 +53,8 @@ fn the_models_go_over_the_copy() {
     host.put(&dir.join("mycar_hi.zft"), hi.clone());
     host.put(&dir.join("m").join("mid.zft"), [2; 48]);
     host.put(&dir.join("mycar.zft"), loose(&[3; 16], 16));
-    let copy = CarCopy {
-        name: "mycar".into(),
-        shown: "mycar".into(),
-        donor: Some("fast".into()),
-        source: crate::model::CopySource::Lncar,
-    };
+    let car =
+        crate::read::formats::lncar::read(&host.get(&dir.join("LNCAR.json")).unwrap()).unwrap();
     let mut files = Files::new();
     for t in Tier::ALL {
         files.insert(
@@ -66,7 +63,7 @@ fn the_models_go_over_the_copy() {
         );
     }
     let mut log = Vec::new();
-    over_copy(&host, &dir, &copy, &mut files, &mut log).unwrap();
+    over_copy(&host, &dir, &car, &mut files, &mut log).unwrap();
     assert_eq!(files["stream/mycar_hi.zft"], hi);
     assert_eq!(
         read_loose(&files["stream/mycar_mid.zft"]).unwrap(),
@@ -82,7 +79,7 @@ fn the_models_go_over_the_copy() {
     );
     assert!(log.iter().any(|l| l.contains("fast's list")), "{log:?}");
     assert_eq!(
-        catalogue_sets(&host, &dir),
+        catalogue_sets(&car),
         [Set {
             rows: catalogue::Rows::Model,
             field: AUDIO_FIELD.into(),
