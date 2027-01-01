@@ -6,7 +6,7 @@ use flate2::write::ZlibEncoder;
 use serde_json::{Map, Value as Json, json};
 
 use super::*;
-use crate::write::apply::hex;
+use crate::text::hex_text as hex;
 
 /// The variant of the prepared install the samples have.
 pub(crate) const VARIANT: &str = "only";
