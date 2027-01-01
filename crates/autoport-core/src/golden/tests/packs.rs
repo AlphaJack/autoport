@@ -158,10 +158,11 @@ pub(super) fn americasm_new_car(host: &Memory, _game: &Path) {
     americasm_pack(host, "americasm-new", "brandnew");
 }
 
-/// Czft's replacement models.
+/// Czft's replacement models, and a class sheet its loader serves by name beside them.
 pub(super) fn czft(host: &Memory, _game: &Path) {
     let dir = cars().join("charger").join("mods").join("carloader");
     put_models(host, &dir, STOCK);
+    host.put(&dir.join("vehicles_cars_muscle.zmt"), resource(b"sheet"));
 }
 
 /// A Czft add-on: `car.txt`, its models and the installer's handling table with its row.

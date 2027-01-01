@@ -1299,6 +1299,14 @@ M7MDAPP (a copy of an older Czft) writes `mods/carloader/` models only.
 Its own bookkeeping (`with.txt`, `with-<table>.zmt`, `tables.txt`: tables merged with another
 mod's, made on the player's machine) is not read: Autoport builds its own shared tables from the game.
 The models are loose `RSC8` files by name, as vise-vfs takes them.
+Czft's loader serves every file of its folder (but `new/`, up to four folders deep) whose extension
+is one of the game's resource kinds (`loader/src/lib.rs`, `EXTENSIONS`: `.zft`, `.zdr`, `.ztd`,
+`.zmt`, ...) in place of the game's entry of that name and kind, not only models. The [Impala
+1967](https://gta6-mods.fr/en/1967-chevrolet-impala-sport-sedan-396-turbo-jet/) V2.0 ships its class
+sheet `vehicles_cars_muscle.zmt` (582,424 bytes; its README calls it the shared lighting catalogue)
+beside its tulip models. Autoport hands each such file to vise-vfs whole in the pack's `stream/`
+folder, as Czft serves it (a loose `.rpf` and the bookkeeping above are left out). As for any whole
+table, another pack's copy of the same entry, or the one Autoport merges, loads in its place (logged).
 
 #### `.ctex` (Czft `loader/src/tex.rs`, `app/Tex.cs`)
 

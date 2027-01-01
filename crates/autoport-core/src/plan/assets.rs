@@ -152,11 +152,8 @@ fn assets(fs: &dyn Files, c: &Component, folder: &str) -> Vec<Named> {
         _ if c.built.is_some() => built(rel),
         // V resources beside the game's ones (RSC7) are no use to vise-vfs.
         Format::ViseStream => !scan::is_v_resource(fs, f),
-        Format::CzftReplace => {
-            rel.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case("zft"))
-                && !scan::names_part(rel, "new")
-        }
+        // Czft's loader serves its folder's models and other game files by name, but `new/`
+        Format::CzftReplace => scan::carloader_serves(rel) && !scan::names_part(rel, "new"),
         // One folder each (a sub-folder is a component of its own).
         Format::LooseModels => rel.parent() == Some(Path::new("")) && scan::is_resource(fs, f),
         Format::ViseTextures => {
