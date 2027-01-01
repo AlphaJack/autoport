@@ -192,10 +192,10 @@ fn small(fs: &dyn Files, f: &Path, most: u64) -> Result<Vec<u8>, Error> {
 }
 
 /// The file `name` (lowercase) of `below` in `dir`.
-fn beside<'a>(below: &[&'a PathBuf], dir: &Path, name: &str) -> Option<&'a Path> {
+fn beside<'a>(below: &[&'a PathBuf], at: (&Path, &str)) -> Option<&'a Path> {
     below
         .iter()
-        .find(|f| named_in(f, (dir, name)))
+        .find(|f| named_in(f, at))
         .copied()
         .map(PathBuf::as_path)
 }
@@ -207,7 +207,7 @@ fn clip_at(
     dir: &Path,
     c: HazeyClip,
 ) -> Result<Option<Clip>, Error> {
-    let Some(f) = beside(below, dir, &format!("{c}{}", sound::WAV)) else {
+    let Some(f) = beside(below, (dir, &format!("{c}{}", sound::WAV))) else {
         return Ok(None);
     };
     let len = fs.meta(f).map_err(Error::Io)?.len;
@@ -248,7 +248,7 @@ fn settings(
         }
         _ => return Err(Error::TwoJson),
     };
-    let rpm = match (options.rpm, beside(below, dir, sound::RPM_TXT)) {
+    let rpm = match (options.rpm, beside(below, (dir, sound::RPM_TXT))) {
         (Some(r), _) => r,
         (None, Some(f)) => {
             let bytes = small(fs, f, sound::MAX_RPM_TXT)?;
