@@ -618,7 +618,7 @@ pub fn catalogue_of(changed: &[Changed]) -> Option<Vec<u8>> {
 /// `changed` as byte ranges into `out`, or a log line why not.
 ///
 /// The ranges go to vise-vfs `ranges/`, over the stock bytes: no game file is staged whole with
-/// them. Returns the game files, up to [`WHOLE_MAX`], with an entry that does not fit its room
+/// them. Returns the game files, up to `WHOLE_MAX`, with an entry that does not fit its room
 /// rebuilt whole with all of theirs, by their path in the package ([`Shared::unsigned`]).
 pub fn ranges(game: &Game, game_dir: &Path, changed: Vec<Changed>, out: &mut Shared) -> Files {
     // each top-level archive's changes, and whether one of them does not fit its room

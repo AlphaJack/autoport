@@ -199,7 +199,7 @@ pub enum Like {
 
 impl Like {
     /// The donor of a new `.<ext>` made like the entry `key`: by name when it is a stock model's,
-    /// else by key where vise-vfs takes one ([`LIKE_BY_KEY`]); `None` for a file no sidecar goes
+    /// else by key where vise-vfs takes one (`LIKE_BY_KEY`); `None` for a file no sidecar goes
     /// beside.
     #[must_use]
     pub fn of(key: u64, ext: &str) -> Option<Self> {
