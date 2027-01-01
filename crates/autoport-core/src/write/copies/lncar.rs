@@ -1,7 +1,9 @@
-//! An `LNcarLoader` add-on (`lncar.json`) over the car copy of its `baseCar`: the models it names
-//! over the copy's, and the sound it names as its model definition's `audioNameHash`, in its
-//! `vehicleinfo` record and its catalogue row. As `LNbuild` (`src/builder/src/main.rs`) does, but
-//! for what FORMATS.md -> "`LNcarLoader` (`lncar.json`)" says is left out.
+//! An `LNcarLoader` add-on (`lncar.json`) over the car copy of its `baseCar`.
+//!
+//! The models it names go over the copy's, and the sound it names is its model definition's
+//! `audioNameHash`, in its `vehicleinfo` record and its catalogue row. As `LNbuild`
+//! (`src/builder/src/main.rs`) does, but for what FORMATS.md -> "`LNcarLoader` (`lncar.json`)" says
+//! is left out.
 
 use std::fmt;
 use std::path::Path;
