@@ -1,6 +1,9 @@
 use std::fmt::Write as _;
 use std::io::Write as _;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD_NO_PAD;
+
 use super::*;
 
 fn sha_hex(b: &[u8]) -> String {
@@ -11,19 +14,7 @@ fn sha_hex(b: &[u8]) -> String {
 }
 
 fn b64(b: &[u8]) -> String {
-    let mut out = String::new();
-    for c in b.chunks(3) {
-        let n = c
-            .iter()
-            .enumerate()
-            .fold(0u32, |a, (i, &x)| a | (u32::from(x) << (16 - 8 * i)));
-        for i in 0..=c.len() {
-            out.push(char::from(
-                BASE64[usize::try_from((n >> (18 - 6 * i)) & 63).unwrap()],
-            ));
-        }
-    }
-    out
+    STANDARD_NO_PAD.encode(b)
 }
 
 fn deflate(b: &[u8]) -> Vec<u8> {
