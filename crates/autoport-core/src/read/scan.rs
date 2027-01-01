@@ -267,7 +267,7 @@ pub fn scan_with(
     }
     read_loose(fs, &mut pack, &files, &s21_dirs);
     read_before_after(fs, &mut pack, &files, &scripts);
-    vicehook::set_aside_mounted(fs, &mut pack, &files);
+    vicehook::read_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
     hazey_sound::attach(fs, &mut pack, &files);
     if pack.components.is_empty() && pack.errors.is_empty() {

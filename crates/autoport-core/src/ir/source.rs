@@ -64,6 +64,10 @@ pub enum Format {
     OpenSixVehicle,
     /// An `LNcarLoader` add-on (`lncar.json` with `baseCar`): a stock car copied, with its models.
     Lncar,
+    /// Whole game files served at their path in a mount (`<mount>:/<path>`), as vise-vfs's loose
+    /// mount serves its `overrides/<mount>/<path>`: a ViceHook package's loose
+    /// `data/<mount>/<path>`, which vicerpf's loader serves the same way.
+    MountedFiles,
 }
 
 impl fmt::Display for Format {
@@ -96,6 +100,7 @@ impl fmt::Display for Format {
             Self::CarRecipe => "car.json recipe",
             Self::OpenSixVehicle => "OpenSix vehicle pack",
             Self::Lncar => "LNcarLoader add-on",
+            Self::MountedFiles => "loose game files",
         })
     }
 }

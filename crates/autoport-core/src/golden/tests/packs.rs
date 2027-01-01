@@ -378,7 +378,8 @@ pub(super) fn oasis_addon(host: &Memory, _game: &Path) {
     oasis(host, ("ocar", "addon"), &files);
 }
 
-/// A ViceHook package: stream files, a loose game file, a plugin and a Lua mod.
+/// A ViceHook package: stream files, loose game files in two mounts (served from `overrides/`) and
+/// one at the top of `data/` (left out), a plugin and a Lua mod.
 pub(super) fn vicehook(host: &Memory, _game: &Path) {
     let dir = cars().join("vicehook-car");
     put_all(
@@ -391,6 +392,8 @@ pub(super) fn vicehook(host: &Memory, _game: &Path) {
             ),
             ("data/stream/akane_hi.zft", resource(b"vh hi")),
             ("data/g/common/loose.txt", b"a loose game file".to_vec()),
+            ("data/common/data/version.txt", b"1".to_vec()),
+            ("data/readme.txt", b"no mount".to_vec()),
             ("asi/plugin.asi", b"MZ".to_vec()),
             ("scripts/vh-car/main.lua", b"-- mod\n".to_vec()),
         ],

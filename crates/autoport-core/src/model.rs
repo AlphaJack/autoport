@@ -64,7 +64,8 @@ pub struct Component {
     /// (the V Cars packs').
     pub staged: Option<StagedCopy>,
     /// Whole game files its pack's installer would put in the game's `mods/` folder for it, served
-    /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`).
+    /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`;
+    /// a ViceHook package's loose `data/<mount>/<path>`).
     pub loose: Vec<LooseFile>,
     /// A Vehicle Forge installed add-on's own edits of its car copy, decoded from its
     /// `package.json` when scanned (`read/forge.rs` `edits`).
@@ -223,8 +224,9 @@ pub enum Skipped {
     /// A Windows loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader and
     /// its forks, carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of its own).
     BundledLoader,
-    /// A loose file of a ViceHook package at a game path (`data/<mount>/<path>`, not
-    /// `data/stream/`): only vicerpf's loader (`vicerpf_mods.dll`) serves those.
+    /// A loose file of a ViceHook package below `data/` that vise-vfs serves at no game path, but
+    /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or
+    /// `data/.vise_cache/`, or in a folder named `patches` or `.disabled`.
     MountedFile,
     /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder
     /// (`registry/<variant>/mods/`): the catalogue and handling with the car's rows, which Autoport
