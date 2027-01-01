@@ -769,7 +769,7 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
         .unwrap();
     let merged = crate::write::s21build::lists::psin_append(
         &archives.read_entry(archive, &entry).unwrap(),
-        &[part],
+        &[crate::read::formats::s21::append(&part).unwrap()],
     );
     assert_eq!(merged.unwrap(), installed.overrides[rel]);
     let mut log = Vec::new();
@@ -828,7 +828,7 @@ fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
         panic!("not a PsinAppend: {:?}", own.rows);
     };
     let (_, stock) = game.stock_forms(newcar::HANDLING).unwrap();
-    let pack = psin_append(&stock, &[fragment.encode()]).unwrap();
+    let pack = psin_append(&stock, &[fragment]).unwrap();
     let mut c = Component::new(Format::ViseStream, dir.join("mods").join("stream"), "v");
     c.staged = Some(StagedCopy {
         order: 10,

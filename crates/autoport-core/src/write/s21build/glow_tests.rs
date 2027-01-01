@@ -1,10 +1,13 @@
 use super::*;
+use crate::ir::s21::APPEND_MAGIC;
+use crate::read::formats::s21::append;
 
 const MODEL: u64 = 0xfdd5_73ab_679c_0cc6;
 pub(crate) const HEAD: u32 = 0x6b56_6513;
 const TAIL: u32 = 0x5e03_6f5c;
-/// The rest of a fragment after its fix-ups: one appended array of one pointer, as s21 cars'.
-const REST: [u32; 8] = [5, 0x28, 8, 1, 0, 0, 1, 0];
+/// The rest of a fragment after its fix-ups: one appended array of one pointer (to block 11), as
+/// s21 cars'.
+const REST: [u32; 10] = [5, 0x28, 8, 1, 0, 0, 1, 0, 11, 0];
 
 /// A synthetic models fragment: the model item (block 3), its points (block 11, `after` bytes
 /// after them) and one lamp group (block 12) with a slot per lamp `(code, first, count)`.
@@ -31,7 +34,7 @@ pub(crate) fn fragment(points: &[[f32; 4]], lamps: &[(u32, u16, u16)], after: us
         group[at + 8..at + 10].copy_from_slice(&first.to_le_bytes());
         group[at + 10..at + 12].copy_from_slice(&count.to_le_bytes());
     }
-    let mut f = FRAGMENT_MAGIC.to_vec();
+    let mut f = APPEND_MAGIC.to_vec();
     for w in [3u32, 2, 1, 0] {
         f.extend(w.to_le_bytes());
     }
@@ -44,6 +47,12 @@ pub(crate) fn fragment(points: &[[f32; 4]], lamps: &[(u32, u16, u16)], after: us
         f.extend(w.to_le_bytes());
     }
     f
+}
+
+/// `glow` applied to the fragment `f`, decoded, and the result encoded.
+fn run(f: &[u8], glow: &Glow) -> Result<Option<Vec<u8>>, Refused> {
+    let got = apply(&append(f).unwrap(), glow)?;
+    Ok(got.map(|a| a.encode()))
 }
 
 pub(crate) fn glow(points: Vec<[f32; 4]>, bars: Vec<Bar>) -> Glow {
@@ -71,12 +80,12 @@ pub(crate) const ADDED: [[f32; 4]; 3] = [
 fn points_go_after_the_item_s_own_and_bars_point_at_them() {
     let stock = fragment(&OWN, &[(HEAD, 0, 1), (TAIL, 1, 1)], 0);
     let g = glow(ADDED.to_vec(), vec![bar(TAIL, 1, 2)]);
-    let got = apply(&stock, &g).unwrap().unwrap();
+    let got = run(&stock, &g).unwrap().unwrap();
     let all: Vec<[f32; 4]> = OWN.iter().chain(&ADDED).copied().collect();
     let want = fragment(&all, &[(HEAD, 0, 1), (TAIL, 3, 2)], 0);
     assert_eq!(got, want);
     let other = Glow { model: 1, ..g };
-    assert_eq!(apply(&stock, &other).unwrap(), None);
+    assert_eq!(run(&stock, &other).unwrap(), None);
 }
 
 /// Points that do not end their part are copied to its end at the same alignment, and the
@@ -85,9 +94,9 @@ fn points_go_after_the_item_s_own_and_bars_point_at_them() {
 fn points_inside_their_part_move_to_its_end() {
     let stock = fragment(&OWN, &[(HEAD, 0, 2)], 4);
     let g = glow(ADDED[..1].to_vec(), vec![bar(HEAD, 0, 1)]);
-    let got = apply(&stock, &g).unwrap().unwrap();
-    let fr = parse(&got).unwrap();
-    let points = &fr.parts[1].1;
+    let got = run(&stock, &g).unwrap().unwrap();
+    let fr = append(&got).unwrap();
+    let points = &fr.parts[1].bytes;
     let own = OWN.len() * POINT;
     // 32 own bytes and 4 after them, padded to 48, then the three points
     assert_eq!(points.len(), 48 + 3 * POINT);
@@ -95,9 +104,9 @@ fn points_inside_their_part_move_to_its_end() {
     assert_eq!(&points[48..48 + own], own_bytes);
     assert_eq!(&points[..own], own_bytes);
     assert_eq!(&points[own..own + 4], &[0xee; 4]);
-    assert_eq!(fr.fixups[0].to, 48);
-    assert_eq!(rd32(&fr.parts[0].1, POINTS_AT).unwrap(), 3);
-    assert_eq!(rd16(&fr.parts[2].1, SLOTS + SLOT_RANGE).unwrap(), 2);
+    assert_eq!(fr.fixes[0].to.at, 48);
+    assert_eq!(rd32(&fr.parts[0].bytes, POINTS_AT).unwrap(), 3);
+    assert_eq!(rd16(&fr.parts[2].bytes, SLOTS + SLOT_RANGE).unwrap(), 2);
     let rest: Vec<u8> = REST.iter().flat_map(|w| w.to_le_bytes()).collect();
     assert!(got.ends_with(&rest));
 }
@@ -106,7 +115,7 @@ fn points_inside_their_part_move_to_its_end() {
 fn what_valet_refuses_leaves_the_fragment_alone() {
     let stock = fragment(&OWN, &[(HEAD, 0, 1), (TAIL, 1, 2)], 0);
     let added = || ADDED.to_vec();
-    let refused = |g: &Glow| apply(&stock, g).unwrap_err();
+    let refused = |g: &Glow| run(&stock, g).unwrap_err();
     assert_eq!(
         refused(&glow(added(), vec![bar(7, 0, 1)])),
         Refused::NoSlot(7)
@@ -122,15 +131,11 @@ fn what_valet_refuses_leaves_the_fragment_alone() {
     );
     let none = fragment(&[], &[(HEAD, 0, 0)], 0);
     assert_eq!(
-        apply(&none, &glow(added(), vec![bar(HEAD, 0, 1)])).unwrap_err(),
+        run(&none, &glow(added(), vec![bar(HEAD, 0, 1)])).unwrap_err(),
         Refused::Points {
             count: 0,
             capacity: 0
         }
     );
-    assert!(matches!(
-        apply(b"S21PSIN1", &glow(added(), Vec::new())),
-        Err(Refused::Fragment(_))
-    ));
     assert!(Refused::NoSlot(7).to_string().contains("00000007"));
 }

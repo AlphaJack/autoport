@@ -565,13 +565,16 @@ mod tests {
 
     #[test]
     fn handling_rows_as_the_fragment_that_appends_them() {
+        use crate::ir::s21::{Append, Part};
         use crate::write::s21build::lists::{psin_append, tests::car_list};
         let stock = car_list();
-        let mut f = b"S21PSIN1".to_vec();
-        for v in [1u32, 0, 0, 0, 0, 8] {
-            f.extend(v.to_le_bytes());
-        }
-        f.extend([5u8; 8]);
+        let f = Append {
+            parts: vec![Part {
+                block: 0,
+                bytes: vec![5; 8],
+            }],
+            ..Append::default()
+        };
         let pack = psin_append(&stock, &[f]).unwrap();
         let rows = handling_rows(Against {
             stock: &stock,
@@ -581,7 +584,7 @@ mod tests {
         assert_eq!(rows.table, TableId::Handling);
         match rows.rows {
             RowSet::PsinAppend(back) => {
-                assert_eq!(psin_append(&stock, &[back.encode()]).unwrap(), pack);
+                assert_eq!(psin_append(&stock, &[back]).unwrap(), pack);
             }
             other => assert_eq!(format!("{other:?}"), "PsinAppend"),
         }

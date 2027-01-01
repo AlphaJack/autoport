@@ -23,8 +23,8 @@ use std::fmt;
 use std::ops::Range;
 
 use super::bytes::{Error as Bytes, R, U32, U64, put, rd16, rd32, rd64, rdn, span, u32_of, us};
-use super::lists::{FRAGMENT_MAGIC, Reader};
 use crate::ir::glow::{Bar, Glow};
+use crate::ir::s21::Append;
 
 /// The model item: its size, and where its model code, points and lamp groups are.
 const ITEM: usize = 0xb0;
@@ -46,8 +46,6 @@ const FREE: u8 = 0x80;
 /// Most points and groups Valet takes (`f_points`).
 pub const MOST_POINTS: usize = 8000;
 pub const MOST_GROUPS: usize = 16;
-/// A fix-up: its block and offset, the block and offset it points to (`u32` each).
-const FIXUP: usize = 4 * U32;
 
 /// Why the points do not go in the car's model item.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,78 +94,6 @@ impl From<Bytes> for Refused {
     }
 }
 
-/// A fix-up of a fragment: in block `block` at `at` of its part, to block `to_block` at `to`.
-#[derive(Debug, Clone, Copy)]
-struct Fixup {
-    block: usize,
-    at: usize,
-    to_block: usize,
-    to: usize,
-}
-
-/// An `S21PSIN1` fragment: its block parts and fix-ups, and the rest (arrays and their items)
-/// as it is. The rest points into the parts by offset, so parts may grow at their ends only.
-struct Fragment<'a> {
-    counts: [usize; 2],
-    parts: Vec<(usize, Vec<u8>)>,
-    fixups: Vec<Fixup>,
-    rest: &'a [u8],
-}
-
-fn parse(f: &[u8]) -> R<Fragment<'_>> {
-    if !f.starts_with(FRAGMENT_MAGIC) {
-        return Err(Bytes::List("not a PSIN fragment"));
-    }
-    let mut rd = Reader {
-        f,
-        at: FRAGMENT_MAGIC.len(),
-    };
-    let [nb, nf, na, nm] = rd.words()?;
-    let mut parts = Vec::new();
-    for _ in 0..nb {
-        let block = rd.u32()?;
-        let n = rd.u32()?;
-        parts.push((block, rd.take(n)?));
-    }
-    let mut fixups = Vec::new();
-    for _ in 0..nf {
-        let [block, at, to_block, to] = rd.words()?;
-        fixups.push(Fixup {
-            block,
-            at,
-            to_block,
-            to,
-        });
-    }
-    Ok(Fragment {
-        counts: [na, nm],
-        parts,
-        fixups,
-        rest: span(f, rd.at..f.len())?,
-    })
-}
-
-fn encode(fr: &Fragment<'_>) -> R<Vec<u8>> {
-    let mut out = FRAGMENT_MAGIC.to_vec();
-    let [na, nm] = fr.counts;
-    for n in [fr.parts.len(), fr.fixups.len(), na, nm] {
-        out.extend(u32_of(n)?.to_le_bytes());
-    }
-    for (block, bytes) in &fr.parts {
-        out.extend(u32_of(*block)?.to_le_bytes());
-        out.extend(u32_of(bytes.len())?.to_le_bytes());
-        out.extend(bytes);
-    }
-    out.reserve(fr.fixups.len() * FIXUP);
-    for x in &fr.fixups {
-        for n in [x.block, x.at, x.to_block, x.to] {
-            out.extend(u32_of(n)?.to_le_bytes());
-        }
-    }
-    out.extend(fr.rest);
-    Ok(out)
-}
-
 /// Where the model item is: its part and offset, and its points' and groups' fix-ups.
 #[derive(Debug, Clone, Copy)]
 struct Item {
@@ -179,13 +105,12 @@ struct Item {
 
 /// The item of the model `model`: a part's `ITEM` bytes with its code at +8 and both references
 /// fixed up.
-fn find_item(fr: &Fragment<'_>, model: u64) -> Option<Item> {
-    let fixup = |(block, at): (usize, usize)| {
-        fr.fixups
-            .iter()
-            .position(|x| x.block == block && x.at == at)
+fn find_item(fr: &Append, model: u64) -> Option<Item> {
+    let fixup = |(block, at): (u32, usize)| {
+        (fr.fixes.iter()).position(|x| x.from.block == block && us(x.from.at).ok() == Some(at))
     };
-    fr.parts.iter().enumerate().find_map(|(part, (block, b))| {
+    fr.parts.iter().enumerate().find_map(|(part, p)| {
+        let (block, b) = (&p.block, &p.bytes);
         (0..b.len().saturating_sub(ITEM - 1))
             .step_by(U64)
             .find_map(|at| {
@@ -203,14 +128,12 @@ fn find_item(fr: &Fragment<'_>, model: u64) -> Option<Item> {
 }
 
 /// The part a fix-up points into.
-fn target(fr: &Fragment<'_>, fixup: usize) -> R<(usize, usize)> {
-    let x = fr.fixups.get(fixup).ok_or(Bytes::List("no such fix-up"))?;
-    let part = fr
-        .parts
-        .iter()
-        .position(|(b, _)| *b == x.to_block)
+fn target(fr: &Append, fixup: usize) -> R<(usize, usize)> {
+    let x = fr.fixes.get(fixup).ok_or(Bytes::List("no such fix-up"))?;
+    let part = (fr.parts.iter())
+        .position(|p| p.block == x.to.block)
         .ok_or(Bytes::List("a fix-up to a block not given"))?;
-    Ok((part, x.to))
+    Ok((part, us(x.to.at)?))
 }
 
 /// Each bar's lamp's slot in `groups` (the item's lamp groups) set to its range after the
@@ -253,17 +176,17 @@ fn add_points(part: &mut Vec<u8>, own: Range<usize>, added: &[u8]) -> R<usize> {
     Ok(at)
 }
 
-/// `fragment` (an `S21PSIN1` fragment of the models list) with `glow` in its model item;
+/// `fragment` (an `S21PSIN1` append to the models list) with `glow` in its model item;
 /// `None` when it has no item of `glow`'s model.
 ///
 /// # Errors
-/// The fragment does not read, or Valet would refuse the item or a bar (see the module).
-pub fn apply(fragment: &[u8], glow: &Glow) -> Result<Option<Vec<u8>>, Refused> {
-    let mut fr = parse(fragment)?;
-    let Some(item) = find_item(&fr, glow.model) else {
+/// The item's references do not read, or Valet would refuse the item or a bar (see the module).
+pub fn apply(fragment: &Append, glow: &Glow) -> Result<Option<Append>, Refused> {
+    let Some(item) = find_item(fragment, glow.model) else {
         return Ok(None);
     };
-    let it = &fr.parts[item.part].1;
+    let mut fr = fragment.clone();
+    let it = &fr.parts[item.part].bytes;
     let count = rd32(it, item.at + POINTS_AT)?;
     let capacity = rd32(it, item.at + POINTS_AT + U32)?;
     if count != capacity || count == 0 {
@@ -280,9 +203,9 @@ pub fn apply(fragment: &[u8], glow: &Glow) -> Result<Option<Vec<u8>>, Refused> {
     }
     let (groups_part, groups_at) = target(&fr, item.groups)?;
     let table = groups_at..groups_at + groups * GROUP;
-    let mut table = span(&fr.parts[groups_part].1, table)?.to_vec();
+    let mut table = span(&fr.parts[groups_part].bytes, table)?.to_vec();
     set_bars(&mut table, &glow.bars, count)?;
-    put(&mut fr.parts[groups_part].1, groups_at, &table)?;
+    put(&mut fr.parts[groups_part].bytes, groups_at, &table)?;
     let added: Vec<u8> = glow
         .points
         .iter()
@@ -291,13 +214,14 @@ pub fn apply(fragment: &[u8], glow: &Glow) -> Result<Option<Vec<u8>>, Refused> {
         .collect();
     let (points_part, points_at) = target(&fr, item.points)?;
     let own = points_at..points_at + count * POINT;
-    let part = &mut fr.parts[points_part].1;
-    fr.fixups[item.points].to = add_points(part, own, &added)?;
+    let part = &mut fr.parts[points_part].bytes;
+    let to = add_points(part, own, &added)?;
+    fr.fixes[item.points].to.at = u32_of(to)?;
     let total = u32_of(total)?.to_le_bytes();
-    let it = &mut fr.parts[item.part].1;
+    let it = &mut fr.parts[item.part].bytes;
     put(it, item.at + POINTS_AT, &total)?;
     put(it, item.at + POINTS_AT + U32, &total)?;
-    Ok(Some(encode(&fr)?))
+    Ok(Some(fr))
 }
 
 #[cfg(test)]

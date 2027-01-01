@@ -267,7 +267,10 @@ impl Given {
     fn add(&mut self, car: &Car) {
         let own = super::s21::parts(car);
         self.frags.extend(own.register);
-        for (kind, b) in own.parts {
+        for (kind, rows) in own.parts {
+            let Some(b) = rows.s21_part() else {
+                continue;
+            };
             let items = self.items.entry(kind).or_default();
             if !items.contains(&b) {
                 items.push(b);

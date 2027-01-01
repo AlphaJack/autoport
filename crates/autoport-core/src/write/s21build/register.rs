@@ -20,7 +20,8 @@ use super::bytes::{
     ALIGN, Error, R, U32, U64, bytes_at, pad, put, rd16, rd32, rd64, rdn, span, u32_of, us,
 };
 use crate::ir::s21::{
-    FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC, FRAGMENT_RECORDS, FRAGMENT_TYPES,
+    FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC, FRAGMENT_RECORDS, FRAGMENT_TYPES, WALK_ENTRY,
+    WalkEntry,
 };
 
 /// Where the resource's virtual block is mapped: an address is this plus the offset.
@@ -104,7 +105,6 @@ const PAIR: usize = 2 * U32;
 /// The walk list's two block types (entries, root) and its root: a reference to the entries, a
 /// reference, the count and capacity (`u16`).
 const WALK_TYPES: [u32; 2] = [0x100, 0x2bf7_6252];
-const WALK_ENTRY: usize = 16;
 const WALK_KEY: usize = U64;
 const WALK_REF: usize = 8;
 const WALK_COUNT: usize = 16;
@@ -920,8 +920,8 @@ fn walk_key(x: &[u8; WALK_ENTRY]) -> [u8; WALK_KEY] {
 /// (s21build `walk_merge`).
 ///
 /// # Errors
-/// Not the walk list, or an entry is not 16 bytes.
-pub fn walk_merge(d: &[u8], entries: &[Vec<u8>]) -> R<Vec<u8>> {
+/// Not the walk list.
+pub fn walk_merge(d: &[u8], entries: &[WalkEntry]) -> R<Vec<u8>> {
     let b = rows(d)?;
     check(b.iter().map(|x| x.0).eq(WALK_TYPES), "not the walk list")?;
     let root = offset(b[1].2)?;
@@ -937,9 +937,7 @@ pub fn walk_merge(d: &[u8], entries: &[Vec<u8>]) -> R<Vec<u8>> {
         .map(|i| bytes_at(d, at0 + WALK_ENTRY * i))
         .collect::<R<_>>()?;
     let mut keys: BTreeSet<[u8; WALK_KEY]> = e.iter().map(walk_key).collect();
-    for x in entries {
-        let x = <[u8; WALK_ENTRY]>::try_from(x.as_slice())
-            .map_err(|_| Error::List("a walk entry is not 16 bytes"))?;
+    for x in entries.iter().map(|x| x.encode()) {
         if keys.insert(walk_key(&x)) {
             e.push(x);
         }
