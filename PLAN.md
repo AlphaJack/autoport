@@ -2,7 +2,6 @@
 
 ## To do
 
-- [ ] Vehicle Forge packages ([details](FORMATS.md#vehicle-forge-rvr-packageini-packagejson)): their own wheels (`importedWheelAssembly`, `donorWheelCatalog`), component rows (`componentCatalog`), `omitVisuals` and single painted look, which Vehicle Forge's `own_body` path builds by cloning the donor's body and part rows
 - [ ] OASIS `.viCAR` ([details](FORMATS.md#oasis-vicar)): its handling values into the copy's handling row, as Czft's `vehiclehandling.zmt` is. Missing: a `.viCAR` holds none (its `_handlinginfo.zmt` is Phoenix's, re-keyed); needs a pack that ships OASIS's `vehiclehandling.zmt` beside it
 - [ ] LNcarLoader ([details](FORMATS.md#lncarloader-lncarjson), [cmury10/LNcarLoader](https://github.com/cmury10/LNcarLoader)): textures its models name beyond the donor's list, as `.dgtex` adds with keys after the pool's last (same work as the zVipeer F&F fallback below)
 - [ ] OpenSix packages `.o6veh` ([details](FORMATS.md#opensix-package-o6mod-o6veh), e.g. [Kawasaki Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html)): `ownWheels`, `paints`, `rim`, `sirenMounts` and `seatMove`, which OpenSix makes of its own `vehicleinfo` copy and of `common_vehicle` and the seat files; missing: which of `common_vehicle`'s slot items are rims, tyres and other shared parts (its slot definitions), the copy's configs and spawn setups that name them, its paint slot lists and the seat layouts, read from the game's files

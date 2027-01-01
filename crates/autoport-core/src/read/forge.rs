@@ -13,10 +13,10 @@ use std::collections::BTreeMap;
 
 use serde_json::Value as Json;
 
-use crate::ir::{self, ForgeEdits, HandlingField};
+use crate::ir::{self, ForgeEdits, HandlingField, WheelHeader};
 use crate::names::{ForgeKey, HandlingName, Name as _};
 
-use crate::ir::catalogue::{Rows, Set, Value};
+use crate::ir::catalogue::{Body, Induction, Rows, Set, Value};
 use json::field;
 
 pub mod checks;
@@ -127,11 +127,80 @@ pub fn handling_fields(manifest: &Manifest) -> Result<Vec<HandlingField>, Error>
 pub fn edits(manifest: &Manifest) -> Result<ForgeEdits, Error> {
     let handling = handling_fields(manifest)?;
     let names = labels::names(manifest)?;
+    let wheel_header = if manifest.get(ForgeKey::DonorWheelCatalog).as_u64() == Some(DONOR_WHEELS) {
+        WheelHeader::Donor
+    } else {
+        WheelHeader::Off
+    };
     Ok(ForgeEdits {
         handling,
         texts: names.as_ref().map(labels::Names::texts),
+        wheel_header,
     })
 }
+
+/// `donorWheelCatalog`'s one value: the donor's wheel header is bound.
+const DONOR_WHEELS: u64 = 1;
+/// The attachment of `omitVisuals` that takes the Phoenix's blower assemblies off with it
+/// (`research/startup_family.py` `PHOENIX_INDUCTION`).
+const INDUCTION: &str = "induction_hrmu_base_a";
+/// The wheel part families `importedWheelAssembly` names (`compiler/wheel_assembly.py`
+/// `FAMILIES`); it names at least one of the first two.
+const WHEEL_FAMILIES: [&str; 4] = ["rims", "tyres", "brakediscs", "calipers"];
+/// How many of [`WHEEL_FAMILIES`] roll: rims and tyres.
+const ROLLING: usize = 2;
+
+/// The strings of `key`'s list, each once; none when it has none.
+fn names_of(manifest: &Manifest, key: ForgeKey) -> Result<Vec<String>, Error> {
+    let v = manifest.get(key);
+    if v.is_null() {
+        return Ok(Vec::new());
+    }
+    let names: Vec<String> = v
+        .as_array()
+        .and_then(|a| a.iter().map(|n| n.as_str().map(str::to_owned)).collect())
+        .ok_or(Error::Edit(key))?;
+    let once: std::collections::BTreeSet<&String> = names.iter().collect();
+    if once.len() == names.len() {
+        Ok(names)
+    } else {
+        Err(Error::Edit(key))
+    }
+}
+
+/// The own body Vehicle Forge builds every installed package on (`vehicle_runtime/startup.py`
+/// passes `own_body=True`): the attachments `omitVisuals` takes off and the wheel families
+/// `importedWheelAssembly` names.
+///
+/// # Errors
+/// Either is not a list of names, or the wheels are not Vehicle Forge's families.
+fn body(manifest: &Manifest) -> Result<Body, Error> {
+    let mut omit = names_of(manifest, ForgeKey::OmitVisuals)?;
+    let induction = if omit.iter().any(|n| n == INDUCTION) {
+        Induction::Off
+    } else {
+        Induction::Kept
+    };
+    omit.retain(|n| n != INDUCTION);
+    let wheels = names_of(manifest, ForgeKey::ImportedWheelAssembly)?;
+    let set = !manifest.get(ForgeKey::ImportedWheelAssembly).is_null();
+    let known = wheels.iter().all(|w| WHEEL_FAMILIES.contains(&w.as_str()));
+    let rolling = wheels
+        .iter()
+        .any(|w| WHEEL_FAMILIES[..ROLLING].contains(&w.as_str()));
+    if set && !(known && rolling) {
+        return Err(Error::Edit(ForgeKey::ImportedWheelAssembly));
+    }
+    Ok(Body {
+        omit,
+        induction,
+        wheels,
+    })
+}
+
+/// The model field `plateType` set to `VPT_NONE`: Vehicle Forge's own body has no plate
+/// (`research/startup_family.py` `disable_native_plate`).
+const PLATE: (&str, &str) = ("plateType", "VPT_NONE");
 
 /// `vehicleClass`: Vehicle Forge's class symbol, the entry `VC_<symbol>` of the model field of the
 /// same name's enum (`research/startup_family.py` `apply_class`).
@@ -205,6 +274,16 @@ pub fn catalogue(manifest: &Manifest) -> Result<Vec<Set>, Error> {
     if let Some(names) = labels::names(manifest)? {
         sets.extend(names.sets());
     }
+    sets.push(Set {
+        rows: Rows::Model,
+        field: PLATE.0.to_owned(),
+        value: Value::Enum(PLATE.1.to_owned()),
+    });
+    sets.push(Set {
+        rows: Rows::Body,
+        field: String::new(),
+        value: Value::Body(body(manifest)?),
+    });
     Ok(sets)
 }
 
@@ -268,7 +347,11 @@ mod tests {
     #[test]
     fn catalogue_values_by_field_name() {
         let sets = |j: Json| catalogue(&Manifest::from(j));
-        assert_eq!(sets(serde_json::json!({"modelId": "x"})).unwrap(), []);
+        let own = sets(serde_json::json!({"modelId": "x"})).unwrap();
+        assert_eq!(own.len(), 2);
+        assert_eq!(own[0].field, "plateType");
+        assert_eq!(own[0].value, Value::Enum("VPT_NONE".into()));
+        assert_eq!(own[1].value, Value::Body(Body::default()));
         let year = sets(serde_json::json!({"modelYear": 1987})).unwrap();
         assert_eq!(year[0].field, "year");
         assert_eq!(year[0].value, Value::I32(1987));
@@ -293,12 +376,12 @@ mod tests {
         }
         let class = sets(serde_json::json!({"vehicleClass": "SPORT_CLASSIC"})).unwrap();
         assert_eq!(
-            class,
-            [Set {
+            class[0],
+            Set {
                 rows: Rows::Model,
                 field: "vehicleClass".into(),
                 value: Value::Enum("VC_SPORT_CLASSIC".into()),
-            }]
+            }
         );
         for other in [
             serde_json::json!(3),
@@ -307,5 +390,38 @@ mod tests {
         ] {
             assert!(sets(serde_json::json!({ "vehicleClass": other })).is_err());
         }
+    }
+
+    /// `omitVisuals` and `importedWheelAssembly` as the own body; the induction base takes the
+    /// blowers; `donorWheelCatalog` keeps the donor's wheel header.
+    #[test]
+    fn own_body_and_wheels() {
+        let body_of = |j: Json| {
+            catalogue(&Manifest::from(j)).map(|s| match &s[s.len() - 1].value {
+                Value::Body(b) => b.clone(),
+                _ => Body::default(),
+            })
+        };
+        let b = body_of(serde_json::json!({
+            "omitVisuals": ["aerial_lr_mnt_02", "induction_hrmu_base_a"],
+            "importedWheelAssembly": ["rims", "calipers"],
+        }))
+        .unwrap();
+        assert_eq!(b.omit, ["aerial_lr_mnt_02"]);
+        assert_eq!(b.induction, Induction::Off);
+        assert_eq!(b.wheels, ["rims", "calipers"]);
+        for bad in [
+            serde_json::json!({"importedWheelAssembly": ["calipers"]}),
+            serde_json::json!({"importedWheelAssembly": ["rims", "rims"]}),
+            serde_json::json!({"importedWheelAssembly": ["spokes", "tyres"]}),
+            serde_json::json!({"importedWheelAssembly": []}),
+            serde_json::json!({"omitVisuals": "roof"}),
+        ] {
+            assert!(body_of(bad).is_err());
+        }
+        let header = |j: Json| edits(&Manifest::from(j)).unwrap().wheel_header;
+        assert_eq!(header(serde_json::json!({})), WheelHeader::Off);
+        let donor = serde_json::json!({"donorWheelCatalog": 1});
+        assert_eq!(header(donor), WheelHeader::Donor);
     }
 }

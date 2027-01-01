@@ -58,8 +58,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     tint list needs the game's signature check off, which the plugin does at start until VISE
     [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
 [^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
-    fields of a Czft add-on, and a Vehicle Forge package's own wheels and single painted look
-    ([details](#new-cars-vicerpfs-car-copy)).
+    fields of a Czft add-on ([details](#new-cars-vicerpfs-car-copy)).
 [^looseset]: The car loads, built on the stock car it copies; the pack's own VISE scripts run from
     the VISE package with the sounds they play and the props they place, its plugin does not
     ([details](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)).
@@ -1281,8 +1280,8 @@ those values from the game.
 `nativePart` is 36, Vehicle Forge's paint part, made sRGB as `compiler/native_materials.py` `srgb`
 does, `vehicle_runtime/startup.py`) is the appearance field `colour` (red, green, blue, alpha bytes;
 alpha 255 in all 3,879 stock appearances, kept): Vehicle Forge's own note names the field's hash, and
-`joaat("colour")` is it. Vehicle Forge keeps one appearance of the donor and paints it; Autoport
-keeps them all and paints each. `materials` is otherwise the model's own, compiled into its `.zft`.
+`joaat("colour")` is it. Vehicle Forge keeps one appearance of the donor and paints it, as Autoport
+does on the own body below. `materials` is otherwise the model's own, compiled into its `.zft`.
 `labelVersion` 1: the package's own names. Vehicle Forge renders them from `identity` (`name`
 without a leading `manufacturer`, then ` (<modelYear>)`; `compiler/identity_text.py` `labels`) and
 stores them in `localization` by key (`%08x` of `hash32("vsdk_name_<model>")`,
@@ -1329,13 +1328,46 @@ the car's rows: C69's lamp edits there (it adds `brakelight_l`, `brakelight_r`, 
 Carrying them would take the patched tables' rows of the car, read as row changes against C41's
 and set in the copy's rows.
 
-Left out, named in the report: `omitVisuals` (donor attachments, e.g. the roof, taken off the car):
-Vehicle Forge removes them from the copied body part's list of components (`attachment_filters`, in
-its `own_body` path, which clones the donor's body and part rows of the component catalogue); a car
-copy's appearances keep the donor's components, so there is no list of its own to take them from.
-`importedWheelAssembly`, `donorWheelCatalog` and `componentCatalog` belong to the same `own_body` path
-(its wheels and component rows). `retainDonorWindows` and `panelSections` edit no catalogue row (a check that the
-`vehicleinfostr` is the donor's clone; a record of the compiled panels).
+Every installed package is built on its own body, as Vehicle Forge's `vehicle_runtime/startup.py`
+builds it (`own_body=True`; `research/startup_family.py` `extend`), in the copy's catalogue rows
+(`write/catalogue/body.rs`):
+- the donor's body visual (`77f2b89e`, the one whose `+0x20` model is the donor's) and body part
+  (`0caef606`, the one whose `elements` hold that visual) cloned with new keys: the visual draws the
+  car's own model, the part holds it in place of the donor's and loses the attachments
+  `omitVisuals` takes off (the visuals of `<donor>_<name>`, each there once), and the group's parts
+  name the new part;
+- one appearance: of those whose parts hold the body part once (the deviant's: and its flag at
+  `+0x83`), the one whose other parts have the fewest visuals, first of equals. Its parts lose the
+  roof and damage options (parts of one visual, `<donor>_roof` or `<donor>_dmg_mod_<part>_<001..003>`),
+  the plates (the choices of slot `a239ac32`; the model's `plateType` is set to `VPT_NONE`), with
+  `omitVisuals` naming `induction_hrmu_base_a` the Phoenix's blowers (slot `da2aa669`), and with
+  `importedWheelAssembly` the donor's parts of those wheel families (`rims`, `tyres`,
+  `brakediscs`, `calipers`: their slots' choices and Vehicle Forge's stock names). `paintRGB` paints
+  that one;
+- the presets that choose the body part (the Phoenix: one per parent; one nothing else names
+  otherwise goes), the new part in its place, and their choices (`3aace08d`, weighted parts
+  `6442e507`) of a roof, of a damage option or blower beside a choice of nothing, of the plate, of
+  the deviant's bumper and grille, and of the car's own wheel families set to the stock choice of
+  nothing (`null` at 100).
+New rows go where pools can grow, which now starts at the first of the pools that lead up to the
+root vector's with no room between them: on 1.0.2.1 the second part pool (119), where Vehicle
+Forge's own body starts too. Each step refuses what Vehicle Forge refuses (a donor with no single
+body visual or part, an attachment not there once, plate choices shared with another slot, wheel
+parts in another slot, no donor rims and tyres to replace). Checked in tests on a made-up table; a
+prototype of the same steps on 1.0.2.1's table finds each of the four donors' body visual and part
+(the Phoenix: 16 appearances, 12 presets, 5 of them choosing the body); not yet tried in the game.
+
+`componentCatalog` (`startup`, the donor, one variant) binds the donor's component catalogue under
+the car's name, which Vehicle Forge links into the table from its own copy of the donor's
+(`research/component_catalog.py`). The car copy's class file is that catalogue (its `35113883`
+body and `06b510a2` wheel header under the car's name), so no pool is added. Vehicle Forge binds
+the wheel header only with `donorWheelCatalog` 1 (`research/startup_component.py` `prepare`):
+without it the class file loses it (`write/forge.rs`). A `donorWheelCatalog` other than 1, or
+beside both rims and tyres of the car's own, is refused, as Vehicle Forge does. The copy's own
+`vehicleinfo` (vicerpf's car copy: its own body element and chassis part, the donor's first
+layout) stays as it is; Vehicle Forge writes none. `retainDonorWindows` and `panelSections` edit no
+catalogue row (a check that the `vehicleinfostr` is the donor's clone; a record of the compiled
+panels).
 
 ### The vehicle catalogue: `lights_and_vehicleinfo` (`packs.rpf`)
 

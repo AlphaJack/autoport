@@ -8,6 +8,9 @@ pub enum Rows {
     Model,
     /// Each of its appearances.
     Appearances,
+    /// No field: its own body ([`Value::Body`]), which its body, part, appearance and preset rows
+    /// take.
+    Body,
 }
 
 /// What a [`Set`] writes, checked against the field's schema type.
@@ -22,6 +25,31 @@ pub enum Value {
     /// Red, green and blue of a colour; its alpha is kept.
     Rgb([u8; 3]),
     Hash(u32),
+    /// Vehicle Forge's own body (`research/startup_family.py` `extend`, its `own_body` path).
+    Body(Body),
+}
+
+/// A Vehicle Forge package's own body: the donor's body visual and body part cloned under the
+/// car's name, one appearance with the fewest donor parts (its roof, damage options and plates
+/// taken off), and the presets that choose the body, their optional roof, damage, plate and wheel
+/// choices set to none.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Body {
+    /// Donor attachments taken off the body part, by their name after `<donor>_` (`omitVisuals`).
+    pub omit: Vec<String>,
+    /// Whether the Phoenix's blower assemblies go too (`omitVisuals` naming its induction base).
+    pub induction: Induction,
+    /// The wheel part families the car's own models have (`importedWheelAssembly`: `rims`,
+    /// `tyres`, `brakediscs`, `calipers`): the donor's parts of these go.
+    pub wheels: Vec<String>,
+}
+
+/// The Phoenix's blower assemblies, kept or taken off with its induction base.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Induction {
+    #[default]
+    Kept,
+    Off,
 }
 
 /// A field of a new vehicle's rows set after its donor's are copied: by its name in the table's

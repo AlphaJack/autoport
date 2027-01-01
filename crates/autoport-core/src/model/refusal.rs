@@ -221,6 +221,8 @@ pub enum ForgeCheck {
     DeviantHandling,
     DeviantEdit,
     Panels,
+    /// `donorWheelCatalog` other than 1, or with both the rims and tyres of its own.
+    DonorWheels,
 }
 
 impl fmt::Display for ForgeCheck {
@@ -266,6 +268,9 @@ impl fmt::Display for ForgeCheck {
             Self::Panels => {
                 f.write_str("retained windows need all four moving panels of every model")
             }
+            Self::DonorWheels => f.write_str(
+                "donorWheelCatalog is not 1, or the car has the rims and tyres of its own",
+            ),
         }
     }
 }
