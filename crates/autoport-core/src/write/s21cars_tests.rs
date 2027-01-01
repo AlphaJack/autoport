@@ -320,7 +320,9 @@ fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
     )
     .unwrap();
     assert_eq!(rows.table, TableId::Handling);
-    assert!(matches!(rows.rows, RowSet::PsinAppend(ref f) if !f.is_empty()));
+    assert!(
+        matches!(rows.rows, RowSet::PsinAppend(ref f) if f.parts.len() + f.appended.len() + f.moved.len() > 0)
+    );
 }
 
 /// The preset file of a car with lamps, and its lights rows pointed at it: synthetic presets

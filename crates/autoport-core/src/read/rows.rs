@@ -15,6 +15,7 @@ use vicerpf_cars::patch::SUFFIX;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
+use crate::ir::parts::Merge;
 use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
 use crate::names::{FINAL, JSON, LANG};
 
@@ -22,8 +23,8 @@ use crate::names::{FINAL, JSON, LANG};
 ///
 /// Its register as the catalogue's own rows (its paths renamed after it; one that does not decode
 /// left out, for the log), its name on the content list
-/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know are left
-/// out, for the log; grafts are entries, not rows.
+/// unless it says `"content": false`, its parts by table. Part kinds s21 does not know, and appends
+/// that do not decode, are left out, for the log; grafts are entries, not rows.
 ///
 /// # Errors
 /// A file does not read.
@@ -49,7 +50,18 @@ pub fn s21<E>(
         });
     }
     for p in &s.parts {
-        car.shared.push(p.kind.rows(read(&p.path)?));
+        let bytes = read(&p.path)?;
+        let rows = match p.kind.how() {
+            Merge::Psin => match s21::append(&bytes) {
+                Ok(a) => RowSet::PsinAppend(a),
+                Err(e) => {
+                    left.push(format!("{name}: {}: {e}, left out", p.path));
+                    continue;
+                }
+            },
+            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
+        };
+        car.shared.push(p.kind.rows(rows));
     }
     left.extend(
         (s.unknown_parts.iter()).map(|k| format!("{name}: part kind {k} unknown, left out")),
@@ -218,7 +230,9 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 mod tests {
     use super::*;
     use crate::ir::Format;
-    use crate::ir::s21::{Block, Change, Diff, Fragment, Place};
+    use crate::ir::s21::{
+        Append, Block, Change, Diff, Fragment, Item, Items, Moved, Part, Place, Reference,
+    };
     use crate::ir::{Kind, parts::s21_kind};
     use crate::model::Component;
     use crate::names::PartKind;
@@ -252,16 +266,35 @@ mod tests {
             records: vec![Place { block: 0, at: 0 }],
             fixes: Vec::new(),
         };
+        let to = Place { block: 1, at: 8 };
+        let items = Items {
+            array: Place { block: 2, at: 0 },
+            size: 2,
+            items: vec![Item {
+                bytes: vec![5, 6],
+                references: vec![(0, to)],
+            }],
+        };
+        let append = Append {
+            parts: vec![Part {
+                block: 1,
+                bytes: vec![4],
+            }],
+            fixes: vec![Reference { from: to, to }],
+            appended: vec![items.clone()],
+            moved: vec![Moved { items, align: 8 }],
+        };
         let read = |p: &str| {
-            Ok::<_, ()>(if p == "car.s21reg" {
-                fragment.encode()
-            } else {
-                p.as_bytes().to_vec()
+            Ok::<_, ()>(match p {
+                "car.s21reg" => fragment.encode(),
+                "h" => append.encode(),
+                _ => p.as_bytes().to_vec(),
             })
         };
         let left = s21(&mut car, &s, read).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(car.catalogue.base, Base::Given(RowSet::Register(fragment)));
+        assert_eq!(car.shared[1].rows, RowSet::PsinAppend(append));
         let kinds: Vec<Option<PartKind>> = car
             .shared
             .iter()

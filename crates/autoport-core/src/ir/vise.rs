@@ -561,7 +561,8 @@ pub fn unplaced(car: &Car) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::s21::{Change, Diff};
+    use crate::ir::parts::Merge;
+    use crate::ir::s21::{Append, Change, Diff, Part};
     use crate::ir::{Format, Kind, Origin};
 
     /// An `S21DIFF1` putting `n` at the start of a stock entry of one byte.
@@ -592,6 +593,17 @@ mod tests {
         Car::new(name, Kind::AddOn { donor: None }, from())
     }
 
+    /// Items of `kind` with `bytes` in them: an append of a part, or the bytes merged.
+    fn part(kind: PartKind, bytes: Vec<u8>) -> TableRows {
+        kind.rows(match kind.how() {
+            Merge::Psin => RowSet::PsinAppend(Append {
+                parts: vec![Part { block: 0, bytes }],
+                ..Append::default()
+            }),
+            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
+        })
+    }
+
     fn rows(table: TableId, rows: RowSet) -> TableRows {
         TableRows { table, rows }
     }
@@ -609,8 +621,8 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["one".into()])),
-            PartKind::Models.rows(vec![1]),
-            PartKind::Walk.rows(vec![2; 16]),
+            part(PartKind::Models, vec![1]),
+            part(PartKind::Walk, vec![2; 16]),
             rows(
                 TableId::Entry {
                     file: "levels.rpf".into(),
@@ -627,8 +639,8 @@ mod tests {
         b.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["two".into()])),
             // the same part from two cars goes in once
-            PartKind::Models.rows(vec![1]),
-            PartKind::Models.rows(vec![4]),
+            part(PartKind::Models, vec![1]),
+            part(PartKind::Models, vec![4]),
         ];
         let mut asked = Vec::new();
         let t = tables(&[a, b], &mut |at: Located<'_>| {
@@ -668,7 +680,11 @@ mod tests {
             }])
         );
         assert!(m.get("register").is_none());
-        assert_eq!(t.files["tables/parts/models-1.bin"], [4]);
+        let four = part(PartKind::Models, vec![4]);
+        let RowSet::PsinAppend(four) = four.rows else {
+            panic!("models are not appended")
+        };
+        assert_eq!(t.files["tables/parts/models-1.bin"], four.encode());
         assert_eq!(
             t.files["tables/diffs/0-00000000000000cd.s21diff"],
             one_byte(3).encode()
@@ -685,8 +701,8 @@ mod tests {
         let mut a = car("one");
         a.catalogue.base = Base::Given(RowSet::Register(Fragment::default()));
         a.shared = vec![
-            PartKind::Handling.rows(vec![1]),
-            PartKind::Tints.rows(vec![2]),
+            part(PartKind::Handling, vec![1]),
+            part(PartKind::Tints, vec![2]),
             rows(TableId::Handling, RowSet::XmlPatch("{}".into())),
             rows(
                 TableId::Content,
@@ -744,8 +760,8 @@ mod tests {
         let mut a = car("one");
         a.shared = vec![
             rows(TableId::Content, RowSet::Names(vec!["one".into()])),
-            PartKind::Rims.rows(vec![1]),
-            PartKind::Handling.rows(vec![2]),
+            part(PartKind::Rims, vec![1]),
+            part(PartKind::Handling, vec![2]),
             rows(
                 TableId::Path("levels.rpf/levels/americas/vehicles/sheet.zmt".into()),
                 RowSet::XmlPatch("{}".into()),
@@ -819,7 +835,7 @@ mod tests {
         let mut car = Car::new("car", Kind::AddOn { donor }, from());
         car.shared
             .push(rows(TableId::Handling, RowSet::XmlPatch("{}".into())));
-        car.shared.push(PartKind::Rig.rows(vec![1]));
+        car.shared.push(part(PartKind::Rig, vec![1]));
         assert_eq!(
             unplaced(&car),
             [

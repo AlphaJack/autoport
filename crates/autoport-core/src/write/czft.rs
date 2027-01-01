@@ -580,7 +580,9 @@ mod tests {
         .unwrap();
         assert_eq!(rows.table, TableId::Handling);
         match rows.rows {
-            RowSet::PsinAppend(back) => assert_eq!(psin_append(&stock, &[back]).unwrap(), pack),
+            RowSet::PsinAppend(back) => {
+                assert_eq!(psin_append(&stock, &[back.encode()]).unwrap(), pack);
+            }
             other => assert_eq!(format!("{other:?}"), "PsinAppend"),
         }
         let swapped = Against {

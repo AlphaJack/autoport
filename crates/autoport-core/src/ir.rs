@@ -307,8 +307,8 @@ pub enum RowSet {
     Names(Vec<String>),
     /// An `S21REG01` fragment, decoded (`s21build::register::merge`).
     Register(s21::Fragment),
-    /// An `S21PSIN1` append (`s21build::lists::psin_append`).
-    PsinAppend(Vec<u8>),
+    /// An `S21PSIN1` append, decoded (`s21build::lists::psin_append`).
+    PsinAppend(s21::Append),
     /// A vicerpf `*.patch.json` (`patch::apply_text`).
     XmlPatch(String),
     /// An `S21DIFF1` over the stock entry of its table, and the entry's virtual size after it (0:

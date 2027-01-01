@@ -20,7 +20,8 @@
 //! each reference into the added bytes moved with them; any other change is refused.
 
 use super::bytes::{Error, R, U32, U64, list_check, rd16, rd64, rdn, span, u32_of, us};
-use super::lists::{self, FRAGMENT_MAGIC, LIST_REF, MOVED, Psin, REF_BLOCK, REF_SHIFT};
+use super::lists::{self, LIST_REF, MOVED, Psin, REF_BLOCK, REF_SHIFT};
+use crate::ir::s21::{self, Append};
 
 /// The alignments a moved array's new place is given, largest first; and the item sizes tried.
 const ALIGNS: [usize; 5] = [16, 8, 4, 2, 1];
@@ -158,22 +159,27 @@ impl Plan {
     }
 
     /// The pack's items `items`, as a fragment writes them.
-    fn items(&self, out: &mut Vec<u8>, items: Items) -> R<()> {
+    fn items(&self, array: s21::Place, items: Items) -> R<s21::Items> {
         let Items {
             from: Place { block, at },
             size,
             count: n,
         } = items;
         let bytes = span(&self.pack[block], at..at + size * n)?;
-        out.extend(bytes);
+        let mut out = s21::Items {
+            array,
+            size: u32_of(size)?,
+            items: Vec::new(),
+        };
         for i in 0..n {
-            let fixes = self.fixes(&bytes[i * size..(i + 1) * size], at + i * size);
-            out.extend(u32_of(fixes.len())?.to_le_bytes());
-            for w in fixes.iter().flatten() {
-                out.extend(u32_of(*w)?.to_le_bytes());
-            }
+            let item = span(bytes, i * size..(i + 1) * size)?;
+            let references = (self.fixes(item, at + i * size).into_iter())
+                .map(|[o, tb, to]| Ok((u32_of(o)?, place(tb, to)?)))
+                .collect::<R<_>>()?;
+            let bytes = item.to_vec();
+            out.items.push(s21::Item { bytes, references });
         }
-        Ok(())
+        Ok(out)
     }
 
     /// The pack's blocks laid out as the fragment lays them, references into the added bytes
@@ -216,7 +222,7 @@ impl Plan {
 ///
 /// # Errors
 /// A table is not a `PSIN` file, or the pack's is not the stock one with rows appended as above.
-pub fn psin_fragment(table: Against<'_>) -> R<Vec<u8>> {
+pub fn psin_fragment(table: Against<'_>) -> R<Append> {
     let Against { stock, pack } = table;
     let s = lists::parse(stock)?;
     let p = lists::parse(pack)?;
@@ -272,7 +278,7 @@ pub fn psin_fragment(table: Against<'_>) -> R<Vec<u8>> {
         rest: p.rest,
     })?;
     list_check(
-        lists::psin_append(stock, std::slice::from_ref(&f))? == want,
+        lists::psin_append(stock, &[f.encode()])? == want,
         "the pack's table is not the game's with rows appended",
     )?;
     Ok(f)
@@ -354,56 +360,43 @@ fn appended_at(plan: &Plan, blocks: Against<'_>, word: Place) -> R<Appended> {
     })
 }
 
-fn encode(plan: &Plan) -> R<Vec<u8>> {
-    let parts: Vec<(usize, Vec<u8>)> = (0..plan.pack.len())
-        .map(|k| (k, plan.part(k)))
-        .filter(|(_, p)| !p.is_empty())
-        .collect();
-    let fixes: Vec<[usize; 4]> = parts
-        .iter()
-        .flat_map(|(k, _)| {
-            plan.part_fixes(*k)
-                .into_iter()
-                .map(move |[o, tb, to]| [*k, o, tb, to])
-        })
-        .collect();
-    let mut f = FRAGMENT_MAGIC.to_vec();
-    let counts = [
-        parts.len(),
-        fixes.len(),
-        plan.appended.len(),
-        plan.moved.len(),
-    ];
-    for n in counts {
-        f.extend(u32_of(n)?.to_le_bytes());
-    }
-    for (k, bytes) in &parts {
-        f.extend(u32_of(*k)?.to_le_bytes());
-        f.extend(u32_of(bytes.len())?.to_le_bytes());
-        f.extend(bytes);
-    }
-    for w in fixes.iter().flatten() {
-        f.extend(u32_of(*w)?.to_le_bytes());
+/// `usize`s as a [`s21::Place`].
+fn place(block: usize, at: usize) -> R<s21::Place> {
+    Ok(s21::Place {
+        block: u32_of(block)?,
+        at: u32_of(at)?,
+    })
+}
+
+fn encode(plan: &Plan) -> R<Append> {
+    let mut out = Append::default();
+    for k in 0..plan.pack.len() {
+        let bytes = plan.part(k);
+        if bytes.is_empty() {
+            continue;
+        }
+        for [o, tb, to] in plan.part_fixes(k) {
+            out.fixes.push(s21::Reference {
+                from: place(k, o)?,
+                to: place(tb, to)?,
+            });
+        }
+        let block = u32_of(k)?;
+        out.parts.push(s21::Part { block, bytes });
     }
     for x in &plan.appended {
-        for w in [x.block, x.at, x.size, x.added] {
-            f.extend(u32_of(w)?.to_le_bytes());
-        }
-        let start = plan.stock[x.tb];
         let items = Items {
             from: Place {
                 block: x.tb,
-                at: start,
+                at: plan.stock[x.tb],
             },
             size: x.size,
             count: x.added,
         };
-        plan.items(&mut f, items)?;
+        let array = place(x.block, x.at)?;
+        out.appended.push(plan.items(array, items)?);
     }
     for m in &plan.moved {
-        for w in [m.block, m.at, m.size, m.now - m.was, m.align] {
-            f.extend(u32_of(w)?.to_le_bytes());
-        }
         let items = Items {
             from: Place {
                 block: m.tb,
@@ -412,14 +405,18 @@ fn encode(plan: &Plan) -> R<Vec<u8>> {
             size: m.size,
             count: m.now - m.was,
         };
-        plan.items(&mut f, items)?;
+        let array = place(m.block, m.at)?;
+        let items = plan.items(array, items)?;
+        let align = u32_of(m.align)?;
+        out.moved.push(s21::Moved { items, align });
     }
-    Ok(f)
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::write::s21build::lists::FRAGMENT_MAGIC;
     use crate::write::s21build::lists::tests::car_list;
 
     /// A fragment over the made-up car list: an 8-byte part of block 0 pointing at itself, and the
@@ -447,14 +444,14 @@ mod tests {
             pack: &pack,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[f]).unwrap(), pack);
+        assert_eq!(lists::psin_append(&stock, &[f.encode()]).unwrap(), pack);
         assert_eq!(lists::names(&pack).unwrap(), ["fast", "bcps"]);
         let same = psin_fragment(Against {
             stock: &stock,
             pack: &stock,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[same]).unwrap(), stock);
+        assert_eq!(lists::psin_append(&stock, &[same.encode()]).unwrap(), stock);
     }
 
     #[test]
@@ -483,7 +480,7 @@ mod tests {
             pack: &pack,
         })
         .unwrap();
-        assert_eq!(lists::psin_append(&stock, &[back]).unwrap(), pack);
+        assert_eq!(lists::psin_append(&stock, &[back.encode()]).unwrap(), pack);
         let mut other = lists::parse(&pack).unwrap();
         other.blocks[3][0] ^= 1;
         let changed = lists::build(&other).unwrap();
@@ -521,7 +518,7 @@ mod tests {
             pack: &pack,
         })
         .unwrap();
-        let got = lists::parse(&lists::psin_append(&stock, &[f]).unwrap()).unwrap();
+        let got = lists::parse(&lists::psin_append(&stock, &[f.encode()]).unwrap()).unwrap();
         // the part first, then the array; the part's reference follows the item
         assert_eq!(&got.blocks[2][8..16], &reference(20).to_le_bytes());
         assert_eq!(&got.blocks[2][20..24], &[9u8; 4]);

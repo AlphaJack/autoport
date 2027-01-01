@@ -53,13 +53,9 @@ impl PartKind {
         self.table() == *table && encoded
     }
 
-    /// `bytes`, items of this kind, as rows.
+    /// `rows`, items of this kind, in its table.
     #[must_use]
-    pub fn rows(self, bytes: Vec<u8>) -> TableRows {
-        let rows = match self.how() {
-            Merge::Psin => RowSet::PsinAppend(bytes),
-            Merge::Walk | Merge::Tints | Merge::Rig => RowSet::Merged(bytes),
-        };
+    pub const fn rows(self, rows: RowSet) -> TableRows {
         TableRows {
             table: self.table(),
             rows,
