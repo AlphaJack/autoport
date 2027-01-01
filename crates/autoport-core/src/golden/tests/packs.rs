@@ -4,7 +4,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar::Package;
-use vicerpf_cars::newcar::tests::{MASS, handled};
+use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
 use super::cars;
 use crate::files::Memory;
@@ -166,9 +166,11 @@ pub(super) fn czft(host: &Memory, _game: &Path) {
     host.put(&dir.join("vehicles_cars_muscle.zmt"), resource(b"sheet"));
 }
 
-/// A Czft add-on: `car.txt`, its models and the installer's handling table with its row.
+/// A Czft add-on: `car.txt`, its models, the installer's handling table with its row and a class
+/// sheet with the car's items but not its donor's, whose every field is taken.
 pub(super) fn czft_addon(host: &Memory, _game: &Path) {
-    let car = cars().join("fusion").join("car").join("czcar");
+    let tables = cars().join("fusion").join("car");
+    let car = tables.join("czcar");
     host.put(
         &car.join("car.txt"),
         format!(
@@ -184,12 +186,10 @@ pub(super) fn czft_addon(host: &Memory, _game: &Path) {
         ("other", 12, "", own),
         ("czcar", 14, "", mine),
     ]);
+    host.put(&tables.join("vehiclehandling.zmt"), table);
     host.put(
-        &cars()
-            .join("fusion")
-            .join("car")
-            .join("vehiclehandling.zmt"),
-        table,
+        &tables.join("vehicles_cars_sedan.zmt"),
+        class_sheet(&["other", "czcar"]),
     );
 }
 

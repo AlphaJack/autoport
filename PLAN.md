@@ -2,7 +2,6 @@
 
 ## To do
 
-- [ ] Czft add-ons ([Czft `car.txt`](FORMATS.md#czft-cartxt), e.g. [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/)): when the class sheet lacks the donor's items, take every field of the car's items, not only the lamp points and box (today the rest stays the donor's, logged by hash)
 - [ ] Vehicle Forge packages ([details](FORMATS.md#vehicle-forge-rvr-packageini-packagejson)): their own wheels (`importedWheelAssembly`, `donorWheelCatalog`), component rows (`componentCatalog`), `omitVisuals` and single painted look, which Vehicle Forge's `own_body` path builds by cloning the donor's body and part rows
 - [ ] OASIS `.viCAR` ([details](FORMATS.md#oasis-vicar)): its handling values into the copy's handling row, as Czft's `vehiclehandling.zmt` is. Missing: a `.viCAR` holds none (its `_handlinginfo.zmt` is Phoenix's, re-keyed); needs a pack that ships OASIS's `vehiclehandling.zmt` beside it
 - [ ] LNcarLoader ([details](FORMATS.md#lncarloader-lncarjson), [cmury10/LNcarLoader](https://github.com/cmury10/LNcarLoader)): textures its models name beyond the donor's list, as `.dgtex` adds with keys after the pool's last (same work as the zVipeer F&F fallback below)

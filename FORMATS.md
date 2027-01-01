@@ -1402,13 +1402,15 @@ row the game's table lacks under the car's name, where it differs from the one t
 its donor (numbers set as a `.bikepack`'s handling values, other fields whole; a record type the
 copy lacks is left out and logged; `table_diff.rs`, `czft.rs`). `<group>.zmt` (`car.txt` `group=`,
 the class sheet, `PSIN`: the game's with the car's items appended) gives the car's items (by its
-name), set in the copy's class file where they differ from it. When the sheet has the donor's items
-too, it is the class the copy's file comes from, and every field that differs is taken; in the
-Fusion's (`vehicles_cars_sedan`, donor `meritlx`) the car's model item has its own 446 lamp points
-(the donor 225) and its own two lamp groups (part `101`, 0x110 bytes each, which index the
-points), its box and car item the donor's. Otherwise only the lamp points and the box are taken, as a
-`.bikepack`'s, and the other fields stay the donor's (logged by hash). The copy's items list the car's
-three models already (car copy). `merged.zmt` (the vehicle catalogue, a loose
+name), set in the copy's class file where they differ from it: every field that differs. Czft's
+installer adds a car to its donor's class only (`group=` is the donor's; `app/NewCar.cs` `AddCar`
+clones the donor's items of that sheet and refuses one without them), so the sheet has the donor's
+items too and is the class the copy's file comes from; the Fusion's, the Vectra's and the Jetta's
+do. One without them is logged as maybe of another class, and the car's items are taken all the
+same. In the Fusion's (`vehicles_cars_sedan`, donor `meritlx`) the car's model item has its own 446
+lamp points (the donor 225) and its own two lamp groups (part `101`, 0x110 bytes each, which index
+the points), its box and car item the donor's. The copy's items list the car's three models
+already (car copy). `merged.zmt` (the vehicle catalogue, a loose
 resource) gives the car's catalogue records: those the game's catalogue lacks by structure and name
 (`write/register.rs`), copied out as an `S21REG01` piece and merged into the catalogue after the s21
 cars' records, in place of rows cloned from the donor's; records of the game's it changes are left
