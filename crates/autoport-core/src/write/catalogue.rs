@@ -1,4 +1,4 @@
-//! The vehicle catalogue `lights_and_vehicleinfo` with new vehicles cloned from stock donors (M2).
+//! The vehicle catalogue `lights_and_vehicleinfo` with new vehicles cloned from stock donors.
 //!
 //! The table is one PSO resource (layout and where it is: FORMATS.md -> "The vehicle catalogue").
 //! [`extend`] adds, for each [`AddOn`], a copy of its donor's rows in the pools a vehicle needs to
