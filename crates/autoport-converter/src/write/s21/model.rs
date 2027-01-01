@@ -2,9 +2,9 @@
 //! the `RSC8` head, and how many bytes are virtual. Ported from LCK Car Maker (`Model` in
 //! `CarCore.cs`, GPL-3.0).
 
-use super::register::Renaming;
 use super::{Refused, at16, at32, at64};
 use crate::rsc8::Loose;
+use autoport_core::ir::Renaming;
 
 /// Where the virtual and the physical section are mapped.
 const VIRTUAL: u64 = 0x5000_0000;

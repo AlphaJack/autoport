@@ -62,9 +62,11 @@ pub enum Virt {
     Given(u64),
 }
 
-/// Puts `cars` (each a [`copy`](super::copy), or a vicerpf mod's own files in the same layout) in
-/// the game: their `rows` (decoded from their files) applied to the game's tables, in order, then
-/// `edits`, and every file named for vise-vfs.
+/// Puts `cars` in the game with their decoded `rows`.
+///
+/// Each car is a [`copy`](super::copy), or a vicerpf mod's own files in the same layout. Their
+/// `rows` are applied to the game's tables, in order, then `edits`, and every file is named for
+/// vise-vfs.
 ///
 /// # Errors
 /// A table is missing, or a patch or an edit does not apply.
