@@ -7,8 +7,9 @@ use super::words::{section_at, u16_at, u32_at, usize_at};
 use super::{
     DIR_ENTRY, DIR_POINTER, DIR_SIZE, DIRECTORY_AT, Error, FIELD, FIELD_OFFSET, FIELD_TYPE, MAGIC,
     MAGIC_AT, MODEL, POOLS_AT, R, Rows, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
-    SCHEMA_ROWS_AT, SCHEMA_SIZE, Set, T_HASH, U32, Value, field_hash,
+    SCHEMA_ROWS_AT, SCHEMA_SIZE, Set, T_HASH, U32, Value,
 };
+use crate::hash::joaat_exact;
 
 /// Sets the 32-bit key field `field` (by its name in the resource's own schema) of every model
 /// definition in `pso`, a decoded PSO resource. The number of rows set.
@@ -34,7 +35,9 @@ pub fn set_model_hash(pso: &mut [u8], field: &str, value: u32) -> R<usize> {
 pub fn own_hashes(record: &[u8], field: &str) -> R<Vec<u32>> {
     let pso = &record[head(record)..];
     let rows = model_rows(pso, field)?;
-    rows.into_iter().map(|at| u32_at(pso, at)).collect()
+    rows.into_iter()
+        .map(|at| u32_at(pso, at).map_err(Error::from))
+        .collect()
 }
 
 /// Where the decoded body of `record`, a loose resource, starts: after its head, or at 0 when it
@@ -116,4 +119,18 @@ fn model_field(b: &[u8], field: &str) -> R<(usize, usize)> {
         field: field.to_owned(),
         count: 0,
     })
+}
+
+/// How vicerpf writes a field whose name is not known: `_0x` and the 8 hex digits of its hash.
+const HASHED: &str = "_0x";
+/// The hex digits of a hashed field's name.
+const HASH_DIGITS: usize = 8;
+
+/// The hash a schema names field `name` by: `name`'s own (case kept), or the one it spells as
+/// vicerpf writes a field whose name is not known (`_0x37B841D6`).
+pub(super) fn field_hash(name: &str) -> u32 {
+    name.strip_prefix(HASHED)
+        .filter(|d| d.len() == HASH_DIGITS && d.bytes().all(|b| b.is_ascii_hexdigit()))
+        .and_then(|d| u32::from_str_radix(d, crate::text::HEX).ok())
+        .unwrap_or_else(|| joaat_exact(name))
 }

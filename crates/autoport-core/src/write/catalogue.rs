@@ -34,6 +34,7 @@ mod vehicles;
 mod words;
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
+use record::field_hash;
 pub use record::{own_hashes, set_model_hash, set_own};
 pub use vehicles::{Vehicle, vehicle};
 use words::{align16, section_at, u16_at, u32_at, u64_at, usize_at, usize_of};
@@ -386,20 +387,6 @@ const MODEL: Spec = Spec {
 };
 /// Where the root keeps its vector of registered rows.
 const ROOT_VECTOR: usize = 40;
-
-/// How vicerpf writes a field whose name is not known: `_0x` and the 8 hex digits of its hash.
-const HASHED: &str = "_0x";
-/// The hex digits of a hashed field's name.
-const HASH_DIGITS: usize = 8;
-
-/// The hash a schema names field `name` by: `name`'s own (case kept), or the one it spells as
-/// vicerpf writes a field whose name is not known (`_0x37B841D6`).
-fn field_hash(name: &str) -> u32 {
-    name.strip_prefix(HASHED)
-        .filter(|d| d.len() == HASH_DIGITS && d.bytes().all(|b| b.is_ascii_hexdigit()))
-        .and_then(|d| u32::from_str_radix(d, crate::text::HEX).ok())
-        .unwrap_or_else(|| joaat_exact(name))
-}
 
 /// Sets the model-row values of `sets` in `row`, a model definition that starts there.
 ///
