@@ -4,7 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stock_or_part};
+use super::names::{
+    ext, folder_label, lower_name, model_stem, named_in, parent_label, stock_or_part,
+};
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
 use crate::files::{Files, files_under};
@@ -263,11 +265,7 @@ const SET_MODELS: [&str; 3] = ["", "_hi", "_mid"];
 /// Mustang GT3): `<car>.zft`, `_hi`, `_mid` and `<car>_vehicleinfostr.zmt` in one folder. One car
 /// copy per car, its donor found at build from that file.
 fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Option<Vec<Component>> {
-    let in_dir = |dir: &Path, name: &str| {
-        files
-            .iter()
-            .any(|f| f.parent() == Some(dir) && lower_name(f) == name)
-    };
+    let in_dir = |dir: &Path, name: &str| files.iter().any(|f| named_in(f, (dir, name)));
     let cars = new_cars(adds);
     cars.iter()
         .map(|car| {
@@ -348,8 +346,30 @@ pub(super) fn forge_package(text: &str) -> Option<(String, String)> {
     name.zip(template)
 }
 
+/// The kinds of file Czft's loader serves from `mods/carloader/` in place of the game's entry of
+/// the same name and kind (`loader/src/lib.rs`, `EXTENSIONS`), but whole archives (`.rpf`): models,
+/// texture dictionaries and data tables (the Impala 1967's `vehicles_cars_muscle.zmt`, a class
+/// sheet). vise-vfs takes each from a `stream` folder the same way.
+const CARLOADER_KINDS: [&str; 18] = [
+    "zmf", "zdr", "zft", "zdd", "ztd", "zbn", "zbd", "zpd", "zbs", "zsd", "zmt", "zsc", "zcs",
+    "zdatb", "zbdr", "zbdd", "zbft", "zvert",
+];
+
+/// What starts the name of the tables Czft made on the player's machine, merged with another mod's
+/// (`with-<table>.zmt`): its own bookkeeping, no game entry.
+const CARLOADER_MERGED: &str = "with-";
+
+/// Whether Czft's loader serves the file `f` of a `carloader` folder by name (`CARLOADER_KINDS`),
+/// as a game entry (not its bookkeeping, `CARLOADER_MERGED`).
+#[must_use]
+pub fn carloader_serves(f: &Path) -> bool {
+    let e = ext(f);
+    CARLOADER_KINDS.contains(&e.as_str()) && !lower_name(f).starts_with(CARLOADER_MERGED)
+}
+
 pub(super) fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
     let mut replaces = BTreeSet::new();
+    let mut others = BTreeSet::new();
     let mut textures = false;
     for f in files_under(fs, dir) {
         if f.has_part(dir, "new") {
@@ -358,9 +378,19 @@ pub(super) fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
         match ext(&f).as_str() {
             "zft" => replaces.extend(model_stem(&f)),
             "ctex" => textures = true,
+            _ if carloader_serves(&f) => {
+                others.insert(lower_name(&f));
+            }
             _ => {}
         }
     }
+    let others_note = (!others.is_empty()).then(|| {
+        format!(
+            "{} other game file(s) Czft serves by name, handed to VISE whole in place of the game's: {} (another pack's copy of the same entry loads instead when it comes first)",
+            others.len(),
+            others.into_iter().collect::<Vec<_>>().join(", ")
+        )
+    });
     if replaces.is_empty() {
         // `.ctex` alone (the Bugatti's s21 car draws with a Czft carrier texture): converted once
         // that car is built (`from_game::build_car_textures`), not on its own, where it would
@@ -370,13 +400,20 @@ pub(super) fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
                 Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader textures");
             c.notes
                 .push("Czft .ctex textures with no model of their own".into());
+            c.notes.extend(others_note);
             c.support = Support::Planned("textures for the pack's new car: converted with it");
+            pack.components.push(c);
+        } else if let Some(note) = others_note {
+            let mut c = Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader");
+            c.notes.push(note);
+            c.support = Support::Ready;
             pack.components.push(c);
         }
         return;
     }
     let mut c = Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader");
     c.replaces = replaces.into_iter().collect();
+    c.notes.extend(others_note);
     // The models are loose files by name, as vise-vfs takes them. A `.ctex` holds texture pieces by
     // their place in the game's texture pools; vise-textures wants the pool's path and record, which
     // only the pool itself gives.

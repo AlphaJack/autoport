@@ -4,23 +4,28 @@
 use std::fmt::{self, Write as _};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use autoport_core::cache::Cache;
+use autoport_core::log::{self, Row};
 use autoport_core::session::{self, Session};
 use autoport_core::signature;
 use autoport_core::sound::{self, Table};
 use autoport_core::text::{MIB_SHIFT, filled_lines};
 use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+use tracing::{Level, error, info, warn};
 use vise_plugin::LogLevel;
 
 use crate::read::{game_dir, runner};
 
 /// Autoport's folder in the runner folder.
 pub const DATA_DIR: &str = "autoport";
-/// The report of the last launch, in the data folder.
-pub const LOG_FILE: &str = "autoport.log";
+/// The report of the last launch, in the data folder; the one before is `autoport.old.log`.
+pub const LOG_FILE: &str = log::FILE_NAME;
 /// What marks Autoport's lines in the host's log, which other mods write to too.
 pub const SOURCE: &str = "autoport: ";
 /// Autoport's version, and the commit it was built from when the build gave it (`AUTOPORT_GIT`).
@@ -67,6 +72,18 @@ impl Local {
             second: second?,
         })
     }
+
+    /// The host's local date and time now; `None` when its time zone cannot be found (rather than
+    /// a UTC time that reads as local).
+    #[must_use]
+    pub fn now() -> Option<Self> {
+        let zone = TimeZone::try_system().ok()?;
+        let t = Timestamp::now().to_zoned_datetime(zone).datetime();
+        Self::from_fields(
+            t.year().into(),
+            [t.month(), t.day(), t.hour(), t.minute(), t.second()].map(i64::from),
+        )
+    }
 }
 
 impl fmt::Display for Local {
@@ -79,10 +96,9 @@ impl fmt::Display for Local {
     }
 }
 
-/// The run's clock: the host's ([`Started`]), or a test's.
-pub trait Clock {
-    /// The time since the run started.
-    fn elapsed(&self) -> Duration;
+/// The run's clock: the host's ([`Started`]), or a test's. Its time since the start stamps each
+/// row ([`log::Clock`]).
+pub trait Clock: log::Clock {
     /// The local date and time the run started at, when the host can tell.
     fn local(&self) -> Option<Local>;
 }
@@ -102,13 +118,21 @@ impl Started {
             local,
         }
     }
+
+    /// [`Started::now`], as [`run`] and [`run_with`] take it.
+    #[must_use]
+    pub fn shared(local: Option<Local>) -> Arc<dyn Clock> {
+        Arc::new(Self::now(local))
+    }
 }
 
-impl Clock for Started {
+impl log::Clock for Started {
     fn elapsed(&self) -> Duration {
         self.at.elapsed()
     }
+}
 
+impl Clock for Started {
     fn local(&self) -> Option<Local> {
         self.local
     }
@@ -203,165 +227,169 @@ fn env_path(k: &str) -> Option<PathBuf> {
 /// Does the Windows launch's work in `runner_dir`, timed by `clock`. Never panics on bad input;
 /// problems become lines.
 #[must_use]
-pub fn run(runner_dir: &Path, process: &Process, clock: &dyn Clock) -> Done {
+pub fn run(runner_dir: &Path, process: &Process, clock: &Arc<dyn Clock>) -> Done {
     let layout = Layout::windows(runner_dir, env_path("LOCALAPPDATA"));
     run_with(&layout, process, &env_path, clock)
 }
 
-/// A line of the run, without [`SOURCE`], at its time since the run started.
-struct Line {
-    level: LogLevel,
-    at: Duration,
-    text: String,
+/// The level VISE's log takes for a row's.
+fn host_level(level: Level) -> LogLevel {
+    if level == Level::ERROR {
+        LogLevel::Error
+    } else if level == Level::WARN {
+        LogLevel::Warn
+    } else if level == Level::INFO {
+        LogLevel::Info
+    } else if level == Level::DEBUG {
+        LogLevel::Debug
+    } else {
+        LogLevel::Trace
+    }
 }
 
-/// Lines collected for `vise.log` and `autoport.log`, and what the log's first line tells.
-struct Out<'a> {
-    clock: &'a dyn Clock,
-    lines: Vec<Line>,
+/// The rows for the host's log, each marked with [`SOURCE`].
+fn host_lines(rows: &[Row]) -> Lines {
+    rows.iter()
+        .map(|r| (host_level(r.level), format!("{SOURCE}{}", r.text)))
+        .collect()
+}
+
+/// What the launch did, for [`Done`] and the log's header.
+#[derive(Default)]
+struct Launched {
+    changed: bool,
+    sounds: Table,
     /// VISE's version, once read.
     vise: Option<String>,
 }
 
-impl<'a> Out<'a> {
-    const fn new(clock: &'a dyn Clock) -> Self {
-        Self {
-            clock,
-            lines: Vec::new(),
-            vise: None,
-        }
-    }
-
-    fn say(&mut self, level: LogLevel, s: impl AsRef<str>) {
-        self.lines.push(Line {
-            level,
-            at: self.clock.elapsed(),
-            text: s.as_ref().to_owned(),
-        });
-    }
-
-    /// The lines for the host's log, each marked with [`SOURCE`].
-    fn host_lines(self) -> Lines {
-        self.lines
-            .into_iter()
-            .map(|l| (l.level, format!("{SOURCE}{}", l.text)))
-            .collect()
-    }
-}
-
-/// One launch in `layout`, with the environment `env`, timed by `clock`.
+/// One launch in `layout`, with the environment `env`, timed by `clock`. Its rows are what this
+/// thread's events say meanwhile ([`log::capture`]).
 #[must_use]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the host: the cars folder, its README and the metadata file"
-)]
 pub fn run_with(
     layout: &Layout,
     process: &Process,
     env: &dyn Fn(&str) -> Option<PathBuf>,
-    clock: &dyn Clock,
+    clock: &Arc<dyn Clock>,
 ) -> Done {
-    let mut out = Out::new(clock);
+    let own: Arc<dyn Clock> = Arc::clone(clock);
+    let stamps: Arc<dyn log::Clock> = own;
+    let capture = log::capture(stamps);
+    let Some(launched) = launch(layout, process, env) else {
+        return Done {
+            lines: host_lines(&capture.rows()),
+            ..Done::default()
+        };
+    };
+    let header = header(clock.as_ref(), layout, process, launched.vise.as_deref());
+    write_log(&capture.rows(), &header, &layout.data);
+    Done {
+        lines: host_lines(&capture.rows()),
+        changed: launched.changed,
+        sounds: launched.sounds,
+    }
+}
+
+/// The launch's work; `None` when the cars folder can't be made.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the host: the cars folder, its README and the metadata file"
+)]
+fn launch(
+    layout: &Layout,
+    process: &Process,
+    env: &dyn Fn(&str) -> Option<PathBuf>,
+) -> Option<Launched> {
     let data = &layout.data;
     let cars = data.join("cars");
     if let Err(e) = fs::create_dir_all(&cars) {
-        out.say(LogLevel::Error, format!("{}: {e}", cars.display()));
-        return Done {
-            lines: out.host_lines(),
-            ..Done::default()
-        };
+        error!(scope = "cars", file = %cars.display(), "not made; {e}");
+        return None;
     }
     fs::write(cars.join("README.txt"), README).ok();
+    if let Err(e) = log::rotate(&Disk, data) {
+        warn!(
+            scope = "log",
+            "{LOG_FILE} not kept as {}; {e}",
+            log::OLD_FILE_NAME
+        );
+    }
 
-    let supported = supported(&mut out, layout);
+    let mut launched = Launched::default();
+    let supported = supported(layout, &mut launched.vise);
 
-    let game = find_game(&mut out, layout, process, env);
+    let game = find_game(layout, process, env);
     let cache = data.join("cache");
     let mut s = session::open(&Disk, &cars, Cache(&cache), game.as_deref().ok());
-    opened(&mut out, &mut s, process);
+    opened(&mut s, process);
     if let Ok(t) = &game {
         let mut lines = s.ranges_in_package(&Disk, t, Cache(&cache));
         // what vise-vfs does not take as ranges: archive entries rebuilt as loose files
         lines.extend(s.stage_ranges(&Disk, t, Cache(&cache)));
         for line in lines {
-            out.say(LogLevel::Info, line);
+            info!("{line}");
         }
     }
-    report(&mut out, &s, game.is_err());
+    report(&s, game.is_err());
     if let Vise::Runner(runner) = &layout.vise {
         for w in crate::read::loaders::twice(runner, &s) {
-            out.say(LogLevel::Warn, w);
+            warn!(scope = "loaders", "{w}");
         }
     }
-    let (changed, sounds) = if supported {
-        let changed = write_package(&mut out, &mut s, layout);
-        list_addons(&mut out, layout.addon_list.as_deref(), data, &s.addons());
-        let (table, lines) = s.sounds(&Disk);
-        for line in lines {
-            out.say(LogLevel::Info, line);
-        }
-        (changed, table)
-    } else {
-        (false, Table::default())
-    };
+    if supported {
+        launched.changed = write_package(&mut s, layout);
+        list_addons(layout.addon_list.as_deref(), data, &s.addons());
+        launched.sounds = s.sounds(&Disk);
+    }
     if let Err(e) = fs::write(data.join(metadata::FILE), s.metadata()) {
-        out.say(LogLevel::Warn, format!("{}: {e}", metadata::FILE));
+        warn!(
+            scope = "metadata",
+            file = metadata::FILE,
+            "not written; {e}"
+        );
     }
-    write_log(&mut out, layout, process);
-    Done {
-        lines: out.host_lines(),
-        changed,
-        sounds,
-    }
+    Some(launched)
 }
 
 /// The opened session's lines; then the game files rebuilt whole staged, or left out, by whether
 /// `process` turned the game's signature check off (`Session::unsigned`).
-fn opened(out: &mut Out<'_>, s: &mut Session, process: &Process) {
+fn opened(s: &mut Session, process: &Process) {
     for line in &s.log {
-        out.say(LogLevel::Info, line);
+        info!("{line}");
     }
     let check = process
         .signature
         .clone()
         .unwrap_or(Err(signature::Error::NoImage));
     if let Some(line) = s.unsigned(&check) {
-        let level = if check.is_ok() {
-            LogLevel::Info
+        if check.is_ok() {
+            info!("{line}");
         } else {
-            LogLevel::Warn
-        };
-        out.say(level, line);
+            warn!("{line}");
+        }
     }
 }
 
-/// `autoport.log`: [`header`], then each line with its level and its time since the start.
+/// `autoport.log`: `header`, then each row with its level and its time since the start
+/// ([`Row::stamped`]).
 #[expect(clippy::disallowed_methods, reason = "the host: the log file")]
-fn write_log(out: &mut Out<'_>, layout: &Layout, process: &Process) {
-    let mut text = header(out, layout, process);
-    for l in &out.lines {
-        writeln!(
-            text,
-            "[{} +{:.2}s] {}",
-            level_name(l.level),
-            l.at.as_secs_f64(),
-            l.text
-        )
-        .ok();
+fn write_log(rows: &[Row], header: &str, data: &Path) {
+    let mut text = header.to_owned();
+    for row in rows {
+        writeln!(text, "{}", row.stamped()).ok();
     }
-    if let Err(e) = fs::write(layout.data.join(LOG_FILE), text) {
-        out.say(LogLevel::Warn, format!("{LOG_FILE}: {e}"));
+    if let Err(e) = fs::write(data.join(LOG_FILE), text) {
+        warn!(scope = "log", file = LOG_FILE, "not written; {e}");
     }
 }
 
 /// The log's first line: when, which Autoport, which VISE and where, which game build.
-fn header(out: &Out<'_>, layout: &Layout, process: &Process) -> String {
-    let when = out
-        .clock
+fn header(clock: &dyn Clock, layout: &Layout, process: &Process, vise: Option<&str>) -> String {
+    let when = clock
         .local()
         .map_or_else(|| "unknown time".to_owned(), |t| t.to_string());
     let git = GIT.map_or_else(String::new, |g| format!(" ({g})"));
-    let vise = out.vise.as_deref().unwrap_or("of unknown version");
+    let vise = vise.unwrap_or("of unknown version");
     let host = match &layout.vise {
         Vise::Runner(r) => format!("runner {}", r.display()),
         Vise::Port(_) => "PengVIn's port".to_owned(),
@@ -370,64 +398,51 @@ fn header(out: &Out<'_>, layout: &Layout, process: &Process) -> String {
     format!("Autoport {VERSION}{git} started {when}; VISE {vise} ({host}); game build {build}\n")
 }
 
-/// The level as `autoport.log` writes it.
-const fn level_name(level: LogLevel) -> &'static str {
-    match level {
-        LogLevel::Trace => "trace",
-        LogLevel::Debug => "debug",
-        LogLevel::Info => "info",
-        LogLevel::Warn => "warn",
-        LogLevel::Error => "error",
-    }
-}
-
-/// Whether this VISE is one Autoport writes for ([`package::MIN_VISE`] or later); with the
-/// warnings about where it reads (`Layout::notes`) when it is.
-fn supported(out: &mut Out<'_>, layout: &Layout) -> bool {
-    let ok = vise_supported(out, &layout.vise);
+/// Whether this VISE is one Autoport writes for ([`package::MIN_VISE`] or later), its version
+/// put in `version`; with the warnings about where it reads (`Layout::notes`) when it is.
+fn supported(layout: &Layout, version: &mut Option<String>) -> bool {
+    let ok = vise_supported(&layout.vise, version);
     if ok {
         for note in &layout.notes {
-            out.say(LogLevel::Warn, note);
+            warn!(scope = "vise", "{note}");
         }
     }
     ok
 }
 
-fn vise_supported(out: &mut Out<'_>, vise: &Vise) -> bool {
+/// VISE's version is in the log's header; only its absence or age needs a row.
+fn vise_supported(vise: &Vise, version: &mut Option<String>) -> bool {
     let runner_dir = match vise {
         Vise::Runner(r) => r,
-        Vise::Port(version) => {
-            let v = version.as_deref().unwrap_or("of unknown version");
+        Vise::Port(given) => {
+            let v = given.as_deref().unwrap_or("of unknown version");
             if package::vise_supported(v) == Some(false) {
-                out.say(LogLevel::Error, runner::Old(v).to_string());
+                error!(scope = "vise", "{}", runner::Old(v));
                 return false;
             }
-            out.vise.clone_from(version);
-            out.say(LogLevel::Info, format!("VISE {v}"));
+            version.clone_from(given);
             return true;
         }
     };
     match runner::version(runner_dir) {
-        Ok(version) => {
-            out.vise.clone_from(&version);
-            out.say(
-                LogLevel::Info,
-                version.map_or_else(
-                    || "no vise-bundle.json: assuming this VISE is recent enough".to_owned(),
-                    |v| format!("VISE {v}"),
-                ),
-            );
+        Ok(found) => {
+            if found.is_none() {
+                info!(
+                    scope = "vise",
+                    "no vise-bundle.json: assuming this VISE is recent enough"
+                );
+            }
+            *version = found;
             true
         }
         Err(e) => {
-            out.say(LogLevel::Error, e.to_string());
+            error!(scope = "vise", "{e}");
             false
         }
     }
 }
 
 fn find_game(
-    out: &mut Out<'_>,
     layout: &Layout,
     process: &Process,
     env: &dyn Fn(&str) -> Option<PathBuf>,
@@ -447,19 +462,20 @@ fn find_game(
         }),
     };
     match &game {
-        Ok(t) => out.say(LogLevel::Info, format!("{}: game folder", t.display())),
-        Err(e) => out.say(
-            LogLevel::Warn,
-            format!("{e}; packs that need the game's files are left out"),
+        Ok(t) => info!(scope = "game", file = %t.display(), "found"),
+        Err(e) => warn!(
+            scope = "game",
+            reason = "packs that need the game's files are left out",
+            "{e}"
         ),
     }
     game
 }
 
 /// The session's report, and the packs left out for want of the game folder.
-fn report(out: &mut Out<'_>, s: &Session, no_game: bool) {
+fn report(s: &Session, no_game: bool) {
     for line in filled_lines(&s.report()) {
-        out.say(LogLevel::Info, line);
+        info!("{line}");
     }
     if !no_game {
         return;
@@ -467,104 +483,102 @@ fn report(out: &mut Out<'_>, s: &Session, no_game: bool) {
     // the game's archives are needed to serve ranges or rebuild their entries
     for at in s.ranges() {
         let c = s.component(at);
-        out.say(
-            LogLevel::Warn,
-            format!(
-                "{} / {}: byte patches need the game's folder",
-                s.packs[at.pack].id, c.label
-            ),
+        let _pack = log::pack(&s.packs[at.pack].id).entered();
+        let _car = log::car(c.format, &c.label).entered();
+        warn!(
+            reason = "they need the game's folder",
+            "byte patches left out"
         );
     }
 }
 
+/// What VISE's package rows are about.
+const PACKAGE: &str = "package";
+
 /// Writes `<packages>/autoport/`, or removes it when nothing is staged. Whether it changed.
-fn write_package(out: &mut Out<'_>, s: &mut Session, layout: &Layout) -> bool {
-    let (packages, data) = (&layout.packages, &layout.data);
+fn write_package(s: &mut Session, layout: &Layout) -> bool {
+    let packages = &layout.packages;
     let dir = packages.join(package::ID);
-    let written = s.write_package(&Disk, packages);
+    let written = {
+        let _phase = log::phase(PACKAGE).entered();
+        s.write_package(&Disk, packages)
+    };
     if let Ok(Some((_, w))) = &written {
         for line in w.merged.iter().chain(&w.catalogues) {
-            out.say(LogLevel::Info, line);
+            info!("{line}");
         }
         for l in &w.left_out {
-            out.say(LogLevel::Warn, l.to_string());
+            warn!("{l}");
         }
         for line in &w.refused {
-            out.say(LogLevel::Warn, line);
+            warn!("{line}");
         }
     }
+    let _phase = log::phase(PACKAGE).entered();
     match written {
         Ok(None) => false,
         Ok(Some((_, w))) if w.disabled => {
-            out.say(
-                LogLevel::Warn,
-                format!(
-                    "VISE package {}: turned off in VISE Manager ({} exists), so not written: turn it on there to load the cars",
-                    dir.display(),
-                    packages.join(package::DISABLED).join(package::ID).display()
-                ),
+            let off = packages.join(package::DISABLED).join(package::ID);
+            let reason = format!(
+                "{} exists; turn it on there to load the cars",
+                off.display()
+            );
+            warn!(
+                file = %dir.display(),
+                reason = reason.as_str(),
+                "turned off in VISE Manager, so not written"
             );
             false
         }
         Ok(Some((_, w))) if w.unchanged => {
-            out.say(
-                LogLevel::Info,
-                format!("VISE package {}: unchanged", dir.display()),
-            );
+            info!(file = %dir.display(), "unchanged");
             false
         }
         Ok(Some((files, w))) => {
-            out.say(
-                LogLevel::Info,
-                format!(
-                    "VISE package {}: {files} files{}",
-                    dir.display(),
-                    package::spread(w.packages)
-                ),
-            );
+            info!(file = %dir.display(), "{files} files{}", package::spread(w.packages));
             if w.copied > 0 {
-                out.say(
-                    LogLevel::Warn,
-                    format!(
-                        "VISE package: {} of {files} files copied, not hard-linked ({}): {} MiB more disk used; keep {} and {} on the same drive to avoid it",
-                        w.copied,
-                        w.link_error.as_deref().unwrap_or("unknown error"),
-                        w.copied_bytes >> MIB_SHIFT,
-                        data.display(),
-                        packages.display()
-                    ),
-                );
+                copied(layout, files, &w);
             }
             true
         }
         Err(e) => {
-            out.say(LogLevel::Error, format!("VISE package: not written: {e}"));
+            error!(file = %dir.display(), "not written; {e}");
             false
         }
     }
 }
 
+/// The row of package files copied rather than hard-linked, of the `files` written.
+fn copied(layout: &Layout, files: usize, w: &package::Written) {
+    let reason = format!(
+        "{}; {} MiB more disk used; keep {} and {} on the same drive to avoid it",
+        w.link_error.as_deref().unwrap_or("unknown error"),
+        w.copied_bytes >> MIB_SHIFT,
+        layout.data.display(),
+        layout.packages.display()
+    );
+    warn!(
+        reason = reason.as_str(),
+        "{} of {files} files copied, not hard-linked", w.copied
+    );
+}
+
 /// Puts `added` in VISE's add-on list under `local`.
-fn list_addons(out: &mut Out<'_>, local: Option<&Path>, data: &Path, added: &[addon_list::Addon]) {
+fn list_addons(local: Option<&Path>, data: &Path, added: &[addon_list::Addon]) {
+    let _phase = log::phase(addon_list::SCOPE).entered();
     let Some(local) = local else {
         if !added.is_empty() {
-            out.say(
-                LogLevel::Warn,
-                "VISE add-on list: no folder, LOCALAPPDATA is not set; add-ons are not put in it",
+            warn!(
+                reason = "LOCALAPPDATA is not set",
+                "no folder; add-ons are not put in it"
             );
         }
         return;
     };
     match addon_list::update(&Disk, addon_list::Folders { local, data }, added) {
         Ok(None) => {}
-        Ok(Some(u)) => {
-            let (line, warnings) = u.report();
-            out.say(LogLevel::Info, line);
-            for w in warnings {
-                out.say(LogLevel::Warn, w);
-            }
-        }
-        Err(e) => out.say(LogLevel::Warn, e.to_string()),
+        Ok(Some(u)) => u.log(),
+        Err(e) => warn!("{e}"),
     }
 }
 
@@ -575,18 +589,18 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
-    use std::cell::Cell;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     /// A test's clock: a quarter of a second more at each look.
-    struct Ticks(Cell<u64>);
+    struct Ticks(AtomicU64);
+
+    impl log::Clock for Ticks {
+        fn elapsed(&self) -> Duration {
+            Duration::from_millis(self.0.fetch_add(1, Ordering::Relaxed) * 250)
+        }
+    }
 
     impl Clock for Ticks {
-        fn elapsed(&self) -> Duration {
-            let n = self.0.get();
-            self.0.set(n + 1);
-            Duration::from_millis(n * 250)
-        }
-
         fn local(&self) -> Option<Local> {
             Some(Local {
                 year: 2026,
@@ -597,6 +611,33 @@ mod tests {
                 second: 7,
             })
         }
+    }
+
+    /// The first launch's `autoport.log`, checked: the header, then each row in one layout.
+    fn first_log(runner: &Path) -> String {
+        let text = fs::read_to_string(runner.join("autoport").join(LOG_FILE)).unwrap();
+        let log: Vec<&str> = text.lines().collect();
+        assert!(log[0].starts_with("Autoport "), "{log:#?}");
+        assert!(
+            log[0].ends_with(&format!(
+                " started 2026-12-31 09:05:07; VISE 1.2.5 (runner {}); game build unknown",
+                runner.display()
+            )),
+            "{log:#?}"
+        );
+        // VISE's version only in the header; then each row in one layout.
+        assert!(log[1].starts_with("[warn +0.00s] game: "), "{log:#?}");
+        assert!(log[2].contains(" +0.25s] "), "{log:#?}");
+        assert!(
+            log.iter()
+                .any(|l| l.starts_with("[info ") && l.contains("] package: ")),
+            "{log:#?}"
+        );
+        assert!(
+            !log[1..].iter().any(|l| l.contains("VISE 1.2.5")),
+            "{log:#?}"
+        );
+        text
     }
 
     #[test]
@@ -621,7 +662,7 @@ mod tests {
         let none = |_: &str| None;
         let run_with_env =
             |runner: &Path, process: &Process, env: &dyn Fn(&str) -> Option<PathBuf>| {
-                let clock = Ticks(Cell::new(0));
+                let clock: Arc<dyn Clock> = Arc::new(Ticks(AtomicU64::new(0)));
                 run_with(
                     &Layout::windows(runner, env("LOCALAPPDATA")),
                     process,
@@ -641,29 +682,15 @@ mod tests {
         assert!(!runner.join("autoport").join("settings.json").exists());
         assert!(runner.join("autoport").join("cars-metadata.json").is_file());
         assert!(text.iter().all(|l| l.starts_with(SOURCE)), "{text:#?}");
-        let log = fs::read_to_string(runner.join("autoport").join("autoport.log")).unwrap();
-        let log: Vec<&str> = log.lines().collect();
-        assert!(log[0].starts_with("Autoport "), "{log:#?}");
-        assert!(
-            log[0].ends_with(&format!(
-                " started 2026-12-31 09:05:07; VISE 1.2.5 (runner {}); game build unknown",
-                runner.display()
-            )),
-            "{log:#?}"
-        );
-        assert_eq!(log[1], "[info +0.00s] VISE 1.2.5");
-        assert!(log[2].contains(" +0.25s] "), "{log:#?}");
-        assert!(
-            log.iter()
-                .any(|l| l.starts_with("[info ") && l.contains("] VISE package")),
-            "{log:#?}"
-        );
-        // Nothing changed: the package is left as it is.
+        let first = first_log(&runner);
+        // Nothing changed: the package is left as it is; the last log is kept as the old one.
         let again = run_with_env(&runner, &Process::default(), &none).lines;
         assert!(
             again.iter().any(|(_, l)| l.ends_with(": unchanged")),
             "{again:#?}"
         );
+        let old = fs::read_to_string(runner.join("autoport").join(log::OLD_FILE_NAME)).unwrap();
+        assert_eq!(old.lines().nth(1), first.lines().nth(1));
 
         // Taken out of the cars folder: the package goes away at the next launch.
         let celta = runner.join("autoport").join("cars").join("celta");

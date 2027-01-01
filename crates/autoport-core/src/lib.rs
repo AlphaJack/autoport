@@ -22,6 +22,7 @@ mod golden;
 pub mod hash;
 pub mod ir;
 pub mod load;
+pub mod log;
 pub mod model;
 pub mod names;
 pub mod plan;
@@ -33,6 +34,7 @@ pub mod sound;
 pub mod span;
 pub mod text;
 pub mod vise;
+pub mod wav;
 pub mod write;
 pub mod xml;
 

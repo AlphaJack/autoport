@@ -1,4 +1,4 @@
-//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `say`, `log` and `Refused`, and of those a `Display` impl writes (refusals and errors): a
+//! A line a user sees has one form, `<subject>: <what happened>[; <why or what to do>]`. What a test can check of the texts given to `println!`, `eprintln!`, `tracing`'s events, `say`, `log` and `Refused`, and of those a `Display` impl writes (refusals and errors): a
 //! lowercase start unless a name starts it, no trailing period, no level written as a word, no issue numbers.
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -8,6 +8,9 @@ use super::support::is_test;
 
 /// Names that may start a line with a capital, besides acronyms and names with another capital (`VISE`, `PengVIn`).
 const NAMES: [&str; 3] = ["Autoport", "Czft", "Vehicle"];
+
+/// `tracing`'s event macros: their message and fields are rows of the log.
+const EVENTS: [&str; 5] = ["trace", "debug", "info", "warn", "error"];
 
 /// The prefix that marks Autoport's lines in a log other mods write to too.
 const SOURCE: &str = "autoport: ";
@@ -124,7 +127,12 @@ impl<'ast> Visit<'ast> for Messages {
 
     fn visit_macro(&mut self, m: &'ast syn::Macro) {
         let written = self.1 && (m.path.is_ident("write") || m.path.is_ident("writeln"));
-        if m.path.is_ident("println") || m.path.is_ident("eprintln") || written {
+        let event = m
+            .path
+            .segments
+            .last()
+            .is_some_and(|s| EVENTS.iter().any(|e| s.ident == e));
+        if m.path.is_ident("println") || m.path.is_ident("eprintln") || written || event {
             self.tokens(m.tokens.clone());
         }
     }
@@ -186,6 +194,7 @@ fn a() {
     out.say(Level::Info, format!("VISE {v}: does not read packages"));
     host.log(Level::Info, "autoport: Vehicle Forge project");
     say("rescan: done, 2 warnings; see autoport.log");
+    tracing::warn!(scope = "package", "Not written.");
 }
 impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -211,6 +220,7 @@ fn t() {
             "starts with a capital",
             "names an issue or PR",
             "starts with a capital",
+            "ends with a period",
             "starts with a capital",
         ]
     );

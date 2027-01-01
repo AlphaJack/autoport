@@ -359,6 +359,28 @@ pub(super) fn opensix_lite(host: &Memory, game: &Path) {
     host.put(&dir.join("opensix-lite.txt"), list);
 }
 
+/// An `OpenSix` Lite pack of the second form (the Honda CR-X 0.6): `pack.txt` and the
+/// tagged `lines.txt`, a line for every install and one for another set of the author's mods
+/// (not read), and an older list of another of them with no data (not read either).
+pub(super) fn opensix_lite_lines(host: &Memory, game: &Path) {
+    let dir = cars().join("crx").join("data");
+    let (list, _) = opensix_list(host, game, &dir);
+    let line = list.lines().find(|l| l.starts_with("redirect")).unwrap();
+    host.put(&dir.join("pack.txt"), "format=2\nid=crx\ntitle=CR-X\n");
+    let mut other = line.split(' ').collect::<Vec<_>>();
+    other[4] = "FF";
+    host.put(
+        &dir.join("lines.txt"),
+        format!(
+            "levels\t*\t{line}\nlevels\t@cbr,crx:cbr+crx\t{}\n",
+            other.join(" ")
+        ),
+    );
+    let older = dir.join("older").join("cbr");
+    host.put(&older.join("pack.txt"), "format=2\nid=cbr\n");
+    host.put(&older.join("lines.txt"), "levels\t@cbr:cbr\tredirect 1\n");
+}
+
 /// An `OpenSix` Lite pack and its car fix: the same list, and DFX2 edits of the first chunk.
 pub(super) fn opensix_fix(host: &Memory, game: &Path) {
     let dir = cars().join("crx").join("mods");
@@ -408,4 +430,21 @@ fn sound_bank(host: &Memory, game: &Path, flip: (usize, u8)) {
     let pack = cars().join("streetfighter");
     host.put(&pack.join("engine.dat"), dat[12..].to_vec());
     host.put(&pack.join("install.ps1"), "Write-Patch engine.dat audio\n");
+}
+
+/// hazey's `AUTOPAK1` replacement with its sound pack (Hazey Car Loader 2.0): `SOUND/` next to
+/// `files/`, one folder down, no `rpm.txt` (the default RPM values), for the replaced `fast`.
+pub(super) fn hazey_sound_replace(host: &Memory, game: &Path) {
+    autopak(host, game);
+    let set = cars()
+        .join("autopak")
+        .join("SOUND")
+        .join("scripts")
+        .join("fast_v8");
+    for n in ["idle", "low", "mid", "high"] {
+        host.put(
+            &set.join(format!("{n}.wav")),
+            super::s21::wav(1, 48_000, 32),
+        );
+    }
 }

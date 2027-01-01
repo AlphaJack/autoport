@@ -50,11 +50,14 @@ fn cars_whole_files_staged_once() {
 fn knows_the_supported_vise() {
     assert_eq!(vise_supported("1.2.5"), Some(true));
     assert_eq!(vise_supported("1.2.5-pengvin.1"), Some(true));
+    assert_eq!(vise_supported("1.2.5-pengvin.4"), Some(true));
+    assert_eq!(vise_supported("1.2.6-pengvin.1+build.7"), Some(true));
     assert_eq!(vise_supported("1.10.0"), Some(true));
     assert_eq!(vise_supported("1.2.4"), Some(false));
     assert_eq!(vise_supported("1.2.4-pengvin.1"), Some(false));
     assert_eq!(vise_supported("1.2.2"), Some(false));
     assert_eq!(vise_supported("dev"), None);
+    assert_eq!(vise_supported("1.2"), None);
 }
 
 #[test]
@@ -158,17 +161,25 @@ fn rebuilt_resources_staged() {
     assert!(files[0].rel.starts_with("stream/") && files[0].rel.ends_with("/elegy_hi.zft"));
 }
 
+/// A Czft folder's models and the other game files its loader serves by name (the Impala 1967's
+/// class sheet), not its add-ons' `new/` folder nor other files.
 #[test]
-fn carloader_models_only() {
+fn carloader_models_and_game_files() {
     let host = Memory::new();
     let car = Path::new("cars").join("comet");
     let loader = car.join("mods").join("carloader");
     host.put(&loader.join("comet7_hi.zft"), b"m".as_slice());
+    host.put(&loader.join("vehicles_cars_muscle.zmt"), b"t".as_slice());
     host.put(&loader.join("readme.txt"), b"r".as_slice());
+    host.put(
+        &loader.join("with-vehicles_cars_muscle.zmt"),
+        b"w".as_slice(),
+    );
     host.put(
         &loader.join("new").join("mine").join("mine.zft"),
         b"n".as_slice(),
     );
+    host.put(&loader.join("new").join("merged.zmt"), b"n".as_slice());
     let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
     let c = packs[0]
         .components
@@ -179,9 +190,30 @@ fn carloader_models_only() {
         (c.replaces.as_slice(), &c.support),
         (["comet7".to_owned()].as_slice(), &Support::Ready)
     );
+    assert!(
+        c.notes
+            .iter()
+            .any(|n| n.contains("1 other game file(s)") && n.contains("vehicles_cars_muscle.zmt")),
+        "{:?}",
+        c.notes
+    );
+    let files = stage(&cars(&host, &packs, &plan(&packs)));
+    let rels: Vec<&str> = files.iter().map(|f| f.rel.as_str()).collect();
+    assert_eq!(rels.len(), 2, "{rels:?}");
+    assert!(rels.iter().any(|r| r.ends_with("/comet7_hi.zft")));
+    assert!(
+        rels.iter()
+            .any(|r| r.starts_with("stream/") && r.ends_with("/vehicles_cars_muscle.zmt"))
+    );
+
+    // a class sheet alone still goes in, as Czft serves it
+    let sheet = Path::new("cars").join("sheet");
+    let only = sheet.join("mods").join("carloader");
+    host.put(&only.join("vehicles_cars_muscle.zmt"), b"t".as_slice());
+    let packs = vec![crate::read::scan::scan(&host, "sheet.zip", &sheet)];
     let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 1);
-    assert!(files[0].rel.ends_with("/comet7_hi.zft"));
+    assert!(files[0].rel.ends_with("/vehicles_cars_muscle.zmt"));
 
     host.put(&loader.join("comet7.ctex"), b"t".as_slice());
     let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];

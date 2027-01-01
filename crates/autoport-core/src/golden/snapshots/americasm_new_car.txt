@@ -1,10 +1,10 @@
 # start 1
 ## log
-Autoport: 1 pack(s)
-== americasm-new
-  [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
-      adds: brandnew
-package: nothing to stage
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == americasm-new
+[info +0.00s]   [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
+[info +0.00s]       adds: brandnew
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {
@@ -14,11 +14,11 @@ package: nothing to stage
 }
 # start 2
 ## log
-Autoport: 1 pack(s)
-== americasm-new
-  [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
-      adds: brandnew
-package: nothing to stage
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == americasm-new
+[info +0.00s]   [vise-vfs files] americasm-new -> not yet: milestone M2 (add-ons need catalogue entries)
+[info +0.00s]       adds: brandnew
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {

@@ -16,6 +16,7 @@ use crate::plan::{self, At, Plan};
 use crate::read::formats::s21;
 use crate::vise::Staged;
 use crate::write::addon_list::Addon;
+use crate::write::engine_sound;
 use crate::write::entries;
 use crate::write::pack_script::{self, Carried};
 use crate::write::package::{self, Written};
@@ -66,6 +67,8 @@ struct Staging {
     folded: Folded,
     /// The packs' own scripts, their files staged ([`pack_script::carry`]).
     packs: Carried,
+    /// The module playing the cars' own engine sound, when one has it.
+    engine: Option<runtime::Script>,
 }
 
 /// The kept components whose cars change a table (none built from the game's files), in load
@@ -132,13 +135,28 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     }
 }
 
-/// The package's Luau: the menu as its entry, which first requires the cars' runtime module when
-/// there is one, then runs the packs' own scripts when there are any.
-fn luau(menu: &str, module: Option<runtime::Script>, packs: Carried) -> package::Luau {
+/// Files Autoport makes for the package (`made`, by their place in it), kept in the cache folder
+/// `dir` and staged in `files` ([`package::made`]).
+fn stage_made(
+    host: &dyn Host,
+    made: &std::collections::BTreeMap<String, Vec<u8>>,
+    dir: &Path,
+    files: &mut Vec<Staged>,
+) -> io::Result<()> {
+    let (changes, staged) = package::made(host, made, dir);
+    host.apply(&changes)?;
+    files.extend(staged);
+    Ok(())
+}
+
+/// The package's Luau: the menu as its entry, which first requires the cars' modules there are
+/// (`modules`, each by its path in the package), then runs the packs' own scripts when there are
+/// any.
+fn luau(menu: &str, modules: Vec<(&str, runtime::Script)>, packs: Carried) -> package::Luau {
     let mut out = package::Luau::default();
-    if let Some(r) = module {
-        out.entry.push_str(&r.require);
-        out.modules.push((runtime::PATH.to_owned(), r.text));
+    for (path, m) in modules {
+        out.entry.push_str(&m.require);
+        out.modules.push((path.to_owned(), m.text));
     }
     out.entry.push_str(&packs.require);
     out.modules.extend(packs.modules);
@@ -342,9 +360,12 @@ impl Session {
         };
         let mut files = package::stage(&cars);
         let sidecars = package::needs(&cars, &files);
-        let (changes, staged) = package::made(host, &sidecars, &self.cache.join(package::NEEDS));
-        host.apply(&changes)?;
-        files.extend(staged);
+        stage_made(
+            host,
+            &sidecars,
+            &self.cache.join(package::NEEDS),
+            &mut files,
+        )?;
         log.extend(crate::write::overlay::merge(
             host,
             &cars,
@@ -352,8 +373,22 @@ impl Session {
             &self.cache.join(crate::write::overlay::MERGED),
         ));
         let mut packs = pack_script::carry(host, &cars);
+        let taken: u64 = (packs.files.iter())
+            .map(|f| host.meta(&f.src).map_or(0, |m| m.len))
+            .chain(
+                packs
+                    .modules
+                    .iter()
+                    .map(|(_, t)| crate::text::len_u64(t.len())),
+            )
+            .sum();
         files.append(&mut packs.files);
         log.append(&mut packs.log);
+        let engines =
+            engine_sound::engines(host, &cars, engine_sound::BUDGET.saturating_sub(taken));
+        log.extend(engines.log);
+        let cache = self.cache.join(engine_sound::CACHE);
+        stage_made(host, &engines.files, &cache, &mut files)?;
         files.extend(self.shared.staged.iter().cloned());
         let own: BTreeSet<&str> = self.shared.staged.iter().map(|s| s.rel.as_str()).collect();
         let one = entries::one_each(files, &own);
@@ -365,6 +400,7 @@ impl Session {
             sounds,
             folded,
             packs,
+            engine: engines.script,
         })
     }
 
@@ -405,7 +441,7 @@ impl Session {
             .collect();
         let chosen = self.donors(host);
         let donors: Vec<Donor<'_>> = (chosen.iter())
-            .map(|(model, c)| Donor {
+            .map(|(_, model, c)| Donor {
                 model,
                 donor: &c.donor,
             })
@@ -453,6 +489,7 @@ impl Session {
             sounds,
             folded,
             packs,
+            engine,
         } = self.stage_files(host)?;
         if files.is_empty() && !host.exists(&packages.join(package::ID)) {
             return Ok(None);
@@ -478,7 +515,15 @@ impl Session {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
-        let script = luau(&menu, runtime::script(&cars), packs);
+        let modules = [
+            (runtime::PATH, runtime::script(&cars)),
+            (engine_sound::PATH, engine),
+        ];
+        let modules = modules
+            .into_iter()
+            .filter_map(|(path, m)| Some((path, m?)))
+            .collect();
+        let script = luau(&menu, modules, packs);
         match package::write(
             host,
             packages,
@@ -530,35 +575,33 @@ impl Session {
     }
 
     /// The engine sound each new model of what loaded takes, by its model's name hash, for the
-    /// hosts' hook (`crate::sound`), and a line for each. Its donor, in the order of
+    /// hosts' hook (`crate::sound`), with a row for each (`crate::log`). Its donor, in the order of
     /// [`crate::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
     /// stock car it is made from or like, or its catalogue rows' donor ([`Session::write_package`]
     /// fills those first). A model whose engine sound the package's `game_common.dat581.rel`
     /// holds is left out of the hook: it plays by its name with VISE alone.
     #[must_use]
-    pub fn sounds(&self, fs: &dyn Files) -> (crate::sound::Table, Vec<String>) {
+    pub fn sounds(&self, fs: &dyn Files) -> crate::sound::Table {
         let cars = self.donors(fs);
         let file = crate::audio::FILE;
         let in_file = |id: &str| self.sounded.contains(&id.to_ascii_lowercase());
-        let lines = (cars.iter())
-            .map(|(id, c)| {
-                let line = c.line(id);
-                if in_file(id.as_str()) {
-                    format!("{line}, from {file}")
-                } else {
-                    line
-                }
-            })
-            .collect();
-        let hooked = cars.iter().filter(|(id, _)| !in_file(id.as_str()));
-        let table = crate::sound::Table::new(hooked.map(|(m, c)| (m.as_str(), c.donor.as_str())));
-        (table, lines)
+        for (at, id, c) in &cars {
+            let _pack = crate::log::pack(&self.packs[at.pack].id).entered();
+            let _car = crate::log::car(self.component(*at).format, id).entered();
+            if in_file(id.as_str()) {
+                tracing::info!("{c}, from {file}");
+            } else {
+                tracing::info!("{c}");
+            }
+        }
+        let hooked = cars.iter().filter(|(_, id, _)| !in_file(id.as_str()));
+        crate::sound::Table::new(hooked.map(|(_, m, c)| (m.as_str(), c.donor.as_str())))
     }
 
     /// Each new model of what loaded, in load order, once, and the stock car whose engine sound
     /// it takes, in the order of [`crate::sound::By`].
-    fn donors(&self, fs: &dyn Files) -> Vec<(String, crate::sound::Choice)> {
-        let mut cars: Vec<(String, crate::sound::Choice)> = Vec::new();
+    fn donors(&self, fs: &dyn Files) -> Vec<(At, String, crate::sound::Choice)> {
+        let mut cars: Vec<(At, String, crate::sound::Choice)> = Vec::new();
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
@@ -570,7 +613,7 @@ impl Session {
                     continue;
                 };
                 let id = car.id.as_str();
-                if id.starts_with("0x") || cars.iter().any(|(m, _)| m == id) {
+                if id.starts_with("0x") || cars.iter().any(|(_, m, _)| m == id) {
                     continue;
                 }
                 let made = donor.as_deref().or(c.like.as_deref());
@@ -580,7 +623,7 @@ impl Session {
                     donor: made.or_else(|| catalogue?.get(id).map(String::as_str)),
                 };
                 if let Some(choice) = sources.choose() {
-                    cars.push((id.to_owned(), choice));
+                    cars.push((at, id.to_owned(), choice));
                 }
             }
         }

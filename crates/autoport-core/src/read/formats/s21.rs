@@ -484,6 +484,8 @@ fn list(v: &Value, key: S21Key) -> Result<&[Value], Error> {
     }
 }
 
+/// A car's manifest, in its folder.
+pub const FILE: &str = "s21car.json";
 /// The description of the grafts of a loader's `shared` folder.
 pub const SHARED_JSON: &str = "shared.json";
 /// The folder, in s21carloader's own, of grafts given whatever cars are on.

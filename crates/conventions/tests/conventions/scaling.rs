@@ -124,12 +124,13 @@ const BOUNDED: &[(&str, &[&str])] = &[
             "apply::load",
             "czft::tables",
             "opensix::read_list",
+            "opensix::is_lines",
             "game::find_game_file",
         ],
     ),
     (
         "hands changes to the host as they are, with no walk of its own",
-        &["files::apply", "files::write"],
+        &["files::apply", "files::write", "log::rotate"],
     ),
 ];
 

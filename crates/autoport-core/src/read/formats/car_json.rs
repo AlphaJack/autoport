@@ -7,6 +7,9 @@
 use std::fmt;
 use std::io::Read as _;
 
+use base64::Engine as _;
+use base64::alphabet;
+use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -37,10 +40,14 @@ const WORD: usize = 4;
 const COPY_WORDS: usize = 3;
 /// The words before a patch's copies: the output's size and the number of copies.
 const HEAD_WORDS: usize = 2;
-/// The base64 alphabet of the changes' new bytes.
-const BASE64: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-const BASE64_PAD: u8 = b'=';
-const BASE64_BITS: u32 = 6;
+/// How the changes' new bytes are read: the standard alphabet, padding optional, and the unused
+/// low bits of the last character ignored.
+const BASE64: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new()
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent)
+        .with_decode_allow_trailing_bits(true),
+);
 
 #[derive(Debug)]
 pub enum Error {
@@ -320,20 +327,7 @@ pub fn read(text_of: &str) -> Result<Recipe, Error> {
 
 /// Base64 text as bytes; padding is optional.
 fn base64(s: &str) -> Option<Vec<u8>> {
-    let mut out = Vec::new();
-    let mut acc: u32 = 0;
-    let mut bits: u32 = 0;
-    for c in s.bytes().filter(|&c| c != BASE64_PAD) {
-        let v = BASE64.iter().position(|&x| x == c)?;
-        acc = (acc << BASE64_BITS) | u32::try_from(v).ok()?;
-        bits += BASE64_BITS;
-        if bits >= u8::BITS {
-            bits -= u8::BITS;
-            out.push(u8::try_from(acc >> bits).ok()?);
-            acc &= (1 << bits) - 1;
-        }
-    }
-    Some(out)
+    BASE64.decode(s).ok()
 }
 
 /// Adds a piece's bytes, read from the game, to `out` as the installer joins them.

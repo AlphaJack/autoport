@@ -23,6 +23,7 @@ use autoport_vise::entry::{self, Early};
 use autoport_vise::write::run::{self, Layout, Local, Process, Started, Vise};
 use pengvin_mod::events::{EVENT_EXCLUDE_SELF, Events};
 use pengvin_mod::{Host, LogLevel, NativeMod, Utf8, declare_mod};
+use toml_edit::DocumentMut;
 
 /// The port's events: it reads `packages/` again on [`RESCAN`] (payload ignored), takes a plugin
 /// on [`REGISTER`], and says [`READY`] when it starts after this mod.
@@ -71,32 +72,19 @@ unsafe extern "C" fn on_ready(_user: usize, _name: Utf8, _payload: Utf8) {
     std::panic::catch_unwind(emit_registration).ok();
 }
 
-/// The local date and time, for the log's first line.
-#[expect(unsafe_code, reason = "the C library's clock and time zone")]
-fn local_now() -> Option<Local> {
-    // SAFETY: `time` with a null pointer only returns the time; `localtime_r` writes `tm` only.
-    let now = unsafe { libc::time(std::ptr::null_mut()) };
-    // SAFETY: all zeroes is a valid `tm` (integers and a null pointer).
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    // SAFETY: `now` and `tm` are valid for the call, which keeps neither.
-    if unsafe { libc::localtime_r(&raw const now, &raw mut tm) }.is_null() {
-        return None;
+autoport_core::names! {
+    /// A key of VISE's `mod.toml`.
+    ModTomlKey {
+        Version = "version",
     }
-    Local::from_fields(
-        i64::from(tm.tm_year) + TM_YEAR,
-        [tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec].map(i64::from),
-    )
 }
 
-/// The year `tm_year` counts from.
-const TM_YEAR: i64 = 1900;
-
-/// `version = "..."` of a `mod.toml`.
-fn mod_version(toml: &str) -> Option<&str> {
-    toml.lines().find_map(|l| {
-        let (k, v) = l.split_once('=')?;
-        (k.trim() == "version").then(|| v.trim().trim_matches('"'))
-    })
+/// The top-level `version` string of a `mod.toml`; `None` when it is not TOML or has none.
+fn mod_version(toml: &str) -> Option<String> {
+    let doc = toml.parse::<DocumentMut>().ok()?;
+    doc.get(ModTomlKey::Version.as_str())?
+        .as_str()
+        .map(str::to_owned)
 }
 
 /// Where the launch reads and writes: this mod's data folder, and VISE's (`.pengvin/data/vise/`)
@@ -110,7 +98,7 @@ fn layout(host: Host, data: &Path) -> Layout {
     let version = Path::new(host.mod_dir())
         .parent()
         .and_then(|mods| fs::read_to_string(mods.join("vise").join("mod.toml")).ok())
-        .and_then(|t| mod_version(&t).map(str::to_owned));
+        .and_then(|t| mod_version(&t));
     Layout {
         data: data.to_path_buf(),
         packages: vise.join("packages"),
@@ -149,7 +137,7 @@ impl Autoport {
         reason = "the host: this mod's data folder"
     )]
     fn start(host: Host) -> Result<Self, InitError> {
-        let clock = Started::now(local_now());
+        let clock = Started::shared(Local::now());
         let data = PathBuf::from(host.data_dir());
         let game = PathBuf::from(host.title_dir());
         if data.as_os_str().is_empty() || game.as_os_str().is_empty() {
@@ -233,8 +221,26 @@ mod tests {
         assert!(v["init"].as_str().unwrap().starts_with("0x"));
         assert_eq!(v["shutdown"], "0x0");
         assert_eq!(
-            mod_version("name = \"VISE\"\nversion = \"1.2.0\"\n"),
+            mod_version("name = \"VISE\"\nversion = \"1.2.0\"\n").as_deref(),
             Some("1.2.0")
         );
+    }
+
+    #[test]
+    fn the_mod_version_is_the_top_level_toml_string() {
+        assert_eq!(
+            mod_version("version = \"1.2\" # note\n").as_deref(),
+            Some("1.2")
+        );
+        assert_eq!(mod_version("[x]\nversion = \"9\"\n[y]\n").as_deref(), None);
+        assert_eq!(
+            mod_version("name = \"VISE\"\n[x]\nversion = \"9\"\n").as_deref(),
+            None
+        );
+        assert_eq!(
+            mod_version("abi = \"1.8\"\n\nversion = '1.2.5-pengvin.4'\n").as_deref(),
+            Some("1.2.5-pengvin.4")
+        );
+        assert_eq!(mod_version("version = \"1.2\n").as_deref(), None);
     }
 }

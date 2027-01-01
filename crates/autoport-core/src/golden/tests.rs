@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use sha2::{Digest as _, Sha256};
 
@@ -11,6 +12,7 @@ use crate::cache::Cache;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
 use crate::game::EXE;
+use crate::log::{self, Row, Still};
 use crate::names::ViseModKey;
 use crate::session::{self, Session};
 use crate::text::filled_lines;
@@ -79,6 +81,7 @@ golden! {
     valet: S21, s21::valet;
     s21_ray_tracing: S21, s21::ray_tracing;
     s21_audio_graft: S21, s21::audio_graft;
+    hazey_sound: S21, s21::hazey_sound;
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
     lncar: Cars, packs::lncar;
@@ -103,12 +106,14 @@ golden! {
     recognised_not_loaded: Cars, packs::recognised;
     kagasaki: Cars, ranges::kagasaki;
     autopak: Cars, ranges::autopak;
+    hazey_sound_replace: Cars, ranges::hazey_sound_replace;
     xor_delta: Cars, ranges::xor_delta;
     before_after: Cars, ranges::before_after;
     patches_txt: Cars, ranges::patches_txt;
     valoria: Cars, ranges::valoria;
     car_recipe: Cars, ranges::car_recipe;
     opensix_lite: Cars, ranges::opensix_lite;
+    opensix_lite_lines: Cars, ranges::opensix_lite_lines;
     opensix_fix: Cars, ranges::opensix_fix;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;
@@ -189,8 +194,10 @@ fn snapshot(kind: Game, packs: Packs) -> String {
     out
 }
 
-/// One start, as the hosts make it, its output appended to `out`.
+/// One start, as the hosts make it, its output appended to `out`: the log as the hosts' rows
+/// (`crate::log`), at a clock that stays at the start.
 fn start(host: &Memory, game: &Path, out: &mut String) {
+    let rows = log::capture(Arc::new(Still));
     let mut s = session::open(host, &cars(), Cache(Path::new(CACHE)), Some(game));
     let mut log = s.log.clone();
     log.extend(s.unsigned(&Ok(SIGNATURE.to_owned())));
@@ -204,10 +211,14 @@ fn start(host: &Memory, game: &Path, out: &mut String) {
     for r in s.replaced() {
         log.push(format!("replaced {} by {}", r.id, r.pack));
     }
-    log.extend(s.sounds(host).1);
-    out.push_str("## log\n");
+    // lines the core still returns, as the hosts pass them on
     for line in log {
-        out.push_str(&slashes(&line));
+        tracing::info!("{line}");
+    }
+    let _sounds = s.sounds(host);
+    out.push_str("## log\n");
+    for row in rows.rows() {
+        out.push_str(&slashes(&Row::stamped(&row)));
         out.push('\n');
     }
     out.push_str("## package\n");

@@ -182,3 +182,41 @@ pub(super) fn audio_graft(host: &Memory, game: &Path) {
     let at = u32::try_from(stock.len() - 2).unwrap();
     host.put(&dir.join("game_common.s21diff"), diff(&stock, at, b"CK"));
 }
+
+/// A WAV of 16-bit PCM, `channels` channels at `rate`, of `samples` frames of a rising ramp.
+pub(super) fn wav(channels: u16, rate: u32, samples: u16) -> Vec<u8> {
+    let data: Vec<u8> = (0..samples)
+        .flat_map(|s| std::iter::repeat_n(s.wrapping_mul(64).to_le_bytes(), channels.into()))
+        .flatten()
+        .collect();
+    let mut b = b"RIFF".to_vec();
+    b.extend(u32::try_from(36 + data.len()).unwrap().to_le_bytes());
+    b.extend(b"WAVEfmt ");
+    b.extend(16u32.to_le_bytes());
+    b.extend(1u16.to_le_bytes());
+    b.extend(channels.to_le_bytes());
+    b.extend(rate.to_le_bytes());
+    b.extend((rate * u32::from(channels) * 2).to_le_bytes());
+    b.extend((channels * 2).to_le_bytes());
+    b.extend(16u16.to_le_bytes());
+    b.extend(b"data");
+    b.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
+    b.extend(data);
+    b
+}
+
+/// hazey's sound pack beside an s21 car (Hazey Car Loader 2.0, the M5 Touring 0.6's layout):
+/// `SOUND/` next to `mods/` with the four loops (`idle` in stereo at 44.1 kHz, made mono at
+/// 48 kHz), the two up shifts, a pop, `rpm.txt` and `sound.json`.
+pub(super) fn hazey_sound(host: &Memory, _game: &Path) {
+    let top = cars().join("hazey-m5");
+    write_bcps(host, &top.join("mods").join("bcps"));
+    let sound = top.join("SOUND");
+    host.put(&sound.join("idle.wav"), wav(2, 44_100, 64));
+    for n in ["low", "mid", "high", "dsg1", "dsg2", "pop1"] {
+        host.put(&sound.join(format!("{n}.wav")), wav(1, 48_000, 32));
+    }
+    host.put(&sound.join("rpm.txt"), "810,2250,4100,6100,6900\r\n");
+    host.put(&sound.join("sound.json"), r#"{"schema":1,"volume":0.8}"#);
+    host.put(&sound.join("plugins").join("Gear.asi"), b"MZ".as_slice());
+}

@@ -18,6 +18,7 @@ use crate::names::{HandlingName, MetaFile};
 pub mod audio;
 pub mod catalogue;
 pub mod dfx2;
+pub mod engine;
 pub mod glow;
 pub mod installer;
 pub mod lamps;
@@ -127,6 +128,8 @@ pub struct Car {
     pub audio: Option<audio::Sounds>,
     /// What it does as the game runs, which a script of the package applies.
     pub runtime: Option<runtime::Runtime>,
+    /// Its own recorded engine sound, which a script of the package plays.
+    pub engine: Option<engine::EngineSound>,
     /// Points of light it adds to its lamps, which the s21 writer puts in its model item.
     pub glow: Option<glow::Glow>,
     /// Its pack's own VISE scripts, which the package runs: on the pack's first kept car.
@@ -370,6 +373,7 @@ impl Car {
             sound: None,
             audio: None,
             runtime: None,
+            engine: None,
             glow: None,
             script: None,
             from,

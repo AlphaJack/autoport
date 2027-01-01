@@ -16,36 +16,10 @@ use crate::read::{runner, vicehook};
 use crate::signature::{Image, module_at, module_file};
 use crate::write::run::{self, Done, Local, Process, Started};
 
-/// `SYSTEMTIME`.
-#[repr(C)]
-#[derive(Default)]
-struct SystemTime {
-    year: u16,
-    month: u16,
-    _day_of_week: u16,
-    day: u16,
-    hour: u16,
-    minute: u16,
-    second: u16,
-    _milliseconds: u16,
-}
-
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetModuleHandleW(name: *const u16) -> *mut c_void;
     fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
-    fn GetLocalTime(time: *mut SystemTime);
-}
-
-/// The local date and time, for the log's first line.
-fn local_now() -> Option<Local> {
-    let mut t = SystemTime::default();
-    // SAFETY: `t` is a `SYSTEMTIME` the call only writes.
-    unsafe { GetLocalTime(&raw mut t) };
-    Local::from_fields(
-        t.year.into(),
-        [t.month, t.day, t.hour, t.minute, t.second].map(i64::from),
-    )
 }
 
 /// The signature check turned off in it, from the early call ([`crate::signature::off`]).
@@ -92,7 +66,7 @@ pub(super) fn notes() -> Vec<String> {
 /// The launch's work; then, in `game` (the image VISE found, of the `build` VISE named), the
 /// add-ons' engine sound hooked (`crate::sound`).
 fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> Done {
-    let clock = Started::now(local_now());
+    let clock = Started::shared(Local::now());
     let Some(runner) = own_file().as_deref().and_then(runner::runner_dir) else {
         return Done {
             lines: vec![(

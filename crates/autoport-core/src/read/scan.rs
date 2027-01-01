@@ -7,6 +7,7 @@ use std::{fmt, io};
 
 mod deltas;
 mod generators;
+mod hazey_sound;
 mod lncar;
 mod names;
 mod opensix_packs;
@@ -34,7 +35,7 @@ use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 pub(crate) use recipe::{car_recipe, is_car_recipe, recipe_root, rel_path};
 use recipe::{read_car_recipe, recipe_files};
-pub use stream::SET_SHEET;
+pub use stream::{SET_SHEET, carloader_serves};
 use stream::{read_carloader, read_czft_car_txt, read_loose, read_stream};
 use vicerpf_mods::{read_build_recipe, read_vicerpf, read_vicerpf_installer};
 pub(crate) use walk::{Below, is_resource, is_v_resource, names_part, part_name};
@@ -139,7 +140,7 @@ pub fn scan_with(
     };
     let s21_dirs: BTreeSet<PathBuf> = files
         .iter()
-        .filter(|f| lower_name(f) == "s21car.json")
+        .filter(|f| lower_name(f) == s21::FILE)
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
@@ -214,6 +215,7 @@ pub fn scan_with(
             (patches_txt::LIST, _) => read_patches(fs, &mut pack, f),
             (car_json::FILE, _) if is_car_recipe(f) => read_car_recipe(fs, &mut pack, f),
             (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
+            (opensix::LINES, _) if opensix::is_lines(fs, f) => read_opensix(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
@@ -280,6 +282,7 @@ pub fn scan_with(
     read_before_after(fs, &mut pack, &files, &scripts);
     vicehook::set_aside_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
+    hazey_sound::attach(fs, &mut pack, &files);
     if pack.components.is_empty() && pack.errors.is_empty() {
         pack.errors.push(PackError::NoLayout);
     }
@@ -327,7 +330,7 @@ fn is_switch(fs: &dyn Files, f: &Path, s21_dirs: &BTreeSet<PathBuf>) -> bool {
 }
 
 fn read_s21(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
-    let text = match fs.read_string(&dir.join("s21car.json")) {
+    let text = match fs.read_string(&dir.join(s21::FILE)) {
         Ok(t) => t,
         Err(e) => return pack.errors.push(PackError::unread(dir, e)),
     };

@@ -208,6 +208,12 @@ both the S65's and the M5 E39's changes, so both load. Autoport makes that block
 752,328 bytes. The loader also lets six table offsets in `levels.rpf` (its "light dots") go when another
 mod changed them.
 
+Hazey Car Loader 2.0 (2027-01-01, `RandomNoob402/Hazey-Car-Loader-2.0` `215a711` and its Python edition
+`33daa86`) reads the same `car.dat`, with its backup in `Hazey Car Loader data/` of the game folder, and
+the same `shared.dat`; its car packs (`RandomNoob402/cars` `8184144`) are the same files as before. A
+`SOUND/` folder next to `files/` is the car's own engine sound
+([Own engine sound](#own-engine-sound-hazeys-sound)), for the replaced car.
+
 ### OpenSix Lite (`opensix-lite.txt`)
 
 Seen in the Honda CR-X SiR and the 157-car pack (Politohh/gta6-real-vehicles-pack). An installer appends
@@ -239,6 +245,23 @@ in `ranges/ranges.json` with the shared tables, but where those change the same 
 whose decoded size or blocks change, or that does not fit, stays a loose file (logged).
 The data (`<file>.bin`, `<file>.o6tail` or its parts) is looked for beside the `.o6meta`, then at the
 top of its pack, in the pack folder holding the pack's archive, and loose in `cars/`.
+
+The Honda CR-X SiR 0.6 (and, by its lists, its author's CBR600RR, ZX-6R and Fireblade) ships the
+list in a second form, in `data/`: `pack.txt` (`format=2`, `id`, `title`, `donor`, `spawn`,
+`stickers`, `streams`) and `lines.txt`, a line each `<game file>\t<tag>\t<line of the list>`, beside
+`levels.bin`, `packs.bin` and their `.o6meta`. Its installer (`Mod.ps1`, `Select-Lines`) writes the
+lines that count for the mods installed into an `opensix-lite.txt`: tag `*` for every install,
+`@<mods>:<installed>` (`,` and `+` between ids) when, of `<mods>`, exactly `<installed>` are there;
+each line's record places its data as if its mod were the only one. Autoport reads each pack alone:
+the `*` lines and those whose `<installed>` is the pack's `id` (the CR-X: its 181 `levels` lines and
+one of its eight `packs` lines), then rebuilds them as above. A list with no `.o6meta` beside it is
+not read: `data/older/<id>/` keeps the lists of the author's other mods' older versions for its
+installer. Left out: `stickers.bin` (a pack whose `stickers` names mods: runs written over the
+game's `ttdb_vehicles_loose_1_1.ttpf`; the CR-X has none). The CR-X zip also holds
+`Honda-CRX-Blista-ZFT Install.zip`, the same car as a VISE package (`packages/honda-crx/`: its
+`vise.mod.json`, `stream/blista2*.zft`, `tables/tables.json` with two `S21DIFF1` diffs of the
+`models` and `register` entries), which its README says never to install beside the list: a zip
+inside a zip, not read.
 
 An `add` line (OpenSix `Rpf9Addition`, run by the larp plugin's `larp_addons.cpp`) is a new entry at the
 end of the archive's table: its chunk items (`-` with row kind 0: none) and its value of each column it has,
@@ -428,7 +451,9 @@ A car is `mods/<car>/s21car.json`:
     Autoport sets it the same way ([Engine sound](#engine-sound-of-new-cars)), as it does for
     LNcarLoader's `"audio"`; `"title"` and `"model"` are its menu name and model key for that
     plugin. Both files are a loader the pack bundles, not used; a sound plugin
-    (`.asi`) and Luau scripts beside them are set aside too.
+    (`.asi`) and Luau scripts beside them are set aside too. A car's own recorded engine sound
+    (`SOUND/` next to `mods/`, or `mods/<car>/hazey-sound/`) plays through VISE
+    ([Own engine sound](#own-engine-sound-hazeys-sound)).
 
 #### s21 shared lists (`.s21diff`)
 
@@ -736,6 +761,15 @@ copies, the one with the highest `NNNN` (0010 for Pack 1, Pack 2 and the Vigilan
 3), the first of equals. Its folder ships no source and its strings do not say how the plugin
 chooses, so the highest number is a guess. The packs' copies differ only in the handling table
 (Pack 3's has one more row change, the BR8's grip); all four catalogues are the same file.
+
+Pack 1 1.5 and Pack 2 1.7 keep that layout, the same folders and the same staged files; only the
+copies' numbers changed: `0018-supercars` and `0020-pack2` (their 1.3 was `0010-*`). Each newer
+release has a higher number so far, so the highest `NNNN` is the newest copy of the kept packs.
+Their handling tables (3,932,704 bytes) and audio metadata are the same file; their catalogues
+differ (46,858,256 and 46,989,328 bytes; 1.3's 45,285,392), as do their `gta5cars_parts.luau`
+(Pack 2 1.6 gave the Glendale and the 9F their parts). Both plugins are now the 1.4.0 loader
+(Pack 3 1.3's hooks, below, now in Pack 1 and Pack 2 too): the changelogs of 1.4 ("the pack now
+raises that room as the game starts") and Pack 2 1.5 ("waits for VISE") name those two hooks.
 - `lights_and_vehicleinfo.zmt`: staged in each V Cars pack's folder and read as above, the same
   records once. It holds the rows of all 65 cars of the seven packs (1.0.3's held 25: Pack 1's and
   Pack 2's), installed or not: a row whose car has no files adds records nothing streams, as the
@@ -754,13 +788,13 @@ chooses, so the highest number is a guess. The packs' copies differ only in the 
     `data/gameconfig`) for `CVehicleModelInfo`, at `+0x5ABBD40` (the pool) and `+0x5CA7ECC`
     (the sum of the model pools): it answers at least 512. That is the row Autoport raises in
     `data/gameconfig` by each new car it loads, so no hook is needed;
-  - Pack 3 only: the asset stores' size calls (`mov rcx,[rdi+8]; mov edx,[rdi+0x10]; mov r8d,eax;
-    mov r9d,esi; call`, 35 in the game), answering at least 96,000 for `FragmentStore` (the `.zft`
-    store; 64,600 in the game's `data/gameconfig`). Autoport raises that row to 96,000 too whenever
-    it adds models (`write/gameconfig.rs`);
-  - Pack 3 only, the "wait for VISE before reading the sound list" of its 1.3 changelog: the two
-    file device calls (`+0x643CD0`, at `+0x259FC7F` and `+0x259FCB5`) of the audio metadata loader
-    (`+0x259FBC0`, which opens `audio:/config/<name>.dat<n>.rel`) are hooked: when the pack's
+  - Pack 3 1.3 and the 1.4.0 loader (Pack 1 1.5, Pack 2 1.7): the asset stores' size calls
+    (`mov rcx,[rdi+8]; mov edx,[rdi+0x10]; mov r8d,eax; mov r9d,esi; call`, 35 in the game), answering at
+    least 96,000 for `FragmentStore` (the `.zft` store; 64,600 in the game's `data/gameconfig`).
+    Autoport raises that row to 96,000 too whenever it adds models (`write/gameconfig.rs`);
+  - the same packs, the "wait for VISE before reading the sound list" of Pack 3's 1.3 changelog: the
+    two file device calls (`+0x643CD0`, at `+0x259FC7F` and `+0x259FCB5`) of the audio metadata
+    loader (`+0x259FBC0`, which opens `audio:/config/<name>.dat<n>.rel`) are hooked: when the pack's
     `mods/audio/config/game_common.dat581.rel` exists and `vise_core.dll` is loaded, the first call
     waits (1 ms polls, up to 30 s) until vise-vfs's file device hook is in (the game's
     `fiDevice::GetDevice` thunk, `+0x968480`, no longer a jump to its own body at `+0x968490`), so
@@ -839,6 +873,17 @@ left out, logged. The log says what went in, e.g. `mustang-gt3-V3.zip: 1 VISE sc
 the package (kiki_mustang.luau), with 7 file(s) they load in assets/<folder>/ and 27 prop(s) in
 stream/<folder>/addon/`. The picture KIKI MENU shows (`scripts/sounds/kiki/<car>.png`) is left out:
 that mod loads it from its own folder.
+
+The same author's [Golf 7 R stage 4](https://gta6-mods.fr/en/golft-7r-stage-4/) (V5, V9) and
+[Skyline R34](https://gta6-mods.fr/en/nissan-skyline-gt-r-r34-2-fast-2-furious/) (V3, V8) have no
+car of their own: the script (`scripts/golf7r.luau`, `scripts/skyline.luau`) attaches the props of
+`mods/stream/addon/` (`golf_<part>.zdr`, `r34_<part>.zdr`, a `.ztyp` each) to the bones of a stock
+car it finds by model (`tailgater2`, `elegy`), and plays its `.wav` files. The `stream` folder is
+read as vise-vfs files (no car: its props go in whole, where vise-vfs registers them), its
+`.dgtex` as textures, and the script is carried as above. V9 and V8 add `<prop>.zdr.needs`
+sidecars (the stock texture keys a prop holds, 5 for the Golf, 8 for the R34, under a `#` comment
+line naming VISE 1.2.1), staged beside the props as the pack ships them, and use `vise.storage`;
+the R34 loads VISE's shared module `world_helpers`.
 
 Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it
 (no native of 1.0.2.1 turns a vehicle's engine sound off, and no field of the audio objects is known
@@ -980,6 +1025,55 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 - The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
   version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
 
+### Own engine sound (hazey's `SOUND/`)
+
+Hazey Car Loader 2.0 ("HAZEY AUDIO | SCHEMA 1", its `SOUND.txt` and `code/app/sound.ps1`) plays a car's
+own recorded engine over the game's. It loads no new pack format: standalone cars are s21 cars
+([above](#s21carloader-s21carjson); its hazeybuild 3 leaves out one car that does not read or clashes
+with another and builds the rest), replacements are [AUTOPAK1](#autopak1-cardat), [range `.dat`](#kagasaki-byte-ranges-dat) and
+[`.antes`](#beforeafter-blocks-antes) packs, and VISE cars are [`stream/`](#vise-vfs-files-stream-dgtex) files;
+what it adds is the sound pack (`read/formats/hazey_sound.rs`, `read/scan/hazey_sound.rs`).
+
+- **Where**: `SOUND/` (any case) next to `mods/` of a pack holding one s21 car, else
+  `mods/<car>/hazey-sound/`; `SOUND/` next to the `files/` of a `car.dat`. Below it, the one folder
+  holding `idle.wav` (at any depth: the S65 3.1's `SOUND/scripts/s65w222_v12/`); two such folders:
+  left out.
+- **Files**, beside `idle.wav`: the loops `idle`, `low`, `mid`, `high` (all four needed); the gear
+  shifts `dsg1`, `dsg2`, `down1`, `down2` (none, the `dsg` pair, or all four); the effects `pop1` to
+  `pop3`, `turbo` (after a pull, when the throttle lifts) and `start` (entering at rest). Each
+  `.wav` at most 24 MiB. Other files there (the pack's own `.luau` and `.asi`, a preview `.wav`) are
+  not read.
+- **`rpm.txt`**, beside the loops: five increasing RPM values of three to five digits up to 25000,
+  `810,2250,4100,6100,6900`: the RPM each loop was recorded at, then the reference RPM. None:
+  `850,2100,3500,5300,5550`.
+- **`sound.json`**, beside the loops or at the top of `SOUND/` (one of them, at most 8 KiB):
+  `schema` (1), `rpm` (the same five values, over `rpm.txt`), `volume` (over 0, at most 1; none:
+  0.70), `model` (16 hex digits, the replaced car's model: it must be the `car.dat`'s car, and names
+  it when the `car.dat` names none); other keys are left alone.
+- **Model**: an s21 car's `model` in `s21car.json` (hazey's cars), else its name's key; a
+  replacement's replaced car's key (`name_hash` of its spawn name, as 2.0's table of its nine cars).
+- **WAV**: made mono, 48 kHz, 16-bit PCM (`crate::wav`, after 2.0's `ToWave`): PCM of 8 to 32 bits or
+  32-bit float, 1 to 8 channels, 8 to 192 kHz; a loop past 20 seconds is left out, an effect past
+  four seconds is cut with a 10 ms fade. MP3 and OGG are not taken.
+- **Scripts in it**: the pack's own Luau (the S65's `SOUND/scripts/S65W222_V12.luau`) is data to 2.0,
+  which never runs it; Autoport does not run it from the package either (as it does other packs'
+  [flat scripts](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)), so the sound plays once.
+
+2.0 copies the files into VISE's shared `scripts/hazey_audio/<model>/` and writes
+`scripts/HazeyAudio.luau`, which registers each model with VISE's audio library
+(`Audio.register_model_engine`, `near` 2 m, `far` 55 m) and plays the effects with
+`vise.audio.play` (its `effects.luau`); its own `HazeyGear.asi` reads the player's gear in the
+game's memory and plays the shifts. Autoport writes the same as the VISE package
+(`write/engine_sound.rs`): the files in `assets/engine/<model>/`, and the module
+`scripts/lib/autoport_engine.luau`, which the entry requires, with the same calls by `@/assets/...`
+paths. It needs VISE's `vise.audio.engine_bind` (in VISE 1.2.5) and no hook. Each model's first car
+in load order plays; its files and the packs' own scripts with theirs stay within 24 MiB (VISE skips
+a package whose files outside its asset folders pass 32 MiB); a car past that is left out, logged. Left out, logged: the gear shift
+sounds, as VISE gives a script no vehicle's gear (a `vise.vehicle` gear read, or a gear change
+event, would let the module play them). The game's own sound of the car stays as it was (an
+add-on's donor's, [above](#engine-sound-of-new-cars)), heard where VISE's audio does not play: other
+vehicles of the model than the player's, or a VISE without its Luau plugin.
+
 ### V car mods' metadata (`autoport convert`)
 
 `handling.meta`, `vehicles.meta`, `carvariations.meta` and `carcols.meta` next to the model or in its
@@ -1020,6 +1114,8 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 <data>/vise/packages/autoport/scripts/lib/autoport_packs.luau       the packs' own scripts' view of VISE ([loose sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt))
 <data>/vise/packages/autoport/scripts/lib/autoport_pack_<folder>_<n>.luau   a pack's own script
 <data>/vise/packages/autoport/assets/<folder>/...                   the files it loads (sounds)
+<data>/vise/packages/autoport/scripts/lib/autoport_engine.luau      cars' own engine sound ([hazey's `SOUND/`](#own-engine-sound-hazeys-sound))
+<data>/vise/packages/autoport/assets/engine/<model>/<clip>.wav      its WAVs
 ```
 
 A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
@@ -1220,6 +1316,14 @@ M7MDAPP (a copy of an older Czft) writes `mods/carloader/` models only.
 Its own bookkeeping (`with.txt`, `with-<table>.zmt`, `tables.txt`: tables merged with another
 mod's, made on the player's machine) is not read: Autoport builds its own shared tables from the game.
 The models are loose `RSC8` files by name, as vise-vfs takes them.
+Czft's loader serves every file of its folder (but `new/`, up to four folders deep) whose extension
+is one of the game's resource kinds (`loader/src/lib.rs`, `EXTENSIONS`: `.zft`, `.zdr`, `.ztd`,
+`.zmt`, ...) in place of the game's entry of that name and kind, not only models. The [Impala
+1967](https://gta6-mods.fr/en/1967-chevrolet-impala-sport-sedan-396-turbo-jet/) V2.0 ships its class
+sheet `vehicles_cars_muscle.zmt` (582,424 bytes; its README calls it the shared lighting catalogue)
+beside its tulip models. Autoport hands each such file to vise-vfs whole in the pack's `stream/`
+folder, as Czft serves it (a loose `.rpf` and the bookkeeping above are left out). As for any whole
+table, another pack's copy of the same entry, or the one Autoport merges, loads in its place (logged).
 
 #### `.ctex` (Czft `loader/src/tex.rs`, `app/Tex.cs`)
 

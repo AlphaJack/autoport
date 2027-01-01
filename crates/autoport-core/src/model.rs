@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::ir::engine::EngineSound;
 use crate::ir::{ForgeEdits, Format, Range, installer, recipe};
 
 mod refusal;
@@ -66,6 +67,8 @@ pub struct Component {
     /// A Vehicle Forge installed add-on's own edits of its car copy, decoded from its
     /// `package.json` when scanned (`read/forge.rs` `edits`).
     pub forge: Option<ForgeEdits>,
+    /// Its car's own recorded engine sound, when the pack ships one (a hazey sound pack).
+    pub engine: Option<EngineSound>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -177,6 +180,7 @@ impl Component {
             staged: None,
             loose: Vec::new(),
             forge: None,
+            engine: None,
         }
     }
 }

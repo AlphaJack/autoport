@@ -16,6 +16,11 @@ publish = false
 [workspace.dependencies]
 # Byte buffers shared rather than copied: files read, archive entries, writes (`Bytes::from_owner` is 1.9's).
 bytes = "1.9"
+# What a start says: the core emits events (a facade, no I/O), the hosts and the tests render them
+# (`autoport_core::log`). No `attributes`: spans are made by hand, no proc macro.
+tracing = { version = "0.1.45", default-features = false, features = ["std"] }
+# The registry that keeps spans' fields for `autoport_core::log`'s layer; no `fmt` or `ansi`.
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["registry", "std"] }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

@@ -1,12 +1,12 @@
 # start 1
 ## log
-ocar.viCAR / ocar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
-Autoport: 1 pack(s)
-== ocar.viCAR
-  [OASIS add-on] ocar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
-      adds: ocar
-      PROJECT OASIS add-on: its models over a car copy of the stock car its _vehicleinfostr.zmt was made from; its data files are left out
-package: nothing to stage
+[info +0.00s] ocar.viCAR / ocar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == ocar.viCAR
+[info +0.00s]   [OASIS add-on] ocar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s]       adds: ocar
+[info +0.00s]       PROJECT OASIS add-on: its models over a car copy of the stock car its _vehicleinfostr.zmt was made from; its data files are left out
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {
@@ -16,13 +16,13 @@ package: nothing to stage
 }
 # start 2
 ## log
-ocar.viCAR / ocar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
-Autoport: 1 pack(s)
-== ocar.viCAR
-  [OASIS add-on] ocar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
-      adds: ocar
-      PROJECT OASIS add-on: its models over a car copy of the stock car its _vehicleinfostr.zmt was made from; its data files are left out
-package: nothing to stage
+[info +0.00s] ocar.viCAR / ocar: no car copy: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == ocar.viCAR
+[info +0.00s]   [OASIS add-on] ocar -> skipped: _vehicleinfostr.zmt: no streaming parts owner slot
+[info +0.00s]       adds: ocar
+[info +0.00s]       PROJECT OASIS add-on: its models over a car copy of the stock car its _vehicleinfostr.zmt was made from; its data files are left out
+[info +0.00s] package: nothing to stage
 ## package
 ## cars-metadata.json
 {
