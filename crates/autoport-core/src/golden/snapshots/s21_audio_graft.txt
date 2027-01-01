@@ -22,7 +22,7 @@ package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copie
 add-on bcps shown None of constellation
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
     tables/tables.json	126	0
     ranges/34572856d29eaa30.bin	44	0
@@ -66,14 +66,14 @@ packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 188 448243455eda50cd8642cf2770623bfd1258e166a286588bf6c2e71408089bce
+packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
     {
       "description": "8 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -87,7 +87,7 @@ packages/autoport/vise.mod.json 188 448243455eda50cd8642cf2770623bfd1258e166a286
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -115,7 +115,7 @@ package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied
 add-on bcps shown None of constellation
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
     tables/tables.json	126	0
     ranges/34572856d29eaa30.bin	44	0
@@ -159,14 +159,14 @@ packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 188 448243455eda50cd8642cf2770623bfd1258e166a286588bf6c2e71408089bce
+packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
     {
       "description": "8 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -180,6 +180,6 @@ packages/autoport/vise.mod.json 188 448243455eda50cd8642cf2770623bfd1258e166a286
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }

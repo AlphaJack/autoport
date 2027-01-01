@@ -11,6 +11,7 @@ use crate::cache::Cache;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
 use crate::game::EXE;
+use crate::names::ViseModKey;
 use crate::session::{self, Session};
 use crate::text::filled_lines;
 use crate::write::package::Written;
@@ -38,6 +39,12 @@ const SHOWN_MAX: usize = 16 << 10;
 /// The lines around one snapshot in the output of a blessing run.
 const BEGIN: &str = "@@golden-begin";
 const END: &str = "@@golden-end";
+/// The crate's version, which each release changes, as the package manifest and the metadata write it.
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// What the snapshots show in place of [`VERSION`].
+const VERSION_MARK: &str = "<version>";
+/// The program that the metadata's generator names before [`VERSION`].
+const GENERATOR: &str = "Autoport";
 
 /// Which test game the packs load over.
 #[derive(Clone, Copy)]
@@ -211,7 +218,7 @@ fn start(host: &Memory, game: &Path, out: &mut String) {
     }
     out.push_str("## cars-metadata.json\n");
     let metadata = Session::metadata(&s);
-    out.push_str(&pretty(metadata.as_bytes()));
+    out.push_str(&pretty(&unversioned(metadata.as_bytes())));
     out.push('\n');
 }
 
@@ -252,7 +259,7 @@ fn walk(host: &Memory, dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// A package file's line, and its text when it is one of [`SHOWN`].
 fn file(host: &Memory, f: &Path, out: &mut String) {
-    let bytes = host.get(f).unwrap_or_default();
+    let bytes = unversioned(&host.get(f).unwrap_or_default());
     let rel = slashes(&f.display().to_string());
     // what the package was built from: each file's place, size and date, without its source,
     // whose cache folder is named by a hash of the host's path (another on Windows)
@@ -284,6 +291,24 @@ fn file(host: &Memory, f: &Path, out: &mut String) {
             out.push('\n');
         }
     }
+}
+
+/// `bytes` with [`VERSION`] as [`VERSION_MARK`] where the manifest (`"version":"X"`) or the metadata's generator
+/// (`Autoport X`) writes it, so that a release changes no snapshot. Other text and bytes stay as they are.
+fn unversioned(bytes: &[u8]) -> Vec<u8> {
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return bytes.to_vec();
+    };
+    let key = ViseModKey::Version.as_str();
+    text.replace(
+        &format!("\"{key}\":\"{VERSION}\""),
+        &format!("\"{key}\":\"{VERSION_MARK}\""),
+    )
+    .replace(
+        &format!("{GENERATOR} {VERSION}"),
+        &format!("{GENERATOR} {VERSION_MARK}"),
+    )
+    .into_bytes()
 }
 
 /// JSON laid out a value a line, or the text as it is when it is no JSON.

@@ -24,7 +24,7 @@ add-on mycar shown Some("My Car") of lncar
 mycar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -76,14 +76,14 @@ packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd46
     fast_mid
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -97,7 +97,7 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
 # start 2
@@ -125,7 +125,7 @@ add-on mycar shown Some("My Car") of lncar
 mycar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"0.0.2"}
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
@@ -177,14 +177,14 @@ packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd46
     fast_mid
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
 packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
-packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09fddcb94f66a166e920b2a
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
     {
       "description": "17 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
       "schema": "vise.mod.v1",
-      "version": "0.0.2"
+      "version": "<version>"
     }
 ## cars-metadata.json
 {
@@ -198,6 +198,6 @@ packages/autoport/vise.mod.json 189 bbda979985ef80e94e4651f50497ed41513f6ce9e09f
       "stock_name": null
     }
   ],
-  "generator": "Autoport 0.0.2",
+  "generator": "Autoport <version>",
   "schema": "autoport.cars.v1"
 }
