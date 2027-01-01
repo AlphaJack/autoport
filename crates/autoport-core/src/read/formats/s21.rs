@@ -10,7 +10,7 @@ use serde_json::Value;
 use crate::ir::s21::{
     APPEND_MAGIC, Append, Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED,
     DIFF_SIZE, Diff, FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC,
-    FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Part, Place, Reference,
+    FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference,
 };
 use crate::names::{Name as _, PartKind, S21File, S21Key};
 
@@ -296,7 +296,7 @@ pub fn append(f: &[u8]) -> Result<Append, Error> {
         let block = w.word()?;
         let n = w.count()?;
         let bytes = w.bytes(n)?.to_vec();
-        out.parts.push(Part { block, bytes });
+        out.parts.push(crate::ir::s21::Part { block, bytes });
     }
     for _ in 0..fixes {
         let from = w.place()?;
