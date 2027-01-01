@@ -13,6 +13,8 @@ use autoport_core::sound::{self, Table};
 use autoport_core::text::{MIB_SHIFT, filled_lines};
 use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use vise_plugin::LogLevel;
 
 use crate::read::{game_dir, runner};
@@ -66,6 +68,18 @@ impl Local {
             minute: minute?,
             second: second?,
         })
+    }
+
+    /// The host's local date and time now; `None` when its time zone cannot be found (rather than
+    /// a UTC time that reads as local).
+    #[must_use]
+    pub fn now() -> Option<Self> {
+        let zone = TimeZone::try_system().ok()?;
+        let t = Timestamp::now().to_zoned_datetime(zone).datetime();
+        Self::from_fields(
+            t.year().into(),
+            [t.month(), t.day(), t.hour(), t.minute(), t.second()].map(i64::from),
+        )
     }
 }
 
