@@ -118,7 +118,7 @@ fn put(b: &mut [u8], at: usize, v: &[u8]) -> R<()> {
 }
 
 fn index(v: u32) -> usize {
-    usize::try_from(v).unwrap_or(usize::MAX)
+    crate::text::usize_of(v)
 }
 
 /// Builds every file of `recipe` from `sources` (the copies' files as `<donor>/<path in the

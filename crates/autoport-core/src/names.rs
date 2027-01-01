@@ -162,6 +162,7 @@ names! {
         LiveDials = "live_dials",
         Sound = "sound",
         Audio = "audio",
+        Model = "model",
     }
 }
 
@@ -406,5 +407,35 @@ names! {
         Grafts = "grafts",
         Register = "register",
         Parts = "parts",
+    }
+}
+
+names! {
+    /// A sound file of a hazey sound pack (`SOUND/`, Hazey Car Loader 2.0 `code/app/sound.ps1`), by
+    /// its name without `.wav`: the four RPM loops, the gear shifts, the effects.
+    pub HazeyClip {
+        Idle = "idle",
+        Low = "low",
+        Mid = "mid",
+        High = "high",
+        Dsg1 = "dsg1",
+        Dsg2 = "dsg2",
+        Down1 = "down1",
+        Down2 = "down2",
+        Pop1 = "pop1",
+        Pop2 = "pop2",
+        Pop3 = "pop3",
+        Turbo = "turbo",
+        Start = "start",
+    }
+}
+
+names! {
+    /// A key of a hazey sound pack's `sound.json` (Hazey Car Loader 2.0 `SOUND.txt`).
+    pub HazeySoundKey {
+        Schema = "schema",
+        Rpm = "rpm",
+        Volume = "volume",
+        Model = "model",
     }
 }

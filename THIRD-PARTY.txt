@@ -303,6 +303,10 @@ By H4zeyaf. The repository has no licence file at that commit.
 
 By Hazey (RandomNoob402).
 
+== Hazey Car Loader 2.0 (https://github.com/RandomNoob402/Hazey-Car-Loader-2.0, 215a711ade368574b45926164178c18093d15f0b): crates/autoport-core/src/read/formats/hazey_sound.rs and crates/autoport-core/src/read/scan/hazey_sound.rs follow code/app/sound.ps1 (SavePack, TestRPM), code/app/garage.ps1 (SoundOptions, CompleteShifts) and SOUND.txt for the cars' sound packs; crates/autoport-core/src/wav.rs follows code/app/sound.ps1 (CheckWave, ToWave); crates/autoport-core/src/write/engine_sound.rs and engine_sound.luau follow code/app/sound.ps1 (SetAudio) and code/app/effects.luau ==
+
+By Hazey (RandomNoob402). The repository has no licence file at that commit.
+
 == LNcarLoader (https://github.com/cmury10/LNcarLoader, 446966e97e6c47ce77cdc1a67814ed1b6d7a8b5b): crates/autoport-core/src/sound.rs finds the sound lookup's call by the bytes of src/loader/LNcarLoader.c (k_car_audio) ==
 
 By cmury10.

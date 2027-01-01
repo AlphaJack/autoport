@@ -4,7 +4,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use super::names::{ext, folder_label, lower_name, model_stem, parent_label, stock_or_part};
+use super::names::{
+    ext, folder_label, lower_name, model_stem, named_in, parent_label, stock_or_part,
+};
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
 use crate::files::{Files, files_under};
@@ -263,11 +265,7 @@ const SET_MODELS: [&str; 3] = ["", "_hi", "_mid"];
 /// Mustang GT3): `<car>.zft`, `_hi`, `_mid` and `<car>_vehicleinfostr.zmt` in one folder. One car
 /// copy per car, its donor found at build from that file.
 fn read_sets(fs: &dyn Files, files: &[PathBuf], adds: &BTreeSet<String>) -> Option<Vec<Component>> {
-    let in_dir = |dir: &Path, name: &str| {
-        files
-            .iter()
-            .any(|f| f.parent() == Some(dir) && lower_name(f) == name)
-    };
+    let in_dir = |dir: &Path, name: &str| files.iter().any(|f| named_in(f, (dir, name)));
     let cars = new_cars(adds);
     cars.iter()
         .map(|car| {

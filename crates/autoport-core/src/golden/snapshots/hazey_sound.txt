@@ -1,0 +1,251 @@
+# start 1
+## log
+hazey-m5 / bcps: s21 car: 3 files
+shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+data.rpf/eefb18218a97912c: 1 byte ranges
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 1 pack(s)
+== hazey-m5
+  [s21 add-on] bcps -> loads
+      adds: bcps
+      shared lists: dials, vehicleinfo
+      3 grafts (0 models), donor entries cloned from the stock game
+      engine sound: its own, 4 loops, 2 gear shift and 1 effect sound(s), for model 0decacb357e71352
+  Windows plugins, not loaded: Gear.asi
+package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+bcps: engine sound: its own, 4 loops and 1 effect(s), from assets/engine/0DECACB357E71352/
+bcps: engine sound: 2 gear shift sound(s) left out; VISE gives a script no vehicle's gear to play them at
+bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on bcps shown None of hazey-m5
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	fe935a8340e6fdb54bd7b81c8d136dea76dcccaaa67cba4bb06fd98efc1f1490
+    tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	56	0
+    tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	17	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	409	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft	32	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.like	19	0
+    stream/hazey_m5_51b7e4db/addon/bcps_vehicleinfo.zmt	28	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.needs	17	0
+    assets/engine/0DECACB357E71352/high.wav	108	0
+    assets/engine/0DECACB357E71352/idle.wav	182	0
+    assets/engine/0DECACB357E71352/low.wav	108	0
+    assets/engine/0DECACB357E71352/mid.wav	108	0
+    assets/engine/0DECACB357E71352/pop1.wav	108	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+    scripts/lib/autoport_engine.luau	07629728f95991be7481283d1c57fe1352d71c3be086160fe1ef4f5c4c72336c
+packages/autoport/assets/engine/0DECACB357E71352/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/idle.wav 182 193a2d046352f0f321990d586ed20b3183fc1e0dd7922077ee434dc4ff1627e5
+packages/autoport/assets/engine/0DECACB357E71352/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/pop1.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c0a1d1db77a69a3578f75ece97
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "32ac70c033de8e92.bin",
+          "expect_sha256": "569bcc2fb4b02ac5e00e68ed0717d8fcf8d4862cd6b791db9b5247facd0c80c8",
+          "file": "data.rpf",
+          "offset": "0x6000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_engine.luau 5088 07629728f95991be7481283d1c57fe1352d71c3be086160fe1ef4f5c4c72336c
+packages/autoport/scripts/main.luau 3331 fe935a8340e6fdb54bd7b81c8d136dea76dcccaaa67cba4bb06fd98efc1f1490
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 c88e766dc2ee753626d330dbd0bac32d17d840a69a59db3ec83c304dda442106
+packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
+packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "diffs": [
+        {
+          "data": "diffs/0-eefb18218a97912c.s21diff",
+          "entry": "0xeefb18218a97912c",
+          "ext": "zmt",
+          "file": "data.rpf"
+        }
+      ],
+      "register": "register.s21reg",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "hazey-m5",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+hazey-m5 / bcps: s21 car built earlier (3 files)
+shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
+data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+data.rpf/eefb18218a97912c: 1 byte ranges
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08 chunk 0: 65536 bytes recompress to 189 (zopfli), room is 191 + 1: a gap of 3 bytes can't be filled with empty blocks
+not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+data.rpf/2a226ee66a346dc0: 1 byte ranges
+new cars' shared tables made earlier
+vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+Autoport: 1 pack(s)
+== hazey-m5
+  [s21 add-on] bcps -> loads
+      adds: bcps
+      shared lists: dials, vehicleinfo
+      3 grafts (0 models), donor entries cloned from the stock game
+      engine sound: its own, 4 loops, 2 gear shift and 1 effect sound(s), for model 0decacb357e71352
+  Windows plugins, not loaded: Gear.asi
+package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+bcps: engine sound: its own, 4 loops and 1 effect(s), from assets/engine/0DECACB357E71352/
+bcps: engine sound: 2 gear shift sound(s) left out; VISE gives a script no vehicle's gear to play them at
+bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+add-on bcps shown None of hazey-m5
+## package
+packages/autoport/.autoport-stamp
+    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	fe935a8340e6fdb54bd7b81c8d136dea76dcccaaa67cba4bb06fd98efc1f1490
+    tables/diffs/0-eefb18218a97912c.s21diff	42	0
+    tables/register.s21reg	56	0
+    tables/tables.json	268	0
+    ranges/32ac70c033de8e92.bin	17	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	409	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft	32	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.like	19	0
+    stream/hazey_m5_51b7e4db/addon/bcps_vehicleinfo.zmt	28	0
+    stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.needs	17	0
+    assets/engine/0DECACB357E71352/high.wav	108	0
+    assets/engine/0DECACB357E71352/idle.wav	182	0
+    assets/engine/0DECACB357E71352/low.wav	108	0
+    assets/engine/0DECACB357E71352/mid.wav	108	0
+    assets/engine/0DECACB357E71352/pop1.wav	108	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+    scripts/lib/autoport_engine.luau	07629728f95991be7481283d1c57fe1352d71c3be086160fe1ef4f5c4c72336c
+packages/autoport/assets/engine/0DECACB357E71352/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/idle.wav 182 193a2d046352f0f321990d586ed20b3183fc1e0dd7922077ee434dc4ff1627e5
+packages/autoport/assets/engine/0DECACB357E71352/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/assets/engine/0DECACB357E71352/pop1.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c0a1d1db77a69a3578f75ece97
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "32ac70c033de8e92.bin",
+          "expect_sha256": "569bcc2fb4b02ac5e00e68ed0717d8fcf8d4862cd6b791db9b5247facd0c80c8",
+          "file": "data.rpf",
+          "offset": "0x6000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/lib/autoport_engine.luau 5088 07629728f95991be7481283d1c57fe1352d71c3be086160fe1ef4f5c4c72336c
+packages/autoport/scripts/main.luau 3331 fe935a8340e6fdb54bd7b81c8d136dea76dcccaaa67cba4bb06fd98efc1f1490
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport/stream/hazey_m5_51b7e4db/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 c88e766dc2ee753626d330dbd0bac32d17d840a69a59db3ec83c304dda442106
+packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
+packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "diffs": [
+        {
+          "data": "diffs/0-eefb18218a97912c.s21diff",
+          "entry": "0xeefb18218a97912c",
+          "ext": "zmt",
+          "file": "data.rpf"
+        }
+      ],
+      "register": "register.s21reg",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+    {
+      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "hazey-m5",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
