@@ -403,20 +403,19 @@ fn vise_supported(out: &mut Out<'_>, vise: &Vise) -> bool {
                 return false;
             }
             out.vise.clone_from(version);
-            out.say(LogLevel::Info, format!("VISE {v}"));
             return true;
         }
     };
     match runner::version(runner_dir) {
         Ok(version) => {
-            out.vise.clone_from(&version);
-            out.say(
-                LogLevel::Info,
-                version.map_or_else(
-                    || "no vise-bundle.json: assuming this VISE is recent enough".to_owned(),
-                    |v| format!("VISE {v}"),
-                ),
-            );
+            // The version is in the log's header; only its absence needs a line.
+            if version.is_none() {
+                out.say(
+                    LogLevel::Info,
+                    "no vise-bundle.json: assuming this VISE is recent enough",
+                );
+            }
+            out.vise = version;
             true
         }
         Err(e) => {
