@@ -42,6 +42,11 @@ pub(crate) fn part_name(c: path::Component<'_>) -> String {
     c.as_os_str().to_string_lossy().into_owned()
 }
 
+/// The path `rel`, a component each.
+pub(super) fn part_names(rel: &Path) -> Vec<String> {
+    rel.components().map(part_name).collect()
+}
+
 /// The folder in `p`'s path named `part` (the nearest one).
 pub(super) fn ancestor_named(p: &Path, part: &str) -> Option<PathBuf> {
     p.ancestors()

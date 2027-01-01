@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use super::ReadError;
 use super::names::lower_name;
 use super::vicerpf_mods::manifest_text;
-use super::walk::part_name;
+use super::walk::part_names;
 use crate::files::{Files, files_under};
 use crate::ir::Format;
 use crate::model::{Component, LooseFile, Pack, PackError, Skipped, SkippedFile};
@@ -94,12 +94,7 @@ pub(super) fn read_mounted(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf]) {
 /// then each folder and the file's name): `None` for a file at the top of `data/`, in a folder that
 /// is no mount, or in one vise-vfs skips.
 fn mounted_at(data: &Path, f: &Path) -> Option<Vec<String>> {
-    let at: Vec<String> = f
-        .strip_prefix(data)
-        .ok()?
-        .components()
-        .map(part_name)
-        .collect();
+    let at = part_names(f.strip_prefix(data).ok()?);
     let (mount, below) = at.split_first()?;
     let (_, folders) = below.split_last()?;
     let is = |names: &[&str], part: &String| names.iter().any(|n| part.eq_ignore_ascii_case(n));
