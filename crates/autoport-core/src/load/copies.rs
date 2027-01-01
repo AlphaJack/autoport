@@ -949,6 +949,25 @@ fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Opt
     }
 }
 
+/// OASIS's independent cars of `oasis` ([`independent::car`]), each one's own record with the
+/// values set in it put in `files` ([`independent::record`]).
+fn oasis_cars(game: &mut Game, oasis: &[&Component], files: &mut Files) -> Vec<Car> {
+    let mut out = Vec::new();
+    for c in oasis {
+        let Some(car) = independent::car(game, c) else {
+            continue;
+        };
+        if let Some((name, b)) = independent::record(game.files(), c, &car) {
+            files.insert(
+                format!("stream/{FOLDER}/{}/{name}", scan::independent::ADDON),
+                b,
+            );
+        }
+        out.push(car);
+    }
+    out
+}
+
 /// The shared files by their path in the package, and the game entries they change.
 fn tables(
     game: &mut Game,
@@ -965,18 +984,7 @@ fn tables(
     let mut files = BTreeMap::new();
     let mut cars = s21cars::cars(game, s21, log)?;
     cars.extend(staged.and_then(|c| staged_handling(game, c, log)));
-    for c in oasis {
-        let Some(car) = independent::car(game, c) else {
-            continue;
-        };
-        if let Some((name, b)) = independent::record(game.files(), c, &car) {
-            files.insert(
-                format!("stream/{FOLDER}/{}/{name}", scan::independent::ADDON),
-                b,
-            );
-        }
-        cars.push(car);
-    }
+    cars.extend(oasis_cars(game, oasis, &mut files));
     // car copies after the s21 cars
     let mut own = 0;
     for c in copies {

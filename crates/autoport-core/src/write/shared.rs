@@ -457,7 +457,7 @@ pub(crate) mod tests {
 
     /// An `S21PSIN1` append of one more car, `bcps`, to the made-up car list's cars (block 4 at
     /// 64), as `psin_diff`'s tests build it.
-    pub(crate) fn one_more() -> Append {
+    pub fn one_more() -> Append {
         let mut f = crate::ir::s21::APPEND_MAGIC.to_vec();
         for v in [1u32, 1, 1, 0, 0, 8] {
             f.extend(v.to_le_bytes());

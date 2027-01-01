@@ -1,7 +1,8 @@
-//! PROJECT OASIS's independent cars (`read/scan/independent.rs`) as the car IR: new cars with no
-//! donor, their rows of the game's tables the pack ships whole read as row changes of the game's
-//! own, and the layout a plugin of the pack gives them at runtime set in their own record.
-//! FORMATS.md -> "OASIS independent install".
+//! PROJECT OASIS's independent cars (`read/scan/independent.rs`) as the car IR.
+//!
+//! New cars with no donor, their rows of the game's tables the pack ships whole read as row changes
+//! of the game's own, and the layout a plugin of the pack gives them at runtime set in their own
+//! record. FORMATS.md -> "OASIS independent install".
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -33,9 +34,11 @@ const HANDLING: &str = "vehiclehandling";
 /// What starts a class sheet's name (`vehicles_cars_coupe`).
 const CLASS: &str = "vehicles_cars_";
 
-/// The model field the boot plugins set in the game's model info (at +0x36C, `subaru_boot.cpp`
-/// `layout`) when it is 0: its name is not known, this is its hash in the catalogue's schema (the
-/// key at +1068 of a model definition, `0x92FF53C0` in most stock sedans).
+/// The model field the boot plugins set in the game's model info when it is 0.
+///
+/// At +0x36C of the model info (`subaru_boot.cpp` `layout`). Its name is not known: this is its
+/// hash in the catalogue's schema (the key at +1068 of a model definition, `0x92FF53C0` in most
+/// stock sedans).
 pub const STORAGE_LAYOUT: &str = "_0x37B841D6";
 /// The sedans' layout the boot plugins set (`kSedanLayout`).
 pub const SEDAN: u32 = 0x92FF_53C0;
@@ -118,7 +121,6 @@ fn tables(fs: &dyn Files, c: &Component) -> Vec<PathBuf> {
 /// left out, logged), and its layout when a plugin of its pack sets one ([`layout`]).
 pub(crate) fn car(game: &mut Game, c: &Component) -> Option<Car> {
     let id = c.adds.first()?;
-    let _car = crate::log::car(c.format, id).entered();
     let mut car = Car::added(id, c);
     for f in tables(game.files(), c) {
         let file = name_of(&f);
@@ -128,24 +130,22 @@ pub(crate) fn car(game: &mut Game, c: &Component) -> Option<Car> {
             .to_ascii_lowercase();
         let Some((table, path)) = table_of(&stem) else {
             tracing::warn!(
-                file = file.as_str(),
                 reason = "not a table whose rows Autoport reads",
-                "left out"
+                "{id}: {file}: left out"
             );
             continue;
         };
         match rows(game, &f, &path) {
             Ok(a) => {
                 tracing::info!(
-                    file = file.as_str(),
-                    "its rows read as those it appends to the game's table"
+                    "{id}: {file}: its rows read as those it appends to the game's table"
                 );
                 car.shared.push(TableRows {
                     table,
                     rows: RowSet::PsinAppend(a),
                 });
             }
-            Err(e) => tracing::warn!(file = file.as_str(), reason = %e, "left out"),
+            Err(e) => tracing::warn!(reason = %e, "{id}: {file}: left out"),
         }
     }
     car.catalogue.fields.extend(layout(game.files(), c, id));
@@ -163,8 +163,7 @@ fn layout(fs: &dyn Files, c: &Component, id: &str) -> Option<Set> {
     match got {
         Ok(v) if !v.is_empty() && v.iter().all(|h| *h == 0) => {
             tracing::info!(
-                file = plugin.as_str(),
-                "its layout set in its own record ({}) to the sedans', as the plugin sets it in the game",
+                "{id}: {}: its layout set to the sedans', as {plugin} sets it in the game",
                 record_name(id)
             );
             Some(Set {
@@ -175,13 +174,13 @@ fn layout(fs: &dyn Files, c: &Component, id: &str) -> Option<Set> {
         }
         Ok(_) => {
             tracing::info!(
-                file = plugin.as_str(),
-                "its own record has a layout already, kept as the plugin keeps it"
+                "{id}: {}: its layout kept, as {plugin} keeps one the record has",
+                record_name(id)
             );
             None
         }
         Err(e) => {
-            tracing::warn!(file = plugin.as_str(), reason = %e, "its layout left out");
+            tracing::warn!(reason = %e, "{id}: its layout of {plugin} left out");
             None
         }
     }
@@ -200,7 +199,7 @@ pub(crate) fn record(fs: &dyn Files, c: &Component, car: &Car) -> Option<(String
     match set {
         Ok(b) => Some((name, b)),
         Err(e) => {
-            tracing::warn!(file = name.as_str(), reason = %e, "its layout left out");
+            tracing::warn!(reason = %e, "{}: {name}: its layout left out", car.id);
             None
         }
     }

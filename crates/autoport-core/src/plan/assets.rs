@@ -248,7 +248,8 @@ fn is_handling(rel: &[String]) -> bool {
             .all(|(a, b)| a.eq_ignore_ascii_case(b))
 }
 
-/// Whether the component's files go in the package (a ready vise-vfs or carloader folder, or
+/// Whether the component's files go in the package (a ready vise-vfs or carloader folder, the
+/// files of an OASIS independent car, or
 /// resources rebuilt for it).
 #[must_use]
 pub fn stages(c: &Component) -> bool {
@@ -260,6 +261,7 @@ pub fn stages(c: &Component) -> bool {
                     | Format::CzftReplace
                     | Format::LooseModels
                     | Format::ViseTextures
+                    | Format::OasisIndependent
             ))
 }
 
