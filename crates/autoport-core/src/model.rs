@@ -1,8 +1,9 @@
 //! What a pack holds, independent of the format it came in.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use crate::ir::{Format, Range};
+use crate::ir::{ForgeEdits, Format, Range, recipe};
 
 mod refusal;
 
@@ -62,6 +63,9 @@ pub struct Component {
     /// Whole game files its pack's installer would put in the game's `mods/` folder for it, served
     /// as they are (a Vehicle Forge package's prepared audio metadata, `registry/<variant>/mods/`).
     pub loose: Vec<LooseFile>,
+    /// A Vehicle Forge installed add-on's own edits of its car copy, decoded from its
+    /// `package.json` when scanned (`read/forge.rs` `edits`).
+    pub forge: Option<ForgeEdits>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -115,7 +119,7 @@ impl StagedCopy {
 }
 
 /// A new car vicerpf's `car copy` makes, or a vicerpf mod made from one.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CarCopy {
     pub name: String,
     /// The name players see.
@@ -126,7 +130,7 @@ pub struct CarCopy {
 }
 
 /// What a pack puts over the `car copy` output.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum CopySource {
     /// Nothing: the component's folder is a vicerpf mod, the copy itself.
     ModFolder,
@@ -136,8 +140,9 @@ pub enum CopySource {
     Models,
     /// The pack's own models in the component's zip (a `.bikepack`), in any folder of it.
     ZipModels,
-    /// An `MVP1` recipe (the component's path), built from `car copy` of each donor it names.
-    Recipe,
+    /// An `MVP1` recipe (the component's path), decoded, built from `car copy` of each donor it
+    /// names.
+    Recipe(Arc<recipe::Build>),
     /// An `OpenSix` vehicle pack's models: the component's file, or its entry of this path when the
     /// file is a package (`.o6mod`).
     OpenSix(Option<String>),
@@ -171,6 +176,7 @@ impl Component {
             like: None,
             staged: None,
             loose: Vec::new(),
+            forge: None,
         }
     }
 }

@@ -11,8 +11,8 @@ use super::{Error, Files, PIECE, R, RECORDS};
 use crate::error;
 use crate::files::Op;
 use crate::ir::Format;
+use crate::ir::recipe::Build;
 use crate::model::{CarCopy, Component, CopySource};
-use crate::read::formats::mvp1;
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::vicerpf;
 use crate::read::register::Renaming;
@@ -161,12 +161,8 @@ pub(super) fn mod_files(
                 }
             }
             // an installed Vehicle Forge add-on's own handling values
-            let manifest = c.path.join(crate::read::forge::MANIFEST);
-            if records && game.files().is_file(&manifest) {
-                let m = game.files().read(&manifest).map_err(error::at(&manifest))?;
-                let m = crate::read::forge::Manifest::read(&m).map_err(Error::Forge)?;
-                let edits = crate::read::forge::edits(&m).map_err(Error::Forge)?;
-                crate::write::forge::apply(&mut files, &edits).map_err(Error::ForgeEdits)?;
+            if records && let Some(edits) = &c.forge {
+                crate::write::forge::apply(&mut files, edits).map_err(Error::ForgeEdits)?;
             }
             if c.format == Format::CzftAddon {
                 log.extend(czft_rows(game, &mut files, &c.path, copy)?);
@@ -177,7 +173,7 @@ pub(super) fn mod_files(
             let files = made(game)?;
             zip_files(game.files(), c, copy, files)
         }
-        CopySource::Recipe => recipe_files(game, &c.path, copy),
+        CopySource::Recipe(recipe) => recipe_files(game, recipe, copy),
         CopySource::OpenSix(item) => {
             let files = made(game)?;
             let place = Place {
@@ -275,14 +271,9 @@ fn own_record(of: CarFile<'_>, files: &Files) -> Option<String> {
     (CAR_FILES.contains(&stem) && files.contains_key(&at)).then_some(at)
 }
 
-/// Largest `MVP1` recipe read.
-const MAX_RECIPE: u64 = 64 << 20;
-
-/// An `MVP1` recipe's files, built from `car copy` of each of its donors to `copy.name`, but for
-/// the manifest (the car is named by the copy).
-fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
-    let bytes = read_capped(game.files(), dat, MAX_RECIPE)?;
-    let recipe = vicerpf::build_recipe(&bytes)?;
+/// An `MVP1` recipe's files (`recipe`, decoded when scanned), built from `car copy` of each of
+/// its donors to `copy.name`, but for the manifest (the car is named by the copy).
+fn recipe_files(game: &mut Game, recipe: &Build, copy: &CarCopy) -> R<Files> {
     let mut sources = Files::new();
     for donor in &recipe.donors {
         let made = carcopy::copy(
@@ -312,21 +303,9 @@ fn recipe_files(game: &mut Game, dat: &Path, copy: &CarCopy) -> R<Files> {
         )?;
         sources.insert(part.path.clone(), game.archives().read_entry(a, &e)?);
     }
-    let decoded = mvp1::decode(&bytes)?;
-    let mut files = multivia::build(&decoded, &sources).map_err(Error::Multivia)?;
+    let mut files = multivia::build(&recipe.recipe, &sources).map_err(Error::Multivia)?;
     files.remove(multivia::MANIFEST);
     Ok(files)
-}
-
-fn read_capped(fs: &dyn crate::files::Files, path: &Path, max: u64) -> R<Vec<u8>> {
-    let mut b = Vec::new();
-    fs.open(path)
-        .and_then(|f| f.take(max.saturating_add(1)).read_to_end(&mut b))
-        .map_err(error::at(path))?;
-    if u64::try_from(b.len()).map_or(true, |n| n > max) {
-        return Err(Error::TooBig(path.to_path_buf()));
-    }
-    Ok(b)
 }
 
 /// An installer's files: `liste.txt` of `modifs.zip` over `car copy`'s.
