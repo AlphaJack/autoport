@@ -2,6 +2,11 @@
 //! `crates/autoport-core/src/write/` names a module of [`READ_SIDE`] (the packs' own files and formats, the load
 //! plan, the components, what drives a start), in a `use`, a path or a macro. Every other module of the core is
 //! theirs to use: the IR, the files, the hashes, the names, the text and XML helpers.
+//!
+//! What runs them ([`LOADERS`], `crates/autoport-core/src/load/`) only passes the IR from the readers to the
+//! writers: it names no module of the core that decodes or encodes bytes ([`CODECS`]) and no crate that does
+//! ([`CODEC_CRATES`]). Decoding goes in a reader (`autoport_core::read`), encoding in a writer
+//! (`autoport_core::write`).
 
 use std::collections::BTreeSet;
 
@@ -22,26 +27,77 @@ const WRITERS: [&str; 2] = [
 /// The core's read side, by module.
 const READ_SIDE: [&str; 6] = ["load", "model", "plan", "read", "report", "session"];
 
-/// The modules of the crate a source names: `crate::<module>` in its paths, uses and macro bodies.
+/// What runs the readers and the writers, by where its sources are.
+const LOADERS: [&str; 2] = [
+    "crates/autoport-core/src/load/",
+    "crates/autoport-core/src/load.rs",
+];
+
+/// The core's modules that decode or encode bytes: audio settings, another mod's patch, the game's archives and
+/// stock names, the hashes, little-endian words, the names of metadata and JSON keys, the signature check, engine
+/// sounds, spans of bytes, text and hex, the VISE package's layout, WAV and XML.
+const CODECS: [&str; 13] = [
+    "audio",
+    "foreign",
+    "game",
+    "hash",
+    "le",
+    "names",
+    "signature",
+    "sound",
+    "span",
+    "text",
+    "vise",
+    "wav",
+    "xml",
+];
+
+/// The crates that decode or encode: base64, zlib, hex, RAR, zip, XML, JSON, 7z, SHA-256, the game's data files and
+/// archives (vicerpf), zopfli.
+const CODEC_CRATES: [&str; 12] = [
+    "base64",
+    "flate2",
+    "hex",
+    "rar_reader",
+    "rawzip",
+    "roxmltree",
+    "serde_json",
+    "sevenz_rust2",
+    "sha2",
+    "vicerpf_cars",
+    "vicerpf_core",
+    "zopfli",
+];
+
+/// What a source names: the modules of the crate (`crate::<module>`) and the roots of its other paths of two parts
+/// or more (`<crate>::<item>`), in its paths, uses and macro bodies.
 #[derive(Default)]
-struct Reached(BTreeSet<String>);
+struct Reached {
+    modules: BTreeSet<String>,
+    roots: BTreeSet<String>,
+}
 
 impl Reached {
     fn tokens(&mut self, stream: TokenStream) {
         let tokens: Vec<TokenTree> = stream.into_iter().collect();
+        let colon =
+            |t: Option<&TokenTree>| matches!(t, Some(TokenTree::Punct(p)) if p.as_char() == ':');
         for (i, token) in tokens.iter().enumerate() {
             match token {
                 TokenTree::Group(g) => self.tokens(g.stream()),
                 TokenTree::Ident(id) if id == "crate" => {
-                    if let (
-                        Some(TokenTree::Punct(a)),
-                        Some(TokenTree::Punct(b)),
-                        Some(TokenTree::Ident(module)),
-                    ) = (tokens.get(i + 1), tokens.get(i + 2), tokens.get(i + 3))
-                        && a.as_char() == ':'
-                        && b.as_char() == ':'
-                    {
-                        self.0.insert(module.to_string());
+                    if let (true, true, Some(TokenTree::Ident(module))) = (
+                        colon(tokens.get(i + 1)),
+                        colon(tokens.get(i + 2)),
+                        tokens.get(i + 3),
+                    ) {
+                        self.modules.insert(module.to_string());
+                    }
+                }
+                TokenTree::Ident(id) => {
+                    let first = i == 0 || !colon(tokens.get(i - 1));
+                    if first && colon(tokens.get(i + 1)) && colon(tokens.get(i + 2)) {
+                        self.roots.insert(id.to_string());
                     }
                 }
                 _ => {}
@@ -50,12 +106,23 @@ impl Reached {
     }
 }
 
-/// The first module below `crate` that `tree` names, one per item of a group.
-fn used(tree: &UseTree, out: &mut BTreeSet<String>) {
-    let UseTree::Path(root) = tree else {
-        return;
+/// The first module below `crate` that `tree` names, one per item of a group; the crate named by any other `use`
+/// into `roots`.
+fn used(tree: &UseTree, out: &mut BTreeSet<String>, roots: &mut BTreeSet<String>) {
+    let root = match tree {
+        UseTree::Path(root) => root,
+        UseTree::Name(n) => {
+            roots.insert(n.ident.to_string());
+            return;
+        }
+        UseTree::Rename(r) => {
+            roots.insert(r.ident.to_string());
+            return;
+        }
+        UseTree::Glob(_) | UseTree::Group(_) => return,
     };
     if root.ident != "crate" {
+        roots.insert(root.ident.to_string());
         return;
     }
     let mut name = |t: &UseTree| match t {
@@ -79,16 +146,18 @@ fn used(tree: &UseTree, out: &mut BTreeSet<String>) {
 impl<'ast> Visit<'ast> for Reached {
     fn visit_path(&mut self, path: &'ast Path) {
         let mut segments = path.segments.iter();
-        if let (Some(first), Some(module)) = (segments.next(), segments.next())
-            && first.ident == "crate"
-        {
-            self.0.insert(module.ident.to_string());
+        if let (Some(first), Some(second)) = (segments.next(), segments.next()) {
+            if first.ident == "crate" {
+                self.modules.insert(second.ident.to_string());
+            } else {
+                self.roots.insert(first.ident.to_string());
+            }
         }
         visit::visit_path(self, path);
     }
 
     fn visit_item_use(&mut self, item: &'ast ItemUse) {
-        used(&item.tree, &mut self.0);
+        used(&item.tree, &mut self.modules, &mut self.roots);
     }
 
     fn visit_macro(&mut self, mac: &'ast Macro) {
@@ -114,10 +183,22 @@ fn read_side(source: &str) -> BTreeSet<String> {
     let mut reached = Reached::default();
     reached.visit_file(&syn::parse_file(source).unwrap());
     reached
-        .0
+        .modules
         .into_iter()
         .filter(|m| READ_SIDE.contains(&m.as_str()))
         .collect()
+}
+
+/// The codecs `source` names outside its tests: modules of the core ([`CODECS`], as `crate::<module>`) and crates
+/// ([`CODEC_CRATES`]).
+fn codecs(source: &str) -> BTreeSet<String> {
+    let mut reached = Reached::default();
+    reached.visit_file(&syn::parse_file(source).unwrap());
+    let modules = (reached.modules.into_iter())
+        .filter(|m| CODECS.contains(&m.as_str()))
+        .map(|m| format!("crate::{m}"));
+    let crates = (reached.roots.into_iter()).filter(|r| CODEC_CRATES.contains(&r.as_str()));
+    modules.chain(crates).collect()
 }
 
 #[test]
@@ -146,4 +227,41 @@ fn the_read_side_is_found_in_uses_paths_and_macros() {
                   fn h() -> crate::ir::Car { todo!() }";
     let found: Vec<String> = read_side(source).into_iter().collect();
     assert_eq!(found, ["model", "plan", "read", "session"]);
+}
+
+#[test]
+fn load_passes_the_ir_from_readers_to_writers() {
+    let found: Vec<String> = all_sources()
+        .into_iter()
+        .filter(|(file, _)| LOADERS.iter().any(|l| file.starts_with(l)) && !is_test_file(file))
+        .flat_map(|(file, source)| {
+            codecs(&source)
+                .into_iter()
+                .map(move |c| format!("{file}: {c}"))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "load decodes or encodes; do it in a reader (`crate::read`) or a writer (`crate::write`) and pass the IR:\n{}",
+        found.join("\n")
+    );
+}
+
+#[test]
+fn codecs_are_found_in_uses_paths_and_macros() {
+    let source = "use crate::{hash, read::scan};\nuse sha2::Digest;\n\
+                  fn f() { let x = crate::game::find(); g!(vicerpf_core::rpf::Entry); serde_json::json!({}); }\n\
+                  fn h(hex: &str) -> u64 { hex.len() as u64 }\n\
+                  #[cfg(test)]\nmod tests { use crate::xml::parse; use flate2::Compression; }";
+    let found: Vec<String> = codecs(source).into_iter().collect();
+    assert_eq!(
+        found,
+        [
+            "crate::game",
+            "crate::hash",
+            "serde_json",
+            "sha2",
+            "vicerpf_core"
+        ]
+    );
 }

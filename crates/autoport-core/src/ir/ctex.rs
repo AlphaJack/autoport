@@ -100,6 +100,16 @@ pub struct Texture {
     pub data: Vec<u8>,
 }
 
+/// A `.ctex` file, decoded: its textures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct File {
+    /// Its file name.
+    pub name: String,
+    /// Its file stem, which the `.dgtex` files of its textures are named by.
+    pub stem: String,
+    pub textures: Vec<Texture>,
+}
+
 /// One chunk of a pool: where its stored bytes are, and where it decodes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Chunk {

@@ -2,6 +2,8 @@
 //! entries cloned `like` a stock one) and its parts of the shared lists. FORMATS.md -> "s21carloader
 //! car".
 
+use crate::ir::RowSet;
+use crate::ir::s21::Diff;
 use crate::names::PartKind;
 
 /// The resource type of a model (`.zft`).
@@ -51,4 +53,39 @@ pub struct Graft {
 pub struct Part {
     pub kind: PartKind,
     pub path: String,
+}
+
+/// What a graft with no `like` makes: a car's go with the shared tables; a loader's shared grafts
+/// are stock entries replaced by loose files of their names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Over {
+    Tables,
+    Loose,
+}
+
+impl Over {
+    /// Whether the car's new entries, built `self`, take graft `g`: with [`Over::Tables`] those
+    /// made like another entry, with [`Over::Loose`] those replacing their own.
+    #[must_use]
+    pub fn takes(self, g: &Graft) -> bool {
+        g.like.is_some() == (self == Self::Tables)
+    }
+}
+
+/// The file a graft names, decoded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GraftFile {
+    /// The entry's bytes.
+    Bytes(Vec<u8>),
+    /// An `S21DIFF1` over the game's entry the graft is made from.
+    Diff(Diff),
+}
+
+/// An entry a car replaces whole (a graft with no `like`), with the rows its file decodes to: an
+/// `S21DIFF1` over another entry than the one it replaces is made whole from that entry once the
+/// game is open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Whole {
+    pub graft: Graft,
+    pub rows: RowSet,
 }

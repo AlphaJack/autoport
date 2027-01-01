@@ -1,10 +1,25 @@
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
 use super::*;
 use crate::files::{Files, Memory};
 use crate::fixture;
-use crate::write::s21build::lists;
+use crate::game;
+use crate::hash::name_hash;
+use crate::ir::s21car::Graft;
+use crate::ir::{Renaming, RowSet, TableId};
+use crate::read::formats::s21;
+use crate::read::s21cars::{JSON, car_of, graft_files};
 use crate::write::s21build::tests::diff;
+use crate::write::s21build::{lists, register};
+use crate::write::s21cars::{
+    Addons, Lamped, Like, addons, entry_name, handling_rows, lamp_files, loose_graft, own_lamps,
+};
 use crate::write::valet_lamps::tests::{LIGHT_SIZE, a, lamps, lights, presets};
+use crate::write::valet_lamps::{self, Presets};
+use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::joaat;
+use vicerpf_core::rpf::Entry;
 
 fn hex_of(name: &str) -> String {
     format!("{:016x}", name_hash(name))
@@ -63,7 +78,13 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
         files,
         notes,
         requests,
-    } = addons(&mut game, &car, &src, Over::Tables).unwrap();
+    } = addons(
+        &mut game,
+        &car,
+        graft_files(&car, &src, Over::Tables).unwrap(),
+        Over::Tables,
+    )
+    .unwrap();
     // the texture its list would add, in a `.needs` sidecar instead
     assert_eq!(requests, [name_hash("bcps_badge")]);
     assert_eq!(
@@ -80,7 +101,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
     assert_eq!(&info[..4], &joaat("bcps_vehicleinfostr").to_le_bytes());
     assert_eq!(&info[4..], &fixture::S21_INFO[4..]);
     assert!(!notes.iter().any(|n| n.contains("S21PTCH1")));
-    assert!(matches!(src.read("../x"), Err(Error::NotInCar(_))));
+    assert!(matches!(src.read("../x"), Err(read::Error::NotInCar(_))));
 }
 
 /// A loader's shared grafts replace stock entries by their names, made like themselves; a new
@@ -108,7 +129,13 @@ fn shared_grafts_replace_stock_entries_by_name() {
         files,
         notes,
         requests,
-    } = addons(&mut game, &car, &src, Over::Loose).unwrap();
+    } = addons(
+        &mut game,
+        &car,
+        graft_files(&car, &src, Over::Loose).unwrap(),
+        Over::Loose,
+    )
+    .unwrap();
     assert_eq!(files.keys().collect::<Vec<_>>(), ["fast_hi.zft"]);
     assert!(requests.contains(&name_hash("wheel_badge")));
     assert!(notes.iter().any(|n| n.starts_with("new_hi.zft: left out")));
@@ -221,7 +248,13 @@ fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     let mut game = Game::fixture(&host, &dir);
     let c = component(Format::S21, car_dir, "bcps");
     let (car, src) = car_of(&host, &c).unwrap();
-    let Addons { files, notes, .. } = addons(&mut game, &car, &src, Over::Tables).unwrap();
+    let Addons { files, notes, .. } = addons(
+        &mut game,
+        &car,
+        graft_files(&car, &src, Over::Tables).unwrap(),
+        Over::Tables,
+    )
+    .unwrap();
     assert!(files.contains_key("0x00000000deadbeef.zft"));
     let by_key: Vec<_> = notes.iter().filter(|n| n.contains("by key")).collect();
     assert_eq!(by_key.len(), 1);
@@ -256,7 +289,13 @@ fn a_donor_s_ray_tracing_tree_is_left_out() {
     let mut game = Game::fixture(&host, &dir);
     let c = component(Format::S21, car_dir, "bcps");
     let (car, src) = car_of(&host, &c).unwrap();
-    let Addons { files, notes, .. } = addons(&mut game, &car, &src, Over::Tables).unwrap();
+    let Addons { files, notes, .. } = addons(
+        &mut game,
+        &car,
+        graft_files(&car, &src, Over::Tables).unwrap(),
+        Over::Tables,
+    )
+    .unwrap();
     assert!(!files.contains_key("bcps_hi.zbft"), "{:?}", files.keys());
     assert!(
         notes

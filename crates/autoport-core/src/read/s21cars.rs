@@ -1,0 +1,387 @@
+//! s21carloader cars' own files, decoded: a car's `s21car.json` (or its DLL's) and the files it
+//! names, its `S21PTCH1` texture patches checked against the game's bytes, and what a build of it
+//! left in the cache. `write/s21cars.rs` builds the cars from them; `load/s21cars.rs` runs both.
+//! FORMATS.md -> "s21carloader car".
+
+use std::path::{Path, PathBuf};
+
+use crate::error::{self, FileError};
+use crate::files::{Files, Shared as FilesOf, file_stamps};
+use crate::game;
+use crate::hash::sha256;
+use crate::ir::s21::{DIFF_MAGIC, Fragment};
+use crate::ir::s21car::{GraftFile, Over, Whole};
+use crate::ir::valet::{Error as ValetError, Found};
+use crate::ir::{Car, DataRef, FileStock, Format, Range};
+use crate::model::Component;
+use crate::read::cars::valet_of;
+use crate::read::formats::s21;
+use crate::read::formats::valet_lights;
+use crate::read::rows;
+use crate::text::hex64;
+use crate::write::s21build::fnv;
+use crate::write::s21cars::{RECORDS, REQUESTS, STAMP};
+use crate::write::valet_lamps;
+
+type R<T> = Result<T, Error>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{0}")]
+    Read(#[from] s21::Error),
+    #[error("{0}")]
+    File(#[from] FileError),
+    /// A key of the build's cache is not hex.
+    #[error("{0:?} is not a hex key")]
+    Hex(String),
+    /// A file the car names is not one of its own (outside its folder, or not in its DLL).
+    #[error("{0}: not a file of the car")]
+    NotInCar(String),
+    /// A texture patch's game file is not the one it was made for.
+    #[error("{0} does not hold the bytes the texture patch was made for (another game version?)")]
+    PatchStock(String),
+}
+
+/// Bumped when the output for the same inputs changes.
+const VERSION: &str = "s21 6";
+/// The car's description in its folder or DLL.
+pub const JSON: &str = "s21car.json";
+
+/// Where a car's files are.
+pub(crate) enum Source {
+    /// A folder of the host's files.
+    Dir(FilesOf, PathBuf),
+    /// A DLL's bytes and its files' places in them.
+    Dll(bytes::Bytes, Vec<(String, std::ops::Range<usize>)>),
+}
+
+impl Source {
+    fn of(fs: &dyn Files, c: &Component) -> R<Self> {
+        if c.format == Format::S21Dll {
+            let bytes = fs.read(&c.path).map_err(error::at(&c.path))?;
+            let files = s21::dll_files(&bytes)?;
+            Ok(Self::Dll(bytes, files))
+        } else {
+            Ok(Self::Dir(fs.shared(), c.path.clone()))
+        }
+    }
+
+    /// The car's file `name` (s21build: a file of the car's own folder only).
+    ///
+    /// # Errors
+    /// `name` is not one of the car's files, or it does not read.
+    pub(crate) fn read(&self, name: &str) -> R<Vec<u8>> {
+        let outside = name.contains("..")
+            || name.contains(':')
+            || name.starts_with(['/', '\\'])
+            || name.is_empty();
+        if outside {
+            return Err(Error::NotInCar(name.to_owned()));
+        }
+        match self {
+            Self::Dir(fs, d) => {
+                let f = name
+                    .split(['/', '\\'])
+                    .fold(d.clone(), |p, part| p.join(part));
+                Ok(Vec::from(fs.read(&f).map_err(error::at(&f))?))
+            }
+            Self::Dll(bytes, files) => files
+                .iter()
+                .find(|(n, _)| n.eq_ignore_ascii_case(name))
+                .and_then(|(_, r)| bytes.get(r.clone()))
+                .map(<[u8]>::to_vec)
+                .ok_or_else(|| Error::NotInCar(name.to_owned())),
+        }
+    }
+
+    /// The files whose changes the cache depends on.
+    fn paths(&self, c: &Component) -> Vec<PathBuf> {
+        match self {
+            Self::Dir(fs, d) => crate::files::files_under(&**fs, d),
+            Self::Dll(..) => vec![c.path.clone()],
+        }
+    }
+}
+
+/// The car of an s21 component, and where its files are. A loader's shared grafts are a car with
+/// no name and nothing but its grafts.
+pub(crate) fn car_of(fs: &dyn Files, c: &Component) -> R<(s21::Car, Source)> {
+    let src = Source::of(fs, c)?;
+    let car = if c.format == Format::S21Grafts {
+        let json = src.read(s21::SHARED_JSON)?;
+        s21::Car {
+            name: String::new(),
+            grafts: s21::read_grafts(&String::from_utf8_lossy(&json))?,
+            parts: Vec::new(),
+            unknown_parts: Vec::new(),
+            register: None,
+            patches: Vec::new(),
+            content: false,
+            live_dials: false,
+            sound: None,
+        }
+    } else {
+        let json = src.read(JSON)?;
+        s21::read(&String::from_utf8_lossy(&json))?
+    };
+    Ok((car, src))
+}
+
+/// Where a car is built from and into: the game's folder, and the car's own under the cache.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Folders<'a> {
+    pub(crate) game: &'a Path,
+    pub(crate) out: &'a Path,
+}
+
+/// An s21 car as a build takes it: its description and files, its lamps (`valet_lights.txt`), and
+/// the stamp of every file it is built from.
+pub(crate) struct Inputs {
+    pub(crate) car: s21::Car,
+    pub(crate) src: Source,
+    pub(crate) lamps: Option<valet_lights::Found>,
+    pub(crate) stamp: String,
+}
+
+/// What the build of the s21 component `c` from the game in `game_dir` reads.
+pub(crate) fn inputs(fs: &dyn Files, c: &Component, game_dir: &Path) -> R<Inputs> {
+    let (car, src) = car_of(fs, c)?;
+    let mut paths = game_paths(game_dir, &car);
+    paths.extend(src.paths(c));
+    let lamps = lamps_of(fs, c, game_dir, &mut paths);
+    let stamp = format!("{VERSION}\n{}", file_stamps(fs, &paths));
+    Ok(Inputs {
+        car,
+        src,
+        lamps,
+        stamp,
+    })
+}
+
+/// The stamp of the files under `dir`, as a build stamps its inputs.
+pub(crate) fn stamp_of(fs: &dyn Files, dir: &Path) -> String {
+    let paths = crate::files::files_under(fs, dir);
+    format!("{VERSION}\n{}", file_stamps(fs, &paths))
+}
+
+/// The game files a car reads: the executable and every file its grafts name.
+fn game_paths(game_dir: &Path, car: &s21::Car) -> Vec<PathBuf> {
+    let mut files: Vec<&str> = car.grafts.iter().map(|g| g.file.as_str()).collect();
+    files.sort_unstable();
+    files.dedup();
+    let mut out = vec![game_dir.join(game::EXE)];
+    out.extend(
+        files
+            .iter()
+            .map(|f| f.split('/').fold(game_dir.to_path_buf(), |p, x| p.join(x))),
+    );
+    out
+}
+
+/// The lamps of the s21 car `c` (`valet_lights.txt`, which Valet reads from a car folder only), if
+/// any; the files its build then reads too go in `paths`.
+fn lamps_of(
+    fs: &dyn Files,
+    c: &Component,
+    game_dir: &Path,
+    paths: &mut Vec<PathBuf>,
+) -> Option<valet_lights::Found> {
+    if c.format != Format::S21 {
+        return None;
+    }
+    let found = valet_lights::find(fs, &c.path)?;
+    paths.extend(found.files.iter().cloned());
+    paths.push(game_dir.join(valet_lamps::FILE));
+    Some(found)
+}
+
+/// What a build of the car in `out` made for the same `stamp`: the texture names its new entries
+/// need and the names of its register records; `None` when it was for other inputs.
+///
+/// # Errors
+/// A name there is not hex.
+pub(crate) fn cached(fs: &dyn Files, out: &Path, stamp: &str) -> R<Option<(Vec<u64>, Vec<u32>)>> {
+    if fs.read_string(&out.join(STAMP)).is_ok_and(|s| s == stamp)
+        && let Ok(requests) = fs.read_string(&out.join(REQUESTS))
+        && let Ok(records) = fs.read_string(&out.join(RECORDS))
+    {
+        let requests = numbers(&requests)?;
+        let records = numbers(&records)?;
+        return Ok(Some((requests, records)));
+    }
+    Ok(None)
+}
+
+/// The hex numbers of a list of the cache, one a line.
+fn numbers<T: TryFrom<u64>>(text: &str) -> R<Vec<T>> {
+    text.lines()
+        .map(|l| {
+            hex64(l)
+                .and_then(|v| T::try_from(v).ok())
+                .ok_or_else(|| Error::Hex(l.to_owned()))
+        })
+        .collect()
+}
+
+/// The files of `car`'s grafts that its new entries, built `over`, take ([`Over::takes`]),
+/// decoded, in the order of its grafts; `None` for the others.
+pub(crate) fn graft_files(car: &s21::Car, src: &Source, over: Over) -> R<Vec<Option<GraftFile>>> {
+    let mut out = Vec::new();
+    for g in &car.grafts {
+        if over.takes(g) {
+            let file = src.read(&g.path)?;
+            out.push(Some(graft_file(file)?));
+        } else {
+            out.push(None);
+        }
+    }
+    Ok(out)
+}
+
+/// A graft's file: an `S21DIFF1`, decoded, or the entry's bytes.
+fn graft_file(file: Vec<u8>) -> R<GraftFile> {
+    Ok(if file.starts_with(DIFF_MAGIC) {
+        GraftFile::Diff(s21::diff(&file)?)
+    } else {
+        GraftFile::Bytes(file)
+    })
+}
+
+/// The car's register fragment, decoded; `None` when it has none.
+pub(crate) fn register(car: &s21::Car, src: &Source) -> R<Option<Fragment>> {
+    let Some(r) = &car.register else {
+        return Ok(None);
+    };
+    let file = src.read(r)?;
+    Ok(Some(s21::fragment(&file)?))
+}
+
+/// The car's `S21PTCH1` texture patches: same-length byte ranges of the game's files, each checked
+/// against the game's own bytes (s21build `patch_build`), their data in the copies of the patch
+/// files to write.
+pub(crate) struct Patches {
+    pub(crate) ranges: Vec<Range>,
+    /// Each patch file's bytes, by where its copy goes.
+    pub(crate) copies: Vec<(PathBuf, Vec<u8>)>,
+    /// How many patch files the car has.
+    pub(crate) files: usize,
+}
+
+/// The texture patches of the s21 component `c` over the game in `at.game`, their copies in
+/// `at.out`; `None` when it has none.
+///
+/// # Errors
+/// A patch does not read, or the game's file is not the one it was made for.
+pub(crate) fn patches(fs: &dyn Files, c: &Component, at: Folders<'_>) -> R<Option<Patches>> {
+    let Folders {
+        game: game_dir,
+        out: dir,
+    } = at;
+    let (car, src) = car_of(fs, c)?;
+    if car.patches.is_empty() {
+        return Ok(None);
+    }
+    let mut ranges = Vec::new();
+    let mut copies = Vec::new();
+    for (i, name) in car.patches.iter().enumerate() {
+        let bytes = src.read(name)?;
+        let p = s21::read_patch(&bytes)?;
+        let stock = game::find_game_file(fs, game_dir, &p.file)
+            .ok_or_else(|| Error::PatchStock(p.file.clone()))?;
+        if fs.meta(&stock).map_err(error::at(&stock))?.len != p.size {
+            return Err(Error::PatchStock(p.file));
+        }
+        let copy = dir.join(format!("{i}.s21patch"));
+        for part in &p.parts {
+            let old = fs
+                .read_at(&stock, part.offset, part.len)
+                .map_err(error::at(&stock))?;
+            if fnv(&old) != part.old_fnv {
+                return Err(Error::PatchStock(p.file));
+            }
+            ranges.push(Range {
+                file: p.file.clone(),
+                offset: part.offset,
+                len: part.len as u64,
+                raw: true,
+                old_sha256: Some(sha256(&old)),
+                new_sha256: None,
+                file_stock: Some(FileStock {
+                    size: p.size,
+                    sha256: None,
+                }),
+                table: false,
+                data: DataRef {
+                    path: copy.clone(),
+                    offset: part.at as u64,
+                    len: part.len as u64,
+                    zlib: false,
+                    xor: false,
+                },
+            });
+        }
+        copies.push((copy, bytes));
+    }
+    Ok(Some(Patches {
+        ranges,
+        copies,
+        files: car.patches.len(),
+    }))
+}
+
+/// What the stamps of the built components `kept` say, for the shared tables' cache.
+#[must_use]
+pub fn stamps(fs: &dyn Files, kept: &[&Component]) -> String {
+    kept.iter()
+        .filter_map(|c| c.built.as_ref())
+        .map(|b| fs.read_string(&b.join(STAMP)).unwrap_or_default())
+        .collect()
+}
+
+/// An s21 car for the shared tables, as read: its rows, the `valet.ini` it has, and the entries it
+/// replaces whole.
+pub(crate) struct Read {
+    pub(crate) car: Car,
+    pub(crate) s21: s21::Car,
+    pub(crate) valet: Option<Result<Found, ValetError>>,
+    pub(crate) wholes: Vec<Whole>,
+    /// What of its rows is left out, for the log.
+    pub(crate) left: Vec<String>,
+}
+
+/// Car `c` with its register fragment, name and parts, and the entries it replaces whole (a
+/// change file as that entry's diff); files of `overrides` (folders of shared lists for a car, by
+/// the car they are for) take the place of the car's own.
+///
+/// # Errors
+/// A file of the car does not read.
+pub(crate) fn car(fs: &dyn Files, c: &Component, overrides: &[(String, &Path)]) -> R<Read> {
+    let (s, src) = car_of(fs, c)?;
+    let name = s.name.to_ascii_lowercase();
+    let mut car = Car::added(&name, c);
+    let left = rows::s21(&mut car, &s, |p| src.read(p))?;
+    let valet = valet_of(fs, c);
+    let mut wholes = Vec::new();
+    for g in s.grafts.iter().filter(|g| g.like.is_none()) {
+        let over = overrides
+            .iter()
+            .filter(|(t, _)| *t == name)
+            .map(|(_, d)| Source::Dir(fs.shared(), d.to_path_buf()))
+            .find_map(|s| s.read(&g.path).ok());
+        let file = match over {
+            Some(f) => f,
+            None => src.read(&g.path)?,
+        };
+        wholes.push(Whole {
+            graft: g.clone(),
+            rows: rows::s21_whole(file, g.virt)?,
+        });
+    }
+    Ok(Read {
+        car,
+        s21: s,
+        valet,
+        wholes,
+        left,
+    })
+}
