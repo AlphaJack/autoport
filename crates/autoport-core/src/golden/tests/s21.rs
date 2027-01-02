@@ -317,6 +317,32 @@ pub(super) fn hazey_sound(host: &Memory, _game: &Path) {
     host.put(&sound.join("plugins").join("Gear.asi"), b"MZ".as_slice());
 }
 
+/// hazey's own sound in the game's audio beside an s21 car (Hazey Car Loader 2.1, the M2 G87
+/// 0.2's layout): `s21car.json`'s `native_sound` names a `.hzsound` made over the test game's
+/// entries; checked against them and left out, as vise-vfs cannot serve its sound bank.
+pub(super) fn native_sound(host: &Memory, _game: &Path) {
+    use autoport_testkit::hzsound::{Over, file};
+    let dir = bcps(host, "hazey-m2");
+    let json = dir.join("s21car.json");
+    let mut car: serde_json::Value = serde_json::from_slice(&host.get(&json).unwrap()).unwrap();
+    car["native_sound"] = serde_json::json!({
+        "path": "bcps.hzsound",
+        "archive": format!("{:016x}", name_hash(fixture::BANK_ARCHIVE)),
+        "bank": format!("{:016x}", name_hash(fixture::BANK)),
+        "name": "bcps",
+    });
+    host.put(&json, car.to_string());
+    let [objects, records, bank] = fixture::native_stock().unwrap();
+    let over = Over {
+        objects: &objects,
+        object_names: 0,
+        records: &records,
+        record_names: 0,
+        bank: &bank,
+    };
+    host.put(&dir.join("bcps.hzsound"), file("bcps", &over));
+}
+
 /// PROJECT OASIS's independent install of a new car with no donor (`vi_wrx`): its models and own
 /// record in `addon/`, the game's car list with a row appended as OASIS appends its startup
 /// records' names, a class sheet the test game has not, its badges, its boot plugin and its script.

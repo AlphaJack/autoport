@@ -172,6 +172,8 @@ names! {
         Sound = "sound",
         Audio = "audio",
         Model = "model",
+        NativeSound = "native_sound",
+        Bank = "bank",
     }
 }
 

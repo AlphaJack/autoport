@@ -443,7 +443,8 @@ A car is `mods/<car>/s21car.json` (in the Linux port's packs `s21carloader/cars/
     plugin. Both files are a loader the pack bundles, not used; a sound plugin
     (`.asi`) and Luau scripts beside them are set aside too. A car's own recorded engine sound
     (`SOUND/` next to `mods/`, or `mods/<car>/hazey-sound/`) plays through VISE
-    ([Own engine sound](#own-engine-sound-hazeys-sound)).
+    ([Own engine sound](#own-engine-sound-hazeys-sound)); its `"native_sound"` (Hazey Car Loader
+    2.1) is checked and left out ([Own sound in the game's audio](#own-sound-in-the-games-audio-hazeys-hzsound)).
 
 #### s21carloader Linux port
 
@@ -1170,6 +1171,56 @@ sounds, as VISE gives a script no vehicle's gear (a `vise.vehicle` gear read, or
 event, would let the module play them). The game's own sound of the car stays as it was (an
 add-on's donor's, [above](#engine-sound-of-new-cars)), heard where VISE's audio does not play: other
 vehicles of the model than the player's, or a VISE without its Luau plugin.
+
+### Own sound in the game's audio (hazey's `.hzsound`)
+
+Hazey Car Loader 2.1 (`code/app/native.ps1`, `22f4aac`) and the builder its cars bundle
+(`source/builder/src/snd.rs`, and `add_sound` in `main.rs`, of the
+[BMW M2 G87 Vorsteiner 0.2](https://github.com/RandomNoob402/cars), the first car with one) put a
+standalone car's own recorded sound in the game's own audio, with no VISE. In `s21car.json`:
+
+```json
+"native_sound": { "path": "g87v.hzsound", "archive": "c77eec9f45a6040c",
+                  "bank": "ab078a58ffb04356", "name": "g87v" }
+```
+
+- `archive`, `bank`: the sound bank (`.awc`) the car's recordings go in, the entry `bank` of the
+  archive `archive` nested in `audio.rpf`; `name`: the sound `hazeyloader.dll` gives the car (its
+  `joaat`). No `path`: no own sound.
+- The player's choices, files in the car's folder: `native-sound-off` (the donor's sound, `"sound"`,
+  plays) and `native-sound-volume.txt` (a number of decibels, -20 to +10, added to each volume).
+- The file (`read/formats/hzsound.rs`, into `ir/hzsound.rs`), little-endian: `HZSOUND1`, then four
+  parts, each with its size (`u32`) before it:
+  - objects, added to `game_common.dat581.rel` ([Sound banks](#sound-banks-audiorpf)): the game
+    file's length (`u32`) and FNV-1a (`u64`), its count of names, the new objects (size, bytes,
+    appended to the game's data), then, each with its count: index records by 32-bit name
+    (`{u32 key, u32 offset}`, offsets in the new data) and by 64-bit name (`{u64 key, u32
+    offset}`), the three place lists (offsets in the new data), names (`{u32 name, u32 flags}`,
+    appended to the name table) and the places holding a name's index (one past the game's count
+    names one of the car's);
+  - records, the same over the game's sound list `config/sounds_common.dat166.rel` (`audio.rpf`
+    key `eea904bacae41bbe`, beside `game_common`; of type 166, it has no index by 64-bit name);
+  - bank: the game bank's length and FNV-1a, the new bank's size (at most 1,064,960 bytes, or the
+    game's if larger: "one of 1.28 MB gave a silent engine"), a count of pieces, each a kind and a
+    length (`u32`) then the new bytes (kind 0) or a start in the game's bank (kind 1);
+  - volumes: a count of offsets in the records' new data, each after `06 03 00 04`: an `i16`, in
+    hundredths of a decibel.
+- The M2 G87 0.2's (495,883 bytes, checked): 7 objects (its engine, type 9, keyed by its model's
+  name `g87v` both ways) and 14 names; 301 records and 337 names; a bank of 522,240 bytes made
+  1,046,528 (646 pieces); 5 volumes. Made over 1.0.2.1's `game_common.dat581.rel` (19,947,076
+  bytes, FNV-1a `98330fd79aa9624a`) and `sounds_common.dat166.rel` (15,574,463 bytes,
+  `93be9eea65e772e3`). It adds to no key list (type 255).
+
+What Autoport does (`load/native_sound.rs`, as the shared tables are made): reads the file and
+checks the three game entries by length and FNV-1a (`read/native_sound.rs`), as the builder does; one that differs is
+refused with a line naming it (`made for another game version: the game's audio.rpf/<entry> is ...`).
+Then the sound is left out, with a line: the objects and the records could be served (the whole
+files by the paths the game opens them by, as the merged `game_common.dat581.rel` is), but the
+bank cannot: it grows, so byte ranges cannot hold it, and `audio.rpf`'s entries have no type for a
+loose file to replace them by. Its objects (the engine object keyed by the car's model) and
+records without it would play recordings the game does not have, so the car keeps its donor's
+engine sound (`"sound"`, [Engine sound](#engine-sound-of-new-cars)), as the builder leaves a sound
+out that does not fit. `native-sound-off` is logged as switched off.
 
 ### V car mods' metadata (`autoport convert`)
 

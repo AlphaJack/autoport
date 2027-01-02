@@ -6,6 +6,7 @@
 use memchr::memmem;
 use serde_json::Value;
 
+use autoport_ir::ir::hzsound;
 use autoport_ir::ir::s21::{
     APPEND_MAGIC, Append, Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED,
     DIFF_SIZE, Diff, FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC,
@@ -514,6 +515,24 @@ pub fn read(json: &str) -> Result<Car, Error> {
         content: !matches!(v.get(S21Key::Content.as_str()), Some(Value::Bool(false))),
         live_dials: is_set(&v, S21Key::LiveDials),
         sound,
+        native_sound: native_sound(&v),
+    })
+}
+
+/// `native_sound`, when it names a file (as Hazey Car Loader 2.1's `ReadNative` takes it); its
+/// keys that are not text are left empty, which the car's check of its sound then refuses.
+fn native_sound(v: &Value) -> Option<hzsound::Reference> {
+    let n = v.get(S21Key::NativeSound.as_str())?;
+    let text = |key: S21Key| {
+        n.get(key.as_str())
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    };
+    Some(hzsound::Reference {
+        path: text(S21Key::Path)?,
+        archive: text(S21Key::Archive).unwrap_or_default(),
+        bank: text(S21Key::Bank).unwrap_or_default(),
+        name: text(S21Key::Name).unwrap_or_default(),
     })
 }
 
@@ -738,6 +757,35 @@ mod tests {
         assert_eq!(table_of("rt_hi.s21diff").as_deref(), Some("rt"));
         assert_eq!(table_of("dials.s21diff").as_deref(), Some("dials"));
         assert!(car.content);
+    }
+
+    /// Hazey Car Loader 2.1's own sound in the game's audio, as the M2 G87 0.2 names it; without a
+    /// `path`, none.
+    #[test]
+    fn reads_the_native_sound() {
+        let car = read(
+            r#"{"name":"g87v","native_sound":{"path":"g87v.hzsound",
+            "archive":"c77eec9f45a6040c","bank":"ab078a58ffb04356","name":"g87v"}}"#,
+        )
+        .unwrap();
+        let n = car.native_sound.unwrap();
+        assert_eq!(
+            (
+                n.path.as_str(),
+                n.archive.as_str(),
+                n.bank.as_str(),
+                n.name.as_str()
+            ),
+            (
+                "g87v.hzsound",
+                "c77eec9f45a6040c",
+                "ab078a58ffb04356",
+                "g87v"
+            )
+        );
+        let none = read(r#"{"name":"g87v","native_sound":{"bank":"ab078a58ffb04356"}}"#).unwrap();
+        assert_eq!(none.native_sound, None);
+        assert_eq!(read(r#"{"name":"g87v"}"#).unwrap().native_sound, None);
     }
 
     /// zVipeer's and hazey's keys for their own plugins: `live_dials`, `sound`, and `content`

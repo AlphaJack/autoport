@@ -11,6 +11,7 @@ use autoport_ir::audio::{self, ENGINE, GAME_OBJECTS, ITEMS, Key, LIST_HEAD, Sett
 use autoport_ir::files::{Files, Memory};
 use autoport_ir::game::{Archives, EXE, open_archive};
 use autoport_ir::hash::name_hash;
+use autoport_ir::ir::hzsound::RECORDS;
 use autoport_ir::ir::parts::SCREENS;
 use autoport_ir::ir::{Aspects, DataRef, Range};
 use autoport_write::write::carcopy::Game;
@@ -232,6 +233,56 @@ fn audio() -> Fallible<Vec<Change>> {
         ..entry(path, TABLE, bytes)
     })
     .collect())
+}
+
+/// The type of the game's sound list (`RECORDS`) in `native_sound_game`'s `audio.rpf`: it has no
+/// index by 64-bit name.
+const RECORDS_KIND: u32 = 166;
+/// The archive nested in `native_sound_game`'s `audio.rpf` with `fast`'s sound bank, and the bank.
+pub const BANK_ARCHIVE: &str = "sfx/fast_engine";
+pub const BANK: &str = "fast_engine";
+pub const BANK_BYTES: &[u8] = b"ADAT fast's engine recordings";
+
+/// `RECORDS`, made up: one record of `fast`'s sounds, by 32-bit name only.
+fn records() -> Vec<u8> {
+    let mut data = ITEMS.to_le_bytes().to_vec();
+    data.extend([69, 0, 0, 0]);
+    let mut b = RECORDS_KIND.to_le_bytes().to_vec();
+    b.extend(len32(data.len()).to_le_bytes());
+    b.extend(&data);
+    // groups and the part not read, empty; one index record; three place lists, names and their
+    // places, empty
+    let words = [0, 0, 1, joaat("fast_sounds"), 4, 0, 0, 0, 0, 0];
+    b.extend(words.iter().flat_map(|w: &u32| w.to_le_bytes()));
+    b
+}
+
+/// The stock entries a `.hzsound` of `native_sound_game` is made over: the sound objects
+/// (`REL`), the sound list (`RECORDS`) and the bank (`BANK_BYTES`).
+///
+/// # Errors
+/// The objects do not write.
+pub fn native_stock() -> Fallible<[Vec<u8>; 3]> {
+    Ok([rel()?, records(), BANK_BYTES.to_vec()])
+}
+
+/// The s21 test game (`s21_game`) whose `audio.rpf` has the sound list `RECORDS` too, and the
+/// archive `BANK_ARCHIVE` with the bank `BANK`.
+///
+/// # Errors
+/// vicerpf does not write the archives.
+pub fn native_sound_game(host: &Memory, name: &str) -> Fallible<PathBuf> {
+    let dir = s21_game(host, name)?;
+    let untyped = |path: &str, bytes: Vec<u8>| Change {
+        ty: None,
+        ..entry(path, TABLE, bytes)
+    };
+    let bank = archive(vec![untyped(BANK, BANK_BYTES.to_vec())])?;
+    let mut entries = audio()?;
+    entries.push(untyped(RECORDS, records()));
+    entries.push(entry(BANK_ARCHIVE, NESTED, bank));
+    host.put(&dir.join("audio.rpf"), archive(entries)?);
+    Ok(dir)
 }
 
 /// The stock `data/dials` of `s21_game`.

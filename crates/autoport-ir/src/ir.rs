@@ -30,6 +30,7 @@ pub mod dfx2;
 pub mod engine;
 pub mod forge_update;
 pub mod glow;
+pub mod hzsound;
 pub mod installer;
 pub mod lamps;
 pub mod lncar;

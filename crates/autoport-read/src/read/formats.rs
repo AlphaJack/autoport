@@ -3,6 +3,7 @@ pub mod car_json;
 pub mod ctex;
 pub mod dfx2;
 pub mod hazey_sound;
+pub mod hzsound;
 pub mod lncar;
 pub mod mvp1;
 pub mod opensix;

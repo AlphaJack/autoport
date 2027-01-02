@@ -10,6 +10,7 @@
 
 use std::path::Path;
 
+use crate::load::native_sound;
 use autoport_ir::cache::s21::STAMP;
 use autoport_ir::cache::{Cache, Kept};
 use autoport_ir::error::FileError;
@@ -297,6 +298,9 @@ fn read_car(
     let got = read::car(game.files(), c, overrides)?;
     let mut car = got.car;
     log.extend(got.left);
+    if let Some(native) = &got.native {
+        log.push(native_sound::line(game, &got.s21.name, native));
+    }
     log.extend(valet::with_car(
         game,
         &mut car,

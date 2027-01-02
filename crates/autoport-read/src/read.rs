@@ -10,6 +10,7 @@ pub mod formats;
 pub mod from_game;
 pub mod independent;
 pub mod memo;
+pub mod native_sound;
 pub mod rows;
 pub mod s21cars;
 pub mod scan;

@@ -50,6 +50,8 @@ pub(super) enum Game {
     Cars,
     /// The s21 game (`fixture::s21_game`): s21build's car list and register, dials, `audio.rpf`.
     S21,
+    /// The s21 game with a sound list and a sound bank in `audio.rpf` (`fixture::native_sound_game`).
+    NativeSound,
 }
 
 /// The packs of one test, written into the host's `cars/` over the test game in the folder given.
@@ -79,6 +81,7 @@ golden! {
     s21_untyped_graft: S21, s21::untyped_graft;
     s21_linux_port: S21, s21::linux_port;
     hazey_sound: S21, s21::hazey_sound;
+    hazey_native_sound: NativeSound, s21::native_sound;
     oasis_independent: S21, s21::independent;
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
@@ -146,6 +149,7 @@ fn game(host: &Memory, game: Game) -> PathBuf {
     let dir = match game {
         Game::Cars => fixture::game(host, "game").unwrap(),
         Game::S21 => fixture::s21_game(host, "game").unwrap(),
+        Game::NativeSound => fixture::native_sound_game(host, "game").unwrap(),
     };
     host.put(&dir.join(EXE), fixture::exe_file());
     dir
