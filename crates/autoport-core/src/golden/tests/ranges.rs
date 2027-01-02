@@ -485,17 +485,24 @@ pub(super) fn met_sound(host: &Memory, game: &Path) {
     );
 }
 
-/// Two packs of ranges replacing `fast`, one of its handling row and one of its catalogue record:
-/// each changes a part of it the other does not, so both load.
+/// Two packs of ranges replacing `fast` in hazey's `AUTOPAK1`, one of its handling row and one of
+/// its catalogue record: each changes a part of it the other does not, so both load.
 pub(super) fn handling_and_catalogue(host: &Memory, game: &Path) {
     let tables = [
         ("handling", ("data.rpf", "data/vehiclehandling")),
         ("catalogue", ("packs.rpf", catalogue::NAME)),
     ];
-    for (name, at) in tables {
-        let runs = patches(host, game, at, &[(8, 0x01)]);
-        let dat = kagasaki_dat(&runs, &format!("\r\nFast {name} (replaces fast)\r\n"));
-        host.put(&cars().join(format!("fast-{name}")).join("car.dat"), dat);
+    for (name, (file, entry)) in tables {
+        let runs = patches(host, game, (file, entry), &[(8, 0x01)]);
+        let shown = format!("Fast {name}");
+        let v = autopak_dat(
+            host,
+            game,
+            [&shown, "Fast", "fast"],
+            &[(file, runs.as_slice())],
+        );
+        let files = cars().join(format!("fast-{name}")).join("files");
+        host.put(&files.join("car.dat"), v);
     }
 }
 

@@ -938,7 +938,7 @@ mod tests {
         let untold = range(100, 4, true);
         let packs = vec![
             pack("a-models", ranges_of_fast(vec![models])),
-            pack("b-untold", ranges_of_fast(vec![untold.clone()])),
+            pack("b-untold", ranges_of_fast(vec![untold])),
             pack(
                 "c-all",
                 comp(&["fast"], vec![part_range("audio.rpf", 0, Aspect::Sound)]),

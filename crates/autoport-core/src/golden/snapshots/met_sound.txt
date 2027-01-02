@@ -1,0 +1,136 @@
+# start 1
+## log
+[warn +0.00s] metsound [AUTOPAK1] fast: cars/metsound/files/car.dat: its models left out: 1 byte ranges of levels.rpf; both change `fast` (models), kept kagasaki / fastmod.dat
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] metsound / Fast MET SOUND: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == kagasaki
+[info +0.00s]   [byte-range .dat] fastmod.dat -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       Fast for VI (replaces fast) v1.0
+[info +0.00s] == metsound
+[info +0.00s]   [AUTOPAK car.dat] Fast MET SOUND -> loads
+[info +0.00s]       left out: `fast` models (1 byte ranges of levels.rpf), also changed by kagasaki / fastmod.dat, kept
+[info +0.00s]       replaces: fast
+[info +0.00s]       2 ranges, 0.0 MiB
+[info +0.00s]       in place of the Fast
+[info +0.00s]       needs levels.rpf of 20944 bytes
+[info +0.00s]       needs audio.rpf of 8240 bytes
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] replaced fast by kagasaki
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+    ranges/bed1504244bdab78.bin	80	0
+    ranges/e9f4fb40e4de184a.bin	22	0
+    ranges/ranges.json	412	0
+packages/autoport/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57e0fdefa65b2a83bc649e6ef91
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "bed1504244bdab78.bin",
+          "expect_sha256": "6bdb6283e0fc19bd8a485e1ad2613628c20a6508d252589113299913c56db62c",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[warn +0.00s] metsound [AUTOPAK1] fast: cars/metsound/files/car.dat: its models left out: 1 byte ranges of levels.rpf; both change `fast` (models), kept kagasaki / fastmod.dat
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] metsound / Fast MET SOUND: 1 byte ranges in the VISE package (0 already on disk)
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == kagasaki
+[info +0.00s]   [byte-range .dat] fastmod.dat -> loads
+[info +0.00s]       replaces: fast
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
+[info +0.00s]       Fast for VI (replaces fast) v1.0
+[info +0.00s] == metsound
+[info +0.00s]   [AUTOPAK car.dat] Fast MET SOUND -> loads
+[info +0.00s]       left out: `fast` models (1 byte ranges of levels.rpf), also changed by kagasaki / fastmod.dat, kept
+[info +0.00s]       replaces: fast
+[info +0.00s]       2 ranges, 0.0 MiB
+[info +0.00s]       in place of the Fast
+[info +0.00s]       needs levels.rpf of 20944 bytes
+[info +0.00s]       needs audio.rpf of 8240 bytes
+[info +0.00s]   1 installer file(s), never run
+[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] replaced fast by kagasaki
+## package
+packages/autoport/.autoport-stamp
+    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+    ranges/bed1504244bdab78.bin	80	0
+    ranges/e9f4fb40e4de184a.bin	22	0
+    ranges/ranges.json	412	0
+packages/autoport/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
+packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57e0fdefa65b2a83bc649e6ef91
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        },
+        {
+          "data": "bed1504244bdab78.bin",
+          "expect_sha256": "6bdb6283e0fc19bd8a485e1ad2613628c20a6508d252589113299913c56db62c",
+          "file": "audio.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+    {
+      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
