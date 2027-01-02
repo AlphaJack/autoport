@@ -114,8 +114,9 @@ names! {
 }
 
 names! {
-    /// An s21 part kind (`s21car.json` `parts`), in the order s21build edits its lists. The
-    /// three other class sheets' models and `screens` are the s21carloader Linux port's
+    /// An s21 part kind (`s21car.json` `parts`), in the order s21build edits its lists.
+    ///
+    /// The three other class sheets' models and `screens` are the s21carloader Linux port's
     /// (1.3.0, its `s21build`'s `SHARED`).
     pub PartKind {
         Models = "models",

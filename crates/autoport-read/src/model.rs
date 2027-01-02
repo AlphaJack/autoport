@@ -233,9 +233,10 @@ pub enum Skipped {
     /// A `.lua` script: for another runtime (`FiveM`, `AmericasM`); VISE's script loader takes only
     /// `.luau` (vise-menu `is_valid_luau_filename`).
     Lua,
-    /// A loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader, its forks
-    /// and its Linux port, carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of
-    /// its own).
+    /// A loader the pack bundles (`LOADERS` in `scan.rs`).
+    ///
+    /// VODKA-CarPacks, s21carloader, its forks and its Linux port, carloader, an `xinput1_4.dll`
+    /// proxy, VISE's own files or a VISE folder of its own.
     BundledLoader,
     /// A loose file of a ViceHook package below `data/` that vise-vfs serves at no game path, but
     /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or

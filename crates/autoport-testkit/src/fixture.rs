@@ -90,9 +90,10 @@ pub fn add_trees(host: &Memory, dir: &Path) -> Fallible<()> {
 /// The class sheet the s21carloader Linux port's `furia_models` go in.
 pub const SUPER_SHEET: &str = "vehicles_cars_super";
 
-/// Puts the lists of the s21carloader Linux port's part kinds in the test game in `dir`, each a made-up car list
-/// (`car_list`) for the made-up rows to append to: the live displays' list (`screens`, its key in `data.rpf`) and the
-/// class sheet `SUPER_SHEET` (`furia_models`, in `levels.rpf`).
+/// Puts the lists of the s21carloader Linux port's part kinds in the test game in `dir`.
+///
+/// Each is a made-up car list (`car_list`) for the made-up rows to append to: the live displays' list (`screens`, its
+/// key in `data.rpf`) and the class sheet `SUPER_SHEET` (`furia_models`, in `levels.rpf`).
 ///
 /// # Errors
 /// vicerpf does not read or write the archives.

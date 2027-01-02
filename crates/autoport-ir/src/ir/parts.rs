@@ -35,9 +35,10 @@ impl PartKind {
         }
     }
 
-    /// The class sheet the Linux port's other models lists are (their keys in its `s21build`:
-    /// `levels.rpf`, each in a nested archive of its own): the sheet of the stock car each is named
-    /// after.
+    /// The class sheet of the Linux port's other models lists.
+    ///
+    /// The sheet of the stock car each is named after (their keys in its `s21build`: `levels.rpf`,
+    /// each in a nested archive of its own).
     #[must_use]
     pub const fn sheet(self) -> Option<&'static str> {
         match self {
@@ -163,9 +164,10 @@ pub const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 /// The live displays' list, an entry of `data.rpf` (s21 part `screens`).
 pub const SCREENS: u64 = 0xaa79_97c3_187b_98b9;
 
-/// The lists built from s21 parts, in the order they are edited. The class sheets of the Linux
-/// port's other models lists are not among them: their items go in by the sheet's name, as other
-/// rows of class sheets do (`write::shared`).
+/// The lists built from s21 parts, in the order they are edited.
+///
+/// The class sheets of the Linux port's other models lists are not among them: their items go in
+/// by the sheet's name, as other rows of class sheets do (`write::shared`).
 pub static SHARED: [SharedList; 7] = [
     list_of(PartKind::Models, "levels.rpf", 0x9276_9c31_50ab_96c9).inside(0x3a60_648d_1ead_df1e),
     list_of(PartKind::Walk, "navmeshes.rpf", 0x9cb6_b7b0_81fc_d2d2)

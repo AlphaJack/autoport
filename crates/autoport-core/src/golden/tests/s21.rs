@@ -37,9 +37,10 @@ pub(super) fn car(host: &Memory, _game: &Path) {
     bcps(host, "s21");
 }
 
-/// The s21carloader Linux port's pack (the F1 pack's layout, 1.3.0 for PengVIn): the car in
-/// `s21carloader/cars/<car>/` beside the port's loader and builder, with the port's part kinds
-/// (`furia_models` and `screens`, `S21PSIN1` each) and a whole lights sheet (`lights.bin`, no
+/// The s21carloader Linux port's pack (the F1 pack's layout, 1.3.0 for PengVIn).
+///
+/// The car in `s21carloader/cars/<car>/` beside the port's loader and builder, with the port's part
+/// kinds (`furia_models` and `screens`, `S21PSIN1` each) and a whole lights sheet (`lights.bin`, no
 /// `.s21diff`); a sound plugin of native code, a texture and a script of VISE's flat layout.
 pub(super) fn linux_port(host: &Memory, game: &Path) {
     fixture::add_port_lists(host, game).unwrap();
@@ -71,9 +72,11 @@ pub(super) fn linux_port(host: &Memory, game: &Path) {
     host.put(&top.join("install.sh"), "#!/bin/bash\n");
 }
 
-/// The Linux port's car `bcps` in `dir`: a model like `fast_hi`, its vehicleinfo changed from
-/// `fast`'s, a whole lights sheet, a register fragment and the port's two parts. It ships no
-/// dials table: its row of the live displays is its `screens` part.
+/// The Linux port's car `bcps` in `dir`.
+///
+/// A model like `fast_hi`, its vehicleinfo changed from `fast`'s, a whole lights sheet, a register
+/// fragment and the port's two parts. It ships no dials table: its row of the live displays is its
+/// `screens` part.
 fn port_car(host: &Memory, dir: &Path) {
     let key = |n: &str| format!("{:016x}", name_hash(n));
     let sheets = key("packs/base/data/vehicles/vehicle_metadata");
