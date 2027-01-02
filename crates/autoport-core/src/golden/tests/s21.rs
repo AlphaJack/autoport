@@ -270,3 +270,68 @@ pub(super) fn independent(host: &Memory, _game: &Path) {
         b"local car = vise.mm3_64(\"vi_wrx\")\n".as_slice(),
     );
 }
+
+/// VISE packages in a pack, as Hazey Car Loader 2.0 ships them: `aaa` with a register fragment,
+/// a car name, a diff of `data/dials`, two clones and a stock entry under a new key; `bbb` (same
+/// `load_order`, after `aaa` by id) with its own diff of `data/dials` (joined after `aaa`'s), a
+/// clone and a stock entry of names `aaa` has (left out); `ccc`, whose `tables.json` vise-vfs
+/// rejects.
+pub(super) fn package_rows(host: &Memory, _game: &Path) {
+    let dials = format!("0x{:016x}", name_hash("data/dials"));
+    let manifest = |id: &str| format!(r#"{{"schema":"vise.mod.v1","id":"{id}","name":"{id}"}}"#);
+    let entries = |from: &str| {
+        serde_json::json!({ "schema": "vise.stock_entries.v1", "entries": [
+            { "key": "0x00000000000000a1", "ext": "zmt", "from": from, "file": "data.rpf" }
+        ]})
+        .to_string()
+    };
+    let packages = cars().join("hazey-pack").join("packages");
+    let aaa = serde_json::json!({
+        "schema": "vise.table_merge.v1",
+        "vehicles": ["vpa"],
+        "register": "vpa.s21reg",
+        "diffs": [{ "entry": dials, "file": "data.rpf", "data": "dials.s21diff" }],
+        "clone": [
+            { "table": "register", "from": "fast", "as": "vpa", "set": { "year": 1999 } },
+            { "table": "walk", "from": "fast", "as": "vpa" }
+        ]
+    });
+    let bbb = serde_json::json!({
+        "schema": "vise.table_merge.v1",
+        "diffs": [{ "entry": dials, "file": "data.rpf", "data": "dials.s21diff" }],
+        "clone": [{ "table": "walk", "from": "fast", "as": "vpa" }]
+    });
+    let fragment = crate::write::s21build::register::tests::fragment(0x55).encode();
+    super::packs::put_all(
+        host,
+        &packages.join("aaa"),
+        &[
+            ("vise.mod.json", manifest("aaa").into_bytes()),
+            ("tables/tables.json", aaa.to_string().into_bytes()),
+            ("tables/vpa.s21reg", fragment),
+            ("tables/dials.s21diff", diff(fixture::DIALS, 0, b"AA")),
+            ("entries/entries.json", entries(&dials).into_bytes()),
+        ],
+    );
+    super::packs::put_all(
+        host,
+        &packages.join("bbb"),
+        &[
+            ("vise.mod.json", manifest("bbb").into_bytes()),
+            ("tables/tables.json", bbb.to_string().into_bytes()),
+            ("tables/dials.s21diff", diff(fixture::DIALS, 1, b"BB")),
+            ("entries/entries.json", entries(&dials).into_bytes()),
+        ],
+    );
+    super::packs::put_all(
+        host,
+        &packages.join("ccc"),
+        &[
+            ("vise.mod.json", manifest("ccc").into_bytes()),
+            (
+                "tables/tables.json",
+                br#"{"schema":"vise.table_merge.v1","vehicles":["vpc"],"extra":1}"#.to_vec(),
+            ),
+        ],
+    );
+}

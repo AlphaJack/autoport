@@ -41,11 +41,9 @@ fn reads_the_builders_keys() {
     assert_eq!(car.models[0].path, ["sub", "a_hi.zft"]);
     assert_eq!(car.models[0].virt, Some(4096));
     assert_eq!(car.models[1].virt, None);
-    assert_eq!(
-        car.left_out,
-        [Key::Raytracing, Key::ModelsPart, Key::Patches]
-    );
-    assert_eq!(car.left_out_lines().len(), 3);
+    assert_eq!(car.left_out, [Key::Raytracing, Key::ModelsPart]);
+    assert_eq!(car.left_out_lines().len(), 2);
+    assert_eq!(car.patches, ["x.s21patch"]);
     // no `audio`: the stock car's name
     assert_eq!(car.audio_hash(), Some(joaat("emerus")));
 }
@@ -122,4 +120,26 @@ fn a_model_needs_the_textures_it_does_not_hold() {
     let mut cut = block(7, 9);
     cut.truncate(0x198);
     assert_eq!(external_textures(&cut), Vec::<u64>::new());
+}
+
+#[test]
+fn a_patch_outside_the_car_s_folder_is_refused() {
+    let json = |p: &str| {
+        format!(
+            r#"{{"name":"a","baseCar":"emerus","patches":["{p}"],
+            "models":{{"hi":"a","mid":"b","low":"c"}}}}"#
+        )
+    };
+    for p in ["../x.s21patch", "sub/x.s21patch", "c:x.s21patch", ""] {
+        assert!(
+            matches!(read(json(p).as_bytes()), Err(Error::Patch(_))),
+            "{p}"
+        );
+    }
+    let not_a_list = r#"{"name":"a","baseCar":"emerus","patches":"x.s21patch",
+        "models":{"hi":"a","mid":"b","low":"c"}}"#;
+    assert!(matches!(
+        read(not_a_list.as_bytes()),
+        Err(Error::Key(Key::Patches))
+    ));
 }

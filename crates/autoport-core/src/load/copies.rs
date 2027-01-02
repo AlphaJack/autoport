@@ -26,7 +26,7 @@ use crate::write::oasis;
 use crate::write::shared::{self, Room};
 use crate::{load::independent, load::s21cars, read::cars::valet_roofs};
 
-pub use crate::write::shared::{Shared, Unsigned, whole_file};
+pub use crate::write::shared::Shared;
 
 mod sources;
 use sources::{mod_files, no_car_mod};
@@ -230,6 +230,7 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
             .copied()
             .filter(|c| c.format == Format::OasisIndependent && c.support == Support::Ready)
             .collect(),
+        nested: kept.iter().copied().filter(|c| c.vise.is_some()).collect(),
     };
     (added, cars)
 }
@@ -242,7 +243,7 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
 pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
     let mut out = Shared::default();
     let (added, cars) = new_cars(kept);
-    if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() {
+    if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() && cars.nested.is_empty() {
         return out;
     }
     let dir = cache.join("carcopy").join("shared");
@@ -263,7 +264,6 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
             serve: cached.serve,
             log,
             catalogue: cached.catalogue,
-            unsigned: cached.unsigned,
             rows,
         };
     }
@@ -271,10 +271,9 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         let mut game = Game::open(host, game_dir)?;
         let (files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
         out.catalogue = shared::catalogue_of(&changed);
-        let rebuilt = shared::ranges(&game, game_dir, changed, &mut out);
-        let ops = shared::cache_ops(&dir, [&files, &rebuilt], &out, &inputs);
+        shared::ranges(&game, changed, &mut out);
+        let ops = shared::cache_ops(&dir, &files, &out, &inputs);
         crate::files::apply(host, &dir, ops)?;
-        out.unsigned = read::unsigned(host, &dir.join(shared::UNSIGNED));
         out.staged = shared::staged_in(&dir, &files);
         Ok(())
     })();
@@ -282,7 +281,6 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         out.log.push(format!("new cars' shared tables: {e}"));
         out.staged.clear();
         out.serve.clear();
-        out.unsigned.clear();
     } else {
         out.rows = rows;
     }
@@ -319,8 +317,8 @@ fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Opt
 
 /// The shared files by their path in the package, and the game entries they change: the new cars
 /// read (the s21 cars', a pack's staged handling rows, OASIS's independent cars', the car
-/// copies') and put in the game's tables (`shared::tables`), with the independent cars' own
-/// records.
+/// copies', the VISE packages' in the packs) and put in the game's tables (`shared::tables`), with
+/// the independent cars' own records.
 fn tables(
     game: &mut Game,
     new: &NewCars<'_>,
@@ -332,6 +330,7 @@ fn tables(
         s21,
         staged,
         independent: oasis,
+        nested,
     } = new;
     let mut records = shared::Files::new();
     let mut cars = s21cars::cars(game, s21, log)?;
@@ -359,11 +358,18 @@ fn tables(
             catalogue::NAME
         ));
     }
+    // the VISE packages in the packs after the cars, as vise-vfs merges packages in turn
+    let packages = (nested.iter())
+        .filter_map(|c| c.vise.as_deref().cloned())
+        .collect();
+    let rows = shared::nested(game, packages);
+    log.extend(rows.notes);
+    cars.extend(rows.cars);
     let room = Room {
         added,
         roofs: valet_roofs(game.files(), s21),
     };
-    let (mut files, changed) = shared::tables(game, &cars, room, log)?;
+    let (mut files, changed) = shared::tables(game, &cars, rows.carried, room, log)?;
     files.append(&mut records);
     Ok((files, changed))
 }

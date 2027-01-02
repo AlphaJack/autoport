@@ -118,6 +118,7 @@ pub fn rebuild_decoded(
     let mut log = from_game::build(host, packs, game_dir, cache);
     log.extend(copies::build(host, packs, game_dir, cache));
     log.extend(s21cars::build(host, packs, game_dir, cache));
+    log.extend(s21cars::build_lncar_patches(host, packs, game_dir, cache));
     log.extend(from_game::build_car_textures(host, packs, game_dir, cache));
     for pack in packs.iter_mut() {
         for c in &mut pack.components {

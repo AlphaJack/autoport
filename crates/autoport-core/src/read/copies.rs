@@ -12,20 +12,20 @@ use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 
 use crate::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
-use crate::cache::shared::{CATALOGUE, LOG, SERVE, UNSIGNED};
+use crate::cache::shared::{CATALOGUE, LOG, SERVE};
 use crate::error::{self, FileError};
 use crate::files::{Files, file_stamps};
 use crate::ir::class_shape::ClassShape;
 use crate::ir::copy::{Files as Placed, Records, own_at};
 use crate::ir::parts::SHARED;
-use crate::ir::shared::{Cached, Serve, Unsigned};
+use crate::ir::shared::{Cached, Serve};
 use crate::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource};
 use crate::names::{BIKEPACK_MANIFEST, OASIS_RESOURCES};
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::{lncar, s21};
 use crate::read::{rows, scan, unpack};
-use crate::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile, whole_file};
+use crate::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile};
 
 pub type R<T> = Result<T, Error>;
 
@@ -352,6 +352,8 @@ pub struct NewCars<'a> {
     pub s21: Vec<&'a Component>,
     pub staged: Option<&'a Component>,
     pub independent: Vec<&'a Component>,
+    /// The VISE packages in the packs with rows of the shared tables or stock entries.
+    pub nested: Vec<&'a Component>,
 }
 
 /// What the new cars' shared tables are made from, to tell whether their cache is current: the
@@ -368,6 +370,7 @@ pub(crate) fn shared_inputs(
         s21,
         staged,
         independent,
+        nested,
     } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -391,23 +394,10 @@ pub(crate) fn shared_inputs(
         paths
     });
     inputs.push_str(&file_stamps(fs, own));
+    for c in nested {
+        inputs.push_str(&file_stamps(fs, crate::files::files_under(fs, &c.path)));
+    }
     inputs
-}
-
-/// The game files rebuilt whole under `dir`, by their path in the package.
-pub(crate) fn unsigned(fs: &dyn Files, dir: &Path) -> Vec<Unsigned> {
-    crate::files::files_under(fs, dir)
-        .into_iter()
-        .filter_map(|src| {
-            let rel = src.strip_prefix(dir).ok()?;
-            let rel = rel.to_string_lossy().replace('\\', "/");
-            let file = whole_file(&rel)?.to_owned();
-            Some(Unsigned {
-                file,
-                staged: Staged { src, rel },
-            })
-        })
-        .collect()
 }
 
 /// What the new cars' shared tables' cache in `dir` holds, but its log lines ([`cached_log`]).
@@ -441,7 +431,6 @@ pub(crate) fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
     } else {
         out.catalogue = fs.read(&dir.join(CATALOGUE)).ok().map(Vec::from);
     }
-    out.unsigned = unsigned(fs, &dir.join(UNSIGNED));
     Ok(out)
 }
 

@@ -28,8 +28,6 @@ const CACHE: &str = "cache";
 const PACKAGES: &str = "packages";
 /// Starts of Autoport per test: the second one reads its caches and finds the package unchanged.
 const STARTS: usize = 2;
-/// What the host says when it turned the game's signature check off.
-const SIGNATURE: &str = "signature check off (test)";
 /// Package files shown whole, by extension: they are small and say why a hash changed.
 const SHOWN: [&str; 5] = ["json", "needs", "like", "tsv", "xml"];
 /// The package's record of what it was built from (`write/package.rs`).
@@ -120,6 +118,7 @@ golden! {
     opensix_lite_lines: Cars, ranges::opensix_lite_lines;
     opensix_fix: Cars, ranges::opensix_fix;
     vise_package: Cars, ranges::vise_package;
+    vise_package_rows: S21, s21::package_rows;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;
 }
@@ -205,7 +204,6 @@ fn start(host: &Memory, game: &Path, out: &mut String) {
     let rows = log::capture(Arc::new(Still));
     let mut s = session::open(host, &cars(), Cache(Path::new(CACHE)), Some(game));
     let mut log = s.log.clone();
-    log.extend(s.unsigned(&Ok(SIGNATURE.to_owned())));
     log.extend(s.ranges_in_package(host, game, Cache(Path::new(CACHE))));
     log.extend(s.stage_ranges(host, game, Cache(Path::new(CACHE))));
     log.extend(filled_lines(&s.report()).map(str::to_owned));

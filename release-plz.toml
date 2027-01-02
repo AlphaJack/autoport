@@ -50,10 +50,6 @@ version_group = "autoport"
 
 # Vendored: not ours to release.
 [[package]]
-name = "vicerpf-core"
-release = false
-
-[[package]]
 name = "vicerpf-cars"
 release = false
 

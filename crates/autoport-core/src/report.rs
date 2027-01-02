@@ -234,16 +234,8 @@ fn count_of(p: &Pack, why: &Skipped) -> usize {
     p.skipped.iter().filter(|f| f.why == *why).count()
 }
 
-/// What was set aside of the VISE packages in `p`: their rows and their scripts' assets.
+/// What was set aside of the VISE packages in `p`: their scripts' assets.
 fn package_lines(s: &mut String, p: &Pack) {
-    let rows = count_of(p, &Skipped::PackageRows);
-    if rows > 0 {
-        writeln!(
-            s,
-            "  {rows} file(s) of a VISE package's tables/ and entries/, not loaded; Autoport does not merge a package's rows into the shared tables yet"
-        )
-        .ok();
-    }
     let assets = count_of(p, &Skipped::PackageAssets);
     if assets > 0 {
         writeln!(

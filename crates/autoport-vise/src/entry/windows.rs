@@ -3,64 +3,21 @@
 //! is complete before `vise-vfs.asi` loads. Without the early call init does the
 //! work itself.
 
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::sync::Mutex;
 
-use autoport_core::signature;
 use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;
-use crate::read::{runner, vicehook};
-use crate::signature::{Image, module_at, module_file};
+use crate::image::{Image, module_at, module_file};
+use crate::read::runner;
 use crate::write::run::{self, Done, Local, Process, Started};
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
-    fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
-}
-
-/// The signature check turned off in it, from the early call ([`crate::signature::off`]).
-static SIGNATURE: Mutex<Option<Result<String, signature::Error>>> = Mutex::new(None);
 
 /// This plugin's own file (VISE may load a copy under `plugins\.vise-hot\`).
 fn own_file() -> Option<PathBuf> {
     static MARK: u16 = 0;
     module_file(module_at(&raw const MARK)?)
-}
-
-/// Whether `module` is ViceHook's DLL, not the one of that name VISE ships to run ViceHook's mods
-/// (`read/vicehook.rs`).
-fn is_vicehook(module: *mut c_void) -> bool {
-    // SAFETY: a loaded module and a NUL-ended name.
-    let vise_s = !unsafe { GetProcAddress(module, vicehook::VISE_OWN.as_ptr()) }.is_null();
-    !vise_s && module_file(module).is_some_and(|f| vicehook::hosts(&f))
-}
-
-/// The line refusing a host that can't load the cars: ViceHook's VISE host, told by the module its
-/// log function is in.
-pub(super) fn refused(host: *const HostApiV1) -> Option<String> {
-    // SAFETY: null or valid, per VISE's contract; only a field is read.
-    let log = unsafe { host.as_ref() }?.log;
-    let module = module_at((log as *const ()).cast())?;
-    is_vicehook(module).then(vicehook::refusal)
-}
-
-/// Lines about other mods in the process: ViceHook loaded beside VISE.
-pub(super) fn notes() -> Vec<String> {
-    let name: Vec<u16> = vicehook::DLL
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    // SAFETY: a NUL-ended UTF-16 name; no reference count is taken.
-    let module = unsafe { GetModuleHandleW(name.as_ptr()) };
-    if !module.is_null() && is_vicehook(module) {
-        vec![vicehook::beside()]
-    } else {
-        Vec::new()
-    }
 }
 
 /// The launch's work; then, in `game` (the image VISE found, of the `build` VISE named), the
@@ -82,7 +39,6 @@ fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> D
         image,
         exe: module_file(std::ptr::null_mut()),
         cwd: std::env::current_dir().ok(),
-        signature: SIGNATURE.lock().ok().and_then(|s| s.clone()),
         build,
     };
     let mut done = catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process, &clock)))
@@ -120,10 +76,6 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
                 .filter(|&(b, _)| b != 0)
                 .map(|(base, size)| Image { base, size })
         });
-        // before the game reads its archives: rebuilt ones load only with it off
-        if let (Some(image), Ok(mut slot)) = (image, SIGNATURE.lock()) {
-            *slot = Some(crate::signature::off(image));
-        }
         // The image's file, when Windows maps the game as a module (a manually mapped image has
         // none and the call fails).
         let file = usize::try_from(base)

@@ -1,18 +1,17 @@
 //! `Autoport` for `PengVIn`: the VISE plugin handed to `PengVIn`'s port of VISE, with the work
 //! the port gives a plugin no place for.
 //!
-//! At init, before the game reads its archives, the mod turns the game's archive signature check
-//! off through `PengVIn`'s mod ABI (`signature.rs`; rebuilt archives load only with it off) and does
-//! the launch's work of the VISE plugin (`autoport_vise::write::run`, the same as on Windows: packs,
-//! the VISE package with its byte ranges and `.needs` sidecars, the add-on list): the
-//! port has no `vise_plugin_start_early`. With add-ons that loaded, it then stages the call hook
-//! that gives them their donor's engine sound (`sound.rs`). Then it hands the plugin's `vise_plugin_init` to the port
-//! with `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and
-//! sends `vise:rescan` when the package changed after the port read `packages/`.
+//! At init, before the game reads its archives, the mod does the launch's work of the VISE plugin
+//! (`autoport_vise::write::run`, the same as on Windows: packs, the VISE package with its byte
+//! ranges and `.needs` sidecars, the add-on list): the port has no `vise_plugin_start_early`. With
+//! add-ons that loaded, it then stages the call hook that gives them their donor's engine sound
+//! (`sound.rs`). Then it hands the plugin's `vise_plugin_init` to the port with
+//! `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and sends
+//! `vise:rescan` when the package changed after the port read `packages/`.
 #![cfg(target_os = "linux")]
 #![deny(unsafe_code)]
 
-pub mod signature;
+pub mod image;
 pub mod sound;
 
 use std::path::{Path, PathBuf};
@@ -146,10 +145,9 @@ impl Autoport {
         if let Err(source) = fs::create_dir_all(&data) {
             return Err(InitError::Data { path: data, source });
         }
-        // during init, before the game reads its archives: rebuilt ones load only with it off
+        // during init, before the game reads its archives
         let process = Process {
             game: Some(game),
-            signature: Some(signature::off(host)),
             ..Process::default()
         };
         let none = |_: &str| None;

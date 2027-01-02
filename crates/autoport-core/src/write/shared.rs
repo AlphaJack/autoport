@@ -9,8 +9,8 @@
 //!
 //! The new cars' tables ([`tables`]): those edits installed in the game's tables with the car
 //! copies', the tables vise-vfs merges handed to it, the vehicle model pool raised, and the
-//! changed entries as byte ranges of the game's files or game files rebuilt whole ([`ranges`]),
-//! kept in the cache ([`cache_ops`]). FORMATS.md -> "New cars (vicerpf's car copy)".
+//! changed entries as byte ranges of the game's files ([`ranges`]), kept in the cache
+//! ([`cache_ops`]). FORMATS.md -> "New cars (vicerpf's car copy)".
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -25,10 +25,10 @@ use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
 use crate::ir::s21::{Append, Fragment};
 use crate::ir::vise::{self, Located};
+use crate::ir::vise_package;
 use crate::ir::{Car, RowSet, TableId, TableRows};
 use crate::names::{PartKind, STREAM};
-pub use crate::vise::whole_file;
-use crate::vise::{GAME_MOUNT, Staged};
+use crate::vise::Staged;
 use crate::write::apply::Serve;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
@@ -36,6 +36,9 @@ use crate::write::gameconfig;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, glow, lists, register};
 use crate::write::{catalogue, valet};
+
+mod nested;
+pub use nested::{Carried, Nested, nested};
 
 /// The vehicle metadata archive of `packs.rpf` (the cars' sheets), its register and car list
 /// (s21build `main.rs` `SHEETS`, `MERGED`, `CONTENT`).
@@ -45,6 +48,7 @@ pub(crate) const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
 const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
 const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
 
+use crate::ir::parts::TINTS;
 pub use crate::ir::parts::{SHARED, SharedList};
 
 /// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
@@ -276,8 +280,8 @@ fn register_edit(frags: Vec<Fragment>) -> Edit {
 }
 
 /// The tints with the cars' items (s21build `main.rs`): the stock lines without their
-/// indentation, the cars' items after the last. Of another size than the game's, they go in
-/// `common.rpf` rebuilt whole (`copies.rs`).
+/// indentation, the cars' items after the last. Of another size than the game's, they do not fit
+/// `common.rpf` as byte ranges: they reach the game only through vise-vfs ([`tables`]).
 fn tints(own: &[u8], parts: &[String]) -> Result<Vec<u8>, s21build::Error> {
     lists::tints_merge(&lists::tints_unindented(own), parts)
 }
@@ -363,14 +367,9 @@ pub struct Shared {
     /// The vehicle catalogue decoded, when s21 cars changed it: the package builds car copies'
     /// rows over it, so both go in one table ([`crate::write::catalogue::Stock::over`]).
     pub catalogue: Option<Vec<u8>>,
-    /// Game files rebuilt whole, their table changed: staged in place of their byte ranges only
-    /// when the host turned the game's signature check off (`Session::unsigned`).
-    pub unsigned: Vec<Unsigned>,
     /// The add-ons whose catalogue rows these tables hold: the s21 cars'.
     pub rows: Vec<String>,
 }
-
-pub use crate::ir::shared::Unsigned;
 
 /// Errors of the new cars' shared tables.
 #[derive(Debug, thiserror::Error)]
@@ -398,12 +397,9 @@ pub type Files = BTreeMap<String, Vec<u8>>;
 
 /// The package folder the shared files go in.
 const FOLDER: &str = "_shared";
-/// Largest game file rebuilt whole when entries in it outgrow their room (`common.rpf`, with the
-/// tints list that has no name to stage it by, is 6.6 MB).
-const WHOLE_MAX: u64 = 64 << 20;
 // What the shared tables' cache keeps: the stamp of their inputs, the byte ranges, the log
-// lines, the game files rebuilt whole (`Shared::unsigned`) and `Shared::catalogue`.
-pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP, UNSIGNED};
+// lines and `Shared::catalogue`.
+pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
 
 /// A game entry changed: (archive, entry, new decoded bytes).
 pub type Changed = (usize, Entry, Vec<u8>);
@@ -419,26 +415,45 @@ pub struct Room {
 
 /// The shared files by their path in the package, and the game entries they change.
 ///
-/// `cars` (the s21 cars', a pack's staged handling rows, the car copies', in that order) merged
-/// into the game's tables, those vise-vfs merges handed to it, and the vehicle model pool raised
-/// for the `room` they need. Lines for the log.
+/// `cars` (the s21 cars', a pack's staged handling rows, the car copies', the VISE packages' in the
+/// packs, in that order) merged into the game's tables, those vise-vfs merges handed to it with
+/// the VISE packages' clones and stock entries (`carried`), and the vehicle model pool raised for
+/// the `room` they need. The tints vise-vfs takes are not merged by Autoport too: they do not fit
+/// `common.rpf` as byte ranges. Lines for the log.
 ///
 /// # Errors
 /// The tables or the pool can't be changed.
 pub fn tables(
     game: &mut Game,
     cars: &[Car],
+    carried: Carried,
     room: Room,
     log: &mut Vec<String>,
 ) -> R<(Files, Vec<Changed>)> {
+    let Carried { clones, entries } = carried;
     let mut files = BTreeMap::new();
     let mut changed = if cars.is_empty() {
         Vec::new()
     } else {
-        let merged = merge(cars, log);
+        let mut merged = merge(cars, log);
+        let mut to = Vec::new();
+        let mut handed = to_vise(game, cars, &mut to);
+        merged
+            .edits
+            .retain(|e| e.at.key != TINTS || !handed.merges(TINTS));
         let i = carcopy::install_merged(game, cars, merged)?;
         log.extend(i.left_out);
-        let mut handed = to_vise(game, cars, log);
+        log.append(&mut to);
+        let offered = clones.len();
+        let taken = handed.carry_clones(clones);
+        log.append(&mut handed.left);
+        if offered > 0 {
+            log.push(format!(
+                "shared tables: {taken} of {offered} clone rows of the VISE packages in the packs handed to vise-vfs in {}/{}",
+                vise::DIR,
+                vise::MANIFEST
+            ));
+        }
         for (name, b) in i.tables {
             if !handed.serves(&name) {
                 files.insert(staged_path(&name), b);
@@ -448,6 +463,22 @@ pub fn tables(
         files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
+    if let Some(json) = vise_package::entries_manifest(&entries) {
+        log.push(format!(
+            "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
+            vise_package::ENTRIES_DIR,
+            vise_package::ENTRIES_MANIFEST,
+            entries.len()
+        ));
+        files.insert(
+            format!(
+                "{}/{}",
+                vise_package::ENTRIES_DIR,
+                vise_package::ENTRIES_MANIFEST
+            ),
+            json,
+        );
+    }
     let Room { added, roofs } = room;
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;
@@ -538,6 +569,9 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
             vise::MANIFEST
         ));
     }
+    if handed.merges(TINTS) {
+        log.push(vise::TINTS_OPT_IN.to_owned());
+    }
     handed
 }
 
@@ -616,27 +650,21 @@ pub fn catalogue_of(changed: &[Changed]) -> Option<Vec<u8>> {
 /// `changed` as byte ranges into `out`, or a log line why not.
 ///
 /// The ranges go to vise-vfs `ranges/`, over the stock bytes: no game file is staged whole with
-/// them. Returns the game files, up to `WHOLE_MAX`, with an entry that does not fit its room
-/// rebuilt whole with all of theirs, by their path in the package ([`Shared::unsigned`]).
-pub fn ranges(game: &Game, game_dir: &Path, changed: Vec<Changed>, out: &mut Shared) -> Files {
-    // each top-level archive's changes, and whether one of them does not fit its room
-    let mut by_archive = ByArchive::new();
-    // files with a change in a nested archive, which a rebuild of the top one would lose
-    let mut nested = Vec::new();
+/// them. An entry that does not fit its room is left out: the game loads an archive rebuilt whole
+/// only with its signature check off, which Autoport does not turn off (a line for each game file).
+pub fn ranges(game: &Game, changed: Vec<Changed>, out: &mut Shared) {
+    // the game files with an entry of their own (not of a nested archive) that does not fit its room
+    let mut outgrown = std::collections::BTreeSet::new();
     for (a, e, bytes) in changed {
         let rewritten = game.archives().rewrite_entry(a, &e, &bytes);
-        if let Some((file, _)) = game.archives().label(a).split_once('/') {
-            nested.push(file.to_owned());
-        } else {
-            let (all, outgrown) = by_archive.entry(a).or_default();
-            *outgrown |= rewritten.is_err();
-            all.push((e.clone(), bytes));
+        let label = game.archives().label(a);
+        if rewritten.is_err() && !label.contains('/') {
+            outgrown.insert(label.to_owned());
         }
         match rewritten {
             Ok((file, patches)) => {
                 out.log.push(format!(
-                    "{}/{:016x}: {} byte ranges",
-                    game.archives().label(a),
+                    "{label}/{:016x}: {} byte ranges",
                     e.name,
                     patches.len()
                 ));
@@ -650,51 +678,11 @@ pub fn ranges(game: &Game, game_dir: &Path, changed: Vec<Changed>, out: &mut Sha
             Err(err) => out.log.push(format!("not served as byte ranges: {err}")),
         }
     }
-    by_archive.retain(|a, (_, outgrown)| {
-        let file = game.archives().label(*a);
-        let keep = !*outgrown || !nested.iter().any(|n| n == file);
-        if !keep {
-            out.log.push(format!(
-                "{file}: not rebuilt whole: a nested archive of it changes too"
-            ));
-        }
-        keep
-    });
-    rebuilt(game, game_dir, by_archive, &mut out.log)
-}
-
-/// Each top-level archive's changed entries with their new bytes, and whether one of them does
-/// not fit its room.
-type ByArchive = BTreeMap<usize, (Vec<(Entry, Vec<u8>)>, bool)>;
-
-/// The game files of the archives in `by_archive` with a change that does not fit its room, up to
-/// [`WHOLE_MAX`], rebuilt whole with all their changes, by their path in the package.
-fn rebuilt(game: &Game, game_dir: &Path, by_archive: ByArchive, log: &mut Vec<String>) -> Files {
-    let mut out = Files::new();
-    for (a, (all, outgrown)) in by_archive {
-        let file = game.archives().label(a).to_owned();
-        let small = game
-            .files()
-            .meta(&game_dir.join(&file))
-            .is_ok_and(|m| m.len <= WHOLE_MAX);
-        if !outgrown || !small {
-            continue;
-        }
-        let n = all.len();
-        match game.archives().rebuild_file(a, all) {
-            Ok((file, bytes)) => {
-                log.push(format!(
-                    "{file}: rebuilt whole with {n} changed entries, loaded only with the game's signature check off"
-                ));
-                out.insert(
-                    format!("{}/{GAME_MOUNT}/{file}", crate::write::package::OVERRIDES),
-                    bytes,
-                );
-            }
-            Err(e) => log.push(format!("{file}: not rebuilt whole: {e}")),
-        }
+    for file in outgrown {
+        out.log.push(format!(
+            "{file}: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off"
+        ));
     }
-    out
 }
 
 /// `files` written under `root`, by their path in it.
@@ -705,16 +693,11 @@ pub fn write_files<'a>(root: &'a Path, files: &'a Files) -> impl Iterator<Item =
     })
 }
 
-/// The shared tables' cache into `dir`, in place of what was there: the `[tables, rebuilt]` files
-/// (by their path in the package), `out`'s byte ranges, log and catalogue, and the stamp of their
-/// `inputs` last.
+/// The shared tables' cache into `dir`, in place of what was there: the `tables` files (by their
+/// path in the package), `out`'s byte ranges, log and catalogue, and the stamp of their `inputs`
+/// last.
 #[must_use]
-pub fn cache_ops(
-    dir: &Path,
-    [tables, rebuilt]: [&Files; 2],
-    out: &Shared,
-    inputs: &str,
-) -> Vec<Op> {
+pub fn cache_ops(dir: &Path, tables: &Files, out: &Shared, inputs: &str) -> Vec<Op> {
     let ranges: Files = out
         .serve
         .iter()
@@ -722,7 +705,6 @@ pub fn cache_ops(
         .collect();
     let mut ops = vec![Op::Remove(dir.to_path_buf())];
     ops.extend(write_files(dir, tables));
-    ops.extend(write_files(&dir.join(UNSIGNED), rebuilt));
     ops.extend(write_files(&dir.join(SERVE), &ranges));
     ops.push(Op::Write {
         at: dir.join(LOG),

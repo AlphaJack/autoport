@@ -5,14 +5,14 @@
 //!
 //! vise-vfs merges every package's rows into the stock tables and serves each merged table in place
 //! of the stock entry, over any package's whole copy of it. It takes car names for the content list,
-//! `S21PSIN1` fragments of the models, rims and handling lists, walk and rig items, one register
-//! fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
+//! `S21PSIN1` fragments of the models, rims and handling lists, walk, rig and tint items, one
+//! register fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
 //! when it takes every row Autoport puts in that table, so the two never both change one entry;
 //! the register's fragment is made by the caller ([`Tables::hand_register`]), with the add-ons'
 //! catalogue rows added by the package (`catalogue.rs`): as [`CloneRow`]s vise-vfs builds from the
-//! stock register (VISE 1.2.6), else in the fragment. Autoport stages the others whole, as
-//! before:
-//! - the tints, which vise-vfs does not serve
+//! stock register (VISE 1.2.6), else in the fragment. The tints vise-vfs serves in a `common.rpf`
+//! it rebuilds, only when the player sets `allow_unsigned_archives = 1` (VISE 1.3.0). Autoport
+//! stages the others whole, as before:
 //! - a table that a vicerpf patch or an entry replaced by its path changes too: Autoport applies
 //!   them over its own merge, and a path it cannot tell apart from the lists' counts for each
 //! - an entry replaced whole, or by a diff that changes its virtual size or of a type not known
@@ -29,15 +29,15 @@ use crate::text::{dot_or_empty, lower_alnum, short_list};
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
 pub const MANIFEST: &str = "tables.json";
-const SCHEMA: &str = "vise.table_merge.v1";
+pub const SCHEMA: &str = "vise.table_merge.v1";
 /// vise-vfs's most items in one list of the manifest (car names, parts, diffs).
-const MAX_ITEMS: usize = 256;
+pub const MAX_ITEMS: usize = 256;
 /// vise-vfs's longest car name.
 const MAX_NAME: usize = 15;
 /// vise-vfs's largest data file.
-const MAX_DATA: usize = 64 << crate::text::MIB_SHIFT;
+pub const MAX_DATA: usize = 64 << crate::text::MIB_SHIFT;
 /// vise-vfs's longest path.
-const MAX_PATH: usize = 250;
+pub const MAX_PATH: usize = 250;
 /// vise-vfs's longest entry type (`ext`).
 const MAX_EXT: usize = 8;
 /// The manifest's name of the content list.
@@ -51,12 +51,17 @@ pub const REGISTER_FILE: &str = "lights_and_vehicleinfo.zmt";
 pub const REGISTER_DATA: &str = "register.s21reg";
 /// The manifest's key of the register fragment.
 const REGISTER_KEY: &str = "register";
-/// The tints, which vise-vfs does not serve.
+/// The tint list, which vise-vfs serves only with its opt-in ([`TINTS_OPT_IN`]).
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
+/// The walk list, which a clone may add a row to.
+const WALK: u64 = 0x9cb6_b7b0_81fc_d2d2;
 /// The manifest's key of the rows vise-vfs copies from stock vehicles at each scan (VISE #673,
 /// 1.2.6), and the table of those Autoport writes.
 const CLONE_KEY: &str = "clone";
 const CLONE_TABLE: &str = "register";
+/// A clone row's keys of its table and of its new name.
+const CLONE_OF: &str = "table";
+const CLONE_AS: &str = "as";
 /// vise-vfs's longest model name in a clone (`from`, `as`).
 const CLONE_NAME: usize = 15;
 /// vise-vfs's most fields one clone sets.
@@ -99,12 +104,66 @@ pub fn clone_name(name: &str) -> bool {
     name.len() <= CLONE_NAME && crate::vise::valid(name)
 }
 
+/// A `clone` row of a VISE package in a pack (`packages/<id>/tables/tables.json`), which Autoport
+/// carries into its own manifest ([`Tables::carry_clones`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackageClone {
+    Register(CloneRow),
+    /// The stock vehicle `from`'s walk entry under the name `to`, merged as a `walk` part.
+    Walk {
+        from: String,
+        to: String,
+    },
+}
+
+impl PackageClone {
+    /// The table it adds rows to, as the manifest names it.
+    #[must_use]
+    pub const fn table(&self) -> &'static str {
+        match self {
+            Self::Register(_) => CLONE_TABLE,
+            Self::Walk { .. } => PartKind::Walk.as_str(),
+        }
+    }
+
+    /// The stock vehicle it copies.
+    #[must_use]
+    pub fn from(&self) -> &str {
+        match self {
+            Self::Register(row) => &row.from,
+            Self::Walk { from, .. } => from,
+        }
+    }
+
+    /// The name of the new vehicle (`as`).
+    #[must_use]
+    pub fn to(&self) -> &str {
+        match self {
+            Self::Register(row) => &row.to,
+            Self::Walk { to, .. } => to,
+        }
+    }
+
+    fn json(&self) -> serde_json::Value {
+        match self {
+            Self::Register(row) => row.json(),
+            Self::Walk { from, to } => {
+                let mut row = serde_json::Map::new();
+                row.insert(CLONE_OF.to_owned(), PartKind::Walk.as_str().into());
+                row.insert("from".to_owned(), from.clone().into());
+                row.insert(CLONE_AS.to_owned(), to.clone().into());
+                serde_json::Value::Object(row)
+            }
+        }
+    }
+}
+
 impl CloneRow {
     fn json(&self) -> serde_json::Value {
         let mut row = serde_json::Map::new();
-        row.insert("table".to_owned(), CLONE_TABLE.into());
+        row.insert(CLONE_OF.to_owned(), CLONE_TABLE.into());
         row.insert("from".to_owned(), self.from.clone().into());
-        row.insert("as".to_owned(), self.to.clone().into());
+        row.insert(CLONE_AS.to_owned(), self.to.clone().into());
         if !self.set.is_empty() {
             let set: serde_json::Map<String, serde_json::Value> = self
                 .set
@@ -143,9 +202,8 @@ struct Table {
     takes: Takes,
 }
 
-/// The tables vise-vfs merges and serves (`table_merge.hpp`, `kTables`), but the register and the
-/// tints.
-static TABLES: [Table; 6] = [
+/// The tables vise-vfs merges and serves (`table_merge.hpp`, `kTables`), but the register.
+static TABLES: [Table; 7] = [
     Table {
         key: 0xfbdb_cf41_2c1e_487f,
         takes: Takes::Names,
@@ -155,7 +213,7 @@ static TABLES: [Table; 6] = [
         takes: Takes::Items(PartKind::Models),
     },
     Table {
-        key: 0x9cb6_b7b0_81fc_d2d2,
+        key: WALK,
         takes: Takes::Items(PartKind::Walk),
     },
     Table {
@@ -170,7 +228,15 @@ static TABLES: [Table; 6] = [
         key: 0xffa8_4d3f_6db6_3be3,
         takes: Takes::Items(PartKind::Handling),
     },
+    // served only with vise-vfs's opt-in `allow_unsigned_archives = 1` ([`TINTS_OPT_IN`])
+    Table {
+        key: TINTS,
+        takes: Takes::Items(PartKind::Tints),
+    },
 ];
+
+/// The log line when the tints go to vise-vfs: it serves them only when the player opts in.
+pub const TINTS_OPT_IN: &str = "shared tables: tints served by VISE only with `allow_unsigned_archives = 1` in vise-vfs.ini (VISE then rebuilds common.rpf and turns the game's signature check off); without it the cars' paint tints are left out";
 
 impl Table {
     /// Its name in the manifest.
@@ -214,6 +280,8 @@ pub struct Tables {
     pub register: Option<Vec<Fragment>>,
     /// The keys of the entries vise-vfs merges.
     keys: Vec<u64>,
+    /// The keys of the tables Autoport stages whole, as it merges their rows itself.
+    whole: Vec<u64>,
     /// The tables left to Autoport and why, before [`tables`] makes them [`Self::left`].
     held: Vec<(String, Why)>,
 }
@@ -236,6 +304,53 @@ impl Tables {
         self.files
             .insert(format!("{DIR}/{REGISTER_DATA}"), fragment.encode());
         self.merged.push(REGISTER_KEY.to_owned());
+    }
+
+    /// Carries the `clone` rows of the VISE packages in the packs (`clones`, by package id, in
+    /// their order: [`super::vise_package::settle`]) into the manifest, after
+    /// [`Self::hand_register`]. One of a table Autoport stages whole is left out, with a line in
+    /// [`Self::left`]: vise-vfs's merge of that table would replace Autoport's copy, rows and all.
+    /// How many are carried.
+    pub fn carry_clones(&mut self, clones: Vec<(String, PackageClone)>) -> usize {
+        let mut rows = Vec::new();
+        for (id, c) in clones {
+            let whole = match &c {
+                PackageClone::Register(_) => !self.keys.contains(&REGISTER),
+                PackageClone::Walk { .. } => self.whole.contains(&WALK),
+            };
+            if whole {
+                self.left.push(format!(
+                    "{id}: clone of {} as {} left out; Autoport stages the {} table whole, which vise-vfs's merge of it would replace",
+                    c.from(),
+                    c.to(),
+                    c.table()
+                ));
+            } else {
+                rows.push(c.json());
+            }
+        }
+        if rows.is_empty() {
+            return 0;
+        }
+        let at = format!("{DIR}/{MANIFEST}");
+        let Some(mut json) = object_or_new(self.files.get(&at).map(Vec::as_slice)) else {
+            self.left.push(format!(
+                "{at}: the VISE packages' clone rows left out; it is no JSON object"
+            ));
+            return 0;
+        };
+        let n = rows.len();
+        json.insert(CLONE_KEY.to_owned(), rows.into());
+        self.files
+            .insert(at, serde_json::Value::Object(json).to_string().into_bytes());
+        self.merged.push(CLONE_KEY.to_owned());
+        n
+    }
+
+    /// Whether vise-vfs merges the entry `key`.
+    #[must_use]
+    pub fn merges(&self, key: u64) -> bool {
+        self.keys.contains(&key)
     }
 
     /// Whether vise-vfs serves the entry Autoport stages as the file `name` (`vehiclecontent.zmt`,
@@ -299,30 +414,93 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
-/// The manifest `manifest` (none: a new one) with `clones` as its `clone` rows; none when
-/// `manifest` is no JSON object.
+/// The manifest `manifest` (none: a new one) with `clones`, the add-ons' clone rows, first.
+///
+/// The `clone` rows it has (the VISE packages' in the packs, [`Tables::carry_clones`]) follow, and
+/// a line is given for each of those taken out; none when `manifest` is no JSON object. vise-vfs rejects a manifest that clones one name into one table twice, and of two packages'
+/// clones of one name keeps the earlier package's: Autoport's add-ons come first, so a carried
+/// clone of the register into the name of one of `clones` goes, as do the last carried rows past
+/// vise-vfs's [`MAX_CLONES`].
 #[must_use]
-pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<Vec<u8>> {
+pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<(Vec<u8>, Vec<String>)> {
     let mut json = object_or_new(manifest)?;
-    if clones.is_empty() {
-        json.remove(CLONE_KEY);
-    } else {
-        let rows: Vec<serde_json::Value> = clones.iter().map(CloneRow::json).collect();
+    let mut rows: Vec<serde_json::Value> = clones.iter().map(CloneRow::json).collect();
+    let mut left = Vec::new();
+    let carried = match json.remove(CLONE_KEY) {
+        Some(serde_json::Value::Array(carried)) => carried,
+        _ => Vec::new(),
+    };
+    for row in carried {
+        let text = |key: &str| {
+            (row.get(key).and_then(serde_json::Value::as_str))
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let (table, to) = (text(CLONE_OF), text(CLONE_AS));
+        if table == CLONE_TABLE && clones.iter().any(|c| c.to == to) {
+            left.push(format!(
+                "{to}: a VISE package's clone of the register left out; Autoport's add-on of that name comes first, and vise-vfs keeps the first"
+            ));
+        } else if rows.len() >= MAX_CLONES {
+            left.push(format!(
+                "{to}: a VISE package's clone of the {table} left out; past vise-vfs's {MAX_CLONES} clones"
+            ));
+        } else {
+            rows.push(row);
+        }
+    }
+    if !rows.is_empty() {
         json.insert(CLONE_KEY.to_owned(), rows.into());
     }
-    Some(serde_json::Value::Object(json).to_string().into_bytes())
+    Some((
+        serde_json::Value::Object(json).to_string().into_bytes(),
+        left,
+    ))
 }
 
-/// The manifest `manifest` with no register fragment; `None` when nothing is left in it for
-/// vise-vfs to merge, or it is no JSON object: vise-vfs refuses either.
+/// The manifest `manifest` with no register fragment and no `clone` rows of the register.
+///
+/// The register is staged whole, which vise-vfs's merge would replace. Also how many clone rows it
+/// had; `None` when nothing is left in it for vise-vfs to merge, or it is no JSON object: vise-vfs
+/// refuses either.
 #[must_use]
-pub fn without_register(manifest: &[u8]) -> Option<Vec<u8>> {
-    let mut json = object_or_new(Some(manifest))?;
+pub fn without_register(manifest: &[u8]) -> (Option<Vec<u8>>, usize) {
+    let Some(mut json) = object_or_new(Some(manifest)) else {
+        return (None, 0);
+    };
     json.remove(REGISTER_KEY);
-    [VEHICLES, "parts", "diffs", CLONE_KEY]
+    let mut taken = 0;
+    if let Some(serde_json::Value::Array(rows)) = json.get_mut(CLONE_KEY) {
+        let had = rows.len();
+        rows.retain(|r| r.get(CLONE_OF).and_then(serde_json::Value::as_str) != Some(CLONE_TABLE));
+        taken = had - rows.len();
+        if rows.is_empty() {
+            json.remove(CLONE_KEY);
+        }
+    }
+    let rest = [VEHICLES, "parts", "diffs", CLONE_KEY]
         .iter()
         .any(|k| json.contains_key(*k))
-        .then(|| serde_json::Value::Object(json).to_string().into_bytes())
+        .then(|| serde_json::Value::Object(json).to_string().into_bytes());
+    (rest, taken)
+}
+
+/// The entry of the shared table the manifest names `name` (`register`, `vehicles`, `models`, ...).
+#[must_use]
+pub fn table_key(name: &str) -> Option<u64> {
+    if name == REGISTER_KEY {
+        Some(REGISTER)
+    } else if name == PartKind::Tints.as_str() {
+        Some(TINTS)
+    } else {
+        TABLES.iter().find(|t| t.name() == name).map(|t| t.key)
+    }
+}
+
+/// Whether `key` is the entry of a shared table.
+#[must_use]
+pub fn is_table(key: u64) -> bool {
+    [REGISTER, TINTS].contains(&key) || TABLES.iter().any(|t| t.key == key)
 }
 
 /// Whether a table changed by the path whose file name is `name` (lowercase) may be the entry
@@ -444,13 +622,13 @@ fn grouped(held: Vec<(String, Why)>) -> Vec<String> {
 }
 
 /// Whether vise-vfs takes `name` as a car name: 1 to 15 printable ASCII characters, no space.
-fn car_name(name: &str) -> bool {
+pub(crate) fn car_name(name: &str) -> bool {
     (1..=MAX_NAME).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_graphic())
 }
 
 /// Whether vise-vfs takes `file` as a game archive: a relative `.rpf` path of at most 250 bytes,
 /// no drive, empty, `.` or `..` part.
-fn archive_path(file: &str) -> bool {
+pub(crate) fn archive_path(file: &str) -> bool {
     file.len() <= MAX_PATH
         && !file.contains(':')
         && file.to_ascii_lowercase().ends_with(".rpf")
@@ -458,7 +636,7 @@ fn archive_path(file: &str) -> bool {
 }
 
 /// Whether vise-vfs takes `ext` as an entry type: 1 to 8 lowercase letters or digits.
-fn entry_type(ext: &str) -> bool {
+pub(crate) fn entry_type(ext: &str) -> bool {
     (1..=MAX_EXT).contains(&ext.len()) && ext.chars().all(lower_alnum)
 }
 
@@ -482,12 +660,6 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     match register {
         Some(why) => out.held.push((REGISTER_KEY.to_owned(), why)),
         None => out.register = Some(given.frags.clone()),
-    }
-    if given.items.contains_key(&PartKind::Tints) {
-        out.held.push((
-            PartKind::Tints.as_str().to_owned(),
-            Why("vise-vfs does not serve them"),
-        ));
     }
     for t in &TABLES {
         list(&given, t, &mut manifest, &mut out);
@@ -545,6 +717,7 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
         });
     if let Some(why) = why {
         out.held.push((table.name().to_owned(), why));
+        out.whole.push(table.key);
         return;
     }
     if table.takes == Takes::Names {
@@ -583,8 +756,7 @@ fn diff(
         return;
     };
     let bytes = diff.encode();
-    let shared = TABLES.iter().any(|table| table.key == key) || [REGISTER, TINTS].contains(&key);
-    let why = if shared {
+    let why = if is_table(key) {
         Some(Why("a shared table's entry"))
     } else if given.paths.iter().any(|path| may_be(path, key, None)) {
         Some(PATCHED)
@@ -627,7 +799,7 @@ fn diff(
 }
 
 /// The rows of `car` that vise-vfs's merge has no place for: vicerpf patches, entries replaced
-/// whole, tint items, V metadata, labels, fields set over a donor's rows and rows cloned from it.
+/// whole, V metadata, labels, fields set over a donor's rows and rows cloned from it.
 #[must_use]
 pub fn unplaced(car: &Car) -> Vec<String> {
     let mut out = Vec::new();
@@ -635,7 +807,6 @@ pub fn unplaced(car: &Car) -> Vec<String> {
         let what = match t.rows {
             RowSet::XmlPatch(_) => "a vicerpf patch",
             RowSet::Whole { .. } => "a whole entry",
-            RowSet::Tints(_) => "tint items",
             RowSet::Xml(_) => "V metadata",
             RowSet::Labels(_) => "labels",
             _ => continue,
@@ -829,7 +1000,6 @@ mod tests {
         a.catalogue.base = Base::Given(RowSet::Register(Fragment::default()));
         a.shared = vec![
             part(PartKind::Handling, vec![1]),
-            part(PartKind::Tints, vec![2]),
             rows(TableId::Handling, RowSet::XmlPatch("{}".into())),
             rows(
                 TableId::Content,
@@ -869,17 +1039,56 @@ mod tests {
         assert_eq!(
             why,
             [
-                "shared tables: tints",
                 "shared tables: vehicles",
                 "shared tables: handling",
                 "shared tables: a.rpf/0x0000000000000001",
                 "shared tables: b.rpf/0x0000000000000002",
             ]
         );
-        assert!(t.left[2].ends_with(PATCHED.0), "{}", t.left[2]);
-        assert!(t.left[4].ends_with("its type is not known"));
+        assert!(t.left[1].ends_with(PATCHED.0), "{}", t.left[1]);
+        assert!(t.left[3].ends_with("its type is not known"));
         // nothing else changes the register: its fragments may go to vise-vfs
         assert_eq!(t.register, Some(vec![Fragment::default()]));
+    }
+
+    #[test]
+    fn tint_items_go_to_vise_vfs_unless_a_graft_replaces_the_list() {
+        let tints = 0x2479_39e0_c7e0_3c72;
+        let mut a = car("one");
+        a.shared = vec![part(PartKind::Tints, b"<Item />".to_vec())];
+        let t = tables(std::slice::from_ref(&a), &mut no_type);
+        assert!(t.left.is_empty(), "{:?}", t.left);
+        assert_eq!(t.merged, ["tints"]);
+        assert_eq!(
+            manifest(&t)["parts"],
+            serde_json::json!([{ "table": "tints", "data": "parts/tints-0.bin" }])
+        );
+        assert_eq!(t.files["tables/parts/tints-0.bin"], b"<Item />");
+        assert!(t.serves("0x247939e0c7e03c72.zmt"));
+        // a car's graft of the list itself: the tints stay with Autoport
+        a.shared.push(rows(
+            TableId::Entry {
+                file: "common.rpf".into(),
+                archive: 0,
+                key: tints,
+            },
+            RowSet::Whole {
+                bytes: vec![1].into(),
+                virt: 0,
+            },
+        ));
+        let t = tables(&[a], &mut no_type);
+        assert_eq!(t.merged, Vec::<String>::new());
+        assert_eq!(
+            t.left,
+            [
+                left("tints", GRAFTED),
+                left(
+                    "common.rpf/0x247939e0c7e03c72",
+                    Why("replaced whole, and vise-vfs takes diffs only")
+                ),
+            ]
+        );
     }
 
     #[test]
@@ -982,14 +1191,25 @@ mod tests {
         let both =
             br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","vehicles":["a"]}"#;
         let json: serde_json::Value =
-            serde_json::from_slice(&without_register(both).unwrap()).unwrap();
+            serde_json::from_slice(&without_register(both).0.unwrap()).unwrap();
         assert_eq!(json.get(REGISTER_KEY), None);
         assert_eq!(json["vehicles"], serde_json::json!(["a"]));
         let alone = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg"}"#;
-        assert_eq!(without_register(alone), None);
-        assert_eq!(without_register(b"[]"), None);
-        let cloned = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","clone":[]}"#;
-        assert!(without_register(cloned).is_some());
+        assert_eq!(without_register(alone), (None, 0));
+        assert_eq!(without_register(b"[]"), (None, 0));
+        // a clone of the register goes with it, a clone of the walk list stays
+        let cloned = br#"{"schema":"vise.table_merge.v1","register":"register.s21reg","clone":[
+            {"table":"register","from":"akane","as":"a"},{"table":"walk","from":"akane","as":"a"}]}"#;
+        let (rest, taken) = without_register(cloned);
+        let json: serde_json::Value = serde_json::from_slice(&rest.unwrap()).unwrap();
+        assert_eq!(taken, 1);
+        assert_eq!(
+            json["clone"],
+            serde_json::json!([{"table":"walk","from":"akane","as":"a"}])
+        );
+        let register_only = br#"{"schema":"vise.table_merge.v1","clone":[
+            {"table":"register","from":"akane","as":"a"}]}"#;
+        assert_eq!(without_register(register_only), (None, 1));
     }
 
     /// Clone rows as VISE 1.2.6's README writes them; none leave the manifest without `clone`.
@@ -1009,8 +1229,9 @@ mod tests {
             ],
             sheets: vec!["vehicleinfostr", "handlinginfo"],
         };
-        let json: serde_json::Value =
-            serde_json::from_slice(&with_clones(None, &[row]).unwrap()).unwrap();
+        let (bytes, left) = with_clones(None, std::slice::from_ref(&row)).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(left, Vec::<String>::new());
         assert_eq!(json["schema"], SCHEMA);
         assert_eq!(
             json["clone"],
@@ -1025,11 +1246,85 @@ mod tests {
         );
         let staged = br#"{"schema":"vise.table_merge.v1","vehicles":["a"],"clone":[]}"#;
         let json: serde_json::Value =
-            serde_json::from_slice(&with_clones(Some(staged), &[]).unwrap()).unwrap();
+            serde_json::from_slice(&with_clones(Some(staged), &[]).unwrap().0).unwrap();
         assert_eq!(json.get(CLONE_KEY), None);
         assert_eq!(json["vehicles"], serde_json::json!(["a"]));
         assert_eq!(with_clones(Some(b"[]"), &[]), None);
+        // a VISE package's clones carried: Autoport's add-on keeps its name
+        let carried = br#"{"schema":"vise.table_merge.v1","clone":[
+            {"table":"register","from":"akane","as":"mycar"},
+            {"table":"walk","from":"akane","as":"mycar"},
+            {"table":"register","from":"akane","as":"other"}]}"#;
+        let (bytes, left) = with_clones(Some(carried), &[row]).unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let names: Vec<(&str, &str)> = (json["clone"].as_array().unwrap().iter())
+            .map(|r| (r["table"].as_str().unwrap(), r["as"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("register", "mycar"),
+                ("walk", "mycar"),
+                ("register", "other")
+            ]
+        );
+        assert_eq!(json["clone"][0]["set"]["year"], -1);
+        assert_eq!(left.len(), 1);
+        assert!(left[0].starts_with("mycar: a VISE package's clone of the register left out"));
         assert!(clone_name("my_car2") && clone_name("a23456789012345"));
         assert!(!clone_name("") && !clone_name("a234567890123456") && !clone_name("MyCar"));
+    }
+
+    /// The clones of the VISE packages in the packs: into the manifest, but for a table Autoport
+    /// stages whole.
+    #[test]
+    fn package_clones_carried_unless_their_table_is_staged_whole() {
+        let walk = |to: &str| PackageClone::Walk {
+            from: "akane".into(),
+            to: to.into(),
+        };
+        let register = PackageClone::Register(CloneRow {
+            from: "akane".into(),
+            to: "vp".into(),
+            set: Vec::new(),
+            sheets: Vec::new(),
+        });
+        let mut t = tables(&[], &mut no_type);
+        t.hand_register(None);
+        t.carry_clones(vec![
+            ("vp".into(), register.clone()),
+            ("vp".into(), walk("vp")),
+        ]);
+        assert!(t.left.is_empty(), "{:?}", t.left);
+        assert_eq!(t.merged, ["clone"]);
+        assert_eq!(
+            manifest(&t)["clone"],
+            serde_json::json!([
+                {"table": "register", "from": "akane", "as": "vp"},
+                {"table": "walk", "from": "akane", "as": "vp"},
+            ])
+        );
+        // the walk list and the register staged whole: nothing carried
+        let mut a = car("one");
+        a.shared = vec![
+            part(PartKind::Walk, vec![2; 16]),
+            rows(
+                TableId::Path("navmeshes.rpf/0x9cb6b7b081fcd2d2.zmt".into()),
+                RowSet::XmlPatch("{}".into()),
+            ),
+        ];
+        let mut t = tables(&[a], &mut no_type);
+        t.carry_clones(vec![("vp".into(), register), ("vp".into(), walk("vp"))]);
+        assert!(!t.files.contains_key(&format!("{DIR}/{MANIFEST}")));
+        assert_eq!(t.left.len(), 3, "{:?}", t.left);
+        assert!(t.left[1].starts_with(
+            "vp: clone of akane as vp left out; Autoport stages the register table whole"
+        ));
+        assert!(t.left[2].contains("the walk table whole"));
+        assert_eq!(table_key("walk"), Some(WALK));
+        assert_eq!(table_key("tints"), Some(TINTS));
+        assert_eq!(table_key("register"), Some(REGISTER));
+        assert_eq!(table_key("sheet"), None);
+        assert!(is_table(WALK) && !is_table(1));
     }
 }

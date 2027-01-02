@@ -16,7 +16,7 @@ use crate::vise::{Staged, changeset::CarFile};
 use crate::write::apply::Serve;
 use crate::write::copies::{ADDON, Files, MOD, STAMP, own_model};
 use crate::write::s21cars::handling_rows;
-use crate::write::shared::{CATALOGUE, LOG, SERVE, UNSIGNED, by_path};
+use crate::write::shared::{CATALOGUE, LOG, SERVE, by_path};
 use crate::write::{bikepack, gameconfig, multivia};
 use std::sync::Arc;
 use vicerpf_cars::newcar;
@@ -477,7 +477,7 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
 }
 
 /// A cache of the shared tables reads back as written: the staged files but its own dot files,
-/// the byte ranges by `<file>@<hex offset>`, the game files rebuilt whole and the log.
+/// the byte ranges by `<file>@<hex offset>` and the log.
 #[test]
 fn the_shared_tables_cache_reads_back() {
     let host = Memory::new();
@@ -487,16 +487,13 @@ fn the_shared_tables_cache_reads_back() {
         *b"t",
     );
     host.put(&dir.join(SERVE).join("data.rpf@1f"), *b"xy");
+    // a cache of an Autoport that rebuilt game files whole: its folder is not staged
     host.put(
-        &dir.join(UNSIGNED)
+        &dir.join(".unsigned")
             .join("overrides")
             .join("g")
             .join("data.rpf"),
         *b"whole",
-    );
-    host.put(
-        &dir.join(UNSIGNED).join("other").join("data.rpf"),
-        *b"not staged whole",
     );
     host.put(&dir.join(LOG), "one\ntwo");
     let out = cached(&host, &dir).unwrap();
@@ -506,11 +503,6 @@ fn the_shared_tables_cache_reads_back() {
     };
     assert_eq!((range.file.as_str(), range.offset), ("data.rpf", 0x1f));
     assert_eq!(range.bytes.as_ref(), b"xy");
-    let [whole] = &out.unsigned[..] else {
-        panic!("{:?}", out.unsigned);
-    };
-    assert_eq!(whole.file, "data.rpf");
-    assert_eq!(whole.staged.rel, "overrides/g/data.rpf");
     assert_eq!(cached_log(&host, &dir).unwrap(), ["one", "two"]);
     assert_eq!(out.catalogue, None);
     // the s21 cars' catalogue staged: its decoded copy is wanted too
@@ -556,14 +548,6 @@ fn ranged_pool(host: &Memory, dir: &Path, serve: &[Serve]) -> u32 {
     gameconfig::vehicle_pool(&archives.read_entry(archive, &entry).unwrap())
         .unwrap()
         .1
-}
-
-/// The package paths of the game files rebuilt whole.
-#[test]
-fn a_game_file_rebuilt_whole_by_its_package_path() {
-    assert_eq!(whole_file("overrides/g/common.rpf"), Some("common.rpf"));
-    assert_eq!(whole_file("overrides/platform/data/gameconfig.zmt"), None);
-    assert_eq!(whole_file("stream/g/common.rpf"), None);
 }
 
 /// A loose add-on set's own sheet is found in its folder whatever its case, not in a folder of

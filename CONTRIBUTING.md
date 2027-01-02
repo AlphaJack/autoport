@@ -24,7 +24,7 @@
 Autoport is a format converter: it turns car mods into VISE packages, and VISE does everything at runtime (its files, byte ranges, table merges, entries and clones, and the Luau scripts it runs).
 The plugins (`autoport.asi`, the PengVIn mod) only run the conversion at start, write the logs and the add-on list.
 Don't patch or hook the game's code in Autoport: if a mod needs something VISE can't do yet, propose the feature to [VISE](https://github.com/letilav0/VISE) as an issue or pull request, link it in PLAN.md, and keep the current behaviour until it is released.
-`crates/conventions/tests/conventions/hooks.rs` denies the calls that write the game's code; the two features that still do it until VISE has them are listed there and in PLAN.md.
+`crates/conventions/tests/conventions/hooks.rs` denies the calls that write the game's code; the feature that still does it until VISE has it (the engine sound hook) is listed there and in PLAN.md.
 
 ### Checks
 

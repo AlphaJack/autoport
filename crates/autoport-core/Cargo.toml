@@ -23,7 +23,7 @@ base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 # Hex text: the SHA-256 sums of packs, caches and ranges, and the bytes of a pack's records.
 hex = { version = "0.4.3", default-features = false, features = ["alloc"] }
-# Exact byte searches: the signature check in the game image, `s21car.json` in a loader.
+# Exact byte searches: the sound lookup's call in the game image, `s21car.json` in a loader.
 memchr = "2.8.4"
 # `.rar` packs.
 rar-reader = "0.1.0"

@@ -273,17 +273,41 @@ pub(crate) struct Patches {
 /// # Errors
 /// A patch does not read, or the game's file is not the one it was made for.
 pub(crate) fn patches(fs: &dyn Files, c: &Component, at: Folders<'_>) -> R<Option<Patches>> {
+    let (car, src) = car_of(fs, c)?;
+    patches_of(fs, &car.patches, &src, at)
+}
+
+/// The texture patches `names` of the `LNcarLoader` car in `dir` (`lncar.json` `patches`, the
+/// same `S21PTCH1` files: `LNbuild`'s `patch_build`), as [`patches`] gives an s21 car's.
+///
+/// # Errors
+/// As [`patches`].
+pub(crate) fn lncar_patches(
+    fs: &dyn Files,
+    dir: &Path,
+    names: &[String],
+    at: Folders<'_>,
+) -> R<Option<Patches>> {
+    patches_of(fs, names, &Source::Dir(fs.shared(), dir.to_path_buf()), at)
+}
+
+/// The texture patches `names` of the car whose files `src` holds.
+fn patches_of(
+    fs: &dyn Files,
+    names: &[String],
+    src: &Source,
+    at: Folders<'_>,
+) -> R<Option<Patches>> {
     let Folders {
         game: game_dir,
         out: dir,
     } = at;
-    let (car, src) = car_of(fs, c)?;
-    if car.patches.is_empty() {
+    if names.is_empty() {
         return Ok(None);
     }
     let mut ranges = Vec::new();
     let mut copies = Vec::new();
-    for (i, name) in car.patches.iter().enumerate() {
+    for (i, name) in names.iter().enumerate() {
         let bytes = src.read(name)?;
         let p = s21::read_patch(&bytes)?;
         let stock = game::find_game_file(fs, game_dir, &p.file)
@@ -325,7 +349,7 @@ pub(crate) fn patches(fs: &dyn Files, c: &Component, at: Folders<'_>) -> R<Optio
     Ok(Some(Patches {
         ranges,
         copies,
-        files: car.patches.len(),
+        files: names.len(),
     }))
 }
 

@@ -93,8 +93,6 @@ pub mod shared {
     /// The byte ranges (`<file>@<offset hex>`) and the log lines.
     pub const SERVE: &str = ".serve";
     pub const LOG: &str = ".log";
-    /// The game files rebuilt whole, by their path in the package.
-    pub const UNSIGNED: &str = ".unsigned";
     /// The vehicle catalogue decoded, when s21 cars changed it.
     pub const CATALOGUE: &str = ".catalogue";
 }

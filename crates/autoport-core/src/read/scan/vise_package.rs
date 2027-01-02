@@ -7,26 +7,34 @@
 //! with them. What this reads is the rest vise-vfs takes from a package, one component a package
 //! ([`Format::VisePackage`]): `ranges/ranges.json` as byte ranges, `overrides/` as whole game files
 //! at their path in the mount, `patches/` as its patches, served from Autoport's package as from
-//! the pack's own. `tables/` and `entries/` are set aside ([`Skipped::PackageRows`]).
+//! the pack's own; `tables/tables.json` and `entries/entries.json` with their data files as its
+//! rows of the shared tables and its stock entries under new keys ([`Package`]), merged into
+//! Autoport's own when the game folder is known (`ir/vise_package.rs`).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use super::names::lower_name;
 use super::scripts::MANIFEST;
 use super::vicerpf_mods::manifest_text;
 use super::walk::part_names;
 use crate::files::{Files, files_under};
-use crate::ir::Format;
+use crate::ir::vise::{DIR as TABLES, MANIFEST as TABLES_MANIFEST, MAX_DATA};
+use crate::ir::vise_package::{ENTRIES_DIR, ENTRIES_MANIFEST, Package, StockDiff};
+use crate::ir::{Base, Car, Format, Kind, Origin, RowSet, Rows, TableId, TableRows};
 use crate::model::{Component, LooseFile, Pack, Skipped, SkippedFile};
 use crate::names::ViseModKey;
-use crate::read::formats::byte_ranges;
+use crate::read::formats::vise_rows::{self, DiffItem};
+use crate::read::formats::{byte_ranges, s21};
+use crate::read::rows::part;
+use crate::text::len_u64;
 use crate::vise::ranges::{DIR as RANGES, MANIFEST as RANGES_MANIFEST};
 use crate::vise::{OVERRIDES, PATCHES};
 
 /// The folders of rows vise-vfs merges into the shared tables (`tables/tables.json`) and of stock
 /// entries it serves under new keys (`entries/entries.json`).
-const ROWS: [&str; 2] = [crate::ir::vise::DIR, "entries"];
+const ROWS: [&str; 2] = [TABLES, ENTRIES_DIR];
 /// The folder of the files the package's own scripts load.
 const ASSETS: &str = "assets";
 
@@ -57,13 +65,14 @@ pub(super) fn owns(packages: &BTreeSet<PathBuf>, f: &Path) -> bool {
     })
 }
 
-/// Reads each of `packages`: a [`Format::VisePackage`] component with its ranges, whole game files
-/// and patches, when it has any or the log has something to say of them; its rows and its scripts'
-/// assets set aside.
+/// Reads each of `packages`: a [`Format::VisePackage`] component with its ranges, whole game files,
+/// patches, rows and stock entries, when it has any or the log has something to say of them; its
+/// scripts' assets set aside.
 pub(super) fn read(fs: &dyn Files, pack: &mut Pack, packages: &BTreeSet<PathBuf>) {
     for dir in packages {
         let under = |name: &str| folder(fs, dir, name).map(|d| files_under(fs, &d));
-        let mut c = Component::new(Format::VisePackage, dir.clone(), label(fs, dir));
+        let json = mod_manifest(fs, dir);
+        let mut c = Component::new(Format::VisePackage, dir.clone(), label(json.as_ref(), dir));
         if let Some(ranges) = folder(fs, dir, RANGES) {
             read_ranges(fs, &mut c, &ranges.join(RANGES_MANIFEST));
         }
@@ -77,15 +86,24 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, packages: &BTreeSet<PathBuf>
                 .collect();
         }
         let patches = under(PATCHES).as_ref().map_or(0, Vec::len);
-        let set_aside = (ROWS.iter().filter_map(|&d| under(d)).flatten())
-            .map(|path| (path, Skipped::PackageRows))
-            .chain((under(ASSETS).into_iter().flatten()).map(|p| (p, Skipped::PackageAssets)));
-        pack.skipped
-            .extend(set_aside.map(|(path, why)| SkippedFile { path, why }));
+        let set_aside = (under(ASSETS).into_iter().flatten()).map(|path| SkippedFile {
+            path,
+            why: Skipped::PackageAssets,
+        });
+        pack.skipped.extend(set_aside);
+        let rows = package(fs, &mut c, json.as_ref());
+        let (tables, entries) = rows.as_ref().map_or((0, 0), |p| {
+            let cars =
+                usize::from(matches!(p.car.catalogue.base, Base::Given(_))) + p.car.shared.len();
+            (cars + p.diffs.len() + p.clones.len(), p.entries.len())
+        });
+        c.vise = rows.map(Arc::new);
         let served: Vec<String> = [
             (c.ranges.len(), "byte range(s) of game files"),
             (c.loose.len(), "whole game file(s) at their <mount>:/<path>"),
             (patches, "file(s) of its patches"),
+            (tables, "list(s) of rows of the shared tables"),
+            (entries, "stock entry(ies) under new keys"),
         ]
         .iter()
         .filter(|(n, _)| *n > 0)
@@ -97,7 +115,7 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, packages: &BTreeSet<PathBuf>
                 served.join(", ")
             ));
         }
-        if !c.notes.is_empty() {
+        if !c.notes.is_empty() || c.vise.is_some() {
             pack.components.push(c);
         }
     }
@@ -109,21 +127,168 @@ fn folder(fs: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
         .find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name)) && fs.is_dir(p))
 }
 
+/// The package's `vise.mod.json`, when it reads.
+fn mod_manifest(fs: &dyn Files, dir: &Path) -> Option<serde_json::Value> {
+    let text = manifest_text(fs, &dir.join(MANIFEST)).ok()?;
+    serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
+}
+
+/// The text of `json`'s key `k`, when it is some.
+fn text_of(json: Option<&serde_json::Value>, k: ViseModKey) -> Option<String> {
+    json?
+        .get(k.as_str())?
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
 /// The package's name for the log: its manifest's `name`, else its `id`, else its folder's.
-fn label(fs: &dyn Files, dir: &Path) -> String {
-    let json = manifest_text(fs, &dir.join(MANIFEST))
-        .ok()
-        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
-    let key = |k: ViseModKey| {
-        json.as_ref()?
-            .get(k.as_str())?
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-    };
-    key(ViseModKey::Name)
-        .or_else(|| key(ViseModKey::Id))
+fn label(json: Option<&serde_json::Value>, dir: &Path) -> String {
+    text_of(json, ViseModKey::Name)
+        .or_else(|| text_of(json, ViseModKey::Id))
         .unwrap_or_else(|| lower_name(dir))
+}
+
+/// The file `name` in `dir`, in any case, when it has one.
+fn file_in(fs: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
+    (fs.list(dir).ok()?.into_iter())
+        .find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name)) && fs.is_file(p))
+}
+
+/// The package's rows of the shared tables and its stock entries (`c`'s folder's `tables/` and
+/// `entries/`), when it has either manifest; what vise-vfs rejects or skips of them and what
+/// Autoport does not carry, noted on `c`. `json` is its `vise.mod.json`: its `id` and `load_order`
+/// order it among the packages.
+fn package(fs: &dyn Files, c: &mut Component, json: Option<&serde_json::Value>) -> Option<Package> {
+    let dir = c.path.clone();
+    let tables = folder(fs, &dir, TABLES);
+    let entries = folder(fs, &dir, ENTRIES_DIR);
+    let manifest = |d: Option<&PathBuf>, name: &str| d.and_then(|d| file_in(fs, d, name));
+    let (tables_json, entries_json) = (
+        manifest(tables.as_ref(), TABLES_MANIFEST),
+        manifest(entries.as_ref(), ENTRIES_MANIFEST),
+    );
+    for (d, m, name) in [
+        (&tables, &tables_json, TABLES_MANIFEST),
+        (&entries, &entries_json, ENTRIES_MANIFEST),
+    ] {
+        if let (Some(d), None) = (d, m) {
+            c.notes.push(format!(
+                "{}: no {name}, so vise-vfs reads none of it; left out",
+                d.display()
+            ));
+        }
+    }
+    if tables_json.is_none() && entries_json.is_none() {
+        return None;
+    }
+    let order = json
+        .and_then(|j| j.get(ViseModKey::LoadOrder.as_str()))
+        .and_then(serde_json::Value::as_i64);
+    let mut p = Package {
+        id: text_of(json, ViseModKey::Id).unwrap_or_else(|| lower_name(&dir)),
+        load_order: order.unwrap_or_default(),
+        car: Car::new(&c.label, Kind::Unnamed, Origin::of(c)),
+        diffs: Vec::new(),
+        clones: Vec::new(),
+        entries: Vec::new(),
+    };
+    if let (Some(d), Some(f)) = (&tables, &tables_json) {
+        table_rows(fs, c, &mut p, (d, f));
+    }
+    if let Some(f) = &entries_json {
+        match manifest_text(fs, f)
+            .map_err(|e| e.to_string())
+            .and_then(|t| vise_rows::entries(&t).map_err(|e| e.to_string()))
+        {
+            Ok(e) => p.entries = e,
+            Err(e) => c.notes.push(rejected(f, &e)),
+        }
+    }
+    Some(p)
+}
+
+/// The line of a manifest vise-vfs rejects whole.
+fn rejected(f: &Path, e: &str) -> String {
+    format!(
+        "{}: {e}; left out whole, as vise-vfs rejects it",
+        f.display()
+    )
+}
+
+/// The rows of the package's `tables.json` (`at`: its folder and the manifest) onto `p`.
+fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &Path)) {
+    let (dir, file) = at;
+    let read = manifest_text(fs, file)
+        .map_err(|e| e.to_string())
+        .and_then(|text| vise_rows::tables(&text).map_err(|e| e.to_string()));
+    let manifest = match read {
+        Ok(rows) => rows,
+        Err(e) => return c.notes.push(rejected(file, &e)),
+    };
+    let show = file.display().to_string();
+    c.notes
+        .extend(manifest.left.iter().map(|line| format!("{show}: {line}")));
+    // a data file, or why vise-vfs skips what names it
+    let data = |rel: &str| -> Result<Vec<u8>, String> {
+        let path = rel
+            .split('/')
+            .fold(dir.to_path_buf(), |path, part| path.join(part));
+        match fs.meta(&path) {
+            Ok(meta) if meta.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
+                .read(&path)
+                .map(|bytes| bytes.to_vec())
+                .map_err(|e| e.to_string()),
+            Ok(_) => Err(format!("{rel} is past 64 MiB")),
+            Err(_) => Err(format!("{rel} is missing")),
+        }
+    };
+    let skip =
+        |what: &str, why: &str| format!("{show}: {what}: {why}; left out, as vise-vfs skips it");
+    if !manifest.vehicles.is_empty() {
+        p.car.shared.push(TableRows {
+            table: TableId::Content,
+            rows: RowSet::Names(manifest.vehicles.clone()),
+        });
+    }
+    if let Some(register) = &manifest.register {
+        match data(register).and_then(|bytes| s21::fragment(&bytes).map_err(|e| e.to_string())) {
+            Ok(fragment) => p.car.catalogue = Rows::from(Base::Given(RowSet::Register(fragment))),
+            Err(e) => c.notes.push(skip("register", &e)),
+        }
+    }
+    for (index, (kind, rel)) in manifest.parts.iter().enumerate() {
+        match data(rel).and_then(|bytes| part(kind.how(), bytes).map_err(|e| e.to_string())) {
+            Ok(rows) => p.car.shared.push(kind.rows(rows)),
+            Err(e) => c.notes.push(skip(&format!("parts[{index}] {kind}"), &e)),
+        }
+    }
+    for item in &manifest.diffs {
+        let what = format!("diffs[{}] 0x{:016x}", item.index, item.key);
+        let Some((archive_file, archive)) = item.place.clone() else {
+            c.notes.push(format!(
+                "{show}: {what}: a diff of a shared table left out; Autoport merges the shared tables' rows, and carries no diff of one"
+            ));
+            continue;
+        };
+        match data(&item.data).and_then(|bytes| s21::diff(&bytes).map_err(|e| e.to_string())) {
+            Ok(diff) => p.diffs.push(stock_diff(item, archive_file, archive, diff)),
+            Err(e) => c.notes.push(skip(&what, &e)),
+        }
+    }
+    p.clones.clone_from(&manifest.clones);
+}
+
+/// Diff `d` of the entry in `file`'s nested archive `archive`, decoded.
+fn stock_diff(d: &DiffItem, file: String, archive: u64, diff: crate::ir::s21::Diff) -> StockDiff {
+    StockDiff {
+        file,
+        archive,
+        key: d.key,
+        ext: d.ext.clone(),
+        diff,
+        index: d.index,
+    }
 }
 
 /// The ranges of the package's `ranges.json` at `f` into `c`; those vise-vfs skips, or all of them
@@ -135,12 +300,7 @@ fn read_ranges(fs: &dyn Files, c: &mut Component, f: &Path) {
     let Some(dir) = f.parent() else {
         return;
     };
-    let left_out = |e: &dyn std::fmt::Display| {
-        format!(
-            "{}: {e}; left out whole, as vise-vfs rejects it",
-            f.display()
-        )
-    };
+    let left_out = |e: &dyn std::fmt::Display| rejected(f, &e.to_string());
     let text = match manifest_text(fs, f) {
         Ok(t) => t,
         Err(e) => return c.notes.push(left_out(&e)),

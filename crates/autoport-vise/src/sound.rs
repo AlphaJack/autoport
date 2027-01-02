@@ -16,7 +16,7 @@ use autoport_core::sound::{
     self, CALL_LEN, Call, Error, PROLOGUE, Rel, SOUND_ID, STUB_LEN, Start, Table,
 };
 
-use crate::signature::{Image, held, read, sections};
+use crate::image::{Image, held, read, sections};
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
