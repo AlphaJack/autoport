@@ -139,7 +139,7 @@ fn one(found: &[usize]) -> Result<usize, Error> {
 }
 
 /// The RVA of the one place of `pattern` in `sections`, read a step at a time with `read` (as
-/// [`scan`]).
+/// `scan`).
 ///
 /// # Errors
 /// The pattern is empty or there other than once, or a section can't be read.
@@ -167,7 +167,7 @@ pub fn find_once(
 /// The RVA of another mod's patch over `pattern`: its first byte changed.
 ///
 /// The one place of `pattern` in `sections` with one short run of it changed
-/// ([`foreign::patched_run`]), once [`find_once`] found it 0 times. `read` as for [`scan`].
+/// ([`foreign::patched_run`]), once [`find_once`] found it 0 times. `read` as for `scan`.
 ///
 /// # Errors
 /// There is no such place or more than one, or a section can't be read.
