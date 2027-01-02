@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest as _, Sha256};
 
-use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::ir::{Aspects, DataRef, Range};
 use autoport_ir::names::{ByteRangesKey as Key, Name as _};
 use autoport_ir::text::{HEX, hex_bytes, hex32, len_u64};
 use autoport_ir::vise::ranges::{MAX_DATA, SCHEMA, check};
@@ -138,6 +138,7 @@ pub fn read(
                 xor: false,
             },
             table: false,
+            aspects: Aspects::ALL,
         });
     }
     Ok(out)

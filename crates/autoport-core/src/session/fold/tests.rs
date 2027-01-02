@@ -11,7 +11,7 @@ use autoport_ir::audio::ix;
 use autoport_ir::files::Memory;
 use autoport_ir::game::EXE;
 use autoport_ir::ir::audio::Edit;
-use autoport_ir::ir::{DataRef, Format, Kind, Origin};
+use autoport_ir::ir::{Aspects, DataRef, Format, Kind, Origin};
 use autoport_read::model::Component;
 use autoport_read::read;
 use autoport_read::read::cars::OriginOf;
@@ -68,6 +68,7 @@ fn ranges(host: &Memory, dir: &Path, (name, at): (&str, usize)) -> Vec<Range> {
                     xor: false,
                 },
                 table: false,
+                aspects: Aspects::ALL,
             }
         })
         .collect()

@@ -5,11 +5,13 @@
 //! name.
 //!
 //! Two replacements of one stock car clash only on what both change of it ([`Car::changes`], as
-//! their readers tell: models, sound, table rows, the rest; everything when a reader does not
-//! tell): a pack of the car's sounds and one of its models both load. A clash sets aside the whole
-//! component, but for one that only replaces models with files, whose cars' models can go alone
-//! (`drops`): it loads without what another pack changes first, and the report says what it left
-//! out. A car copy's kit, shop
+//! their readers tell: models, sound, handling, catalogue, class sheets, lamps, labels, the other
+//! lists, the rest; everything when a reader does not tell): a pack of the car's sounds and one of
+//! its models both load, as do one of its handling and one of its catalogue record. A clash sets
+//! aside the whole component, but for one that only replaces models with files, whose cars' models
+//! can go alone (`drops`), and one whose byte ranges alone change the parts both change
+//! (`range_drops`): each range tells what it changes ([`Range::changes`]), so the ranges of those
+//! parts go and the rest loads. The report says what it left out. A car copy's kit, shop
 //! items and text code are named after its id (vicerpf `newcar.rs`: `<id>_kit`, `<id>_<item>`,
 //! `<id>_name`), so one id clash covers them; the game hashes names without case, so ids that
 //! differ only in case clash too. An s21 car's register records have names of their own (its
@@ -99,6 +101,8 @@ pub struct Dropped {
     /// The parts of the car left out; `None`: the whole car.
     pub aspects: Option<Aspects>,
     pub kept: At,
+    /// The byte ranges left out with them (`range_drops`); none for files left out.
+    pub ranges: Vec<Range>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -106,8 +110,9 @@ pub struct Plan {
     /// Components that load, in load order.
     pub kept: Vec<At>,
     pub clashes: Vec<Clash>,
-    /// Cars, or their models, left out of kept components that only replace models with files
-    /// (`drops`).
+    /// Cars, or their parts, left out of kept components: models of components that only replace
+    /// models with files (`drops`), the ranges of parts another pack changes first
+    /// (`range_drops`).
     pub dropped: Vec<Dropped>,
     /// Understood but not loadable yet: they claim nothing, so they can't push out a car that loads.
     pub waiting: Vec<At>,
@@ -359,6 +364,84 @@ fn changes_of(of: &[Car], stock: &ModelName) -> Aspects {
         .fold(Aspects::NONE, |a, c| a.or(c.changes))
 }
 
+/// The first component of another pack than `here`'s kept before that changes a part of the
+/// stock model `stock` that `changes` holds, and what all of them change of those.
+fn changed_before(
+    out: &Plan,
+    claims: &Claims,
+    cars: &[Vec<Vec<Car>>],
+    (stock, changes): (&ModelName, Aspects),
+    here: At,
+) -> Option<(At, Aspects)> {
+    let mut first = None;
+    let mut both = Aspects::NONE;
+    let kept = claims.models.get(stock)?.iter().map(|&i| out.kept[i]);
+    for k in kept.filter(|k| k.pack != here.pack) {
+        let theirs = changes_of(&cars[k.pack][k.component], stock).and(changes);
+        if !theirs.is_empty() {
+            first = first.or(Some(k));
+            both = both.or(theirs);
+        }
+    }
+    first.map(|k| (k, both))
+}
+
+/// The cars of component `here` without the byte ranges of the parts components of other packs
+/// kept before change too, and what is left out of each car: when only its ranges change those
+/// parts (not what its reader tells besides, `own`), each range tells what it changes
+/// ([`Range::changes`]) and some of it is left. A range of several parts goes when one of them
+/// does. `None` when it is not so, or when nothing of it is changed before: it loads whole or
+/// clashes as a whole.
+fn range_drops(
+    out: &Plan,
+    claims: &Claims,
+    cars: &[Vec<Vec<Car>>],
+    own: Aspects,
+    here: At,
+) -> Option<(Vec<Car>, Vec<Dropped>)> {
+    let mine = &cars[here.pack][here.component];
+    if own == Aspects::ALL || mine.iter().all(|c| c.raw.is_empty()) {
+        return None;
+    }
+    let mut dropped = Vec::new();
+    let mut gone = Aspects::NONE;
+    for c in mine {
+        let Kind::Replace { stock } = &c.kind else {
+            continue;
+        };
+        let Some((kept, both)) = changed_before(out, claims, cars, (stock, c.changes), here) else {
+            continue;
+        };
+        if !both.and(own).is_empty() {
+            return None;
+        }
+        gone = gone.or(both);
+        let ranges = (mine.iter().flat_map(|x| &x.raw))
+            .filter(|r| !r.changes().and(both).is_empty())
+            .cloned()
+            .collect();
+        dropped.push(Dropped {
+            at: here,
+            stock: stock.clone(),
+            aspects: Some(both),
+            kept,
+            ranges,
+        });
+    }
+    let mut rest = mine.clone();
+    for c in &mut rest {
+        c.raw.retain(|r| r.changes().and(gone).is_empty());
+    }
+    let left = Range::all_changes(rest.iter().flat_map(|x| &x.raw), own);
+    if dropped.is_empty() || left.is_empty() {
+        return None;
+    }
+    for c in &mut rest {
+        c.changes = left;
+    }
+    Some((rest, dropped))
+}
+
 /// What of the cars of `mine` (component `here`) components of other packs kept before change too,
 /// when `mine` only replaces models with files (no bytes, no records), so each car, or its models
 /// ([`SEPARATE`]), can go alone: the rest still loads. A car whose reader tells what it changes
@@ -383,25 +466,9 @@ fn drops(
         let Kind::Replace { stock } = &c.kind else {
             continue;
         };
-        let Some(kept) = claims.models.get(stock) else {
+        let Some((kept, both)) = changed_before(out, claims, cars, (stock, c.changes), here) else {
             continue;
         };
-        // the first kept component of another pack that changes a part of it, and what all of
-        // them change of it
-        let mut first = None;
-        let mut both = Aspects::NONE;
-        for k in kept
-            .iter()
-            .map(|&i| out.kept[i])
-            .filter(|k| k.pack != here.pack)
-        {
-            let theirs = changes_of(&cars[k.pack][k.component], stock).and(c.changes);
-            if !theirs.is_empty() {
-                first = first.or(Some(k));
-                both = both.or(theirs);
-            }
-        }
-        let Some(kept) = first else { continue };
         // a car whose reader does not tell what it changes may have its models elsewhere than
         // in the files named after it (a vicerpf mod's entries, built for the shared files)
         let part = c.changes != Aspects::ALL && both != c.changes && both.within(SEPARATE);
@@ -411,6 +478,7 @@ fn drops(
             stock: stock.clone(),
             aspects: part.then_some(both),
             kept,
+            ranges: Vec::new(),
         });
     }
     (!dropped.is_empty() && whole < mine.len()).then_some(dropped)
@@ -465,16 +533,11 @@ fn consider(
         out.dropped.extend(dropped);
         return;
     }
-    // Only the kept components that claim a car, record or bytes of this one can clash with it.
-    let found = claims.of(mine).into_iter().find_map(|i| {
-        let k = out.kept[i];
-        // Parts of one pack are made to go together.
-        if k.pack == here.pack {
-            return None;
-        }
-        cars[k.pack][k.component].clash(mine).map(|w| (k, w))
-    });
-    if let Some((kept, why)) = found {
+    let less = range_drops(out, claims, cars, comp.changes, here);
+    let mine = less
+        .as_ref()
+        .map_or(mine.as_slice(), |(rest, _)| rest.as_slice());
+    if let Some((kept, why)) = first_clash(out, claims, cars, mine, here) {
         out.clashes.push(Clash {
             kept,
             skipped: here,
@@ -482,8 +545,31 @@ fn consider(
         });
         return;
     }
-    claims.add(mine, out.kept.len());
+    if let Some((rest, dropped)) = less {
+        cars[here.pack][here.component] = rest;
+        out.dropped.extend(dropped);
+    }
+    claims.add(&cars[here.pack][here.component], out.kept.len());
     out.kept.push(here);
+}
+
+/// The first component kept before `here`, of another pack, whose cars clash with `mine`, and
+/// why. Only the kept components that claim a car, record or bytes of these can.
+fn first_clash(
+    out: &Plan,
+    claims: &Claims,
+    cars: &[Vec<Vec<Car>>],
+    mine: &[Car],
+    here: At,
+) -> Option<(At, Why)> {
+    claims.of(mine).into_iter().find_map(|i| {
+        let k = out.kept[i];
+        // Parts of one pack are made to go together.
+        if k.pack == here.pack {
+            return None;
+        }
+        cars[k.pack][k.component].clash(mine).map(|w| (k, w))
+    })
 }
 
 /// Spans of kept ranges ([`span`]) by start, as (end, kept), and the longest.
@@ -560,7 +646,6 @@ mod tests {
     use autoport_ir::ir::{DataRef, Format};
     use autoport_read::model;
     use autoport_read::model::Component;
-    use autoport_read::read;
     use std::path::PathBuf;
     use vicerpf_core::hash::joaat;
 
@@ -574,6 +659,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: Aspects::ALL,
             data: DataRef {
                 path: PathBuf::new(),
                 offset: 0,
@@ -659,7 +745,8 @@ mod tests {
                 at: at(1),
                 stock: "comet7".into(),
                 aspects: None,
-                kept: at(0)
+                kept: at(0),
+                ranges: Vec::new(),
             }]
         );
         let left: Vec<&str> = p.cars(at(1)).iter().map(|c| c.id.as_str()).collect();
@@ -684,9 +771,9 @@ mod tests {
         };
         let mut models = comp(&["fast"], vec![range(0, 10, true)]);
         let mut sounds = comp(&["fast", "akane"], vec![audio]);
-        // as their readers tell
+        // as their readers tell: their ranges alone
         for c in [&mut models, &mut sounds] {
-            c.changes = read::formats::ranges::changes(&c.ranges);
+            c.changes = Aspects::NONE;
         }
         let packs = vec![pack("a-models", models.clone()), pack("b-sounds", sounds)];
         let p = plan(&packs);
@@ -715,7 +802,7 @@ mod tests {
         only_models.changes = models;
         // fast's models and table rows, and akane's
         let mut more = comp(&["fast", "akane"], Vec::new());
-        more.changes = models.with(Aspect::Tables);
+        more.changes = models.with(Aspect::Handling);
         let packs = vec![
             pack("a-models", only_models.clone()),
             pack("b-more", more),
@@ -729,7 +816,8 @@ mod tests {
                 at: at(1),
                 stock: "fast".into(),
                 aspects: Some(models),
-                kept: at(0)
+                kept: at(0),
+                ranges: Vec::new(),
             }]
         );
         let changes: Vec<(&str, Aspects)> = (p.cars(at(1)).iter())
@@ -738,8 +826,8 @@ mod tests {
         assert_eq!(
             changes,
             [
-                ("fast", Aspects::of(Aspect::Tables)),
-                ("akane", models.with(Aspect::Tables))
+                ("fast", Aspects::of(Aspect::Handling)),
+                ("akane", models.with(Aspect::Handling))
             ]
         );
         assert_eq!(
@@ -757,6 +845,162 @@ mod tests {
         assert!(
             report.contains("left out: `fast` models, also changed by a-models / x, kept"),
             "{report}"
+        );
+    }
+
+    /// A range of `file` at `offset` that the game tells changes `part`.
+    fn part_range(file: &str, offset: u64, part: Aspect) -> Range {
+        Range {
+            file: file.into(),
+            aspects: Aspects::of(part),
+            ..range(offset, 4, true)
+        }
+    }
+
+    /// A component of ranges alone (as the `.dat` readers tell) replacing `fast`.
+    fn ranges_of_fast(ranges: Vec<Range>) -> Component {
+        let mut c = comp(&["fast"], ranges);
+        c.changes = Aspects::NONE;
+        c
+    }
+
+    /// A pack of ranges of `fast`'s models and sound, after one of its models: its model ranges
+    /// are left out and its sound ones load. A later pack of the sound clashes with it (the
+    /// first wins); one of the handling whose bytes overlap the models kept clashes on them.
+    #[test]
+    fn a_pack_of_ranges_loses_only_the_ranges_another_changes_first() {
+        let at = |pack| At { pack, component: 0 };
+        let models = Aspects::of(Aspect::Models);
+        let kept_models = part_range("levels.rpf", 0, Aspect::Models);
+        let its_models = part_range("levels.rpf", 100, Aspect::Models);
+        let sound = part_range("audio.rpf", 0, Aspect::Sound);
+        let packs = vec![
+            pack("a-models", ranges_of_fast(vec![kept_models])),
+            pack(
+                "b-met-sound",
+                ranges_of_fast(vec![its_models.clone(), sound.clone()]),
+            ),
+            pack("c-sound", ranges_of_fast(vec![sound.clone()])),
+            pack(
+                "d-handling",
+                ranges_of_fast(vec![part_range("levels.rpf", 2, Aspect::Handling)]),
+            ),
+        ];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0), at(1)]);
+        assert_eq!(
+            p.dropped,
+            [Dropped {
+                at: at(1),
+                stock: "fast".into(),
+                aspects: Some(models),
+                kept: at(0),
+                ranges: vec![its_models],
+            }]
+        );
+        assert_eq!(p.raw(at(1)).collect::<Vec<_>>(), [&sound]);
+        assert_eq!(p.cars(at(1))[0].changes, Aspects::of(Aspect::Sound));
+        let whys: Vec<(At, Why)> = p.clashes.iter().map(|c| (c.kept, c.why.clone())).collect();
+        assert_eq!(
+            whys,
+            [
+                (
+                    at(1),
+                    Why::SameParts {
+                        model: "fast".into(),
+                        aspects: Aspects::of(Aspect::Sound)
+                    }
+                ),
+                (
+                    at(0),
+                    Why::Bytes {
+                        file: "levels.rpf".into(),
+                        at: 2
+                    }
+                ),
+            ]
+        );
+        let report = crate::report::render(&packs, &p);
+        assert!(
+            report.contains(
+                "left out: `fast` models (1 byte ranges of levels.rpf), also changed by a-models / x, kept"
+            ),
+            "{report}"
+        );
+    }
+
+    /// A range the game does not tell goes with any part another pack changes first; a pack
+    /// whose ranges would all go clashes whole, as does one whose reader tells no parts.
+    #[test]
+    fn untold_ranges_go_with_any_part() {
+        let at = |pack| At { pack, component: 0 };
+        let models = part_range("levels.rpf", 0, Aspect::Models);
+        let untold = range(100, 4, true);
+        let packs = vec![
+            pack("a-models", ranges_of_fast(vec![models])),
+            pack("b-untold", ranges_of_fast(vec![untold.clone()])),
+            pack(
+                "c-all",
+                comp(&["fast"], vec![part_range("audio.rpf", 0, Aspect::Sound)]),
+            ),
+        ];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0)]);
+        assert_eq!(p.clashes.len(), 2);
+        assert_eq!(
+            p.clashes[0].why,
+            Why::SameParts {
+                model: "fast".into(),
+                aspects: Aspects::of(Aspect::Models)
+            }
+        );
+        assert_eq!(
+            p.clashes[1].why,
+            Why::SameParts {
+                model: "fast".into(),
+                aspects: Aspects::of(Aspect::Models)
+            }
+        );
+        assert!(p.dropped.is_empty());
+    }
+
+    /// Two packs of ranges of one car's handling and of its catalogue both load; a third of its
+    /// handling clashes with the first.
+    #[test]
+    fn handling_and_catalogue_of_one_car_both_load() {
+        let at = |pack| At { pack, component: 0 };
+        let handling = Range {
+            table: true,
+            ..part_range("data.rpf", 0, Aspect::Handling)
+        };
+        let catalogue = Range {
+            table: true,
+            ..part_range("packs.rpf", 0, Aspect::Catalogue)
+        };
+        let packs = vec![
+            pack("a-handling", ranges_of_fast(vec![handling.clone()])),
+            pack("b-catalogue", ranges_of_fast(vec![catalogue])),
+            pack(
+                "c-handling",
+                ranges_of_fast(vec![Range {
+                    offset: 8,
+                    ..handling
+                }]),
+            ),
+        ];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0), at(1)]);
+        assert!(p.dropped.is_empty());
+        assert_eq!(
+            p.clashes,
+            [Clash {
+                kept: at(0),
+                skipped: at(2),
+                why: Why::SameParts {
+                    model: "fast".into(),
+                    aspects: Aspects::of(Aspect::Handling)
+                },
+            }]
         );
     }
 

@@ -4,6 +4,8 @@
 use std::fmt;
 use std::path::PathBuf;
 
+use super::Aspects;
+
 /// The layouts car packs ship in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[non_exhaustive]
@@ -156,11 +158,36 @@ pub struct Range {
     /// ranges don't clash: the table is merged (`write::tables`). Set from the game
     /// before planning (`load::mark_tables`).
     pub table: bool,
+    /// What of a car the entry its bytes fall in holds (its models, its handling rows, ...), as
+    /// the game tells before planning (`load::mark_tables`): [`Aspects::ALL`] until then.
+    pub aspects: Aspects,
 }
 
 impl Range {
     #[must_use]
     pub fn end(&self) -> u64 {
         self.offset.saturating_add(self.len)
+    }
+
+    /// What of a car its bytes may change: what the entry they fall in holds, of what its game
+    /// file may hold ([`Aspects::in_file`]). Two packs replacing one car clash on it only
+    /// when both change the same part of it (`plan.rs`).
+    #[must_use]
+    pub fn changes(&self) -> Aspects {
+        let told = self.aspects.and(Aspects::in_file(&self.file));
+        if told.is_empty() {
+            Aspects::in_file(&self.file)
+        } else {
+            told
+        }
+    }
+
+    /// What the ranges `ranges` change ([`Self::changes`]), with `besides`.
+    #[must_use]
+    pub fn all_changes<'a>(
+        ranges: impl IntoIterator<Item = &'a Self>,
+        besides: Aspects,
+    ) -> Aspects {
+        (ranges.into_iter()).fold(besides, |a, r| a.or(r.changes()))
     }
 }

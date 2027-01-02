@@ -12,7 +12,7 @@ use autoport_ir::files::{Files, Memory};
 use autoport_ir::game::{Archives, EXE, open_archive};
 use autoport_ir::hash::name_hash;
 use autoport_ir::ir::parts::SCREENS;
-use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::ir::{Aspects, DataRef, Range};
 use autoport_write::write::carcopy::Game;
 use autoport_write::write::catalogue::NAME as CATALOGUE;
 use autoport_write::write::gameconfig::{NAME as GAMECONFIG, VEHICLE_POOL, checksum};
@@ -440,6 +440,7 @@ pub fn table_ranges(
             new_sha256: None,
             file_stock: None,
             table: true,
+            aspects: Aspects::ALL,
             data: DataRef {
                 path,
                 offset: 0,

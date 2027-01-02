@@ -16,6 +16,7 @@ use autoport_ir::game::Archives;
 use autoport_ir::hash::name_hash;
 use autoport_ir::text;
 use autoport_testkit::fixture;
+use autoport_write::write::catalogue;
 use autoport_write::write::rebuild::Rebuild as _;
 
 /// The test game's model of `fast` that range packs change, in `levels.rpf`.
@@ -101,32 +102,53 @@ pub(super) fn two_cars(host: &Memory, game: &Path) {
 /// hazey's `AUTOPAK1` `car.dat` of ranges of `levels.rpf`.
 pub(super) fn autopak(host: &Memory, game: &Path) {
     let runs = patches(host, game, (LEVELS, MODEL), &[(2, 0x33)]);
-    let size = host.get(&game.join(LEVELS)).unwrap().len();
+    let v = autopak_dat(
+        host,
+        game,
+        ["Fast GT", "Fast", "fast"],
+        &[(LEVELS, runs.as_slice())],
+    );
+    let files = cars().join("autopak").join("files");
+    host.put(&files.join("car.dat"), v);
+    host.put(&files.join("mod.ps1"), "# writes car.dat into levels.rpf\n");
+}
+
+/// An `AUTOPAK1` file named `names` (its name, car and spawn name) of the runs of each game file.
+fn autopak_dat(
+    host: &Memory,
+    game: &Path,
+    names: [&str; 3],
+    files: &[(&str, &[Patch])],
+) -> Vec<u8> {
     let text = |v: &mut Vec<u8>, t: &str| {
         v.extend(i32::try_from(t.len()).unwrap().to_le_bytes());
         v.extend(t.as_bytes());
     };
     let mut v = b"AUTOPAK1".to_vec();
-    text(&mut v, "Fast GT");
-    text(&mut v, "Fast");
-    text(&mut v, "fast");
-    v.extend(1i32.to_le_bytes());
-    text(&mut v, LEVELS);
-    v.extend(i64::try_from(size).unwrap().to_le_bytes());
-    v.extend(i32::try_from(runs.len()).unwrap().to_le_bytes());
-    for p in &runs {
-        v.extend(0i32.to_le_bytes());
-        v.extend(i64::try_from(p.at).unwrap().to_le_bytes());
-        v.extend(i32::try_from(p.new.len()).unwrap().to_le_bytes());
-        v.extend(sha(&p.old));
-        v.extend(sha(&p.new));
-        v.extend(&p.new);
+    for n in names {
+        text(&mut v, n);
+    }
+    v.extend(i32::try_from(files.len()).unwrap().to_le_bytes());
+    for (file, _) in files {
+        let size = host.get(&game.join(file)).unwrap().len();
+        text(&mut v, file);
+        v.extend(i64::try_from(size).unwrap().to_le_bytes());
+    }
+    let count: usize = files.iter().map(|(_, runs)| runs.len()).sum();
+    v.extend(i32::try_from(count).unwrap().to_le_bytes());
+    for (i, (_, runs)) in files.iter().enumerate() {
+        for p in *runs {
+            v.extend(i32::try_from(i).unwrap().to_le_bytes());
+            v.extend(i64::try_from(p.at).unwrap().to_le_bytes());
+            v.extend(i32::try_from(p.new.len()).unwrap().to_le_bytes());
+            v.extend(sha(&p.old));
+            v.extend(sha(&p.new));
+            v.extend(&p.new);
+        }
     }
     let all = sha(&v);
     v.extend(all);
-    let files = cars().join("autopak").join("files");
-    host.put(&files.join("car.dat"), v);
-    host.put(&files.join("mod.ps1"), "# writes car.dat into levels.rpf\n");
+    v
 }
 
 /// RDTK's XOR deltas: one described by its installer script, one by a JSON manifest.
@@ -440,6 +462,41 @@ pub(super) fn sound_and_models(host: &Memory, game: &Path) {
         &pack.join("install.ps1"),
         "# engine sounds of the Fast (spawn name: fast) and the Akane\nWrite-Patch engine.dat audio\n",
     );
+}
+
+/// A pack of ranges of `fast`'s models and its sound after Kagasaki's of its models, in hazey's
+/// `AUTOPAK1` (as his MET SOUND packs ship a car's model and engine sound together): its ranges of
+/// the models are left out, logged, and those of the sound load.
+pub(super) fn met_sound(host: &Memory, game: &Path) {
+    kagasaki(host, game);
+    let models = patches(host, game, (LEVELS, MODEL), &[(6, 0x77)]);
+    let sound = patches(host, game, ("audio.rpf", fixture::REL), &[ENGINE_BYTE]);
+    let v = autopak_dat(
+        host,
+        game,
+        ["Fast MET SOUND", "Fast", "fast"],
+        &[(LEVELS, models.as_slice()), ("audio.rpf", sound.as_slice())],
+    );
+    let files = cars().join("metsound").join("files");
+    host.put(&files.join("car.dat"), v);
+    host.put(
+        &files.join("mod.ps1"),
+        "# writes car.dat into levels.rpf and audio.rpf\n",
+    );
+}
+
+/// Two packs of ranges replacing `fast`, one of its handling row and one of its catalogue record:
+/// each changes a part of it the other does not, so both load.
+pub(super) fn handling_and_catalogue(host: &Memory, game: &Path) {
+    let tables = [
+        ("handling", ("data.rpf", "data/vehiclehandling")),
+        ("catalogue", ("packs.rpf", catalogue::NAME)),
+    ];
+    for (name, at) in tables {
+        let runs = patches(host, game, at, &[(8, 0x01)]);
+        let dat = kagasaki_dat(&runs, &format!("\r\nFast {name} (replaces fast)\r\n"));
+        host.put(&cars().join(format!("fast-{name}")).join("car.dat"), dat);
+    }
 }
 
 /// A sound bank pack whose ranges flip the byte `flip.0` of [`fixture::REL`] by `flip.1`.

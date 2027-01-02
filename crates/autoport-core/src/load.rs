@@ -247,7 +247,9 @@ pub fn rebuild_ranges(
 }
 
 /// Marks the raw ranges of ready components that fall in a table of the game
-/// ([`autoport_ir::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
+/// ([`autoport_ir::ir::Range::table`]), so the plan lets two cars share it, and each range with
+/// what of a car the entry it falls in holds ([`autoport_ir::ir::Range::aspects`]), so the plan
+/// tells its parts apart. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
     let mut tables = match Tables::open(fs, game_dir) {
         Ok(t) => t,
@@ -257,8 +259,8 @@ pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<S
         if c.support != Support::Ready {
             continue;
         }
-        for r in c.ranges.iter_mut().filter(|r| r.raw) {
-            r.table = tables.hold(r);
+        for r in &mut c.ranges {
+            tables.mark(r);
         }
     }
     Vec::new()

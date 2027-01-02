@@ -21,7 +21,7 @@ use autoport_ir::ir::lamps::FILE as PRESETS;
 use autoport_ir::ir::s21::{DIFF_MAGIC, Fragment};
 use autoport_ir::ir::s21car::{GraftFile, Over, Whole};
 use autoport_ir::ir::valet::{Error as ValetError, Found};
-use autoport_ir::ir::{Car, DataRef, FileStock, Format, Range};
+use autoport_ir::ir::{Aspects, Car, DataRef, FileStock, Format, Range};
 use autoport_ir::text::hex64;
 
 type R<T> = Result<T, Error>;
@@ -372,6 +372,7 @@ fn patches_of(
                     sha256: None,
                 }),
                 table: false,
+                aspects: Aspects::ALL,
                 data: DataRef {
                     path: copy.clone(),
                     offset: part.at as u64,

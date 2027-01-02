@@ -12,11 +12,14 @@ use crate::read::formats::ranges::Hashes;
 use crate::read::formats::{patches_txt, ranges, xor_delta};
 use autoport_ir::files::Files;
 use autoport_ir::ir;
-use autoport_ir::ir::{Format, Range};
+use autoport_ir::ir::{Aspects, Format, Range};
 use autoport_ir::text;
 
 /// JSON files bigger than this beside a delta are not read as its manifest.
 const MAX_DELTA_MANIFEST: u64 = 1 << 20;
+/// What a component of the `.dat` formats changes besides its byte ranges: nothing, each range
+/// tells its own ([`Range::changes`]).
+const ONLY_RANGES: Aspects = Aspects::NONE;
 
 pub(super) fn read_patches(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let dir = f.parent().unwrap_or(f);
@@ -139,7 +142,7 @@ fn read_dat_bytes(
                         .iter()
                         .map(|(p, s)| format!("needs {p} of {s} bytes")),
                 );
-                c.changes = ranges::changes(&a.ranges);
+                c.changes = ONLY_RANGES;
                 c.ranges = a.ranges;
                 pack.components.push(c);
             }
@@ -160,7 +163,7 @@ fn read_dat_bytes(
                 if let Some(first) = text::filled_lines(&d.trailer).next() {
                     c.notes.push(first.trim().to_owned());
                 }
-                c.changes = ranges::changes(&d.ranges);
+                c.changes = ONLY_RANGES;
                 c.ranges = d.ranges;
                 pack.components.push(c);
             }
@@ -176,7 +179,7 @@ fn read_dat_bytes(
                     ranges.len(),
                     ranges[0].file
                 ));
-                c.changes = ranges::changes(&ranges);
+                c.changes = ONLY_RANGES;
                 c.ranges = ranges;
                 pack.components.push(c);
             }
@@ -227,6 +230,7 @@ pub(super) fn read_before_after(fs: &dyn Files, pack: &mut Pack, files: &[PathBu
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: Aspects::ALL,
             data: ir::DataRef {
                 path: after.clone(),
                 offset: 0,

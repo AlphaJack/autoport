@@ -7,7 +7,7 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use autoport_ir::ir::{DataRef, FileStock, Range};
+use autoport_ir::ir::{Aspects, DataRef, FileStock, Range};
 use autoport_ir::names::DeltaKey;
 use autoport_ir::text;
 
@@ -66,6 +66,7 @@ fn range(archive: &str, offset: u64, delta: &Path, len: u64) -> Range {
         new_sha256: None,
         file_stock: None,
         table: false,
+        aspects: Aspects::ALL,
         data: DataRef {
             path: delta.to_path_buf(),
             offset: 0,

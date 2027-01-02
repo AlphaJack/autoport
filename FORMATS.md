@@ -1817,19 +1817,33 @@ or the game's change.
 
 Packs load in the order of their names and the first wins a clash (`plan.rs`). Two packs that replace
 one stock car clash only on what both change of it, as their readers tell (`ir/aspect.rs`): its models
-(and their textures), its sound, its table rows, or other files. Byte ranges of `audio.rpf` (the Ducati
-sound pack's `.dat`) change its sound; byte ranges of any other archive may change anything but the
-sound; a `stream` folder (or loose models, Czft's `carloader`) of model files only changes its models;
-hazey's own engine sound adds the sound. A reader that does not tell counts as changing everything. So
-a sound pack and a pack of the car's models both load; two packs of its models do not. Bytes (outside a
-table) and register records clash as before, whatever the parts.
+(and their textures), its sound, its handling, its catalogue (register records and its place on the
+car list), its class sheet rows, its lamps, its labels, its walk, rig, rims and tints items, or other
+files. A reader that does not tell counts as changing everything.
 
-A pack that clashes is set aside whole, but for one that only replaces models with files: a car whose
-every changed part another pack kept before changes too goes from it, and one whose reader tells it
-changes more than its models loses only its models when they are all another pack changes of it; the
-rest loads. The report
-says what it left out: ``left out: `fast`, also replaced by <pack>, kept`` for a whole car,
-``left out: `fast` models, also changed by <pack>, kept`` for its models.
+Byte ranges tell their own part, by the game file and the entry they fall in (`read/tables.rs`, from
+the game before the plan): a range of `audio.rpf` (the Ducati sound pack's `.dat`) changes the sound;
+one in a model or texture entry (`.zft`, `.ztd`, ...) the models; one in the handling table
+(`vehiclehandling`) the handling; one in `lights_and_vehicleinfo` or `vehiclecontent` the catalogue;
+one in a language archive's `global` text table the labels; one in the s21 lists (walk, rig, rims,
+tints, the compact class sheet) their part; one in `am_lights_proxy` the lamps. Any other range of
+another archive may change anything but the sound. A `stream` folder (or loose models, Czft's
+`carloader`) of model files only changes its models; hazey's own engine sound adds the sound. So a
+sound pack and a pack of the car's models both load, as do a pack of its handling and one of its
+catalogue record; two packs of its models do not. Bytes (outside a table) and register records clash
+as before, whatever the parts.
+
+A pack that clashes is set aside whole, but for two kinds. One that only replaces models with files: a
+car whose every changed part another pack kept before changes too goes from it, and one whose reader
+tells it changes more than its models loses only its models when they are all another pack changes of
+it. One whose byte ranges alone change the parts another pack kept before changes (hazey's MET SOUND
+packs: the car's models and its engine sound in one `car.dat`): the ranges of those parts go (a range
+the game does not tell goes with any of them), and the rest loads, unless what is left still clashes
+(its bytes overlap a kept pack's, or its records) or nothing is left. The report says what it left
+out: ``left out: `fast`, also replaced by <pack>, kept`` for a whole car, ``left out: `fast` models,
+also changed by <pack>, kept`` for its models, ``left out: `fast` models (2 byte ranges of
+levels.rpf), also changed by <pack>, kept`` for ranges, which the log also names with the pack's file
+and the reason.
 
 ### Car recipe (`installer/car.json`)
 

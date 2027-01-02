@@ -9,7 +9,7 @@ use crate::model::Component;
 use crate::read::formats::valet;
 use autoport_ir::files::Files;
 use autoport_ir::ir::valet::{Ask, Error as ValetError, FILE as VALET, Found, GLOW};
-use autoport_ir::ir::{Base, Car, Format, Kind, ModelName, Origin, Rows};
+use autoport_ir::ir::{Aspects, Base, Car, Format, Kind, ModelName, Origin, Range, Rows};
 
 /// What vicerpf's `car copy` names after the new car besides the car: its kit and its text code.
 const COPY_NAMES: [&str; 2] = ["_kit", "_name"];
@@ -127,6 +127,13 @@ impl CarOf for Car {
     }
 }
 
+/// What each car of `c` changes: what its reader tells, and what its byte ranges change
+/// ([`Range::changes`]); everything when that is nothing.
+fn changes_of(c: &Component) -> Aspects {
+    let all = Range::all_changes(&c.ranges, c.changes);
+    if all.is_empty() { Aspects::ALL } else { all }
+}
+
 /// Car `id` of component `c`, its rows the game's own, with the component's ranges, texture
 /// needs, records and what it changes.
 fn from_component(id: &str, kind: Kind, c: &Component) -> Car {
@@ -134,7 +141,7 @@ fn from_component(id: &str, kind: Kind, c: &Component) -> Car {
         raw: c.ranges.clone(),
         needs: c.requests.clone(),
         records: c.records.clone(),
-        changes: c.changes,
+        changes: changes_of(c),
         sound: c.sound.as_deref().map(ModelName::new),
         engine: c.engine.clone(),
         handling: Rows::from(Base::Stock),
@@ -222,6 +229,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: Aspects::ALL,
             data: DataRef {
                 path: PathBuf::from("d"),
                 offset: 0,
