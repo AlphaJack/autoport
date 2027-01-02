@@ -15,7 +15,7 @@ use crate::error::FileError;
 use crate::files::Host;
 use crate::ir::s21car::Over;
 use crate::ir::{Car, Format};
-use crate::model::{Component, Pack, Support};
+use crate::model::{Component, CopySource, Pack, Support};
 use crate::read::s21cars::{self as read, Folders};
 use crate::write::carcopy::{self, Edit, Game};
 use crate::write::rebuild;
@@ -61,6 +61,24 @@ pub fn build(
     for pack in packs.iter_mut() {
         let mut added = Vec::new();
         for c in &mut pack.components {
+            if c.format == Format::Lncar && c.support == Support::Ready {
+                let patched = cache
+                    .keyed(Kept::S21, &c.path.to_string_lossy())
+                    .with_extension("patches");
+                let at = Folders {
+                    game: game_dir,
+                    out: &patched,
+                };
+                match lncar_patches(host, c, at) {
+                    Ok(Some(p)) => added.push(p),
+                    Ok(None) => {}
+                    Err(e) => {
+                        log.push(format!("{} / {}: not built: {e}", pack.id, c.label));
+                        c.support = Support::Refused(e.into());
+                    }
+                }
+                continue;
+            }
             if !matches!(c.support, Support::Planned(_)) {
                 continue;
             }
@@ -131,18 +149,44 @@ fn patches(host: &dyn Host, c: &Component, at: Folders<'_>) -> R<Option<Componen
     let Some(p) = read::patches(host, c, at)? else {
         return Ok(None);
     };
+    Ok(Some(patch_component(host, c, Format::S21, at, p)?))
+}
+
+/// The texture patches `p` of car `c` as a component of `format` with their ranges, their bytes
+/// copied to `at.out`.
+fn patch_component(
+    host: &dyn Host,
+    c: &Component,
+    format: Format,
+    at: Folders<'_>,
+    p: read::Patches,
+) -> R<Component> {
     for (copy, bytes) in &p.copies {
         crate::files::write(host, copy, bytes.as_slice())?;
     }
     let mut t = Component::new(
-        Format::S21,
+        format,
         at.out.to_path_buf(),
         format!("{} texture patches", c.label),
     );
     t.ranges = p.ranges;
     t.notes
         .push(format!("{} S21PTCH1 texture patch(es)", p.files));
-    Ok(Some(t))
+    Ok(t)
+}
+
+/// The `LNcarLoader` car `c`'s texture patches (`lncar.json` `patches`, `S21PTCH1` files as an s21
+/// car's), as [`patches`] gives an s21 car's; `None` when it has none. Its car copy is built
+/// already (`copies.rs`).
+fn lncar_patches(host: &dyn Host, c: &Component, at: Folders<'_>) -> R<Option<Component>> {
+    let names = match c.copy.as_ref().map(|k| &k.source) {
+        Some(CopySource::Lncar(car)) => car.patches.as_slice(),
+        _ => return Ok(None),
+    };
+    let Some(p) = read::lncar_patches(host, &c.path, names, at)? else {
+        return Ok(None);
+    };
+    Ok(Some(patch_component(host, c, Format::Lncar, at, p)?))
 }
 
 /// The car's folder `cache/s21/<key>`, built unless it was for the same inputs: (add-on files,
