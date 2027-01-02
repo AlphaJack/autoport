@@ -3,13 +3,11 @@
 //! MVP1, car recipes, ranges, nested VISE packages, ...).
 //!
 //! The input is files separated by `\x1e`, each `name\ncontent`; names are kept to `[A-Za-z0-9._/ -]`.
-#![no_main]
 
 use std::path::{Path, PathBuf};
 
 use autoport_core::cache::Cache;
 use autoport_core::files::Memory;
-use libfuzzer_sys::fuzz_target;
 
 const MAX_FILES: usize = 64;
 
@@ -26,7 +24,7 @@ fn name(raw: &[u8]) -> Option<PathBuf> {
     (!rel.as_os_str().is_empty()).then_some(rel)
 }
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let host = Memory::new();
     let root = Path::new("/packs/pack");
     host.put_dir(root);
@@ -44,4 +42,4 @@ fuzz_target!(|data: &[u8]| {
         Path::new("/packs"),
         Cache(Path::new("/packs/.autoport-cache")),
     );
-});
+}

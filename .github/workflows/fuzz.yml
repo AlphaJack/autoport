@@ -1,17 +1,14 @@
 name: Fuzz
 
-# A fuzz campaign over the readers of untrusted input (`fuzz/`), run by hand only: never on push
-# or pull request, so CI stays as fast as it was. Crashes, their minimized forms and the grown
-# corpora are uploaded; a crash fails the target's job.
+# A long fuzz campaign over the readers of untrusted input (`fuzz/`, the `all` target), run by hand; CI's `fuzz` job
+# runs the same target for a minute and a half on every push. Crashes, their minimized forms and the grown corpus are
+# uploaded; a crash fails the job.
 on:
   workflow_dispatch:
     inputs:
       seconds:
-        description: Seconds each target runs
-        default: "900"
-      targets:
-        description: Targets, as a JSON list
-        default: '["archive", "folder", "s21", "binary", "text", "audio", "pso", "rpf"]'
+        description: Seconds to fuzz
+        default: "3600"
 
 permissions:
   contents: read
@@ -20,8 +17,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # The targets built once, with the seeds: the tests' string and byte literals.
-  build:
+  fuzz:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -34,39 +30,17 @@ jobs:
           toolchain: nightly
       - name: Install cargo-fuzz
         run: cargo +nightly install cargo-fuzz --locked
-      # The workspace's versions, libfuzzer-sys added.
+      # The workspace's versions, libfuzzer-sys added. The seeds: the tests' string and byte literals.
       - name: Build
         run: |
           cp Cargo.lock fuzz/Cargo.lock
           cargo +nightly fuzz build
-          mkdir -p out/bin
-          find fuzz/target/x86_64-unknown-linux-gnu/release -maxdepth 1 -type f -executable -exec cp {} out/bin/ \;
-          ls -l out/bin
+          mkdir -p bin
+          cp fuzz/target/x86_64-unknown-linux-gnu/release/all fuzz/target/x86_64-unknown-linux-gnu/release/seeds bin/
       - name: Seeds
         run: |
-          python3 -I fuzz/seeds.py . out/seeds
-          out/bin/seeds out/seeds
-          rm out/bin/seeds
-      - name: Upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: fuzz-build
-          path: out
-          retention-days: 3
-          if-no-files-found: error
-
-  fuzz:
-    needs: build
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(inputs.targets) }}
-    steps:
-      - name: Download
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: fuzz-build
+          python3 -I fuzz/seeds.py . seeds
+          bin/seeds seeds
       # Stacks with file and line: the runner's LLVM symbolizer.
       - name: Symbolizer
         run: |
@@ -76,21 +50,12 @@ jobs:
       # Four workers; a crash, timeout or OOM is saved and the run goes on.
       - name: Fuzz
         env:
-          TARGET: ${{ matrix.target }}
-          SECONDS_EACH: ${{ inputs.seconds }}
+          SECONDS_TOTAL: ${{ inputs.seconds }}
           RUST_BACKTRACE: "1"
         run: |
-          chmod +x bin/*
-          case "$TARGET" in
-            archive) max=262144 ;;
-            folder) max=131072 ;;
-            *) max=65536 ;;
-          esac
           mkdir -p corpus artifacts
-          seeds="seeds/$TARGET"
-          mkdir -p "$seeds"
-          "bin/$TARGET" corpus "$seeds" -dict=seeds/fuzz.dict -max_total_time="$SECONDS_EACH" \
-            -max_len="$max" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 -fork=4 \
+          bin/all corpus seeds/all -dict=seeds/fuzz.dict -seed=0 -max_total_time="$SECONDS_TOTAL" \
+            -max_len=262144 -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 -fork=4 \
             -ignore_crashes=1 -ignore_timeouts=1 -ignore_ooms=1 -artifact_prefix=artifacts/ \
             -print_final_stats=1 2>&1 | tail -n 400 || true
       # What a crash prints tells it apart: the first of each panic message or sanitizer report
@@ -98,7 +63,6 @@ jobs:
       - name: Minimize and show
         timeout-minutes: 20
         env:
-          TARGET: ${{ matrix.target }}
           RUST_BACKTRACE: "1"
         run: |
           shopt -s nullglob
@@ -107,7 +71,7 @@ jobs:
           kinds=0
           for f in artifacts/crash-* artifacts/oom-* artifacts/timeout-* artifacts/slow-unit-*; do
             found=1
-            out=$(timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "$f" 2>&1 || true)
+            out=$(timeout 30 bin/all -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "$f" 2>&1 || true)
             # the panic's place, else the first frame in the workspace's crates
             key=$(grep -m1 -oE "panicked at [^ ]+" <<< "$out" || grep -m1 -oE "crates/[^ ]+:[0-9]+" <<< "$out" || true)
             key="$(basename "$f" | cut -d- -f1) ${key:-unknown}"
@@ -117,12 +81,12 @@ jobs:
             [ "$kinds" -gt 12 ] && continue
             name=$(basename "$f")
             echo "::group::$name: $key"
-            timeout 60 "bin/$TARGET" -minimize_crash=1 -max_total_time=30 -rss_limit_mb=2048 -malloc_limit_mb=2048 \
+            timeout 60 bin/all -minimize_crash=1 -max_total_time=30 -rss_limit_mb=2048 -malloc_limit_mb=2048 \
               -timeout=10 -exact_artifact_path="artifacts/min-$name" "$f" > /dev/null 2>&1 || true
             [ -f "artifacts/min-$name" ] || cp "$f" "artifacts/min-$name"
             xxd "artifacts/min-$name" | head -n 40
             grep -m1 -A2 "panicked at" <<< "$out" || true
-            timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "artifacts/min-$name" 2>&1 | tail -n 60 || true
+            timeout 30 bin/all -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "artifacts/min-$name" 2>&1 | tail -n 60 || true
             echo "::endgroup::"
           done
           echo "found: $found, kinds: $kinds"
@@ -130,7 +94,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-artifacts-${{ matrix.target }}
+          name: fuzz-artifacts
           path: artifacts
           retention-days: 14
           if-no-files-found: ignore
@@ -138,7 +102,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-corpus-${{ matrix.target }}
+          name: fuzz-corpus
           path: corpus
           retention-days: 14
       - name: Fail on findings

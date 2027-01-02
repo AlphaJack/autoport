@@ -1,11 +1,9 @@
 //! RPF9 archives in the clear (vendored `vicerpf-core`): the header and TOC, then each entry read
 //! and, when it is one, a nested archive opened.
-#![no_main]
 
 use std::path::Path;
 use std::sync::Arc;
 
-use libfuzzer_sys::fuzz_target;
 use vicerpf_core::exe::Exe;
 use vicerpf_core::rpf::{Archive, Source};
 
@@ -24,7 +22,7 @@ impl Source for Bytes {
     }
 }
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let exe = Exe::empty();
     let len = data.len() as u64;
     let src = Arc::new(Bytes(data.to_vec()));
@@ -42,4 +40,4 @@ fuzz_target!(|data: &[u8]| {
             }
         }
     }
-});
+}

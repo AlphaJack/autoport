@@ -2,7 +2,6 @@
 //! `lncar.json` and `cars.json`, OpenSix `.o6mod`/`.o6veh`, `vicerpf-mod.json` and `liste.txt`,
 //! ViceMod manifests, Vehicle Forge packages and updates, car recipes, Hazey sound files,
 //! `ranges.json`, and the scripts some packs name their files in. The first byte picks the reader.
-#![no_main]
 
 use std::path::Path;
 
@@ -11,9 +10,8 @@ use autoport_core::read::formats::{
     byte_ranges, car_json, hazey_sound, lncar, opensix_pack, ranges, valet, valet_lights, vicemod,
     vicerpf, xor_delta,
 };
-use libfuzzer_sys::fuzz_target;
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {
         return;
     };
@@ -91,4 +89,4 @@ fuzz_target!(|data: &[u8]| {
             let _ = xor_delta::from_manifest(t, Path::new("a.delta"), &[0; 64], "levels.rpf");
         }
     }
-});
+}
