@@ -279,21 +279,18 @@ fn flight(bytes: &[u8], out: &mut Read) {
     };
     let forward = modes.get(WorkshopKey::Flying.as_str());
     let vertical = modes.get(WorkshopKey::VerticalFlying.as_str());
-    let mut doors = BTreeMap::new();
     for (k, v) in forward.into_iter().flatten() {
-        let name = HandlingName::of(k);
-        if let Some(path) = name.and_then(workshop::air) {
+        if let Some(path) = HandlingName::of(k).and_then(workshop::air) {
             out.edits.handling.push(HandlingField {
                 record: FLYING,
                 path: path.to_owned(),
                 values: v.clone(),
             });
         }
-        if let Some(n) = name.filter(|n| workshop::gear_door(*n).is_some()) {
-            doors.entry(n).or_insert_with(|| v.clone());
-        }
     }
-    for (k, v) in vertical.into_iter().flatten() {
+    // the forward mode's first
+    let mut doors = BTreeMap::new();
+    for (k, v) in forward.into_iter().chain(vertical).flatten() {
         if let Some(n) = HandlingName::of(k).filter(|n| workshop::gear_door(*n).is_some()) {
             doors.entry(n).or_insert_with(|| v.clone());
         }

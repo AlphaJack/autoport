@@ -7,6 +7,7 @@ use autoport_testkit::catalogue::synthetic;
 use autoport_testkit::forge_update::sample;
 use autoport_testkit::lncar::block;
 use autoport_testkit::unpack::zip;
+use autoport_testkit::workshop;
 use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
@@ -376,7 +377,7 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
 /// another's model over the copy; its wrap and engine sound left out.
 pub(super) fn workshop(host: &Memory, _game: &Path) {
     let mods = cars().join("workshop").join("mods");
-    for (at, bytes) in autoport_testkit::workshop::package("wcar") {
+    for (at, bytes) in workshop::package("wcar") {
         host.put(&mods.join(at), bytes);
     }
 }

@@ -103,7 +103,7 @@ fn hydraulics_vectors_and_the_gearbox() {
     let mut wrong = Read::default();
     let gears = json!({"gearCount": 3.0, "gearRatio.0": -3.0, "gearRatio.1": 3.0});
     super::ground(gears.to_string().as_bytes(), &mut wrong);
-    assert!(wrong.edits.handling.is_empty());
+    assert_eq!(wrong.edits.handling, []);
     assert_eq!(wrong.notes, ["rvr-ground.txt: left out: gearCount"]);
 }
 
