@@ -22,11 +22,6 @@ local QUIET_S = 1.1 -- seconds between two pops
 
 local Audio = require("audio")
 local audio = vise.audio
-if type(audio) ~= "table" or type(audio.engine_bind) ~= "function"
-    or type(Audio.register_model_engine) ~= "function" then
-    vise.log("autoport: engine sound: left out; this VISE has no vise.audio.engine_bind")
-    return
-end
 for model, e in ENGINES do
     if not Audio.register_model_engine(model, {
         loops = e.loops, ref_rpm = e.ref_rpm, volume = e.volume, near = NEAR, far = FAR,
@@ -98,10 +93,6 @@ local function effects()
 end
 
 local with_effects = next(EFFECTS) ~= nil
-if with_effects and type(audio.play) ~= "function" then
-    vise.log("autoport: engine sound: effects left out; this VISE has no vise.audio.play")
-    with_effects = false
-end
 vise.on_tick(function()
     Audio.tick_player_engine()
     if with_effects then

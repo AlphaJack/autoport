@@ -353,15 +353,14 @@ mod tests {
         assert!(out.script.is_none() && out.log.is_empty());
     }
 
-    /// The body reads the tables by the names the writer gives them, and asks VISE what it has.
+    /// The body reads the tables by the names the writer gives them.
     #[test]
-    fn the_body_reads_the_tables_and_checks_what_vise_offers() {
+    fn the_body_reads_the_tables_by_their_names() {
         for name in [
             "for model, e in ENGINES",
             "EFFECTS[\"0x\"",
             "Audio.register_model_engine",
             "Audio.tick_player_engine()",
-            "audio.engine_bind",
             "audio.play",
             "vise.on_tick",
         ] {
