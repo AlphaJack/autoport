@@ -13,7 +13,7 @@
   "cxx": false,
   "requires": ["vise"],
   "abi": "1.6",
-  "hotkeys": "None (VISE Menu: Autoport add-ons page, a row that spawns each add-on)",
+  "hotkeys": "None (VISE Menu: Autoport page, a row that spawns each add-on and each stock car a pack replaces)",
   "notes": "",
   "upstream": "TO SET AT RELEASE",
   "license": "GPL-3.0-only",
