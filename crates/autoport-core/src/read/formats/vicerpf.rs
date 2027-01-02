@@ -377,9 +377,10 @@ pub fn recipe_body(bytes: &[u8]) -> Result<Vec<u8>, Error> {
         return Err(Error::Recipe);
     }
     let size = u64::try_from(i32::from_le_bytes(
-        bytes[MVP1.len()..BODY_AT]
-            .try_into()
-            .map_err(|_| Error::Recipe)?,
+        bytes
+            .get(MVP1.len()..BODY_AT)
+            .and_then(|b| b.try_into().ok())
+            .ok_or(Error::Recipe)?,
     ))
     .map_err(|_| Error::Recipe)?;
     if size > MAX_BODY {
@@ -480,6 +481,11 @@ pub fn car_copy(script: &str) -> Option<(String, String)> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn recipe_body_refuses_a_recipe_cut_in_its_size() {
+        assert!(matches!(recipe_body(b"MVP1\x01"), Err(Error::Recipe)));
+    }
 
     #[test]
     fn manifest_and_liste() {

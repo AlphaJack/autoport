@@ -15,8 +15,9 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 anyhow = "1"
 autoport-core = { path = "../crates/autoport-core" }
-vicerpf-cars = { path = "../crates/vicerpf-cars" }
-vicerpf-core = { path = "../crates/vicerpf-core" }
+vicerpf-cars = { path = "../crates/vicerpf-cars", features = ["fixtures"] }
+# `write` for the seeds' archives (autoport-core asks for it too).
+vicerpf-core = { path = "../crates/vicerpf-core", features = ["write"] }
 
 # Its own workspace: the root one excludes it.
 [workspace]
@@ -77,6 +78,14 @@ bench = false
 [[bin]]
 name = "text"
 path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+# Seeds for `rpf` and `pso` (not a fuzz target).
+[[bin]]
+name = "seeds"
+path = "seeds.rs"
 test = false
 doc = false
 bench = false

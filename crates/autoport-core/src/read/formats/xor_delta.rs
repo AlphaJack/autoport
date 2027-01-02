@@ -213,7 +213,11 @@ pub fn archive_of(script: &str) -> Option<String> {
     let lower = script.to_ascii_lowercase();
     let mut counts: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
     for (at, _) in lower.match_indices(RPF) {
-        let start = lower[..at].rfind(text::ends_name).map_or(0, |i| i + 1);
+        // past the character that ends the name, which may be more than one byte
+        let start = lower[..at]
+            .char_indices()
+            .rfind(|&(_, c)| text::ends_name(c))
+            .map_or(0, |(i, c)| i + c.len_utf8());
         if start < at {
             *counts
                 .entry(lower[start..at + RPF.len()].to_owned())
@@ -229,6 +233,12 @@ pub fn archive_of(script: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archive_of_passes_a_name_after_a_wide_character() {
+        assert_eq!(archive_of("\u{e9}a.rpf").as_deref(), Some("a.rpf"));
+        assert_eq!(archive_of("\u{e9}.rpf"), None);
+    }
 
     fn h(b: &[u8]) -> String {
         text::hex_text(&Sha256::digest(b))
