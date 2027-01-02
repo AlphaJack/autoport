@@ -16,10 +16,11 @@ local addon: { [string]: boolean } = {}
 local wanted: string? = nil
 local order: { model: string, phase: string, waited: number }? = nil
 
-local function row(id: string, name: string, about: string)
+-- A row "<name> (<pack>)" that spawns the car.
+local function row(id: string, name: string, pack: string)
     local model = vise.mm3_64(id)
     by_hash[model] = id
-    page:add_action("spawn_" .. id, name, about, function()
+    page:add_action("spawn_" .. id, name .. " (" .. pack .. ")", "Spawn " .. name, function()
         wanted = model
     end)
 end
@@ -27,9 +28,16 @@ for _, a in ADDONS do
     addon[a.id] = true
     row(a.id, a.name, a.pack)
 end
+-- Between the add-ons and the replaced stock cars, a row that does nothing: script pages have no
+-- separator row in VISE Menu.
+local separated = #ADDONS == 0
 for _, r in REPLACED do
     if not addon[r.id] then
-        row(r.id, r.id, "replaced by " .. r.pack)
+        if not separated then
+            page:add_action("separator", "----------", "", function() end)
+            separated = true
+        end
+        row(r.id, r.id, r.pack)
     end
 end
 bridge:sync(true)
