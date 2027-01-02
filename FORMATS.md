@@ -445,7 +445,7 @@ A car is `mods/<car>/s21car.json`:
   "register": "...", "parts": [ { "kind": "models", "path": "golfgti.s21models" } ] }
 ```
 
-- `name`/`like`/`archive` are 64-bit name keys (`crates/autoport-core/src/hash.rs`).
+- `name`/`like`/`archive` are 64-bit name keys (`crates/autoport-ir/src/hash.rs`).
 - `ty`: 3 model (`.zft`), 2 part model (`.zdr`), 11 table (`packs.rpf`), 17 ray-tracing data.
 - A graft may leave out `ty`/`like` and take its bytes `from` another entry (`from_archive`).
 - The files a car ships, and what Autoport makes of them (checked on zVipeer's Gol G4 1.2 and
@@ -534,7 +534,7 @@ a value cut at `;`. A player's `mods/<car>.ini` goes before the car's `[gauges] 
 Without `[car] code` (the car's 64-bit name code) Valet leaves the car alone, and so does Autoport.
 Valet reads it from a car folder only, not from a car packed in its DLL.
 
-`crates/autoport-core/src/read/formats/valet.rs` reads it; `write/valet.rs` puts what is data in the
+`crates/autoport-read/src/read/formats/valet.rs` reads it; `write/valet.rs` puts what is data in the
 car's rows, with the s21 car's own:
 
 | Section | What Valet does | Autoport |
@@ -683,7 +683,7 @@ tried in the game.
 
 #### Built at start (s21build)
 
-`crates/autoport-core/src/write/s21build.rs` ports s21carloader 1.3's builder (`src/builder/`, MIT,
+`crates/autoport-write/src/write/s21build.rs` ports s21carloader 1.3's builder (`src/builder/`, MIT,
 THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and shared lists (`vc.rs`).
 `crates/autoport-core/src/load/s21cars.rs` builds every s21 car (folder or DLL) at start into
 `cache/s21/<key>` and stages it like a car copy:
@@ -854,7 +854,7 @@ raises that room as the game starts") and Pack 2 1.5 ("waits for VISE") name tho
 vise-vfs takes a `stream/` file as one game entry: `0x<16 hex digits>` is its number, any other name
 the name hash of its stem; of two files of one entry and type it keeps the first by path
 (`stream_index.hpp`, "stem collision"), whatever the packs' order. Autoport stages one per entry
-(`crates/autoport-core/src/write/entries.rs`): its own shared tables (`_shared`, `_tables`) first,
+(`crates/autoport-write/src/write/entries.rs`): its own shared tables (`_shared`, `_tables`) first,
 then the packs in load order; each other copy is left out and logged. Vehicle catalogues are all
 read as above; of those that change the game's records the first stays and the others are left out.
 Whole copies are not merged: the Golf R Mk7.5 ships `common_vehicle`, `lights_and_vehicleinfo` and `vehicles_cars_compact` grown
@@ -1029,7 +1029,7 @@ they are staged as files (Windows), one file per path holds every kept pack's ra
 higher priority pack's winning where two overlap (the log says where; `write/overlay.rs`).
 
 `game_common.dat581.rel` (type 581) is laid out as vicerpf reads audio settings
-(`src/audiosettings.rs`, `crates/autoport-core/src/audio.rs`); 1.0.2.1's reads to its last byte and
+(`src/audiosettings.rs`, `crates/autoport-ir/src/audio.rs`); 1.0.2.1's reads to its last byte and
 writes back the same bytes. After the type: the objects' data (a word `045a88ea`, then the objects,
 each starting with its type, a byte), the groups, a part of 4 bytes not read, an index of the
 objects by the `joaat` of their name (`{u32 key, u32 offset}`) and one by their 64-bit name hash
@@ -1105,7 +1105,7 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
 - **Hook**, only for the new models the merged file does not hold (no game folder known, the
   game's file not read, a donor with no type 9 object of its name, the file not written): the
   hosts set the donor's sound in the game's memory, as Hazey's `hazeyloader.dll` does
-  (`crates/autoport-core/src/sound.rs`, after its `loader/source/hazeyloader.c`). With every new
+  (`crates/autoport-runtime/src/sound.rs`, after its `loader/source/hazeyloader.c`). With every new
   model in the file, no hook is put on. The log's line for a model in the file ends `, from
   audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
   objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
@@ -1251,7 +1251,7 @@ serve the merged register to the game by name, VISE #686), with `vise_table_merg
 `vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
 Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
 `resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
-- `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-core/src/write/ranges.rs`): the raw
+- `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-write/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
   ranges (no game file is staged whole with them). Data files are cut at 64 MiB and named by their
@@ -1275,7 +1275,7 @@ without the donor's texture list; and the copy's sheets (`vehicleinfostr`, `hull
 `handlinginfo`, `lights`) carry the car's own name, so they are not the stock entries' bytes.
 
 `<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
-bytes). How it is written and swapped in: `crates/autoport-core/src/write/package.rs`.
+bytes). How it is written and swapped in: `crates/autoport-write/src/write/package.rs`.
 A pack's own `.ztyp`/`.zcd` (VIda-R34's, the R8's) are registered only by a VISE whose vise-vfs has
 `e8d2627b` (a MapTypesStore request for add-on `.ztyp`/`.zcd`).
 
@@ -1315,7 +1315,7 @@ Two transports in Vehicle Forge `b1e9ac9`:
   = the list's path (`stream_hook.cpp:1050`); VISE's code calls it a private development entry.
 - layered (`layered_startup.py`, `stock_vfs.py` `_mounts`): the set in `mods/stream/addon/` and again
   in `mods/common/sdk_addons/`, and the items added by a `vise.xml_patch.v1` patch. This is what
-  Autoport writes (`crates/autoport-core/src/vise/changeset.rs`). The patch engine parses `mod` and an
+  Autoport writes (`crates/autoport-ir/src/vise/changeset.rs`). The patch engine parses `mod` and an
   op's `path` (`xml_patch_engine.hpp`, `parse_patch_document`, `fill_op`); VISE's guide says `id` and
   `xpath`, which the code does not read.
 
@@ -1455,7 +1455,7 @@ Nested archive `323df7ea46ec4c21` of `packs.rpf`, entry 662, key `6c515f365f7bdf
 - Trailblazer: `Catalogo.pmdelta`, an XOR over the same raw bytes (XOR range delta, above).
 
 The decoded resource (1.0.2.1 values checked on `game/packs.rpf`; what the writer relies on it
-checks at run time, `crates/autoport-core/src/write/catalogue.rs`):
+checks at run time, `crates/autoport-write/src/write/catalogue.rs`):
 
 ```
 +0x10 "0DRP"   +32 u32 root reference   +40 u64 schema   +48 u64 enums   +56 u64 directory
@@ -1671,7 +1671,7 @@ mod with a new car cloned from a stock one: its records under
 file from the donor's `levels.rpf` archive as vehicleclass), patches adding it to `vehiclecontent`
 (`packs.rpf`) and `vehiclehandling` (`data.rpf`), its label in each `data/lang/<language>_final.rpf`,
 and the donor's models renamed. Autoport runs it on the game's own files
-(`crates/autoport-core/src/write/carcopy.rs`). Checked once: for the Leon, all 18 files the installer takes
+(`crates/autoport-write/src/write/carcopy.rs`). Checked once: for the Leon, all 18 files the installer takes
 from `car copy` (`=` and `C` lines) are byte-identical to vicerpf 0.15.0's.
 
 Sources, each made into such a folder at start and cached (`copies.rs`):
@@ -1715,7 +1715,7 @@ Delivery, all in the package:
   `veh_core.zpt`), and `gameconfig`; and the vehicle catalogue (`lights_and_vehicleinfo`): s21 cars'
   records, then each declared car copy's rows cloned from its donor (`catalogue.rs`). Each is `RSC8` exactly when its stock entry is a resource, as
   vise-vfs `a5728c0d` and `53b3ba98` require of raw `.zmt` files.
-- `tables/tables.json` (`vise.table_merge.v1`; `crates/autoport-core/src/ir/vise.rs`) and its data
+- `tables/tables.json` (`vise.table_merge.v1`; `crates/autoport-ir/src/ir/vise.rs`) and its data
   files: the shared tables vise-vfs merges at its start, as rows instead of whole (the cars' names
   for `vehiclecontent`, s21 parts of the models, walk, rig, rims and handling lists, tint items
   ([above](#built-at-start-s21build)), `S21DIFF1` diffs of other stock entries), so another package's rows of the same table join them. vise-vfs serves
@@ -1841,7 +1841,7 @@ path + SHA-256), `ops: i32` x 9 bytes (`i8` source or -1 for new bytes, `i32` of
 new bytes (`i32` length + bytes). Kind 1: a model from one source, with float transforms and its
 engine's triangles re-indexed. Every source is a file of `vicerpf car copy esskey multivia` or
 `car copy sanchez multivia` output. The result is a vicerpf mod adding `multivia`
-(`crates/autoport-core/src/read/formats/mvp1.rs` decodes it, `crates/autoport-core/src/write/multivia.rs`
+(`crates/autoport-read/src/read/formats/mvp1.rs` decodes it, `crates/autoport-write/src/write/multivia.rs`
 builds from it); `--shown` of its `install.ps1` is the shown name.
 The recipe's own SHA-256 checks pass for all 20 files on 1.0.2.1 (dry run).
 2.0.0 (`package.ps1`) also builds from six of the game's part models as they are (the Mammoth parts

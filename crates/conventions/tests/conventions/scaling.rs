@@ -9,8 +9,14 @@ use super::support::{all_sources, is_test, is_test_file};
 
 /// The bench, whose text names each function it measures as `module::function`.
 const BENCH: &str = "crates/autoport-core/benches/scaling.rs";
-/// The sources of the core.
-const CORE: &str = "crates/autoport-core/src/";
+/// The sources of the core, in its crates.
+const CORE: [&str; 5] = [
+    "crates/autoport-core/src/",
+    "crates/autoport-ir/src/",
+    "crates/autoport-read/src/",
+    "crates/autoport-runtime/src/",
+    "crates/autoport-write/src/",
+];
 /// The items of a slice that is the input of a load: `&[Pack]`, `&[Car]`, `&mut [Staged]`.
 const SLICES: [&str; 3] = ["Pack", "Car", "Staged"];
 /// The host's files as the core reads them: `&dyn Files`, `&dyn Host`.
@@ -34,7 +40,8 @@ fn input(ty: &syn::Type) -> bool {
 }
 
 /// The public free functions of one file of the core that take an input of a load, as
-/// `module::function`.
+/// `module::function`. One public only for the core's other crates (`#[doc(hidden)]`) is the core's own, as
+/// `pub(crate)` is.
 struct Readers<'a> {
     module: &'a str,
     found: Vec<String>,
@@ -53,7 +60,11 @@ impl<'ast> Visit<'ast> for Readers<'_> {
             .inputs
             .iter()
             .any(|a| matches!(a, syn::FnArg::Typed(t) if input(&t.ty)));
-        if matches!(f.vis, syn::Visibility::Public(_)) && reads {
+        let hidden = f.attrs.iter().any(|a| {
+            a.path().is_ident("doc")
+                && matches!(&a.meta, syn::Meta::List(l) if l.tokens.to_string() == "hidden")
+        });
+        if matches!(f.vis, syn::Visibility::Public(_)) && reads && !hidden {
             self.found.push(format!("{}::{}", self.module, f.sig.ident));
         }
         visit::visit_item_fn(self, f);
@@ -75,7 +86,7 @@ fn every_load_stage_is_a_bench_path() {
     let sources = all_sources();
     let mut found = Vec::new();
     for (file, text) in &sources {
-        if !file.starts_with(CORE) || is_test_file(file) {
+        if !CORE.iter().any(|c| file.starts_with(c)) || is_test_file(file) {
             continue;
         }
         let module = file.rsplit('/').next().unwrap().trim_end_matches(".rs");

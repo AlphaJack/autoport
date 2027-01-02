@@ -202,7 +202,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== pengvin-mod (PengVIn mod SDK), MIT, vendored in crates/pengvin-mod without its vehicle list, which lives (only) in crates/autoport-core/src/game/vehicles.rs and vehicles/ ==
+== pengvin-mod (PengVIn mod SDK), MIT, vendored in crates/pengvin-mod without its vehicle list, which lives (only) in crates/autoport-ir/src/game/vehicles.rs and vehicles/ ==
 
 MIT License
 
@@ -226,7 +226,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== VISE (https://github.com/letilav0/VISE, 45bc296), MIT: crates/vise-plugin translates part of sdk/include/vise.h; crates/autoport-core/src/write/valet_lamps/ztyp.rs follows scripts/stream-prop/map_types.py (make, _grow_block; at 83b36ecc) ==
+== VISE (https://github.com/letilav0/VISE, 45bc296), MIT: crates/vise-plugin translates part of sdk/include/vise.h; crates/autoport-write/src/write/valet_lamps/ztyp.rs follows scripts/stream-prop/map_types.py (make, _grow_block; at 83b36ecc) ==
 
 MIT License
 
@@ -250,14 +250,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== Vehicle Forge (https://github.com/zexrox/vehicle-forge, b1e9ac9), GPL-3.0: crates/autoport-core/src/write/catalogue.rs ports research/startup_family.py (extend, linked_id), research/late_vehicle_package.py (directory, address, model); crates/autoport-core/src/write/rechunk.rs ports research/metadata_append.py (pad_deflate) ==
+== Vehicle Forge (https://github.com/zexrox/vehicle-forge, b1e9ac9), GPL-3.0: crates/autoport-write/src/write/catalogue.rs ports research/startup_family.py (extend, linked_id), research/late_vehicle_package.py (directory, address, model); crates/autoport-write/src/write/rechunk.rs ports research/metadata_append.py (pad_deflate) ==
 
 Original Vehicle Forge work (c) 2026 zexrox (its AUTHORS.md; upstream contributors in its
 CREDITS.md). Licensed under the GNU General Public License version 3, the licence of Autoport
 itself (LICENSE in this repository holds its text). The port and how it differs are described in
 the module's doc comment.
 
-== s21carloader 1.3 (s21build 6), MIT: crates/autoport-core/src/write/s21build.rs and s21build/ port src/builder/src/main.rs (diff_apply), reg.rs (merge, unify, walk_merge) and vc.rs (merge, psin_append, tints_merge, rig_merge). s21carloader by S21 (MIT) ==
+== s21carloader 1.3 (s21build 6), MIT: crates/autoport-write/src/write/s21build.rs and s21build/ port src/builder/src/main.rs (diff_apply), reg.rs (merge, unify, walk_merge) and vc.rs (merge, psin_append, tints_merge, rig_merge). s21carloader by S21 (MIT) ==
 
 MIT License
 
@@ -295,18 +295,18 @@ Copyright (c) 2026 the ViceNet contributors, pengvin-community-mods 69d6f456); t
 bones from Squeegeeta (https://github.com/b20vsedan-collab/squeegeeta, 446235c), GPL-3.0, the
 licence of Autoport itself.
 
-== Valet (https://github.com/H4zeyaf/Valet, d5a3df0): crates/autoport-core/src/read/formats/valet.rs and crates/autoport-core/src/write/valet.rs follow src/loader/features.c (f_ini, f_setting, f_hex, f_read_car, f_listed, f_roofs, f_check_register, f_dents, f_keep, f_glow_file) and docs/valet-ini.md; crates/autoport-core/src/write/runtime.rs and runtime.luau follow src/loader/dents.h (dn_share) and keep.h for the cars' dents and kept parts; crates/autoport-core/src/write/s21build/glow.rs follows src/loader/features.c (f_points) for the cars' points of light; crates/autoport-core/src/read/formats/valet_lights.rs and crates/autoport-core/src/write/valet_lamps.rs follow src/loader/features.c (f_lights_file, f_made, f_there, f_half, f_whole) for the cars' lamps ==
+== Valet (https://github.com/H4zeyaf/Valet, d5a3df0): crates/autoport-read/src/read/formats/valet.rs and crates/autoport-write/src/write/valet.rs follow src/loader/features.c (f_ini, f_setting, f_hex, f_read_car, f_listed, f_roofs, f_check_register, f_dents, f_keep, f_glow_file) and docs/valet-ini.md; crates/autoport-write/src/write/runtime.rs and runtime.luau follow src/loader/dents.h (dn_share) and keep.h for the cars' dents and kept parts; crates/autoport-write/src/write/s21build/glow.rs follows src/loader/features.c (f_points) for the cars' points of light; crates/autoport-read/src/read/formats/valet_lights.rs and crates/autoport-write/src/write/valet_lamps.rs follow src/loader/features.c (f_lights_file, f_made, f_there, f_half, f_whole) for the cars' lamps ==
 
 By H4zeyaf. The repository has no licence file at that commit.
 
-== Hazey Standalone Cars (https://github.com/RandomNoob402/Hazey-Standalone-Cars, 588805cede0ffebdd9412a49fe0d6d48fad92d8f): crates/autoport-core/src/sound.rs, crates/autoport-vise/src/sound.rs and crates/autoport-pengvin/src/sound.rs follow loader/source/hazeyloader.c (the sound of the added cars: the call redirected, the donor's sound id written) ==
+== Hazey Standalone Cars (https://github.com/RandomNoob402/Hazey-Standalone-Cars, 588805cede0ffebdd9412a49fe0d6d48fad92d8f): crates/autoport-runtime/src/sound.rs, crates/autoport-vise/src/sound.rs and crates/autoport-pengvin/src/sound.rs follow loader/source/hazeyloader.c (the sound of the added cars: the call redirected, the donor's sound id written) ==
 
 By Hazey (RandomNoob402).
 
-== Hazey Car Loader 2.0 (https://github.com/RandomNoob402/Hazey-Car-Loader-2.0, 215a711ade368574b45926164178c18093d15f0b): crates/autoport-core/src/read/formats/hazey_sound.rs and crates/autoport-core/src/read/scan/hazey_sound.rs follow code/app/sound.ps1 (SavePack, TestRPM), code/app/garage.ps1 (SoundOptions, CompleteShifts) and SOUND.txt for the cars' sound packs; crates/autoport-core/src/wav.rs follows code/app/sound.ps1 (CheckWave, ToWave); crates/autoport-core/src/write/engine_sound.rs and engine_sound.luau follow code/app/sound.ps1 (SetAudio) and code/app/effects.luau ==
+== Hazey Car Loader 2.0 (https://github.com/RandomNoob402/Hazey-Car-Loader-2.0, 215a711ade368574b45926164178c18093d15f0b): crates/autoport-read/src/read/formats/hazey_sound.rs and crates/autoport-read/src/read/scan/hazey_sound.rs follow code/app/sound.ps1 (SavePack, TestRPM), code/app/garage.ps1 (SoundOptions, CompleteShifts) and SOUND.txt for the cars' sound packs; crates/autoport-ir/src/wav.rs follows code/app/sound.ps1 (CheckWave, ToWave); crates/autoport-write/src/write/engine_sound.rs and engine_sound.luau follow code/app/sound.ps1 (SetAudio) and code/app/effects.luau ==
 
 By Hazey (RandomNoob402). The repository has no licence file at that commit.
 
-== LNcarLoader (https://github.com/cmury10/LNcarLoader, 446966e97e6c47ce77cdc1a67814ed1b6d7a8b5b): crates/autoport-core/src/sound.rs finds the sound lookup's call by the bytes of src/loader/LNcarLoader.c (k_car_audio) ==
+== LNcarLoader (https://github.com/cmury10/LNcarLoader, 446966e97e6c47ce77cdc1a67814ed1b6d7a8b5b): crates/autoport-runtime/src/sound.rs finds the sound lookup's call by the bytes of src/loader/LNcarLoader.c (k_car_audio) ==
 
 By cmury10.

@@ -1,0 +1,20 @@
+[package]
+name = "autoport-runtime"
+description = "What the hosts patch in the running game: the signature check, the engine sound lookup, other mods' hooks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-ir = { path = "../autoport-ir" }
+# Exact byte searches: the sound lookup's call in the game image.
+memchr = "2.8.4"
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
+# The name hashes of the sound lookup.
+vicerpf-core = { path = "../vicerpf-core", features = ["write"] }

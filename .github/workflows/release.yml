@@ -55,7 +55,7 @@ jobs:
           tool: cargo-nextest
       # The pull request behind the tag passed CI: the tests run here once more, in release, before anything is packed.
       - name: Test
-        run: cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli --cargo-profile release --locked --target x86_64-unknown-linux-gnu
+        run: cargo nextest run -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-io -p autoport-converter -p autoport-cli --cargo-profile release --locked --target x86_64-unknown-linux-gnu
       # The mod and the command line tool in one build: both link glibc, like other PengVIn mods.
       - name: Build the mod and the command line tool
         run: |
@@ -126,7 +126,7 @@ jobs:
       # The pull request behind the tag passed CI: the tests run here once more, in release, before anything is packed.
       # The static C runtime comes from .cargo/config.toml.
       - name: Test
-        run: cargo nextest run -p autoport-core -p autoport-io -p autoport-converter -p autoport-cli -p autoport-vise -p vise-plugin --cargo-profile release --locked --target x86_64-pc-windows-msvc
+        run: cargo nextest run -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-io -p autoport-converter -p autoport-cli -p autoport-vise -p vise-plugin --cargo-profile release --locked --target x86_64-pc-windows-msvc
       - name: Build the plugin and the command line tool
         run: |
           t=x86_64-pc-windows-msvc

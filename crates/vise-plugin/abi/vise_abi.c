@@ -1,7 +1,7 @@
 /* What Autoport's plugin reads of VISE's native plugin ABI (sdk/include/vise.h), on x64.
  *
  * CI's `vise-abi` job compiles this against vise.h of MIN_VISE
- * (crates/autoport-core/src/write/package.rs) and of VISE's latest release: a release that moves or
+ * (crates/autoport-write/src/write/package.rs) and of VISE's latest release: a release that moves or
  * changes one of these fails there. The numbers are the Rust declarations' (crates/vise-plugin);
  * its test `layout_matches_the_header` fails when one of them is missing here.
  */

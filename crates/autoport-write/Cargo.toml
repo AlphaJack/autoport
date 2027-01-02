@@ -1,0 +1,48 @@
+[package]
+name = "autoport-write"
+description = "Writes what the game and its loaders read from the car IR. No readers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-ir = { path = "../autoport-ir" }
+# vicerpf-core's `Source::read_at` returns `anyhow::Result`.
+anyhow = "1.0.105"
+# What `Op::Write` writes: shared, sliced without a copy.
+bytes.workspace = true
+# zlib-compressed game data. Its backend pinned: zlib-rs (see `autoport-read`).
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+# The VISE version a runner names, checked against `MIN_VISE`.
+semver = { version = "1.0.28", default-features = false }
+# JSON that Autoport writes (`vise.mod.json`, `cars-metadata.json`).
+serde_json = "1.0.157"
+# The SHA-256 hashes of what is written.
+sha2 = "0.11.3"
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
+# What a write says, as events.
+tracing.workspace = true
+# Changed table chunks recompressed into their stock room, for Linux hosts without vise-vfs.
+zopfli = { version = "0.8.4", default-features = false, features = ["std", "zlib"] }
+# vicerpf's data files (PSO to XML and back, patches, text tables) and car copy (vendored).
+vicerpf-cars = { path = "../vicerpf-cars" }
+# The game's archives and the keys in its executable; `write` rebuilds a game file whole.
+vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
+
+[features]
+# The test game (`fixture`) and the test helpers other crates' tests build on.
+test-support = ["autoport-ir/test-support", "vicerpf-cars/fixtures", "vicerpf-core/full"]
+
+[dev-dependencies]
+# Tests that write what a reader read, and that stage a load plan's cars.
+autoport-core = { path = "../autoport-core" }
+autoport-read = { path = "../autoport-read", features = ["test-support"] }
+# The test game (`src/fixture.rs`): plaintext archives written by vicerpf, holding vicerpf's test tables.
+vicerpf-cars = { path = "../vicerpf-cars", features = ["fixtures"] }
+vicerpf-core = { path = "../vicerpf-core", features = ["full"] }

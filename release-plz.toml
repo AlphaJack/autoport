@@ -21,10 +21,26 @@ version_group = "autoport"
 git_tag_enable = true
 changelog_update = true
 changelog_path = "CHANGELOG.md"
-changelog_include = ["autoport-core", "autoport-cli", "autoport-vise", "vise-plugin"]
+changelog_include = ["autoport-core", "autoport-ir", "autoport-read", "autoport-runtime", "autoport-write", "autoport-cli", "autoport-vise", "vise-plugin"]
 
 [[package]]
 name = "autoport-core"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-ir"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-read"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-runtime"
+version_group = "autoport"
+
+[[package]]
+name = "autoport-write"
 version_group = "autoport"
 
 [[package]]

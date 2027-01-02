@@ -1,0 +1,48 @@
+[package]
+name = "autoport-read"
+description = "Reads third-party car packs into the car IR. No writers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-ir = { path = "../autoport-ir" }
+# The new bytes of an `installer/car.json`'s changes.
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+# What `Files` reads: shared, sliced without a copy.
+bytes.workspace = true
+# Deflated `.zip` entries (rawzip reads only the container) and zlib-compressed pack data.
+# Its backend pinned: zlib-rs, which flate2 takes over miniz_oxide whenever any crate of the build
+# enables it (the converter does). Unpinned, the plugins and the CLI compressed the same bytes apart.
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+# Exact byte searches: `s21car.json` in a loader.
+memchr = "2.8.4"
+# `.rar` packs.
+rar-reader = "0.1.0"
+# `.zip` packs.
+rawzip = "0.5.3"
+# JSON that packs ship (`s21car.json`, delta manifests).
+serde_json = "1.0.157"
+# `.7z` packs, unpacked with size limits.
+sevenz-rust2 = { version = "0.30.0", default-features = false, features = ["util", "ppmd"] }
+# The SHA-256 hashes packs are checked against.
+sha2 = "0.11.3"
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
+# vicerpf's data files (PSO to XML and back, patches, text tables) and car copy (vendored).
+vicerpf-cars = { path = "../vicerpf-cars" }
+# The game's archives and the keys in its executable.
+vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
+
+[dev-dependencies]
+# The writers and the test game (`autoport_write::fixture`), for tests that read what they write.
+autoport-write = { path = "../autoport-write", features = ["test-support"] }
+
+[features]
+# The readers' test helpers, for the writers' and the core's tests.
+test-support = ["autoport-ir/test-support"]

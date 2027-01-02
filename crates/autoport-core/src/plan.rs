@@ -19,8 +19,11 @@ use std::fmt;
 use crate::ir::Range;
 use crate::ir::{Car, Kind, ModelName};
 use crate::model::{Pack, Support};
+use crate::read::cars::CarOf;
 
 pub mod assets;
+#[cfg(test)]
+mod scan_tests;
 
 /// The archive extensions a pack's name is compared without.
 const ARCHIVE_EXTENSIONS: [&str; 3] = ["zip", "7z", "rar"];
@@ -378,12 +381,13 @@ fn drops(out: &Plan, claims: &Claims, mine: &[Car], here: At) -> Option<Vec<Drop
 fn consider(out: &mut Plan, claims: &mut Claims, packs: &[Pack], cars: &[Vec<Vec<Car>>], here: At) {
     let comp = &packs[here.pack].components[here.component];
     match comp.support {
-        Support::Refused(_) => return,
         Support::Planned(_) => {
             out.waiting.push(here);
             return;
         }
         Support::Ready => {}
+        // refused (`Support` is the readers' and open to more)
+        _ => return,
     }
     let mine = &cars[here.pack][here.component];
     if let Some(dropped) = drops(out, claims, mine, here) {
@@ -442,7 +446,8 @@ impl Claims {
             match &car.kind {
                 Kind::Replace { stock } => self.models.entry(stock.clone()).or_default().push(kept),
                 Kind::AddOn { .. } => self.addons.entry(car.id.clone()).or_default().push(kept),
-                Kind::Unnamed => {}
+                // unnamed (`Kind` is the IR's and open to more)
+                _ => {}
             }
             for &n in &car.records {
                 self.records.entry(n).or_default().push(kept);
@@ -465,7 +470,7 @@ impl Claims {
             let named = match &car.kind {
                 Kind::Replace { stock } => self.models.get(stock),
                 Kind::AddOn { .. } => self.addons.get(&car.id),
-                Kind::Unnamed => None,
+                _ => None,
             };
             out.extend(named.into_iter().flatten());
             for n in &car.records {

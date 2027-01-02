@@ -13,7 +13,7 @@ use super::support::is_test;
 /// The parser's crate.
 const PARSER: &str = "roxmltree";
 /// The one module that names it.
-const READER: &str = "crates/autoport-core/src/xml.rs";
+const READER: &str = "crates/autoport-ir/src/xml.rs";
 
 /// The lines that name the parser.
 #[derive(Default)]

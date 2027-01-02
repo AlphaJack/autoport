@@ -32,6 +32,7 @@ use autoport_core::files::Memory;
 use autoport_core::ir::Car;
 use autoport_core::load;
 use autoport_core::plan::{self, assets};
+use autoport_core::read::cars::CarOf;
 use autoport_core::read::unpack;
 use autoport_core::report;
 use autoport_core::session;

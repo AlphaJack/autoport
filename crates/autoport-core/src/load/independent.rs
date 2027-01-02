@@ -9,6 +9,7 @@ use crate::files::Files;
 use crate::ir::catalogue::{Rows, Set, Value};
 use crate::ir::{Car, Format, RowSet, TableRows};
 use crate::model::{Component, Pack};
+use crate::read::cars::CarOf;
 use crate::read::independent::{self as read, SEDAN, STORAGE_LAYOUT, Table};
 use crate::read::scan::independent::{ADDON, badges, boot_plugin, record_name};
 use crate::read::scan::scripts::name_of;

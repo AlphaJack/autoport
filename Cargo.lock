@@ -112,26 +112,19 @@ dependencies = [
 name = "autoport-core"
 version = "0.0.2"
 dependencies = [
- "anyhow",
- "base64",
+ "autoport-ir",
+ "autoport-read",
+ "autoport-runtime",
+ "autoport-write",
  "bench-support",
- "bytes",
  "flate2",
- "hex",
- "memchr",
- "rar-reader",
  "rawzip",
- "roxmltree",
- "semver",
  "serde_json",
- "sevenz-rust2",
  "sha2 0.11.3",
  "thiserror",
  "tracing",
- "tracing-subscriber",
  "vicerpf-cars",
  "vicerpf-core",
- "zopfli",
 ]
 
 [[package]]
@@ -148,6 +141,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "autoport-ir"
+version = "0.0.2"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "hex",
+ "roxmltree",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tracing",
+ "tracing-subscriber",
+ "vicerpf-cars",
+ "vicerpf-core",
+]
+
+[[package]]
 name = "autoport-pengvin"
 version = "0.0.2"
 dependencies = [
@@ -156,6 +166,36 @@ dependencies = [
  "pengvin-mod",
  "serde_json",
  "toml_edit",
+]
+
+[[package]]
+name = "autoport-read"
+version = "0.0.2"
+dependencies = [
+ "autoport-ir",
+ "autoport-write",
+ "base64",
+ "bytes",
+ "flate2",
+ "memchr",
+ "rar-reader",
+ "rawzip",
+ "serde_json",
+ "sevenz-rust2",
+ "sha2 0.11.3",
+ "thiserror",
+ "vicerpf-cars",
+ "vicerpf-core",
+]
+
+[[package]]
+name = "autoport-runtime"
+version = "0.0.2"
+dependencies = [
+ "autoport-ir",
+ "memchr",
+ "thiserror",
+ "vicerpf-core",
 ]
 
 [[package]]
@@ -168,6 +208,26 @@ dependencies = [
  "serde_json",
  "tracing",
  "vise-plugin",
+]
+
+[[package]]
+name = "autoport-write"
+version = "0.0.2"
+dependencies = [
+ "anyhow",
+ "autoport-core",
+ "autoport-ir",
+ "autoport-read",
+ "bytes",
+ "flate2",
+ "semver",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tracing",
+ "vicerpf-cars",
+ "vicerpf-core",
+ "zopfli",
 ]
 
 [[package]]
@@ -1393,15 +1453,15 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "windows-link"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
-
-[[package]]
-name = "windows-link"
 version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+
+[[package]]
+name = "windows-link"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 
 [[package]]
 name = "windows-sys"

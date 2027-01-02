@@ -246,7 +246,14 @@ pub(super) fn independent(host: &Memory, _game: &Path) {
         &addon.join("vsfswk0n1.zmt"),
         b"RSC8 its vehicleinfostr".as_slice(),
     );
-    let content = psin_append(&car_list(), &[crate::write::shared::tests::one_more()]).unwrap();
+    let content = psin_append(
+        &car_list(),
+        &[
+            crate::read::formats::s21::append(&crate::write::shared::tests::one_more_bytes())
+                .unwrap(),
+        ],
+    )
+    .unwrap();
     host.put(&dir.join("vehiclecontent.zmt"), content);
     host.put(&dir.join("vehicles_cars_coupe.zmt"), car_list());
     host.put(

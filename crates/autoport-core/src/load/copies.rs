@@ -15,6 +15,7 @@ use crate::error::FileError;
 use crate::files::Host;
 use crate::ir::{Base, Car, Format, Kind, Origin, Renaming};
 use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
+use crate::read::cars::OriginOf;
 use crate::read::copies::{self as read, NewCars};
 use crate::read::from_game::fresh;
 use crate::write::carcopy::{self, Game};

@@ -63,11 +63,18 @@ pub(crate) fn is_test_file(file: &str) -> bool {
     file.ends_with("tests.rs") || file.split('/').any(|c| c == "tests" || c == "benches")
 }
 
-/// `#[test]` or `#[cfg(test)]`.
+/// `#[test]`, `#[cfg(test)]`, or `#[cfg(any(test, feature = "test-support"))]`: test helpers that other crates' tests
+/// take too.
 pub(crate) fn is_test(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|a| match &a.meta {
         syn::Meta::Path(path) => path.is_ident("test"),
-        syn::Meta::List(list) => list.path.is_ident("cfg") && list.tokens.to_string() == "test",
+        syn::Meta::List(list) => {
+            list.path.is_ident("cfg")
+                && matches!(
+                    list.tokens.to_string().as_str(),
+                    "test" | r#"any (test , feature = "test-support")"#
+                )
+        }
         syn::Meta::NameValue(_) => false,
     })
 }
