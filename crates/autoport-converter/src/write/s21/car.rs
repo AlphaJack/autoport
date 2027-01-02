@@ -26,6 +26,8 @@ use super::words::{h32, h64, le32};
 use super::{Name, Refused, SUFFIXES, u64_at};
 use autoport_core::ir::Renaming;
 
+pub mod package;
+
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
 /// game's `file`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -363,6 +365,75 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
     hits
 }
 
+/// The donor's reflection shape of the model `<donor><suffix>` in the shapes folder `shapes`,
+/// checked to be of the kind a copy takes: no pointer past its `virt` virtual bytes.
+fn shape(
+    g: &mut dyn Game,
+    donor: &str,
+    suffix: &str,
+    virt: usize,
+    shapes: u64,
+) -> Result<Vec<u8>, Refused> {
+    let was = format!("{donor}{suffix}");
+    let at = Entry {
+        file: SHAPES,
+        archive: shapes,
+        entry: h64(&was),
+    };
+    let rt = g.get(at, &format!("{was}'s reflection shape"))?;
+    let far = rt[..virt.min(rt.len())]
+        .as_chunks::<WORD>()
+        .0
+        .iter()
+        .any(|w| {
+            let v = u64::from_le_bytes(*w);
+            (VIRTUAL..PHYSICAL).contains(&v) && v - VIRTUAL >= virt as u64
+        });
+    if far {
+        return Err(Refused::ReflectionKind(donor.to_owned()));
+    }
+    Ok(rt)
+}
+
+/// The donor's paint recipes under the new car's name (else the plain car's), its styles
+/// `renamed`.
+fn car_tints(
+    g: &mut dyn Game,
+    car: Renaming<'_>,
+    renamed: &BTreeMap<u32, String>,
+) -> Result<Vec<u8>, Refused> {
+    let tint_list = Entry {
+        file: COMMON,
+        archive: 0,
+        entry: TINTS,
+    };
+    let recipes = g.get(tint_list, "the game's list of paint recipes")?;
+    let recipes = String::from_utf8_lossy(&recipes);
+    match tints(&recipes, car, renamed)? {
+        Some(t) => Ok(t),
+        None => tints(
+            &recipes,
+            Renaming {
+                donor: PLAIN,
+                name: car.name,
+            },
+            renamed,
+        )?
+        .ok_or(Refused::TintsUnlaid),
+    }
+}
+
+/// The donor's walk row under the new car's name; none when the walk list has no row of it.
+fn car_walk(g: &mut dyn Game, car: Renaming<'_>) -> Result<Option<Vec<u8>>, Refused> {
+    let walks = Entry {
+        file: NAVMESHES,
+        archive: WALK.0,
+        entry: WALK.1,
+    };
+    let walk_list = g.get(walks, "the walk list")?;
+    Ok(walk(&walk_list, car))
+}
+
 /// The add-on `car` in `class`, else the donor's class looked up.
 ///
 /// The car is its name, its donor and its own s21 parts (`ir::s21::parts`), with the converted
@@ -461,23 +532,7 @@ pub fn make(
     }
     for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
         let was = format!("{donor}{s}");
-        let at = Entry {
-            file: SHAPES,
-            archive: shapes,
-            entry: h64(&was),
-        };
-        let rt = g.get(at, &format!("{was}'s reflection shape"))?;
-        let far = rt[..virt.min(rt.len())]
-            .as_chunks::<WORD>()
-            .0
-            .iter()
-            .any(|w| {
-                let v = u64::from_le_bytes(*w);
-                (VIRTUAL..PHYSICAL).contains(&v) && v - VIRTUAL >= virt as u64
-            });
-        if far {
-            return Err(Refused::ReflectionKind(donor.to_owned()));
-        }
+        let rt = shape(g, donor, s, virt, shapes)?;
         let own = h64(&format!("{name}{s}"));
         let path = format!("rt_{own:016x}.s21diff");
         files.insert(path.clone(), diff(Change { old: &rt, now: &rt })?);
@@ -498,29 +553,14 @@ pub fn make(
         format!("{name}.s21models"),
         Sheet::new(&sheet)?.piece(&into, renaming, grain)?,
     );
-    let walks = Entry {
-        file: NAVMESHES,
-        archive: WALK.0,
-        entry: WALK.1,
-    };
-    let walk_list = g.get(walks, "the walk list")?;
-    let walk = walk(&walk_list, renaming);
+    let walk = car_walk(g, renaming)?;
     if let Some(w) = &walk {
         files.insert(format!("{name}.s21walk"), w.clone());
     }
-    let tint_list = Entry {
-        file: COMMON,
-        archive: 0,
-        entry: TINTS,
-    };
-    let recipes = g.get(tint_list, "the game's list of paint recipes")?;
-    let recipes = String::from_utf8_lossy(&recipes);
-    let t = match tints(&recipes, renaming, &id.renamed)? {
-        Some(t) => t,
-        None => tints(&recipes, Renaming { donor: PLAIN, name }, &id.renamed)?
-            .ok_or_else(|| Refused::TintsUnlaid)?,
-    };
-    files.insert(format!("{name}.s21tints"), t);
+    files.insert(
+        format!("{name}.s21tints"),
+        car_tints(g, renaming, &id.renamed)?,
+    );
     let mut kinds = vec![PartKind::Models];
     kinds.extend(walk.is_some().then_some(PartKind::Walk));
     kinds.push(PartKind::Tints);

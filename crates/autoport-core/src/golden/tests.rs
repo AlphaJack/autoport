@@ -119,6 +119,7 @@ golden! {
     opensix_fix: Cars, ranges::opensix_fix;
     vise_package: Cars, ranges::vise_package;
     vise_package_rows: S21, s21::package_rows;
+    vise_convert_addon: Cars, packs::convert_addon;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;
 }

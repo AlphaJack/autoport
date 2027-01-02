@@ -26,6 +26,11 @@ use super::{Base, Car, RowSet, TableId, TableRows};
 use crate::names::PartKind;
 use crate::text::{dot_or_empty, lower_alnum, short_list};
 
+mod entries;
+mod handling;
+pub use entries::{ENTRIES_DIR, ENTRIES_MANIFEST, MAX_ENTRIES, NewEntry, NewKey, entries_manifest};
+pub use handling::{handling_set, with_handling_clone};
+
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
 pub const MANIFEST: &str = "tables.json";

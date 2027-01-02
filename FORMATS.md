@@ -15,7 +15,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 | Format | Vehicle Type | Installation Type | Example | Status |
 |---|---|---|---|---|
-| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
+| [VISE package (`vise.mod.json`, `tables/`, `entries/`)](#vise-packages-in-a-pack-packagesid) (recommended) | Add-on | Declarative | what `autoport convert --type addon` writes ([MODDING.md](MODDING.md)) | 🟢 |
+| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
 | [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
@@ -515,8 +516,8 @@ A car is `mods/<car>/s21car.json`:
 
 #### s21 DLL (`.dll`)
 
-- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert` writes
-  is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
+- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert --type
+  s21-addon` writes is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
 - A car packed in a DLL: its data section holds each file's name followed by its
   bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
   length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
@@ -1100,7 +1101,7 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   is released.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
-  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
+  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert --type s21-addon` writes `"sound"` from the V mod's
   `vehicles.meta` `audioNameHash`), Valet's `[sound] like`, the stock car it is made from or like
   (a car copy's donor, an s21 car's model grafts' `like`), its catalogue rows' donor. Each is logged
   (`<car>: engine sound of <donor> (...)`). The sound id is the donor's name's `joaat`.
