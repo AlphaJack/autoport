@@ -3,7 +3,7 @@
 use autoport_ir::hash::{joaat_exact, name_hash};
 use vicerpf_core::hash::joaat;
 
-use crate::words::{len16, len32, len64, put, put32, put64};
+use crate::words::{len16, len32, len64, put};
 
 /// The row types' tags.
 const APPEARANCE: u32 = 0x5101_9114;
@@ -50,9 +50,13 @@ fn pointer(at: usize) -> u64 {
     (0x5 << 28) | len64(at)
 }
 
-/// A reference into pool number `pool` (1-based), at `offset` in it.
-fn reference(pool: usize, offset: usize) -> u64 {
-    (len64(offset) << 20) | len64(pool)
+/// A pool's number (1-based).
+#[derive(Clone, Copy)]
+struct Pool(usize);
+
+/// A reference into pool `pool`, at `offset` in it.
+fn reference(pool: Pool, offset: usize) -> u64 {
+    (len64(offset) << 20) | len64(pool.0)
 }
 
 /// Fields with a name: (row type, name, offset, type, extra); the others are named 0x100.
@@ -119,17 +123,25 @@ fn appearances() -> Vec<u8> {
     let mut app = Vec::new();
     for (k, fam) in [(0xA1, 0xF1), (0xA2, 0xF1), (0xA3, 0xF2)] {
         let mut r = vec![0u8; 144];
-        put32(&mut r, 8, k);
-        put32(&mut r, 16, fam);
+        put(&mut r, 8, &u32::to_le_bytes(k));
+        put(&mut r, 16, &u32::to_le_bytes(fam));
         // an opaque colour
         r[COLOUR_AT + 3] = 0xFF;
-        put32(&mut r, 20, family_car(fam));
+        put(&mut r, 20, &u32::to_le_bytes(family_car(fam)));
         app.extend(r);
     }
     app
 }
 
-fn presets(id: u64, other: u64) -> Vec<u8> {
+/// The model hashes of the two cars: `donor1` and `other`.
+#[derive(Clone, Copy)]
+struct Models {
+    donor: u64,
+    other: u64,
+}
+
+fn presets(models: Models) -> Vec<u8> {
+    let Models { donor: id, other } = models;
     let mut pre = Vec::new();
     for (k, fam, m, parent) in [
         (0xB1, 0xF1, id, 0),
@@ -137,22 +149,23 @@ fn presets(id: u64, other: u64) -> Vec<u8> {
         (0xB3, 0xF2, other, 0),
     ] {
         let mut r = vec![0u8; 240];
-        put32(&mut r, 8, k);
-        put32(&mut r, 12, fam);
-        put32(&mut r, 16, family_car(fam));
-        put64(&mut r, 24, m);
-        put32(&mut r, 124, parent);
+        put(&mut r, 8, &u32::to_le_bytes(k));
+        put(&mut r, 12, &u32::to_le_bytes(fam));
+        put(&mut r, 16, &u32::to_le_bytes(family_car(fam)));
+        put(&mut r, 24, &u64::to_le_bytes(m));
+        put(&mut r, 124, &u32::to_le_bytes(parent));
         pre.extend(r);
     }
     pre
 }
 
-fn groups(id: u64, other: u64) -> Vec<u8> {
+fn groups(models: Models) -> Vec<u8> {
+    let Models { donor: id, other } = models;
     let mut grp = Vec::new();
     for (fam, m) in [(0xF1, id), (0xF2, other)] {
         let mut r = vec![0u8; 208];
-        put32(&mut r, 8, fam);
-        put64(&mut r, 24, m);
+        put(&mut r, 8, &u32::to_le_bytes(fam));
+        put(&mut r, 24, &u64::to_le_bytes(m));
         grp.extend(r);
     }
     grp
@@ -166,20 +179,20 @@ fn models() -> Vec<u8> {
         (7, vec![(64, 16, 1)]),
     ] {
         let mut r = vec![0u8; 1152];
-        put64(&mut r, 8, reference(2, name_off));
+        put(&mut r, 8, &u64::to_le_bytes(reference(Pool(2), name_off)));
         for (f, off, n) in deps {
-            put32(&mut r, f, n);
-            put32(&mut r, f + 4, n);
-            put64(&mut r, f + 8, reference(3, off));
+            put(&mut r, f, &u32::to_le_bytes(n));
+            put(&mut r, f + 4, &u32::to_le_bytes(n));
+            put(&mut r, f + 8, &u64::to_le_bytes(reference(Pool(3), off)));
         }
-        put32(
+        put(
             &mut r,
             172,
-            family_car(if name_off == 0 { 0xF1 } else { 0 }),
+            &u32::to_le_bytes(family_car(if name_off == 0 { 0xF1 } else { 0 })),
         );
         // `other`'s seat layout
         if name_off != 0 {
-            put32(&mut r, LAYOUT_AT, 0x1A);
+            put(&mut r, LAYOUT_AT, &u32::to_le_bytes(0x1A));
         }
         model.extend(r);
     }
@@ -191,7 +204,7 @@ fn refs() -> Vec<u8> {
     let mut refs = Vec::new();
     for (pool, n, stride) in [(4, 3, 144), (5, 3, 240), (6, 2, 208), (7, 2, 1152)] {
         for k in 0..n {
-            refs.extend(reference(pool, k * stride).to_le_bytes());
+            refs.extend(reference(Pool(pool), k * stride).to_le_bytes());
         }
     }
     refs
@@ -199,15 +212,17 @@ fn refs() -> Vec<u8> {
 
 /// The pools, numbered from 1: refs, strings, keys, appearances, presets, groups, models, a trailer.
 fn pools() -> Vec<(u32, Vec<u8>)> {
-    let id = name_hash("donor1");
-    let other = name_hash("other");
+    let models = Models {
+        donor: name_hash("donor1"),
+        other: name_hash("other"),
+    };
     vec![
         (POOL_REFS, refs()),
         (POOL_STRINGS, b"donor1\0other\0".to_vec()),
         (POOL_HASHES, keys()),
         (APPEARANCE, appearances()),
-        (PRESET, presets(id, other)),
-        (GROUP, groups(id, other)),
+        (PRESET, presets(models)),
+        (GROUP, groups(models)),
         (MODEL, models()),
         (0x1234_5678, vec![7u8; 100]),
     ]
@@ -217,9 +232,9 @@ fn pools() -> Vec<(u32, Vec<u8>)> {
 fn directory(b: &mut Vec<u8>, pools: &[(u32, Vec<u8>)]) -> usize {
     let nrefs = 3 + 3 + 2 + 2;
     let mut root = vec![0u8; 184];
-    put32(&mut root, 40, nrefs);
-    put32(&mut root, 44, nrefs);
-    put64(&mut root, 48, reference(1, 0));
+    put(&mut root, 40, &u32::to_le_bytes(nrefs));
+    put(&mut root, 44, &u32::to_le_bytes(nrefs));
+    put(&mut root, 48, &u64::to_le_bytes(reference(Pool(1), 0)));
     let mut dir_entries = Vec::new();
     for (tag, data) in pools {
         b.resize(align16(b.len()), 0);
@@ -233,9 +248,9 @@ fn directory(b: &mut Vec<u8>, pools: &[(u32, Vec<u8>)]) -> usize {
     b.extend(&root);
     dir_entries.push((ROOT_TAG, root.len(), root_at));
     for (i, (tag, n, at)) in dir_entries.iter().enumerate() {
-        put32(b, dir + 16 * i, *tag);
-        put32(b, dir + 16 * i + 4, len32(*n));
-        put64(b, dir + 16 * i + 8, pointer(*at));
+        put(b, dir + 16 * i, &u32::to_le_bytes(*tag));
+        put(b, dir + 16 * i + 4, &u32::to_le_bytes(len32(*n)));
+        put(b, dir + 16 * i + 8, &u64::to_le_bytes(pointer(*at)));
     }
     dir
 }
@@ -260,9 +275,9 @@ fn schema(b: &mut Vec<u8>) -> (usize, usize) {
             }
         }
         let row = schema + 32 * j;
-        put32(b, row, *tag);
-        put64(b, row + 16, pointer(at));
-        put32(b, row + 24, *size);
+        put(b, row, &u32::to_le_bytes(*tag));
+        put(b, row + 16, &u64::to_le_bytes(pointer(at)));
+        put(b, row + 24, &u32::to_le_bytes(*size));
         put(b, row + 30, &len16(fields.len()).to_le_bytes());
     }
     (schema, types.len())
@@ -279,8 +294,8 @@ fn enums(b: &mut Vec<u8>) -> usize {
             b.extend(w.to_le_bytes());
         }
     }
-    put32(b, enums, CLASS_ENUM);
-    put64(b, enums + 8, pointer(entries));
+    put(b, enums, &u32::to_le_bytes(CLASS_ENUM));
+    put(b, enums + 8, &u64::to_le_bytes(pointer(entries)));
     put(b, enums + 16, &len16(CLASSES.len()).to_le_bytes());
     enums
 }
@@ -297,10 +312,10 @@ pub fn synthetic(tail: usize) -> Vec<u8> {
     let dir = directory(&mut b, &pools);
     let (schema, types) = schema(&mut b);
     let enums = enums(&mut b);
-    put32(&mut b, 32, len32(pools.len() + 1));
-    put64(&mut b, 40, pointer(schema));
-    put64(&mut b, 48, pointer(enums));
-    put64(&mut b, 56, pointer(dir));
+    put(&mut b, 32, &u32::to_le_bytes(len32(pools.len() + 1)));
+    put(&mut b, 40, &u64::to_le_bytes(pointer(schema)));
+    put(&mut b, 48, &u64::to_le_bytes(pointer(enums)));
+    put(&mut b, 56, &u64::to_le_bytes(pointer(dir)));
     put(&mut b, 72, &len16(types).to_le_bytes());
     put(&mut b, 74, &1u16.to_le_bytes());
     put(&mut b, 76, &len16(pools.len() + 1).to_le_bytes());

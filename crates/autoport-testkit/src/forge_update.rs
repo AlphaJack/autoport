@@ -4,6 +4,7 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use autoport_ir::hash::sha256;
+use autoport_ir::names::UpdateKey as Key;
 use autoport_ir::text::hex_text as hex;
 use autoport_read::read::forge::update::FILE;
 use flate2::Compression;
@@ -36,12 +37,26 @@ pub fn rel(parts: &str) -> PathBuf {
     parts.split('/').collect()
 }
 
-fn ini(car: &str, build: &str) -> Vec<u8> {
+/// A package listing: the car and its build.
+struct Listing<'a> {
+    car: &'a str,
+    build: &'a str,
+}
+
+fn ini(listing: &Listing<'_>) -> Vec<u8> {
+    let Listing { car, build } = listing;
     format!("[package]\nname = {car}\ntemplate = fast\nbuild = {build}\n").into_bytes()
 }
 
-/// `old` and `new` XOR'd (the shorter as zeros past its end), zlib'd.
-fn xor_patch(old: &[u8], new: &[u8]) -> Fallible<(Vec<u8>, usize)> {
+/// A file's bytes before and after an update.
+struct Change<'a> {
+    old: &'a [u8],
+    new: &'a [u8],
+}
+
+/// `change`'s old and new bytes XOR'd (the shorter as zeros past its end), zlib'd.
+fn xor_patch(change: &Change<'_>) -> Fallible<(Vec<u8>, usize)> {
+    let &Change { old, new } = change;
     let len = old.len().max(new.len());
     let at = |b: &[u8], i: usize| b.get(i).copied().unwrap_or(0);
     let x: Vec<u8> = (0..len).map(|i| at(old, i) ^ at(new, i)).collect();
@@ -72,16 +87,20 @@ pub fn sample(car: &str, model: fn(&str) -> Vec<u8>) -> Fallible<Sample> {
             json!({"old": hex(&sha256(&old)), "new": hex(&sha256(new.as_deref().unwrap_or(&old)))});
         if let Some(n) = new {
             let payload = format!("payload/{at}");
-            a["payload"] = json!(payload);
+            a[Key::Payload.as_str()] = json!(payload);
             update.push((rel(&payload), n));
         }
         assets.insert(format!("{prefix}/{at}"), a);
         base.push((rel(&format!("package/{at}")), old));
     };
     // the base lists its low model: that one is matched by its listed SHA-256
-    let mut listing = ini(car, "c41");
+    let mut listing = ini(&Listing { car, build: "c41" });
     listing.extend(format!("[files]\n{car}.zft = {}\n", hex(&sha256(&model(car)))).bytes());
-    asset("rvr-package.ini", listing, Some(ini(car, "c69")));
+    asset(
+        "rvr-package.ini",
+        listing,
+        Some(ini(&Listing { car, build: "c69" })),
+    );
     asset(KEPT, b"kept".to_vec(), None);
     for s in ["", "_hi", "_mid"] {
         let name = format!("{car}{s}");
@@ -106,7 +125,10 @@ pub fn sample(car: &str, model: fn(&str) -> Vec<u8>) -> Fallible<Sample> {
         ),
     ];
     for (i, (at_table, old, new)) in tables.into_iter().enumerate() {
-        let (delta, len) = xor_patch(&old, &new)?;
+        let (delta, len) = xor_patch(&Change {
+            old: &old,
+            new: &new,
+        })?;
         let at = format!("patch/{VARIANT}-{i}.xor.z");
         files.insert(
             at_table.to_owned(),

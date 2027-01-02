@@ -22,22 +22,9 @@ pub fn len_i32(n: usize) -> i32 {
 }
 
 /// `n` as a `u64` word.
-#[must_use]
-pub fn len64(n: usize) -> u64 {
-    u64::try_from(n).unwrap_or(u64::MAX)
-}
+pub use autoport_ir::text::len_u64 as len64;
 
 /// `v` written over `b` from `at`.
 pub fn put(b: &mut [u8], at: usize, v: &[u8]) {
     b[at..at + v.len()].copy_from_slice(v);
-}
-
-/// `v` written over `b` from `at`, little-endian.
-pub fn put32(b: &mut [u8], at: usize, v: u32) {
-    put(b, at, &v.to_le_bytes());
-}
-
-/// `v` written over `b` from `at`, little-endian.
-pub fn put64(b: &mut [u8], at: usize, v: u64) {
-    put(b, at, &v.to_le_bytes());
 }

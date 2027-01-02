@@ -2,7 +2,7 @@
 
 use autoport_ir::ir::s21::{Block, Fragment, Place};
 
-use crate::words::{put, put32, put64};
+use crate::words::put;
 
 /// A struct type of the made-up register: 16 bytes, no fields.
 const CAR: u32 = 0xC0C0_0001;
@@ -38,38 +38,38 @@ const REF_SHIFT: u32 = 20;
 pub fn synthetic() -> Vec<u8> {
     let mut d = vec![0u8; PAGE];
     let b = |o: u64| BASE + o;
-    put64(&mut d, ROOT_HEAD_AT, b(0x60));
-    put64(&mut d, SCHEMAS_AT, b(0x200));
-    put64(&mut d, BLOCKS_AT, b(0xe0));
+    put(&mut d, ROOT_HEAD_AT, &u64::to_le_bytes(b(0x60)));
+    put(&mut d, SCHEMAS_AT, &u64::to_le_bytes(b(0x200)));
+    put(&mut d, BLOCKS_AT, &u64::to_le_bytes(b(0xe0)));
     put(&mut d, SCHEMA_COUNT_AT, &2u16.to_le_bytes());
     put(&mut d, BLOCK_COUNT_AT, &3u16.to_le_bytes());
     // root: two records, their list is block 2
-    put32(&mut d, 0x60 + ROOT_COUNT, 2);
-    put32(&mut d, 0x60 + ROOT_CAPACITY, 2);
-    put64(&mut d, 0x60 + ROOT_LIST, 2);
+    put(&mut d, 0x60 + ROOT_COUNT, &u32::to_le_bytes(2));
+    put(&mut d, 0x60 + ROOT_CAPACITY, &u32::to_le_bytes(2));
+    put(&mut d, 0x60 + ROOT_LIST, &u64::to_le_bytes(2));
     // the list: records 0 and 16 of block 3
-    put64(&mut d, 0xa0, 3);
-    put64(&mut d, 0xa8, 3 | 16 << REF_SHIFT);
+    put(&mut d, 0xa0, &u64::to_le_bytes(3));
+    put(&mut d, 0xa8, &u64::to_le_bytes(3 | 16 << REF_SHIFT));
     d[0xc0..0xd0].fill(0x11);
     d[0xd0..0xe0].fill(0x22);
     for (k, (t, n, at)) in [(ROOT, 0x40, 0x60), (REFS, 16, 0xa0), (CAR, 32, 0xc0)]
         .into_iter()
         .enumerate()
     {
-        put32(&mut d, 0xe0 + 16 * k, t);
-        put32(&mut d, 0xe0 + 16 * k + 4, n);
-        put64(&mut d, 0xe0 + 16 * k + 8, b(at));
+        put(&mut d, 0xe0 + 16 * k, &u32::to_le_bytes(t));
+        put(&mut d, 0xe0 + 16 * k + 4, &u32::to_le_bytes(n));
+        put(&mut d, 0xe0 + 16 * k + 8, &u64::to_le_bytes(b(at)));
     }
     // schemas: the root (an array field at 0x28), the car (no fields); fields at 0x240
     for (k, (t, size, fields)) in [(ROOT, 0x40, 1u32), (CAR, 16, 0)].into_iter().enumerate() {
         let row = 0x200 + 32 * k;
-        put32(&mut d, row, t);
-        put64(&mut d, row + SCHEMA_FIELDS, b(0x240));
-        put32(&mut d, row + SCHEMA_SIZE, size);
-        put32(&mut d, row + SCHEMA_FLAGS, fields << 16);
+        put(&mut d, row, &u32::to_le_bytes(t));
+        put(&mut d, row + SCHEMA_FIELDS, &u64::to_le_bytes(b(0x240)));
+        put(&mut d, row + SCHEMA_SIZE, &u32::to_le_bytes(size));
+        put(&mut d, row + SCHEMA_FLAGS, &u32::to_le_bytes(fields << 16));
     }
     for (i, v) in [0x1234, 0x28, ARRAYS, 0].into_iter().enumerate() {
-        put32(&mut d, 0x240 + 4 * i, v);
+        put(&mut d, 0x240 + 4 * i, &u32::to_le_bytes(v));
     }
     d
 }
