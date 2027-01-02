@@ -20,31 +20,11 @@
 [info +0.00s]       in the copy's class file: what the pack sets in manifest.json (lampMoves, wheelSizes, size, shift)
 [info +0.00s]       left out: what the pack sets in manifest.json (makeName, ownWheels, paints)
 [info +0.00s]       not loaded: the package's other items (asi)
-[info +0.00s] package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-ninja; removed 0, disabled [], linked 17, copied 0
 [info +0.00s] mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mine shown Some("Mine") of ninja
 [info +0.00s] ninja [OpenSix package] mine: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	fac2da750491558f69b1a15f843962d3f22cfbd510c139b1aad5495252a4198a
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/ninja_a4597d1a/addon/mine.zft	48	0
-    stream/ninja_a4597d1a/addon/mine.zft.like	5	0
-    stream/ninja_a4597d1a/addon/mine_hi.zft	48	0
-    stream/ninja_a4597d1a/addon/mine_hi.zft.like	8	0
-    stream/ninja_a4597d1a/addon/mine_mid.zft	32	0
-    stream/ninja_a4597d1a/addon/mine_mid.zft.like	9	0
-    stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt	1348	0
-    stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
@@ -67,23 +47,33 @@ packages/autoport/scripts/main.luau 3951 fac2da750491558f69b1a15f843962d3f22cfbd
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 10e46a4b2a7c2638eb38b7adf24f108960dc16f34199a8600de66fef5ada1252
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 121b03bddee45d657920ba3248860124633356151a9a07fd2784b1d9648f92e2
-packages/autoport/stream/ninja_a4597d1a/addon/mine.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
-packages/autoport/stream/ninja_a4597d1a/addon/mine.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/ninja_a4597d1a/addon/mine_hi.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
-packages/autoport/stream/ninja_a4597d1a/addon/mine_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
-packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_hi.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
+packages/autoport-ninja/vise.mod.json 178 6b28af5983ea6aedb9653610485dec234003583a25b973f1ded19799e022f9d7
+    {
+      "description": "8 files of the car pack ninja, converted by Autoport",
+      "id": "autoport-ninja",
+      "load_order": 1,
+      "name": "ninja (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -104,6 +94,8 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-ninja: removed; Autoport writes its packages anew at every start
 [info +0.00s] ninja / Mine: car copy made earlier
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -122,31 +114,11 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 [info +0.00s]       in the copy's class file: what the pack sets in manifest.json (lampMoves, wheelSizes, size, shift)
 [info +0.00s]       left out: what the pack sets in manifest.json (makeName, ownWheels, paints)
 [info +0.00s]       not loaded: the package's other items (asi)
-[info +0.00s] package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-ninja; removed 2, disabled [], linked 17, copied 0
 [info +0.00s] mine: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mine shown Some("Mine") of ninja
 [info +0.00s] ninja [OpenSix package] mine: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	fac2da750491558f69b1a15f843962d3f22cfbd510c139b1aad5495252a4198a
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/ninja_a4597d1a/addon/mine.zft	48	0
-    stream/ninja_a4597d1a/addon/mine.zft.like	5	0
-    stream/ninja_a4597d1a/addon/mine_hi.zft	48	0
-    stream/ninja_a4597d1a/addon/mine_hi.zft.like	8	0
-    stream/ninja_a4597d1a/addon/mine_mid.zft	32	0
-    stream/ninja_a4597d1a/addon/mine_mid.zft.like	9	0
-    stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt	1348	0
-    stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 4e6ab831946ae4c7c48fba8d08341f2264a9a02d0d9b861f30d88a9d34d7f901
@@ -169,23 +141,33 @@ packages/autoport/scripts/main.luau 3951 fac2da750491558f69b1a15f843962d3f22cfbd
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 10e46a4b2a7c2638eb38b7adf24f108960dc16f34199a8600de66fef5ada1252
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 121b03bddee45d657920ba3248860124633356151a9a07fd2784b1d9648f92e2
-packages/autoport/stream/ninja_a4597d1a/addon/mine.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
-packages/autoport/stream/ninja_a4597d1a/addon/mine.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/ninja_a4597d1a/addon/mine_hi.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
-packages/autoport/stream/ninja_a4597d1a/addon/mine_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
-packages/autoport/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_hi.zft 48 c79e0cf3ae824c54fafb112b0f3c55b1c81d6bb6e0cd38e522fd7ee1cd370b46
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_vehicleclass.zmt 1348 a0980e4840fd6a283f593829b97380e483702d570005d594ec2ef6f5ce4678c0
+packages/autoport-ninja/stream/ninja_a4597d1a/addon/mine_vehicleinfo.zmt 1764 16ebdfe71555205260a84e31a07227b5309916a1fc99b3f81d3b4c8b18bed685
+packages/autoport-ninja/vise.mod.json 178 6b28af5983ea6aedb9653610485dec234003583a25b973f1ded19799e022f9d7
+    {
+      "description": "8 files of the car pack ninja, converted by Autoport",
+      "id": "autoport-ninja",
+      "load_order": 1,
+      "name": "ninja (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

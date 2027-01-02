@@ -18,31 +18,11 @@
 [info +0.00s]   [Czft add-on] CZ Car -> loads
 [info +0.00s]       adds: czcar
 [info +0.00s]       cloned from fast
-[info +0.00s] package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-fusion; removed 0, disabled [], linked 17, copied 0
 [info +0.00s] czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on czcar shown Some("CZ Car") of fusion
 [info +0.00s] fusion [Czft] czcar: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	5631135d0e85cab85d425a7faabc6454d783586fd322e9491f94b041968ef8ea
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/fusion_600af2d5/addon/czcar.zft	48	0
-    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
-    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
-    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
@@ -65,23 +45,33 @@ packages/autoport/scripts/main.luau 3955 5631135d0e85cab85d425a7faabc6454d783586
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 d091429445bbac1758d783c07da8da9bb4994527d33982f930422f55704ab019
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
-packages/autoport/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
-packages/autoport/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
-packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
-packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
+packages/autoport-fusion/vise.mod.json 181 31b84f4b37a1469db66a578c9f7e02b00466c00a45121dd37d7ba6ebb0eb11d9
+    {
+      "description": "8 files of the car pack fusion, converted by Autoport",
+      "id": "autoport-fusion",
+      "load_order": 1,
+      "name": "fusion (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -102,6 +92,8 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-fusion: removed; Autoport writes its packages anew at every start
 [info +0.00s] fusion / CZ Car: car copy made earlier
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -117,31 +109,11 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 [info +0.00s]   [Czft add-on] CZ Car -> loads
 [info +0.00s]       adds: czcar
 [info +0.00s]       cloned from fast
-[info +0.00s] package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-fusion; removed 2, disabled [], linked 17, copied 0
 [info +0.00s] czcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on czcar shown Some("CZ Car") of fusion
 [info +0.00s] fusion [Czft] czcar: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	5631135d0e85cab85d425a7faabc6454d783586fd322e9491f94b041968ef8ea
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/fusion_600af2d5/addon/czcar.zft	48	0
-    stream/fusion_600af2d5/addon/czcar.zft.like	5	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_hi.zft.like	8	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft	48	0
-    stream/fusion_600af2d5/addon/czcar_mid.zft.like	9	0
-    stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt	1348	0
-    stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt	1764	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 ce55b99bb0c2ea9334c931f794c557d4c595300c2d029221dbbc5c1bbb517cd2
@@ -164,23 +136,33 @@ packages/autoport/scripts/main.luau 3955 5631135d0e85cab85d425a7faabc6454d783586
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 d091429445bbac1758d783c07da8da9bb4994527d33982f930422f55704ab019
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 9a81fb674891a4ff829c75f189fc77a4859a6d54f4a497a4ae988538a082ba3c
-packages/autoport/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
-packages/autoport/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
-packages/autoport/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
-packages/autoport/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
-packages/autoport/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar.zft 48 42715dd21f7249b4dccdacd76621ce44a1c9564b58391ecc918aa865fd4b486f
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_hi.zft 48 c47b61cc951c7bf5713c90ea0dafabcf4f0ab49fd66b7215ba271c14bb883475
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_mid.zft 48 ea732e5656e2531e1d73446bdaa7c3b89afb9373ab6dfe45f6f1e3947f13c730
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_vehicleclass.zmt 1348 9594f8933291f7fa9ea23526483616af4b7c63ce4dcd5c795c31ec29c939f09e
+packages/autoport-fusion/stream/fusion_600af2d5/addon/czcar_vehicleinfo.zmt 1764 8f19e7a35d1fca80ce45bd730f6c8dc0f74d5ef55d8bc4b62b5f3b7f69293995
+packages/autoport-fusion/vise.mod.json 181 31b84f4b37a1469db66a578c9f7e02b00466c00a45121dd37d7ba6ebb0eb11d9
+    {
+      "description": "8 files of the car pack fusion, converted by Autoport",
+      "id": "autoport-fusion",
+      "load_order": 1,
+      "name": "fusion (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

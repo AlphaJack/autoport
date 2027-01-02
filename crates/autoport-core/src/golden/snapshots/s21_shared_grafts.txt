@@ -7,23 +7,28 @@
 [info +0.00s]   [s21 shared grafts] wheel -> loads
 [info +0.00s]       2 grafts over stock entries, built from the game's own at start
 [info +0.00s]       new_hi.zft: left out, a new entry with no car to add it
-[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-wheel; removed 0, disabled [], linked 2, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/wheel_ade15b7d/fast_hi.zft	32	0
-    stream/wheel_ade15b7d/fast_hi.zft.needs	17	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
-    0f738e5a3d88185b
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-wheel/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-wheel/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
+    0f738e5a3d88185b
+packages/autoport-wheel/vise.mod.json 178 1aff413fee1e1c054574e8405d002532290e2f8cc0170f827f07c3c3fc4a1375
+    {
+      "description": "2 files of the car pack wheel, converted by Autoport",
+      "id": "autoport-wheel",
+      "load_order": 1,
+      "name": "wheel (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -35,29 +40,36 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-wheel: removed; Autoport writes its packages anew at every start
 [info +0.00s] wheel / wheel: s21 shared grafts built earlier (1 files)
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == wheel
 [info +0.00s]   [s21 shared grafts] wheel -> loads
 [info +0.00s]       2 grafts over stock entries, built from the game's own at start
-[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-wheel; removed 2, disabled [], linked 2, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/wheel_ade15b7d/fast_hi.zft	32	0
-    stream/wheel_ade15b7d/fast_hi.zft.needs	17	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
-    0f738e5a3d88185b
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-wheel/stream/wheel_ade15b7d/fast_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-wheel/stream/wheel_ade15b7d/fast_hi.zft.needs 17 1690060f4c3161c152d304b2ffda6894294a516d099de3b4179605e775bc5d4c
+    0f738e5a3d88185b
+packages/autoport-wheel/vise.mod.json 178 1aff413fee1e1c054574e8405d002532290e2f8cc0170f827f07c3c3fc4a1375
+    {
+      "description": "2 files of the car pack wheel, converted by Autoport",
+      "id": "autoport-wheel",
+      "load_order": 1,
+      "name": "wheel (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

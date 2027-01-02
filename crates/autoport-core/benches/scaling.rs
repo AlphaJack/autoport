@@ -93,7 +93,12 @@ fn packs(n: usize) -> Work {
         phase(|| black_box(modshop::files(&cars)))?;
         phase(|| black_box(pack_script::carry(&host, &cars)))?;
         let packages = Path::new(shapes::PACKAGES);
-        phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;
+        phase(|| {
+            black_box(
+                package::write(&host, packages, &files, None, &package::Packs::default()).ok(),
+            )
+        })
+        .flatten()?;
         phase(|| black_box(metadata::render(&plan.listed(&plan.kept))))?;
         phase(|| black_box(report::render(&packs, &plan)))?;
         Some(())

@@ -12,14 +12,8 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 3 files in autoport; removed 0, disabled [], linked 3, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/e98821b012a947f7.bin	462	0
-    ranges/ranges.json	260	0
-    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
 packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e901a39fc9b0fccf4cffeee57b26
     {
@@ -36,11 +30,12 @@ packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e90
     }
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
 packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 1337db3740ee63c4029bd9e7f6f35e14c83356eb542154daf6a5b0298521b17c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "3 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"
@@ -53,6 +48,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
 [info +0.00s] levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
 [info +0.00s] tables shared by cars merged earlier
 [info +0.00s] Autoport: 2 pack(s)
@@ -66,14 +62,8 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 3 files in autoport; removed 1, disabled [], linked 3, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/e98821b012a947f7.bin	462	0
-    ranges/ranges.json	260	0
-    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
 packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e901a39fc9b0fccf4cffeee57b26
     {
@@ -90,11 +80,12 @@ packages/autoport/ranges/ranges.json 260 a4b99ae77b247592739ae4839950d7d460d9e90
     }
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
 packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 1337db3740ee63c4029bd9e7f6f35e14c83356eb542154daf6a5b0298521b17c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "3 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"

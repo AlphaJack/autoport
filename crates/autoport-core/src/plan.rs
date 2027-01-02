@@ -25,28 +25,13 @@ use std::fmt;
 
 use autoport_ir::ir::Range;
 use autoport_ir::ir::{Aspect, Aspects, Car, Kind, ModelName};
+use autoport_ir::vise::without_extension;
 use autoport_read::model::{Pack, Support};
 use autoport_read::read::cars::CarOf;
 
 pub mod assets;
 #[cfg(test)]
 mod scan_tests;
-
-/// The archive extensions a pack's name is compared without.
-const ARCHIVE_EXTENSIONS: [&str; 3] = ["zip", "7z", "rar"];
-
-/// A pack's name without its archive extension (any case), and whether it had one.
-fn without_extension(id: &str) -> (&str, bool) {
-    id.rsplit_once('.')
-        .filter(|(stem, ext)| {
-            !stem.is_empty()
-                && !stem.ends_with('/')
-                && ARCHIVE_EXTENSIONS
-                    .iter()
-                    .any(|a| ext.eq_ignore_ascii_case(a))
-        })
-        .map_or((id, false), |(stem, _)| (stem, true))
-}
 
 /// Pack indexes in load order, the first winning a clash: by name without the archive
 /// extension, lowercase (`_` before letters); on a tie the archive first, as it is usually the

@@ -10,20 +10,26 @@
 [info +0.00s]   [OpenSix Lite car fix] one -> loads
 [info +0.00s]       1 archive entries redirected
 [info +0.00s]       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
-[info +0.00s] package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+[info +0.00s] package: 1 files in autoport, autoport-crx-fix; removed 0, disabled [], linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
-packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-crx-fix/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
+packages/autoport-crx-fix/vise.mod.json 184 3c3d03533d05b1f28ffbd297bbe1df3cb9f6764cd3daf1c6d35c1f42ea6b9de4
+    {
+      "description": "1 files of the car pack crx-fix, converted by Autoport",
+      "id": "autoport-crx-fix",
+      "load_order": 1,
+      "name": "crx-fix (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -35,6 +41,8 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-crx-fix: removed; Autoport writes its packages anew at every start
 [info +0.00s] crx / one: set aside: its car fix crx-fix / one loads in its place
 [info +0.00s] crx-fix / one: 1 redirected entries rebuilt as files
 [info +0.00s] Autoport: 2 pack(s)
@@ -45,20 +53,26 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 [info +0.00s]   [OpenSix Lite car fix] one -> loads
 [info +0.00s]       1 archive entries redirected
 [info +0.00s]       DFX2 edits of levels.o6tail (1 files): built over the OpenSix Lite pack whose data they change
-[info +0.00s] package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 1 files in autoport, autoport-crx-fix; removed 2, disabled [], linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft	32	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
-packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-crx-fix/stream/crx_fix_6891aa1f/0x8fba3a05fb2e622e.zft 32 a917be1e3b942783150388b6b592195ff4f9394a9b8af06edcb4bd7641279c9d
+packages/autoport-crx-fix/vise.mod.json 184 3c3d03533d05b1f28ffbd297bbe1df3cb9f6764cd3daf1c6d35c1f42ea6b9de4
+    {
+      "description": "1 files of the car pack crx-fix, converted by Autoport",
+      "id": "autoport-crx-fix",
+      "load_order": 1,
+      "name": "crx-fix (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

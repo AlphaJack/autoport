@@ -180,7 +180,7 @@ pub fn carry(fs: &dyn Files, cars: &[Car]) -> Carried {
                     out.modules.push((format!("{LIB_DIR}/{name}.luau"), text));
                     names.push(format!("\"{name}\""));
                 }
-                out.files.extend(staged(node));
+                out.files.extend(staged(node, pack));
             }
             Err(why) => out
                 .log
@@ -246,20 +246,23 @@ fn with_view(text: &str, node: &PackScript) -> String {
 }
 
 /// The files `node`'s scripts load, in `assets/<folder>/`, and its props, in
-/// `stream/<folder>/addon/`.
-fn staged(node: &PackScript) -> impl Iterator<Item = Staged> + '_ {
+/// `stream/<folder>/addon/`, in the package of `pack`.
+fn staged<'a>(node: &'a PackScript, pack: &'a str) -> impl Iterator<Item = Staged> + 'a {
     let folder = &node.folder;
     let assets =
         (node.assets.iter()).map(move |n| (format!("{ASSETS_DIR}/{folder}/{}", n.name), n));
     let props = (node.props.iter())
         .map(move |n| (format!("{STREAM_DIR}/{folder}/{ADDON_DIR}/{}", n.name), n));
-    assets.chain(props).filter_map(|(rel, n)| match &n.asset {
-        Asset::File { path, .. } => Some(Staged {
-            src: path.clone(),
-            rel,
-        }),
-        _ => None,
-    })
+    assets
+        .chain(props)
+        .filter_map(move |(rel, n)| match &n.asset {
+            Asset::File { path, .. } => Some(Staged {
+                src: path.clone(),
+                rel,
+                pack: Some(pack.to_owned()),
+            }),
+            _ => None,
+        })
 }
 
 #[cfg(test)]

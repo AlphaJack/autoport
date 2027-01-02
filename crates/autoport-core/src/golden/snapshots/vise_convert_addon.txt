@@ -15,26 +15,9 @@
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
 [info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
-[info +0.00s] package: 14 files in 1 packages; unchanged false, disabled false, linked 14, copied 0
+[info +0.00s] package: 14 files in autoport, autoport-myfast; removed 0, disabled [], linked 14, copied 0
 [info +0.00s] add-on myfa shown None of myfast
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	57649b24a19d124d2c1c9fecebd684aaaa804db4d99ccbb6d2a8c7ff2cca03a0
-    tables/tables.json	346	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/myfast_f3c2d14d/myfa.zft	48	0
-    stream/myfast_f3c2d14d/myfa.zft.like	5	0
-    stream/myfast_f3c2d14d/myfa_hi.zft	48	0
-    stream/myfast_f3c2d14d/myfa_hi.zft.like	8	0
-    stream/myfast_f3c2d14d/myfa_mid.zft	48	0
-    stream/myfast_f3c2d14d/myfa_mid.zft.like	9	0
-    entries/diffs/0-841e9619b834c0b0.s21diff	48	0
-    entries/diffs/1-192d58543a8621e7.s21diff	48	0
-    entries/entries.json	609	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/entries/diffs/0-841e9619b834c0b0.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
 packages/autoport/entries/diffs/1-192d58543a8621e7.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
 packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffaf637e03ef0e3d37eaad7ae8a552
@@ -84,15 +67,6 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3954 57649b24a19d124d2c1c9fecebd684aaaa804db4d99ccbb6d2a8c7ff2cca03a0
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
 packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832377c84107cb45f4940818e402
     {
       "clone": [
@@ -123,12 +97,31 @@ packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832
         "myfa"
       ]
     }
-packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-myfast/vise.mod.json 181 3c216f8665bec3dd4e0ca2f80a2e85543340b562ef8fcfac97e2778dcaa2a4f0
+    {
+      "description": "6 files of the car pack myfast, converted by Autoport",
+      "id": "autoport-myfast",
+      "load_order": 1,
+      "name": "myfast (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -149,6 +142,8 @@ packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fa
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-myfast: removed; Autoport writes its packages anew at every start
 [info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
 [info +0.00s] shared tables: 2 of 2 clone rows of the VISE packages in the packs handed to vise-vfs in tables/tables.json
 [info +0.00s] entries/entries.json: 3 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
@@ -165,26 +160,9 @@ packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fa
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
 [info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
-[info +0.00s] package: 14 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 14 files in autoport, autoport-myfast; removed 2, disabled [], linked 14, copied 0
 [info +0.00s] add-on myfa shown None of myfast
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	57649b24a19d124d2c1c9fecebd684aaaa804db4d99ccbb6d2a8c7ff2cca03a0
-    tables/tables.json	346	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/myfast_f3c2d14d/myfa.zft	48	0
-    stream/myfast_f3c2d14d/myfa.zft.like	5	0
-    stream/myfast_f3c2d14d/myfa_hi.zft	48	0
-    stream/myfast_f3c2d14d/myfa_hi.zft.like	8	0
-    stream/myfast_f3c2d14d/myfa_mid.zft	48	0
-    stream/myfast_f3c2d14d/myfa_mid.zft.like	9	0
-    entries/diffs/0-841e9619b834c0b0.s21diff	48	0
-    entries/diffs/1-192d58543a8621e7.s21diff	48	0
-    entries/entries.json	609	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/entries/diffs/0-841e9619b834c0b0.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
 packages/autoport/entries/diffs/1-192d58543a8621e7.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
 packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffaf637e03ef0e3d37eaad7ae8a552
@@ -234,15 +212,6 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3954 57649b24a19d124d2c1c9fecebd684aaaa804db4d99ccbb6d2a8c7ff2cca03a0
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
-packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
 packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832377c84107cb45f4940818e402
     {
       "clone": [
@@ -273,12 +242,31 @@ packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832
         "myfa"
       ]
     }
-packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport-myfast/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-myfast/vise.mod.json 181 3c216f8665bec3dd4e0ca2f80a2e85543340b562ef8fcfac97e2778dcaa2a4f0
+    {
+      "description": "6 files of the car pack myfast, converted by Autoport",
+      "id": "autoport-myfast",
+      "load_order": 1,
+      "name": "myfast (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

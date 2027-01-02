@@ -339,6 +339,7 @@ fn cached(fs: &dyn Files, dir: &Path, inputs: &str) -> Option<(Merged, Vec<Taken
         out.staged.push(Staged {
             src,
             rel: rel.to_owned(),
+            pack: None,
         });
     }
     for line in read(&format!("{SERVE}.tsv"))?.lines() {
@@ -467,6 +468,7 @@ fn merged(
     let staged = Staged {
         src: path,
         rel: format!("stream/{FOLDER}/{rel}"),
+        pack: None,
     };
     Ok((staged, serve, overlaps))
 }
@@ -567,6 +569,7 @@ mod tests {
             staged: vec![Staged {
                 src: dir.join("0x1.zmt"),
                 rel: format!("stream/{FOLDER}/0x1.zmt"),
+                pack: None,
             }],
             serve: vec![Serve {
                 file: "levels.rpf".into(),

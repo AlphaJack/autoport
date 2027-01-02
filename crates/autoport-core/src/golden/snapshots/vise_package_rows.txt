@@ -19,19 +19,8 @@
 [info +0.00s]       its VISE package's 2 list(s) of rows of the shared tables, 1 stock entry(ies) under new keys, handed to VISE in Autoport's package
 [info +0.00s]   [VISE package] ccc -> loads
 [info +0.00s]       cars/hazey-pack/packages/ccc/tables/tables.json: unknown key 'extra'; left out whole, as vise-vfs rejects it
-[info +0.00s] package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
+[info +0.00s] package: 8 files in autoport; removed 0, disabled [], linked 8, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    tables/diffs/0-eefb18218a97912c.s21diff	52	0
-    tables/register.s21reg	56	0
-    tables/tables.json	385	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    entries/entries.json	233	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/entries/entries.json 233 7107d73b665035f72d560584bfbabfa8f0132949e9bd4863d719744ae9d3188a
     {
       "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
@@ -96,11 +85,12 @@ packages/autoport/tables/tables.json 385 7cd990d2088b52486c0d64553dca70e5dba0486
         "vpa"
       ]
     }
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"
@@ -113,6 +103,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
 [info +0.00s] bbb: diffs[0] 0xeefb18218a97912c: applied after aaa's diff of it, as vise-vfs applies them; where both change a byte, this one's is kept
 [info +0.00s] bbb: clone of the walk as vpa left out; aaa clones that name already, and vise-vfs keeps the earlier package's
 [info +0.00s] bbb: stock entry 0x00000000000000a1 left out; an earlier package gives that key, and vise-vfs keeps the earlier package's
@@ -133,19 +124,8 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s]       its VISE package's 2 list(s) of rows of the shared tables, 1 stock entry(ies) under new keys, handed to VISE in Autoport's package
 [info +0.00s]   [VISE package] ccc -> loads
 [info +0.00s]       cars/hazey-pack/packages/ccc/tables/tables.json: unknown key 'extra'; left out whole, as vise-vfs rejects it
-[info +0.00s] package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 8 files in autoport; removed 1, disabled [], linked 8, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    tables/diffs/0-eefb18218a97912c.s21diff	52	0
-    tables/register.s21reg	56	0
-    tables/tables.json	385	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    entries/entries.json	233	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/entries/entries.json 233 7107d73b665035f72d560584bfbabfa8f0132949e9bd4863d719744ae9d3188a
     {
       "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
@@ -210,11 +190,12 @@ packages/autoport/tables/tables.json 385 7cd990d2088b52486c0d64553dca70e5dba0486
         "vpa"
       ]
     }
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"

@@ -6,20 +6,26 @@
 [info +0.00s]   [VRV1 recipe] Fast-X -> loads
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 chunks of levels.rpf, built at start from the game's own (0 MB of stock data read)
-[info +0.00s] package: 1 files in 1 packages; unchanged false, disabled false, linked 1, copied 0
+[info +0.00s] package: 1 files in autoport, autoport-valoria; removed 0, disabled [], linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/valoria_599a7e96/0x4a547df2f049a617.zft	32	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
-packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-valoria/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
+packages/autoport-valoria/vise.mod.json 184 fb24b309181fded3871ac1b4ee90b199b9d4888a7b2bb77772b03a6bd899826b
+    {
+      "description": "1 files of the car pack valoria, converted by Autoport",
+      "id": "autoport-valoria",
+      "load_order": 1,
+      "name": "valoria (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -31,26 +37,34 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-valoria: removed; Autoport writes its packages anew at every start
 [info +0.00s] valoria / Fast-X: 1 resources rebuilt from the recipe
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == valoria
 [info +0.00s]   [VRV1 recipe] Fast-X -> loads
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 chunks of levels.rpf, built at start from the game's own (0 MB of stock data read)
-[info +0.00s] package: 1 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 1 files in autoport, autoport-valoria; removed 2, disabled [], linked 1, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/valoria_599a7e96/0x4a547df2f049a617.zft	32	0
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
-packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "1 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-valoria/stream/valoria_599a7e96/0x4a547df2f049a617.zft 32 145e96f6310854c7a35b1dd894da6d199a5f1fb8370d21e6b6c5e37699c7fe28
+packages/autoport-valoria/vise.mod.json 184 fb24b309181fded3871ac1b4ee90b199b9d4888a7b2bb77772b03a6bd899826b
+    {
+      "description": "1 files of the car pack valoria, converted by Autoport",
+      "id": "autoport-valoria",
+      "load_order": 1,
+      "name": "valoria (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
