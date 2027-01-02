@@ -22,7 +22,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	36c4622c504e64f0c6c999fa25e9736758a8e8ef7051f2e90a0d383ba899150c
+    scripts/main.luau	0dd405c20c540df50acc6033abff3cbe0ae3ef3f60a7f34aa70c6c3b948d0d26
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
     tables/tables.json	268	0
@@ -57,7 +57,7 @@ packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3300 36c4622c504e64f0c6c999fa25e9736758a8e8ef7051f2e90a0d383ba899150c
+packages/autoport/scripts/main.luau 4001 0dd405c20c540df50acc6033abff3cbe0ae3ef3f60a7f34aa70c6c3b948d0d26
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/s21dll_a818bdb7/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
 packages/autoport/stream/s21dll_a818bdb7/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
@@ -133,7 +133,7 @@ packages/autoport/vise.mod.json 193 93d116c5d068ab788729fdc65dadc54906aee26d05b9
 ## package
 packages/autoport/.autoport-stamp
     {"description":"12 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	36c4622c504e64f0c6c999fa25e9736758a8e8ef7051f2e90a0d383ba899150c
+    scripts/main.luau	0dd405c20c540df50acc6033abff3cbe0ae3ef3f60a7f34aa70c6c3b948d0d26
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
     tables/tables.json	268	0
@@ -168,7 +168,7 @@ packages/autoport/ranges/ranges.json 409 ad21164ab4175efc120aa4aa2c1ae864c2ae67c
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3300 36c4622c504e64f0c6c999fa25e9736758a8e8ef7051f2e90a0d383ba899150c
+packages/autoport/scripts/main.luau 4001 0dd405c20c540df50acc6033abff3cbe0ae3ef3f60a7f34aa70c6c3b948d0d26
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/s21dll_a818bdb7/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
 packages/autoport/stream/s21dll_a818bdb7/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4

@@ -786,6 +786,7 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
         ],
     );
     stock.handling.insert("own_handling".into());
+    // another model's value: read from the table, given as it is
     stock.sets.insert(
         "laid_out".into(),
         vec![set(Rows::Model, "layout", Value::SameAs("other".into()))],
@@ -818,6 +819,11 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
                 Vec::new(),
                 vec!["vehicleinfostr", "handlinginfo"]
             ),
+            row(
+                "laid_out",
+                vec![("layout".into(), CloneValue::Name("0x0000001a".into()))],
+                vec!["vehicleinfostr"],
+            ),
         ]
     );
     let kept: Vec<(&str, String)> = cloned
@@ -825,14 +831,33 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
         .iter()
         .map(|(car, why)| (car.as_str(), why.to_string()))
         .collect();
-    assert_eq!(kept.len(), 2, "{kept:?}");
+    assert_eq!(kept.len(), 1, "{kept:?}");
     assert!(
-        kept[0].0 == "laid_out" && kept[0].1.contains("other's value"),
+        kept[0].0 == "name_of_16_chars" && kept[0].1.contains("15 lowercase"),
         "{kept:?}"
     );
+}
+
+/// A value of a model the table does not have keeps the add-on in the fragment.
+#[test]
+fn a_value_of_no_model_is_no_clone() {
+    let mut stock = Stock::synthetic(&[("no_such_model", "donor1")]);
+    stock.sets.insert(
+        "no_such_model".into(),
+        vec![Set {
+            rows: Rows::Model,
+            field: "layout".into(),
+            value: Value::SameAs("nosuch".into()),
+        }],
+    );
+    let cloned = stock.clones(&["no_such_model".to_owned()]);
+    assert_eq!(cloned.rows, Vec::new());
+    let [(car, why)] = &cloned.kept[..] else {
+        panic!("{:?}", cloned.kept);
+    };
     assert!(
-        kept[1].0 == "name_of_16_chars" && kept[1].1.contains("15 lowercase"),
-        "{kept:?}"
+        car == "no_such_model" && why.to_string().contains("nosuch"),
+        "{why}"
     );
 }
 

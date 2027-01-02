@@ -16,21 +16,39 @@ local addon: { [string]: boolean } = {}
 local wanted: string? = nil
 local order: { model: string, phase: string, waited: number }? = nil
 
-local function row(id: string, name: string, about: string)
+-- A row "<model> (<pack>)" that spawns the car; the model is also the name VISE Menu's own
+-- "Spawn by Name" takes. Its description is the car's shown name, or else its pack.
+local function row(id: string, about: string, pack: string)
     local model = vise.mm3_64(id)
     by_hash[model] = id
-    page:add_action("spawn_" .. id, name, about, function()
+    page:add_action("spawn_" .. id, id .. " (" .. pack .. ")", about, function()
         wanted = model
     end)
 end
+-- A heading: script pages have no heading rows in VISE Menu, so a row that does nothing.
+local function heading(id: string, label: string)
+    page:add_action(id, label, "", function() end)
+end
+local replacements = {}
 for _, a in ADDONS do
     addon[a.id] = true
-    row(a.id, a.name, a.pack)
 end
 for _, r in REPLACED do
     if not addon[r.id] then
-        row(r.id, r.id, "replaced by " .. r.pack)
+        table.insert(replacements, r)
     end
+end
+if #ADDONS > 0 then
+    heading("addons", "--- Add-on vehicles (" .. #ADDONS .. "):")
+end
+for _, a in ADDONS do
+    row(a.id, a.about, a.pack)
+end
+if #replacements > 0 then
+    heading("replacements", "--- Replacement vehicles (" .. #replacements .. "):")
+end
+for _, r in replacements do
+    row(r.id, r.about, r.pack)
 end
 bridge:sync(true)
 
