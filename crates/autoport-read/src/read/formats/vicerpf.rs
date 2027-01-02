@@ -50,8 +50,9 @@ pub struct Car {
 /// A vicerpf mod folder's manifest.
 pub const MANIFEST: &str = "vicerpf-mod.json";
 
-/// The top folders of a Vice City Studio mod that are the studio's own, not the game's
-/// (`ModActions.IsProjectDirectory`): `vcs/` (its Lua scripts, buttons and `cars.txt`, which its
+/// The top folders of a Vice City Studio mod that are the studio's own, not the game's.
+///
+/// `ModActions.IsProjectDirectory`: `vcs/` (its Lua scripts, buttons and `cars.txt`, which its
 /// mod loader reads) and the sources its editors keep (`FaceSkins.Folder`, `AnimationEdits.Folder`).
 /// vicerpf installs none of them.
 pub const STUDIO_FOLDERS: [&str; 7] = [

@@ -166,7 +166,7 @@ pub(super) fn read_showroom(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             continue;
         };
         let id = text(ShowroomKey::Id).map(str::to_ascii_lowercase);
-        let label = text(ShowroomKey::Title).or(id.as_deref()).unwrap_or(model);
+        let label = text(ShowroomKey::Shown).or(id.as_deref()).unwrap_or(model);
         let mut c = Component::new(Format::Showroom, f.to_path_buf(), label);
         c.adds.extend(id);
         let on = field(made, ShowroomKey::Car)

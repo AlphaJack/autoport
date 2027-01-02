@@ -94,7 +94,7 @@ fn text(v: Option<&serde_json::Value>) -> Option<&str> {
 /// or `..`, with either slash).
 fn inside(dir: &Path, entry: &str) -> Option<PathBuf> {
     let parts: Vec<&str> = (entry.split(['/', '\\']))
-        .filter(|p| !p.is_empty() && *p != ".")
+        .filter(|p| !matches!(*p, "" | "."))
         .collect();
     let plain = !entry.starts_with(['/', '\\'])
         && !parts.is_empty()

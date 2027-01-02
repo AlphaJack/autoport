@@ -104,8 +104,9 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, roots: &BTreeSet<PathBuf>) {
             vicerpf::MANIFEST,
             m.files.len()
         ));
-        let other =
-            (roots.iter()).find(|r| *r != dir && (r.starts_with(dir) || dir.starts_with(r)));
+        let other = (roots.iter()).find(|r| {
+            *r != dir && (r.starts_with(dir) || dir.ancestors().any(|a| a == r.as_path()))
+        });
         if let Some(other) = other {
             let other = other.strip_prefix(&pack.root).unwrap_or(other);
             c.support = Support::Refused(Refusal::NestedMods(other.to_path_buf()));

@@ -116,13 +116,11 @@ pub(super) fn read_mod(fs: &dyn Files, dir: &Path, m: &vicerpf::Manifest) -> Com
     let files = files_under(fs, dir);
     let stream =
         (files.iter()).find_map(|x| ancestor_named(x, "stream").filter(|s| s.directly_in(dir)));
-    let rels: Vec<String> = (files.iter())
+    let (studio, entries): (Vec<String>, Vec<String>) = (files.iter())
         .filter(|x| stream.as_ref().is_none_or(|s| !x.starts_with(s)))
         .filter_map(|x| Some(rel_name(x.strip_prefix(dir).ok()?)))
         .filter(|rel| !rel.eq_ignore_ascii_case(vicerpf::MANIFEST))
-        .collect();
-    let (studio, entries): (Vec<String>, Vec<String>) =
-        rels.into_iter().partition(|rel| vicerpf::studio_own(rel));
+        .partition(|rel| vicerpf::studio_own(rel));
     let mut replaces = BTreeSet::new();
     let mut adds: BTreeSet<String> = m.cars.iter().map(|c| c.name.clone()).collect();
     for x in stream
