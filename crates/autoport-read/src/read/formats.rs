@@ -4,6 +4,7 @@ pub mod ctex;
 pub mod dfx2;
 pub mod hazey_sound;
 pub mod lncar;
+pub mod logos;
 pub mod mvp1;
 pub mod opensix;
 pub mod opensix_pack;

@@ -72,6 +72,9 @@ pub enum Format {
     /// mount serves its `overrides/<mount>/<path>`: a ViceHook package's loose
     /// `data/<mount>/<path>`, which vicerpf's loader serves the same way.
     MountedFiles,
+    /// Real Car Logos' `logos.pak` (`LOGOPAK1`): stock entries changed by diffs, and pictures of
+    /// the texture pools, built from the game at start.
+    LogoPak,
     /// What vise-vfs takes from a VISE package a pack ships (`packages/<id>/`) besides its
     /// `stream/` and `textures/`: byte ranges (`ranges/ranges.json`), whole game files
     /// (`overrides/<mount>/<path>`) and patches (`patches/`).
@@ -110,6 +113,7 @@ impl fmt::Display for Format {
             Self::OpenSixVehicle => "OpenSix vehicle pack",
             Self::Lncar => "LNcarLoader add-on",
             Self::MountedFiles => "loose game files",
+            Self::LogoPak => "LOGOPAK1 logos.pak",
         })
     }
 }

@@ -33,6 +33,7 @@ pub mod glow;
 pub mod installer;
 pub mod lamps;
 pub mod lncar;
+pub mod logos;
 mod name;
 pub mod opensix;
 pub mod parts;

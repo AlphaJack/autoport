@@ -235,6 +235,27 @@ names! {
 }
 
 names! {
+    /// A key of a `logos.pak`'s head (Real Car Logos, `src/installer/src/main.rs` `make`), or of one
+    /// of its patches or entries.
+    pub LogoKey {
+        Patches = "patches",
+        Archive = "archive",
+        Nested = "nested",
+        Size = "size",
+        Out = "out",
+        Entries = "entries",
+        Name = "name",
+        Virt = "virt",
+        At = "at",
+        Len = "len",
+        Old = "old",
+        New = "new",
+        Places = "places",
+        Olds = "olds",
+    }
+}
+
+names! {
     /// A key of a car generator's project: Vehicle Forge's (`studio/project.py`), PROJECT OASIS's `project.json`
     /// (`src/ui/11-oasis-home.js`) or `workshop.json` (`desktop/GaragePackage.cs`).
     pub ProjectKey {

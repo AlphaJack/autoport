@@ -14,6 +14,7 @@ pub mod forge;
 pub mod from_game;
 pub mod gameconfig;
 pub mod lncar;
+pub mod logos;
 pub mod metadata;
 pub mod modshop;
 pub mod multivia;

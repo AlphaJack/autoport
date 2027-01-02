@@ -1,0 +1,99 @@
+# start 1
+## log
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4: 3 of 3 changed entries made from the game
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4: logos_planches.carpatch: 1 of 2 pictures left out; the game's bytes there are not those it was made for
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4 tables: car copy of a vicerpf mod: 0 add-on files
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4 pictures: not rebuilt as files: fixtures/game/data/ttdb/vehicles/ttdb_vehicles.ttpf: not a texture pool the game's version has (RDS5)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == logos
+[info +0.00s]   [LOGOPAK1 logos.pak] Vrais-Logos-Voitures-2.4 -> loads
+[info +0.00s]       3 stock entries changed (models, sheets, text tables) and 2 pictures of 1 texture pools
+[info +0.00s]   [vicerpf mod] Vrais-Logos-Voitures-2.4 tables -> loads
+[info +0.00s]       tables and names it changes: data.rpf/data/lang/american_final.rpf/global.json
+[info +0.00s]   [LOGOPAK1 logos.pak] Vrais-Logos-Voitures-2.4 pictures -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       pictures replaced where they stand: 1 of data/ttdb/vehicles/ttdb_vehicles.ttpf
+[info +0.00s]   Windows plugins, not loaded: carswap.dll
+[info +0.00s]   2 installer file(s), never run
+[info +0.00s] package: 4 files in 1 packages; unchanged false, disabled false, linked 4, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+    stream/logos_8ec9de44/0x379807ff6b7c8887.zmt	1748	0
+    stream/logos_8ec9de44/fast_hi.zft	32	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
+packages/autoport/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508331f7f157112d7f59ef6
+    {
+      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4: its changed entries made earlier
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4: logos_planches.carpatch: 1 of 2 pictures left out; the game's bytes there are not those it was made for
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4 tables: car copy made earlier
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] logos / Vrais-Logos-Voitures-2.4 pictures: not rebuilt as files: fixtures/game/data/ttdb/vehicles/ttdb_vehicles.ttpf: not a texture pool the game's version has (RDS5)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == logos
+[info +0.00s]   [LOGOPAK1 logos.pak] Vrais-Logos-Voitures-2.4 -> loads
+[info +0.00s]       3 stock entries changed (models, sheets, text tables) and 2 pictures of 1 texture pools
+[info +0.00s]   [vicerpf mod] Vrais-Logos-Voitures-2.4 tables -> loads
+[info +0.00s]       tables and names it changes: data.rpf/data/lang/american_final.rpf/global.json
+[info +0.00s]   [LOGOPAK1 logos.pak] Vrais-Logos-Voitures-2.4 pictures -> loads
+[info +0.00s]       1 ranges, 0.0 MiB
+[info +0.00s]       pictures replaced where they stand: 1 of data/ttdb/vehicles/ttdb_vehicles.ttpf
+[info +0.00s]   Windows plugins, not loaded: carswap.dll
+[info +0.00s]   2 installer file(s), never run
+[info +0.00s] package: 4 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+    stream/logos_8ec9de44/0x379807ff6b7c8887.zmt	1748	0
+    stream/logos_8ec9de44/fast_hi.zft	32	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
+packages/autoport/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508331f7f157112d7f59ef6
+    {
+      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
