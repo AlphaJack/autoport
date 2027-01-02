@@ -301,7 +301,7 @@ fn range_packs(w: &World) {
     write(p, "m1000rr/modelos/alvinov1_hi.zft", rsc("bike"));
 }
 
-/// The packs of models (D, A, CarsVIMod, OASIS, VI-VehicleMods): streamed, loose, Czft, with their textures.
+/// The packs of models (D, A, `CarsVIMod`, OASIS, VI-VehicleMods): streamed, loose, Czft, with their textures.
 fn model_packs(w: &World) {
     let p = &w.packs;
     // D: vise-vfs stream replacement, and an add-on with a new name.
