@@ -923,7 +923,7 @@ fn word(d: &[u8], hash: (usize, usize)) -> Result<u64, Error> {
     }
 }
 
-/// 1. The records of `v` (over `d`) that differ from the game's, the car itself, and all that
+/// Step 1: the records of `v` (over `d`) that differ from the game's, the car itself, and all that
 /// name the car.
 fn differing(
     v: &Reg<'_>,
@@ -955,7 +955,7 @@ fn differing(
     Ok(own)
 }
 
-/// 2. `own`, and what refers to one of those by name, until nothing more does.
+/// Step 2: `own`, and what refers to one of those by name, until nothing more does.
 fn referrers(v: &Reg<'_>, d: &[u8], own: &mut BTreeSet<Rec>) -> Result<(), Error> {
     loop {
         let names: BTreeSet<u32> = own.iter().map(|x| x.name).filter(|x| *x != 0).collect();
@@ -982,7 +982,7 @@ fn referrers(v: &Reg<'_>, d: &[u8], own: &mut BTreeSet<Rec>) -> Result<(), Error
     }
 }
 
-/// 3. A name no other car has, after `name`, for each of `own`'s: the new 32-bit name by the
+/// Step 3: a name no other car has, after `name`, for each of `own`'s: the new 32-bit name by the
 /// old, and its text.
 fn new_names(
     own: &BTreeSet<Rec>,
@@ -1100,7 +1100,7 @@ fn rename_texts(
     Ok(())
 }
 
-/// 4. Nothing of ours has a name the game has; the rest is still the game's own. The register
+/// Step 4: nothing of ours has a name the game has; the rest is still the game's own. The register
 /// piece of `own` (records of `v`, renamed in `d`), how many records are ours and shared.
 fn own_piece(
     v: &Reg<'_>,
@@ -1169,7 +1169,7 @@ impl Identity {
             return Err(Error::NameUsed(name.to_owned()));
         }
         let (to, renamed) = new_names(&own, name, &known.used);
-        let renames = Renames {
+        let renaming = Renames {
             to,
             loads: loads(car),
             handling,
@@ -1181,7 +1181,7 @@ impl Identity {
             if !own.contains(x) {
                 continue;
             }
-            rename_hashes(&v, &mut d, *x, &renames, &mut rewrite)?;
+            rename_hashes(&v, &mut d, *x, &renaming, &mut rewrite)?;
             if x.ty == CAR {
                 rename_texts(&v, &mut d, *x, car, &mut rewrite)?;
             }

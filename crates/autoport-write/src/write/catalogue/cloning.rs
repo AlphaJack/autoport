@@ -230,9 +230,9 @@ fn add_appearance(
     to: &Targets,
     cloning: &Cloning<'_>,
     adds: &mut Additions,
-    fixed: &body::Fixed,
+    donor_row: &body::Fixed,
 ) -> R<u64> {
-    let (row, fixes) = fixed;
+    let (row, fixes) = donor_row;
     let mut row = row.clone();
     cloning.own_handling(&mut row, APPEARANCE_HANDLING, Error::AppearanceHandling)?;
     let key = cloning.key(u32_at(&row, KEY)?);
@@ -254,9 +254,9 @@ fn add_preset(
     to: &Targets,
     cloning: &Cloning<'_>,
     adds: &mut Additions,
-    fixed: &body::Fixed,
+    donor_row: &body::Fixed,
 ) -> R<u64> {
-    let (row, fixes) = fixed;
+    let (row, fixes) = donor_row;
     let mut row = row.clone();
     cloning.own_handling(&mut row, PRESET_HANDLING, Error::PresetHandling)?;
     let key = cloning.key(u32_at(&row, KEY)?);
