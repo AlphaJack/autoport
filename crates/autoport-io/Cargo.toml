@@ -10,6 +10,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# Each range of the game's files read appended to `<file>.reads` where that file exists: the ranges a
+# run reads, for a local partial game copy.
+reads = []
+
 [dependencies]
 autoport-core = { path = "../autoport-core" }
 # Files as `Bytes`; a mapped file's pieces are slices of its map.

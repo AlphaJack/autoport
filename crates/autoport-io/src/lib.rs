@@ -43,6 +43,8 @@ impl Files for Disk {
     /// A slice of the file's map: the game is read in many small pieces.
     fn read_at(&self, path: &Path, off: u64, len: usize) -> io::Result<Bytes> {
         let map = mapped(path)?;
+        #[cfg(feature = "reads")]
+        note_read(path, off, len)?;
         let piece = usize::try_from(off)
             .ok()
             .and_then(|from| Some(from..from.checked_add(len)?))
@@ -64,6 +66,18 @@ impl Files for Disk {
     fn shared(&self) -> Shared {
         Arc::new(*self)
     }
+}
+
+/// With the `reads` feature: the range appended to `<path>.reads` where that file exists, one
+/// `offset<TAB>length` line each, for a partial copy of the game that holds only what a run reads.
+#[cfg(feature = "reads")]
+fn note_read(path: &Path, off: u64, len: usize) -> io::Result<()> {
+    let mut log = path.as_os_str().to_owned();
+    log.push(".reads");
+    if let Ok(mut f) = fs::OpenOptions::new().append(true).open(&log) {
+        writeln!(f, "{off}\t{len}")?;
+    }
+    Ok(())
 }
 
 /// The file at `path`, mapped once and kept for the life of the process: it is what is read, in

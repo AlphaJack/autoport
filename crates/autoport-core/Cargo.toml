@@ -52,11 +52,6 @@ vicerpf-cars = { path = "../vicerpf-cars" }
 # The game's archives and the keys in its executable; `write` rebuilds a game file whole.
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
 
-[features]
-# Each range of the game's archives read appended to `<archive>.reads` where that file exists:
-# the ranges a run reads, for a local partial game copy.
-reads = ["vicerpf-core/reads"]
-
 [dev-dependencies]
 # `benches/scaling.rs`: the callgrind check of how each load stage scales.
 bench-support = { path = "../bench-support" }
