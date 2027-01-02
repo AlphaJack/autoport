@@ -109,7 +109,7 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps --locked
-      # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
+      # No cycles between modules or items and no calls up to a free function of an ancestor.
       - name: Install cargo-acyclic
         uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
