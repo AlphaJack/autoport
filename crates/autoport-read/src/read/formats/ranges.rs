@@ -284,9 +284,10 @@ fn autopak(path: &Path, bytes: &[u8], hashes: Hashes) -> Result<AutoPak, Error> 
     })
 }
 
-/// What of the cars it names a component of byte ranges `ranges` changes, by the game file each
-/// falls in: `audio.rpf` holds only sounds, any other file may hold anything but them. Everything
-/// when it has none.
+/// What of the cars it names a component of byte ranges `ranges` changes.
+///
+/// By the game file each falls in: `audio.rpf` holds only sounds, any other file may hold anything
+/// but them. Everything when it has none.
 #[must_use]
 pub fn changes(ranges: &[Range]) -> Aspects {
     if ranges.is_empty() {
