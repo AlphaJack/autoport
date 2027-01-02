@@ -2,7 +2,7 @@
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == dash
-[info +0.00s]   [vise-vfs files] dash -> loads
+[info +0.00s]   [VISE package] dash -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   Windows plugins, not loaded: dash.asi
@@ -44,7 +44,7 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "dash",
       "model": "akane",
@@ -59,7 +59,7 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == dash
-[info +0.00s]   [vise-vfs files] dash -> loads
+[info +0.00s]   [VISE package] dash -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   Windows plugins, not loaded: dash.asi
@@ -101,7 +101,7 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "dash",
       "model": "akane",

@@ -2,7 +2,7 @@
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == americasm-new
-[info +0.00s]   [vise-vfs files] americasm-new -> not yet: new cars with no catalogue rows, and nothing names a stock car to copy them from
+[info +0.00s]   [VISE package] americasm-new -> not yet: new cars with no catalogue rows, and nothing names a stock car to copy them from
 [info +0.00s]       adds: brandnew
 [info +0.00s] package: nothing to stage
 ## package
@@ -16,7 +16,7 @@
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == americasm-new
-[info +0.00s]   [vise-vfs files] americasm-new -> not yet: new cars with no catalogue rows, and nothing names a stock car to copy them from
+[info +0.00s]   [VISE package] americasm-new -> not yet: new cars with no catalogue rows, and nothing names a stock car to copy them from
 [info +0.00s]       adds: brandnew
 [info +0.00s] package: nothing to stage
 ## package

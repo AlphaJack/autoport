@@ -2,7 +2,7 @@
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == akane.viCAR
-[info +0.00s]   [vise-vfs files] akane.viCAR -> loads
+[info +0.00s]   [VISE package] akane.viCAR -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
@@ -31,7 +31,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "akane.viCAR",
       "model": "akane",
@@ -46,7 +46,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == akane.viCAR
-[info +0.00s]   [vise-vfs files] akane.viCAR -> loads
+[info +0.00s]   [VISE package] akane.viCAR -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
@@ -75,7 +75,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "akane.viCAR",
       "model": "akane",

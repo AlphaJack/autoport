@@ -2,7 +2,7 @@
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vicehook-car
-[info +0.00s]   [vise-vfs files] vicehook-car -> loads
+[info +0.00s]   [VISE package] vicehook-car -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [loose game files] VH Car -> loads
@@ -36,7 +36,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "vicehook-car",
       "model": "akane",
@@ -51,7 +51,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## log
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vicehook-car
-[info +0.00s]   [vise-vfs files] vicehook-car -> loads
+[info +0.00s]   [VISE package] vicehook-car -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [loose game files] VH Car -> loads
@@ -85,7 +85,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "vicehook-car",
       "model": "akane",

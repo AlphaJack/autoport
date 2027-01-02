@@ -5,7 +5,7 @@
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vcars-pack1
-[info +0.00s]   [vise-vfs files] vcars-pack1 -> loads
+[info +0.00s]   [VISE package] vcars-pack1 -> loads
 [info +0.00s]       adds: vnew
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
 [info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
@@ -58,7 +58,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "vcars-pack1",
       "model": "vnew",
@@ -77,7 +77,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s] new cars' shared tables made earlier
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vcars-pack1
-[info +0.00s]   [vise-vfs files] vcars-pack1 -> loads
+[info +0.00s]   [VISE package] vcars-pack1 -> loads
 [info +0.00s]       adds: vnew
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
 [info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
@@ -130,7 +130,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "vcars-pack1",
       "model": "vnew",

@@ -10,7 +10,7 @@
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == myfast
-[info +0.00s]   [vise-vfs files] myfast -> loads
+[info +0.00s]   [VISE package] myfast -> loads
 [info +0.00s]       adds: myfa
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
@@ -136,7 +136,7 @@ packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fa
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "myfast",
       "model": "myfa",
@@ -160,7 +160,7 @@ packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fa
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == myfast
-[info +0.00s]   [vise-vfs files] myfast -> loads
+[info +0.00s]   [VISE package] myfast -> loads
 [info +0.00s]       adds: myfa
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
@@ -286,7 +286,7 @@ packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fa
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "myfast",
       "model": "myfa",
