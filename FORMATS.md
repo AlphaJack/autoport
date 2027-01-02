@@ -29,6 +29,7 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
 | [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟢 |
 | [LNcarLoader (`lncar.json`)](#lncarloader-lncarjson) | Add-on | Declarative | none found yet | 🟢 |
+| [LOGOPAK1 (`logos.pak`)](#logopak1-logospak) | Replacement | Imperative | [Real Car Logos 2.4](https://github.com/robin00795/gta6-real-car-logos/releases/tag/v2.4) | 🟡 [^logos] |
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟢 |
@@ -63,6 +64,9 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 [^vicehook]: Loose files at the top of `data/` or under a folder vise-vfs keeps for itself
     (`textures/`, `.vise_cache/`, `patches`, `.disabled`) never load: vise-vfs serves no file there
     ([details](#vicehook-package-vicemodjson)).
+
+[^logos]: The names of its `idb_vehicle` text tables are left out, and a car pack that replaces one of
+    the same stock models is not told apart from it ([details](#logopak1-logospak)).
 
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
     from a stock car's): nothing gives them a place in the game's vehicle list.
@@ -181,6 +185,63 @@ Hazey Car Loader 2.0 (2027-01-01, `RandomNoob402/Hazey-Car-Loader-2.0` `215a711`
 the same `shared.dat`; its car packs (`RandomNoob402/cars` `8184144`) are the same files as before. A
 `SOUND/` folder next to `files/` is the car's own engine sound
 ([Own engine sound](#own-engine-sound-hazeys-sound)), for the replaced car.
+
+### LOGOPAK1 (`logos.pak`)
+
+Real Car Logos ([robin00795/gta6-real-car-logos](https://github.com/robin00795/gta6-real-car-logos),
+read at `338e84d`, v2.4; Welcome to Miami, from the same installer, is another `.pak` of the same
+layout) gives stock cars real badges and names. Its zip holds `logos.pak`, `logos-installer.exe` and
+its loader `carswap.dll`; the installer (`src/installer/src/main.rs`) builds from the player's game
+`CARPATCH` v2 files (`"CARPATCH"`, `u32` 2, a flag, the part count, 0, the archive's size, then per
+part `u64` at, old and new length, `u32` read starts, 0, the starts, the old bytes, the new ones)
+and a `liste.json` of what it put in the game's `mods/carswap/`, for `carswap.dll` to serve over
+the archives' reads. It modifies no game file.
+
+```
+"LOGOPAK1"
+u64 head length
+head: {"patches": [
+  {"archive", "nested": [path], "size", "out", "join", "bytes", "sha",       a patch of entries
+   "entries": [{"name", "virt", "at", "len", "old", "new"}]},
+  {"archive", "size", "out", "bytes", "sha", "flag",                          a patch of pictures
+   "places": [[at, len]], "olds": [16 hex digits], "entries": [{"at", "len"}]}]}
+data: each entry's diff (zlib), each patch of pictures' bytes (zlib)
+```
+
+A diff (`main.rs` `diff`, `patch`): LEB128 numbers, the result's size and the ops' length, the ops,
+then the diff's own bytes: per step the count of own bytes, the copy's place in the stock entry
+(zigzag, relative to where the last copy ended) and its length, and last the count of own bytes.
+`old` and `new` are the SHA-256 of the stock entry (as the game's archive holds it, decoded) and of
+the result. A patch of pictures replaces same-length places of a game file: its data is the new
+bytes XOR the game's, one place after the other; `olds` the first 16 hex digits of the SHA-256 of
+the game's bytes at each. 2.4 has 49 patches: 1,433 entries (1,093 models and 37 drawables of 31
+vehicle archives of `levels.rpf` with one class sheet, `vehicles_cars_sport.zmt`; 270
+`<car>/vehicleinfostr` sheets, `lights_and_vehicleinfo.zmt` and `common_vehicle.zmt` in
+`packs.rpf`; each of 13 languages' `global` and `idb_vehicle` text tables in `data.rpf`) and 1,371
+pictures of four texture pools (`data/ttdb/vehicles/ttdb_vehicles.ttpf`, `_loose_0_1`,
+`_loose_1_1`, `data/ttdb/ui/ttdb_ui.ttpf`).
+
+Autoport reads the head when scanned (`read/formats/logos.rs`) and makes at start what the
+installer would, from the player's game (`load/logos.rs`, `write/logos.rs`):
+- each entry: its diff applied to the game's entry, decoded or as a loose file, whichever has the
+  SHA-256 `old`, and checked against `new`; a model or a car's sheet is staged as a file vise-vfs
+  streams in place of the game's, by its name (`banshee_hi.zft`) or, for a name with a folder, by
+  `0x` and its key (`0x<mm3 of carbonizzare/vehicleinfostr>.zmt`). Made once for the same pak and
+  game.
+- a shared table (a `.zmt` whose name has no folder: the catalogue, `common_vehicle`, the class
+  sheet): the whole entry, put in the game's tables with the new cars' changes, as a
+  [vicerpf](#vicerpf-vicerpf-modjson-listetxt) mod's entry replaced whole
+- a `global` text table: its changed labels, put in the game's text tables with the new cars'
+  (a vicerpf mod's labels); `idb_vehicle`'s are left out (logged), as only `global` tables are
+  staged
+- pictures: a byte range of the pool per place whose game bytes have the pak's mark (the others
+  left out, logged, as the installer leaves them out when the game's files differ), made into
+  `.dgtex` files as other ranges of a texture pool are
+- an entry whose game bytes are not `old` (another game version, or another mod's) is left out and
+  logged, the others load; the installer and `carswap.dll` are set aside
+
+Its models replace stock ones as another pack's would, with no part of the clash planning: a car
+pack that replaces `banshee` and this pack each stage `banshee_hi.zft`.
 
 ### OpenSix Lite (`opensix-lite.txt`)
 

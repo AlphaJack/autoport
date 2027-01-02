@@ -164,6 +164,24 @@ impl Labels {
 }
 
 impl Game {
+    /// The `global` text table of `language` (`american`), decoded; `None` when the game has no
+    /// archive of that language.
+    ///
+    /// # Errors
+    /// The game's archives do not read.
+    pub fn text_table(&mut self, language: &str) -> R<Option<Vec<u8>>> {
+        let want = format!(
+            "/{:016x}",
+            name_hash(&format!("{ARCHIVE_NAME}{language}{ARCHIVE_END}"))
+        );
+        for (archive, entry) in self.languages()? {
+            if self.archives.label(archive).ends_with(&want) {
+                return Ok(Some(Stock::read(&self.archives, archive, &entry)?.bytes));
+            }
+        }
+        Ok(None)
+    }
+
     /// The language archives: nested archives of `data.rpf` holding a `global` text table, with that
     /// table's entry.
     fn languages(&mut self) -> R<Vec<(usize, Entry)>> {

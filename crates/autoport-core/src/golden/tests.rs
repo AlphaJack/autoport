@@ -103,6 +103,7 @@ golden! {
     vicerpf_replace: Cars, packs::vicerpf_replace;
     vehicle_forge: Cars, packs::forge;
     vehicle_forge_installed: Cars, packs::forge_installed;
+    logopak: Cars, packs::logos;
     vehicle_forge_update: Cars, packs::forge_update;
     vehicle_forge_update_alone: Cars, packs::forge_update_alone;
     oasis_replace: Cars, packs::oasis_replace;

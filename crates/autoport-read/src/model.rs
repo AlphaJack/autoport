@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use autoport_ir::ir::engine::EngineSound;
 use autoport_ir::ir::forge_update::ForgeUpdate;
+use autoport_ir::ir::logos::LogoPak;
 use autoport_ir::ir::vise_package::Package;
 use autoport_ir::ir::{Aspects, ForgeEdits, Format, Range, installer, lncar, recipe};
 
@@ -84,6 +85,9 @@ pub struct Component {
     /// A VISE package's rows of the shared tables and stock entries under new keys (its `tables/`
     /// and `entries/`), decoded when scanned (`read/scan/vise_package.rs`), when it has any.
     pub vise: Option<Arc<Package>>,
+    /// What a `logos.pak` changes, decoded when scanned (`read/formats/logos.rs`), built from the
+    /// game at start (`load/logos.rs`).
+    pub logos: Option<Arc<LogoPak>>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -209,6 +213,7 @@ impl Component {
             update: None,
             updated: None,
             vise: None,
+            logos: None,
         }
     }
 }

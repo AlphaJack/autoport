@@ -16,6 +16,7 @@ pub mod copies;
 pub mod forge_update;
 pub mod from_game;
 pub mod independent;
+pub mod logos;
 pub mod s21cars;
 
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
@@ -118,6 +119,8 @@ pub fn rebuild_decoded(
 ) -> Vec<String> {
     let mut game = None;
     let mut log = from_game::build(host, packs, game_dir, cache);
+    // before the copies, which put its labels in the text tables
+    log.extend(logos::build(host, packs, game_dir, cache));
     log.extend(copies::build(host, packs, game_dir, cache));
     log.extend(s21cars::build(host, packs, game_dir, cache));
     log.extend(s21cars::build_lncar_patches(host, packs, game_dir, cache));

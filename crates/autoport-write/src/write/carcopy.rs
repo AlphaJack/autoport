@@ -695,6 +695,20 @@ impl Game {
         }
     }
 
+    /// `bytes`, a new decoded form of the stock entry a vicerpf mod path names, as a loose file
+    /// under that entry's header (`virt` its virtual size; 0: the entry's).
+    ///
+    /// # Errors
+    /// The game has no such entry, or the sizes do not fit its header.
+    pub fn as_loose(&mut self, path: &str, bytes: Vec<u8>, virt: u64) -> R<Vec<u8>> {
+        let mut s = self.stock(path)?;
+        s.bytes = bytes;
+        if virt > 0 {
+            s.virt = virt;
+        }
+        s.loose()
+    }
+
     /// A stock entry a vicerpf mod path names, decoded and as a loose file (`liste.txt` diffs are
     /// made against one of the two).
     ///

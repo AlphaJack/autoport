@@ -10,6 +10,7 @@ mod generators;
 mod hazey_sound;
 pub mod independent;
 mod lncar;
+mod logos;
 mod names;
 mod opensix_packs;
 pub mod recipe;
@@ -222,6 +223,7 @@ pub fn scan_with(
             (car_json::FILE, _) if is_car_recipe(f) => read_car_recipe(fs, &mut pack, f),
             (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
             (opensix::LINES, _) if opensix::is_lines(fs, f) => read_opensix(fs, &mut pack, f),
+            (_, "pak") if logos::is_pak(fs, f) => logos::read(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
