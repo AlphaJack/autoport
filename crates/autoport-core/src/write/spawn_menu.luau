@@ -16,26 +16,32 @@ local addon: { [string]: boolean } = {}
 local wanted: string? = nil
 local order: { model: string, phase: string, waited: number }? = nil
 
--- A row "<name> (<pack>)" that spawns the car.
+-- A row "<model> (<pack>)" that spawns the car; the model is the name VISE Menu's
+-- "Spawn by Name" takes too.
 local function row(id: string, name: string, pack: string)
     local model = vise.mm3_64(id)
     by_hash[model] = id
-    page:add_action("spawn_" .. id, name .. " (" .. pack .. ")", "Spawn " .. name, function()
+    page:add_action("spawn_" .. id, id .. " (" .. pack .. ")", "Spawn " .. name, function()
         wanted = model
     end)
+end
+-- A heading: script pages have no heading rows in VISE Menu, so a row that does nothing.
+local function heading(id: string, label: string)
+    page:add_action(id, label, "", function() end)
+end
+if #ADDONS > 0 then
+    heading("addons", "Add-on vehicles:")
 end
 for _, a in ADDONS do
     addon[a.id] = true
     row(a.id, a.name, a.pack)
 end
--- Between the add-ons and the replaced stock cars, a row that does nothing: script pages have no
--- separator row in VISE Menu.
-local separated = #ADDONS == 0
+local headed = false
 for _, r in REPLACED do
     if not addon[r.id] then
-        if not separated then
-            page:add_action("separator", "----------", "", function() end)
-            separated = true
+        if not headed then
+            heading("replacements", "Replacement vehicles:")
+            headed = true
         end
         row(r.id, r.id, r.pack)
     end
