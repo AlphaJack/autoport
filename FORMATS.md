@@ -1634,12 +1634,10 @@ their parts with files not vendored here, so the check can't run), a path the ga
 `.like` for, and an
 entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs serves it, as byte ranges).
 
-ViceHook's installer installs such a folder with vicerpf, which rebuilds the archives into
-`rpf\` of ViceHook's mods folder, and adds vicerpf's loader `vicerpf_mods.dll`, which serves them
-(ViceHook `src/rpfmods.cpp`). That loader turns the game's signature check off
-(`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes at the same place as `vise_core.dll`
-does for the tints, which takes a check found off already as done; Autoport leaves it alone. A
-rebuilt archive and Autoport's package are two copies of game files:
+vicerpf's loader `vicerpf_mods.dll`, which serves the archives vicerpf rebuilds from such a folder,
+turns the game's signature check off (`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes
+at the same place as `vise_core.dll` does for the tints, which takes a check found off already as
+done; Autoport leaves it alone. A rebuilt archive and Autoport's package are two copies of game files:
 Autoport reads the game's own archives, not the rebuilt ones, so one car in both loaders is two mods.
 
 ### New cars (vicerpf's `car copy`)
@@ -1943,7 +1941,8 @@ folder, so `data/g/common.rpf` is a whole archive). Streamed files go in `data/s
 with a game file's name replaces it, a new name is added. ViceHook's own code reads no car files:
 `src/addoncars.cpp` only guards the game's car register, and `src/rpfmods.cpp` runs vicerpf.
 
-Autoport reads what the package frames as the formats they are: `data/stream/` as
+Autoport reads the package itself, with no ViceHook installed, and what it frames as the formats
+they are: `data/stream/` as
 [vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
 `asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
 are whole game files: Autoport's package serves each at `overrides/<mount>/<path>`, where vise-vfs's

@@ -51,11 +51,17 @@ pub fn script(cars: Cars<'_>) -> String {
     for (table, rows) in [("ADDONS", addons), ("REPLACED", replaced)] {
         writeln!(out, "local {table} = {{").ok();
         for a in rows {
+            // The row's description: the car's shown name, or else its pack.
+            let about = if matches!(a.shown.as_deref().map(str::trim), Some(s) if !s.is_empty()) {
+                a.name()
+            } else {
+                a.pack.clone()
+            };
             writeln!(
                 out,
-                "    {{ id = {}, name = {}, pack = {} }},",
+                "    {{ id = {}, about = {}, pack = {} }},",
                 luau_string(&a.id),
-                luau_string(&a.name()),
+                luau_string(&about),
                 luau_string(&a.pack)
             )
             .ok();
@@ -89,7 +95,7 @@ mod tests {
         });
         assert!(
             s.starts_with(
-                "local ADDONS = {\n    { id = \"leon\", name = \"SEAT \\034Leon\\034 \\195\\169\", pack = \"leon.zip\" },\n}\nlocal REPLACED = {\n    { id = \"cypher\", name = \"cypher\", pack = \"m2.zip\" },\n}\n"
+                "local ADDONS = {\n    { id = \"leon\", about = \"SEAT \\034Leon\\034 \\195\\169\", pack = \"leon.zip\" },\n}\nlocal REPLACED = {\n    { id = \"cypher\", about = \"m2.zip\", pack = \"m2.zip\" },\n}\n"
             ),
             "{s}"
         );
