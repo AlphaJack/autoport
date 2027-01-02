@@ -125,9 +125,11 @@ pub fn build(
     log
 }
 
-/// Adds each built `LNcarLoader` car's texture patches (`lncar.json` `patches`) to its pack as a
-/// component of their byte ranges; a car whose patches do not read or are for another game is
-/// refused, with the reason. Its car copy is built already (`copies.rs`). Lines for the log.
+/// Adds each built `LNcarLoader` car's texture patches to its pack.
+///
+/// Each car's `lncar.json` `patches` become a component of their byte ranges; a car whose patches
+/// do not read or are for another game is refused, with the reason. Its car copy is built already
+/// (`copies.rs`). Lines for the log.
 pub fn build_lncar_patches(
     host: &dyn Host,
     packs: &mut [Pack],
