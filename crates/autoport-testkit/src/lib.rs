@@ -24,3 +24,4 @@ pub mod unpack;
 pub mod valet_lamps;
 pub mod vrv1;
 pub mod words;
+pub mod workshop;

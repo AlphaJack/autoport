@@ -97,6 +97,10 @@ fn own_inputs(fs: &dyn Files, c: &Component) -> Vec<PathBuf> {
     if let Some(over) = &c.updated {
         paths.extend(files::files_under(fs, over));
     }
+    // a Vehicle Workshop package's files beside its models
+    if let Some(w) = &c.workshop {
+        paths.extend(w.inputs.iter().cloned());
+    }
     paths
 }
 

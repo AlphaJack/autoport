@@ -94,8 +94,10 @@ names! {
 }
 
 names! {
-    /// A handling field by its V name: Vehicle Forge's (`compiler/handling_catalog.py` `FIELDS`)
-    /// and those vicerpf's `gta5 handling` carries over (`docs/REFERENCE.md`).
+    /// A handling field by its V name: Vehicle Forge's (`compiler/handling_catalog.py` `FIELDS`),
+    /// those vicerpf's `gta5 handling` carries over (`docs/REFERENCE.md`) and those a Vehicle
+    /// Workshop package sets (`package/handling.rs` `AIR`, `GEAR_DOORS`; `handling/tuning.rs`
+    /// `FIELDS`, `SUSPENSION`).
     pub HandlingName {
         Mass = "fMass",
         EngineInertia = "fEngineInertia",
@@ -110,6 +112,38 @@ names! {
         InitialDriveMaxFlatVel = "fInitialDriveMaxFlatVel",
         SuspensionUpperLimit = "fSuspensionUpperLimit",
         SuspensionLowerLimit = "fSuspensionLowerLimit",
+        InitialDragCoeff = "fInitialDragCoeff",
+        CentreOfMassOffset = "vecCentreOfMassOffset",
+        InertiaMultiplier = "vecInertiaMultiplier",
+        EngineTorqueMultiplier = "fEngineTorqueMultiplier",
+        OilVolume = "fOilVolume",
+        SuspensionCompDamp = "fSuspensionCompDamp",
+        SuspensionReboundDamp = "fSuspensionReboundDamp",
+        AntiRollBarForce = "fAntiRollBarForce",
+        Thrust = "fThrust",
+        ThrustFallOff = "fThrustFallOff",
+        ThrustVectoring = "fThrustVectoring",
+        YawMult = "fYawMult",
+        YawStabilise = "fYawStabilise",
+        SideSlipMult = "fSideSlipMult",
+        RollMult = "fRollMult",
+        RollStabilise = "fRollStabilise",
+        PitchMult = "fPitchMult",
+        PitchStabilise = "fPitchStabilise",
+        FormLiftMult = "fFormLiftMult",
+        AttackLiftMult = "fAttackLiftMult",
+        AttackDiveMult = "fAttackDiveMult",
+        GearDownDragV = "fGearDownDragV",
+        GearDownLiftMult = "fGearDownLiftMult",
+        WindMult = "fWindMult",
+        MoveRes = "fMoveRes",
+        BodyDamageControlEffectMult = "fBodyDamageControlEffectMult",
+        TurnRes = "vecTurnRes",
+        SpeedRes = "vecSpeedRes",
+        GearDoorFrontOpen = "fGearDoorFrontOpen",
+        GearDoorRearOpen = "fGearDoorRearOpen",
+        GearDoorRearOpen2 = "fGearDoorRearOpen2",
+        GearDoorRearMOpen = "fGearDoorRearMOpen",
     }
 }
 
@@ -231,6 +265,22 @@ names! {
         Linear = "linear",
         Name = "name",
         Manufacturer = "manufacturer",
+    }
+}
+
+names! {
+    /// A key of a Vehicle Workshop package's JSON files (joe85/vehicle-workshop, `package/wheels.rs`,
+    /// `package/handling.rs`, `lod.rs`): its `rvr-wheels.txt` and the flight modes of its
+    /// `rvr-vtol.txt`, or of its `rvr-ground.txt`'s gearbox.
+    pub WorkshopKey {
+        Resources = "resources",
+        Hashes = "hashes",
+        Reference = "reference",
+        Lods = "lods",
+        Flying = "HANDLING_TYPE_FLYING",
+        VerticalFlying = "HANDLING_TYPE_VERTICAL_FLYING",
+        GearCount = "gearCount",
+        Hydraulics = "__hydraulics",
     }
 }
 

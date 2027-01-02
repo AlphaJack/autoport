@@ -56,6 +56,15 @@ pub(super) fn mod_files(
                     read::own_files(game.files(), over, (copy.name.as_str(), records), &files)?;
                 files.extend(own);
             }
+            // a Vehicle Workshop package's own wheels and levels of detail
+            if let Some(w) = &c.workshop {
+                for (at, path) in &w.files {
+                    files.insert(at.clone(), read::file(game.files(), path)?);
+                }
+                for (at, text) in &w.texts {
+                    files.insert(at.clone(), text.clone().into_bytes());
+                }
+            }
             // an installed Vehicle Forge add-on's own handling values
             if records == Records::Own
                 && let Some(edits) = &c.forge

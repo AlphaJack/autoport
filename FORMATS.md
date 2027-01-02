@@ -44,6 +44,7 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | [Valet (`valet.ini`)](#valet-valetini) | Add-on | Declarative | none found yet | 🟢 [^valet] |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
 | [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | [Lamborghini Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) | 🟢 |
+| [Vehicle Workshop (`rvr-package.ini`, `converter = rageconv`)](#vehicle-workshop-rvr-packageini-converter--rageconv) | Add-on | Imperative | none found yet | 🟡 [^workshop] |
 | [ViceHook package (`vicemod.json`)](#vicehook-package-vicemodjson) | Replacement | Imperative | none found yet | 🟡 [^vicehook] |
 | [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
 | [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟢 |
@@ -63,6 +64,8 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 [^vicehook]: Loose files at the top of `data/` or under a folder vise-vfs keeps for itself
     (`textures/`, `.vise_cache/`, `patches`, `.disabled`) never load: vise-vfs serves no file there
     ([details](#vicehook-package-vicemodjson)).
+[^workshop]: The car wears its donor's wheels and plays its donor's engine sound, and its wrap
+    livery and an aircraft's vertical flight mode are left out ([details](#vehicle-workshop-rvr-packageini-converter--rageconv)).
 
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
     from a stock car's): nothing gives them a place in the game's vehicle list.
@@ -1420,6 +1423,30 @@ beside both rims and tyres of the car's own, is refused, as Vehicle Forge does. 
 layout) stays as it is; Vehicle Forge writes none. `retainDonorWindows` and `panelSections` edit no
 catalogue row (a check that the `vehicleinfostr` is the donor's clone; a record of the compiled
 panels).
+
+### Vehicle Workshop (`rvr-package.ini`, `converter = rageconv`)
+
+Vehicle Workshop ([joe85/vehicle-workshop](https://github.com/joe85/vehicle-workshop), read at
+`c893f72`, v0.1.9) converts V cars and installs each as a package of Vehicle Forge's layout in a VISE
+runner's `mods/stream/vehicles/<car>/` (`crates/rageconv/src/package/install.rs`), then rebuilds the
+whole vehicle catalogue for all its cars in `mods/stream/rvr_generated/` and the handling table in
+`mods/platform/data/vehiclehandling.zmt`. Its `rvr-package.ini` has `name`, `template` (the donor),
+`converter = rageconv`, `title_build`, `class`, `workshop_version` and `[files]` (SHA-256 of
+`addon/<car>_hi.zft`, ...). Autoport builds each as a car copy of its `template`, as a Vehicle Forge
+package ([above](#vehicle-forge-rvr-packageini-packagejson)), with its models over it; of the
+generated files none is read (the copy builds the car's rows), and its wrap textures in
+`rvr_generated/` are set aside with the wrap. What Vehicle Workshop adds to the package
+(`read/forge/workshop.rs`):
+
+| File | Vehicle Workshop | Autoport |
+|---|---|---|
+| `body_lods` (`lod.rs`) | which model each level of detail (hi, mid, base) draws; a level that draws another's has no file | the copy's model of such a level is the one it draws |
+| `rvr-ground.txt` (`handling.rs` `create`, `handling/tuning.rs`) | JSON, V handling names to numbers, written at a pool and an offset of 1.0.2.1's `vehiclehandling` into a clone of the donor's item | each set in the copy's handling record, at the schema field of that place (`ir/workshop.rs`), scaled as Vehicle Workshop scales it (`fSteeringLock` to radians, `fInitialDragCoeff` times 0.0001, the dampings times 0.1); vectors by their `.x`, `.y`, `.z`; `gearCount` and `gearRatio.<n>` as the transmission's list of ratios; the suspension's only with `__hydraulics`, as Vehicle Workshop |
+| `rvr-vtol.txt` (`handling.rs` `flight`) | an aircraft's flight values of `HANDLING_TYPE_FLYING` and `HANDLING_TYPE_VERTICAL_FLYING`, and its landing gear doors in degrees; skipped when `rvr-native-handling.txt` holds its SHA-256 | the forward mode's values in the copy's flying record (`f162038f`, inline `db9dc63a`), the doors in its gear record (`5ed163ea`) in radians; the vertical mode is left out (logged): Vehicle Workshop adds a second flying record copied from a stock VTOL, which a copy's handling row has no way to take |
+| `rvr-wheels.txt`, `addon/rim_<car>.zdr`, `tyre_<car>`, `_rear` (`wheels.rs`) | its own rims and tyres, each part's `reference` the stock wheel it is laid out like, `lods`, the files' SHA-256 (`hashes`); registered as wheel archetypes and parts, and chosen in the car's presets, in its catalogue | each part's models that match `hashes` staged as new drawables, a `.like` naming the `reference`; the car wears its donor's wheels (logged): the archetypes, parts and preset choices are catalogue rows a register clone does not make |
+| `rvr-wrap.bin`, `selectable_wrap` (`livery.rs`) | a wrap livery: its pixels as a `.dgtex` of a new texture key in `rvr_generated/`, livery items and layouts cloned in the catalogue, `vehicle-workshop-liveries.luau` naming them in the shop | left out (logged): vise-textures adds no new key to a model, and the items are catalogue rows |
+| `rvr-engine-source.bin` (`native_audio.rs`) | the V car's engine bank, made into a sound bank (`stream/engine_banks/addon/*.awc`) and sound objects with a registration of its own | left out (logged), the car plays its donor's engine sound ([Engine sound](#engine-sound-of-new-cars)) |
+| other settings (`roof`, `front_entries`, `hydraulics`, ...) | catalogue edits and scripts | left out (logged by name) |
 
 ### The vehicle catalogue: `lights_and_vehicleinfo` (`packs.rpf`)
 

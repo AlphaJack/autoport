@@ -371,6 +371,16 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
     put_models(host, &dir.join("addon"), "fcar");
 }
 
+/// A Vehicle Workshop package in the runner's `mods/` as Vehicle Workshop installs it
+/// (`autoport_testkit::workshop`): its handling values, own wheels and a level of detail drawing
+/// another's model over the copy; its wrap and engine sound left out.
+pub(super) fn workshop(host: &Memory, _game: &Path) {
+    let mods = cars().join("workshop").join("mods");
+    for (at, bytes) in autoport_testkit::workshop::package("wcar") {
+        host.put(&mods.join(at), bytes);
+    }
+}
+
 /// An add-on as Vehicle Forge installs it (`package.json`) on its own body: attachments and the
 /// Phoenix's blowers taken off, its own rims and tyres, no donor wheel header. The test game has
 /// no Phoenix to copy.
