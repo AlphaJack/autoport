@@ -474,7 +474,7 @@ fn merged(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use autoport_core::plan::{Plan, plan};
+    use autoport_core::plan::{self, Plan};
     use autoport_core::session::table_sharers;
     use autoport_ir::files;
     use autoport_read::model::Pack;
@@ -545,7 +545,7 @@ mod tests {
             skipped: Vec::new(),
             errors: Vec::new(),
         }];
-        let mut plan = plan(&packs);
+        let mut plan = plan::plan(&packs);
         let at = plan.kept[0];
         let taken = [Taken {
             file: "levels.rpf".into(),
@@ -620,7 +620,7 @@ mod tests {
         let dir = fixture::game_with_exe(&host, "tables_merge").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
-        let mut plan = plan(&packs);
+        let mut plan = plan::plan(&packs);
         assert_eq!(plan.kept.len(), 2);
         let out = merge(&host, &mut sharers(&packs, &mut plan), &dir, Cache(&cache));
         assert!(
@@ -655,7 +655,7 @@ mod tests {
         for &at in &plan.kept {
             assert_eq!(plan.raw(at).count(), 0);
         }
-        let mut again = plan(&packs);
+        let mut again = plan::plan(&packs);
         let cached = merge(&host, &mut sharers(&packs, &mut again), &dir, Cache(&cache));
         assert_eq!(
             cached.log.last().map(String::as_str),
@@ -676,7 +676,7 @@ mod tests {
         let dir = fixture::game(&host, "tables_noexe").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
-        let mut plan = plan(&packs);
+        let mut plan = plan::plan(&packs);
         let out = merge(&host, &mut sharers(&packs, &mut plan), &dir, Cache(&cache));
         assert_eq!(out.log.len(), 1, "{:?}", out.log);
         assert!(
@@ -686,7 +686,7 @@ mod tests {
         );
         assert_eq!(out.staged, Vec::new());
         assert_ne!(plan.raw(plan.kept[0]).count(), 0);
-        let mut alone = plan(&packs);
+        let mut alone = plan::plan(&packs);
         alone.kept.truncate(1);
         let out = merge(&host, &mut sharers(&packs, &mut alone), &dir, Cache(&cache));
         assert_eq!(out.log, Vec::<String>::new());
