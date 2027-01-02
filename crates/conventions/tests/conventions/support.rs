@@ -57,15 +57,10 @@ pub(crate) fn all_sources() -> Vec<(String, String)> {
     found
 }
 
-/// The crate of the tests' shared helpers (the test game, made-up files), which only tests take as a dev-dependency:
-/// its code is test code.
-const TEST_CRATE: &str = "crates/autoport-testkit/";
-
-/// A test or a bench: a file below a `tests` or `benches` folder or a `tests.rs`, or of the tests' own crate
-/// ([`TEST_CRATE`]). Tests may repeat themselves, name numbers and fail with text.
+/// A test or a bench: a file below a `tests` or `benches` folder or a `tests.rs`. Tests may repeat
+/// themselves, name numbers and fail with text.
 pub(crate) fn is_test_file(file: &str) -> bool {
-    file.starts_with(TEST_CRATE)
-        || file.ends_with("tests.rs")
+    file.ends_with("tests.rs")
         || file.split('/').any(|c| c == "tests" || c == "benches")
 }
 
