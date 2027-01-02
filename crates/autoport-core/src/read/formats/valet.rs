@@ -325,8 +325,7 @@ fn texts(ini: &Ini) -> Vec<(u32, String)> {
 
 /// `v` cut to 32 bits, as Valet keeps a code (`uint32_t`).
 fn low32(v: u64) -> u32 {
-    let bytes = v.to_le_bytes();
-    u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
+    u32::try_from(v & u64::from(u32::MAX)).unwrap_or(u32::MAX)
 }
 
 /// `v` cut to 16 bits, as Valet keeps a bar's numbers (`uint16_t`).
