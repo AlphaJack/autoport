@@ -1,7 +1,8 @@
-//! A car's build recipe, `installer/car.json`, decoded (`read/formats/car_json.rs`): the tables
-//! and stream parts its installer builds from the player's own game, and what a build reads for
-//! them (`read/from_game.rs`); `write/from_game.rs` builds them. Layout: `FORMATS.md`, "Car recipe
-//! (`installer/car.json`)".
+//! A car's build recipe, `installer/car.json`, decoded.
+//!
+//! The tables and stream parts its installer builds from the player's own game
+//! (`read/formats/car_json.rs`), and what a build reads for them (`read/from_game.rs`);
+//! `write/from_game.rs` builds them. Layout: `FORMATS.md`, "Car recipe (`installer/car.json`)".
 
 use std::path::PathBuf;
 
@@ -111,9 +112,10 @@ pub struct StockCopy {
     pub len: usize,
 }
 
-/// What a car recipe's files are built from, read from the game and the pack, each by where it
-/// goes: each table's pieces of the game joined (in the recipe's order), each part's stock file
-/// (checked) and its patch decoded, and the lines of each `patches.txt` list.
+/// What a car recipe's files are built from, read from the game and the pack.
+///
+/// Each by where it goes: each table's pieces of the game joined (in the recipe's order), each
+/// part's stock file (checked) and its patch decoded, and the lines of each `patches.txt` list.
 #[derive(Debug, Default)]
 pub struct Inputs {
     pub tables: Vec<(PathBuf, Vec<u8>)>,

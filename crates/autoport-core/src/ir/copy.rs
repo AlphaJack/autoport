@@ -1,6 +1,7 @@
-//! A car copy's files (vicerpf's `car copy` mod folder), by their path in it, and where a pack's
-//! own files go over them. `write/copies.rs` makes the copies; `read/copies.rs` reads the pack's
-//! files that go over them.
+//! A car copy's files (vicerpf's `car copy` mod folder), by their path in it.
+//!
+//! And where a pack's own files go over them. `write/copies.rs` makes the copies;
+//! `read/copies.rs` reads the pack's files that go over them.
 
 use std::collections::BTreeMap;
 

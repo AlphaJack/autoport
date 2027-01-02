@@ -1,6 +1,7 @@
-//! Valoria's `recipe.bin` (`VRV1`), decoded (`read/formats/vrv1.rs`): the archive it rebuilds,
-//! its chunks, and how each is made from the game's stock ones; `write/from_game.rs` makes them.
-//! Layout: `FORMATS.md`, "Valoria recipe".
+//! Valoria's `recipe.bin` (`VRV1`), decoded (`read/formats/vrv1.rs`).
+//!
+//! The archive it rebuilds, its chunks, and how each is made from the game's stock ones;
+//! `write/from_game.rs` makes them. Layout: `FORMATS.md`, "Valoria recipe".
 
 /// One chunk of the archive the recipe rebuilds.
 #[derive(Debug, Clone, PartialEq, Eq)]

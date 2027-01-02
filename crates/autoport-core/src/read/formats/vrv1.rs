@@ -166,7 +166,7 @@ pub fn decode_stock(b: &Block, stored: &[u8]) -> Result<Vec<u8>, Error> {
     let wrong = || Error::NotStock { at: b.at, zero };
     let body = stored.get(2..).ok_or_else(wrong)?;
     let mut out = Vec::new();
-    flate2::read::DeflateDecoder::new(body)
+    DeflateDecoder::new(body)
         .take(b.size + 1)
         .read_to_end(&mut out)
         .map_err(|_| wrong())?;

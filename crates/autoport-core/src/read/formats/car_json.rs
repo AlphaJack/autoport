@@ -267,9 +267,10 @@ fn word(r: &[u8], n: usize) -> Option<usize> {
     usize::try_from(v).ok()
 }
 
-/// The patch of `part`, decoded, once the game's stock file `stock` is checked to be the one the
-/// recipe was made for: the part's size, its copies of the stock bytes, then the byte added to
-/// each byte of it. `write/from_game.rs` `build_part` builds the part from them.
+/// The patch of `part`, decoded, once the game's stock file `stock` is checked.
+///
+/// The part's size, its copies of the stock bytes, then the byte added to each byte of it;
+/// `write/from_game.rs` `build_part` builds the part from them.
 ///
 /// # Errors
 /// The stock file is not the one the recipe was made for, or the patch is damaged.

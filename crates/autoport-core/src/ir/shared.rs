@@ -1,6 +1,7 @@
-//! What the new cars' shared tables become, as a build leaves them in the cache
-//! (`write/shared.rs`) and a later start reads them back (`read/copies.rs` `cached`): the files
-//! staged, the byte ranges served and the game files rebuilt whole.
+//! What the new cars' shared tables become: files staged, byte ranges served, game files rebuilt.
+//!
+//! As a build leaves them in the cache (`write/shared.rs`) and a later start reads them back
+//! (`read/copies.rs` `cached`).
 
 use bytes::Bytes;
 

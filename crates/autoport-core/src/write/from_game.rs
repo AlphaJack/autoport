@@ -146,9 +146,11 @@ pub fn build_part(part: &Part, stock: &[u8], patch: &PartPatch) -> Result<Vec<u8
     Ok(out)
 }
 
-/// The files of the car recipe `recipe` built from `from`, with its other car (`pair`) or alone:
-/// its tables and parts, and its `patches.txt` lists without the lines of a table left out (one the
-/// car does not need, whose game bytes differ), as the installer's loader finds no file for them.
+/// The files of the car recipe `recipe` built from `from`, with its other car (`pair`) or alone.
+///
+/// Its tables and parts, and its `patches.txt` lists without the lines of a table left out (one
+/// the car does not need, whose game bytes differ), as the installer's loader finds no file for
+/// them.
 ///
 /// # Errors
 /// A table the car needs or a part does not build.
@@ -188,10 +190,11 @@ pub fn recipe_files(
     })
 }
 
-/// The chunks of the `VRV1` recipe `table` into `out`: `<at hex>.bin` per block, made by its ops
-/// (`ops(block)`) over the stock blocks decoded and joined (`stock`), then `patches.txt` over
-/// them (decoded chunks of the archive). Each block goes to `out` as it is made: a recipe
-/// rebuilds up to a gigabyte.
+/// The chunks of the `VRV1` recipe `table` into `out`.
+///
+/// `<at hex>.bin` per block, made by its ops (`ops(block)`) over the stock blocks decoded and
+/// joined (`stock`), then `patches.txt` over them (decoded chunks of the archive). Each block
+/// goes to `out` as it is made: a recipe rebuilds up to a gigabyte.
 ///
 /// # Errors
 /// A block's ops do not read or reach past the stock bytes, a block is not the one the recipe
