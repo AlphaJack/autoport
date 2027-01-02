@@ -292,6 +292,23 @@ fn package_lines(s: &mut String, p: &Pack) {
     }
 }
 
+/// The mods in a file of their own `p` holds, each read as a pack of its own.
+fn wrapped_line(s: &mut String, p: &Pack) {
+    let wrapped: Vec<String> = (p.skipped.iter())
+        .filter(|f| f.why == Skipped::Wrapped)
+        .filter_map(|f| f.path.file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .collect();
+    if !wrapped.is_empty() {
+        writeln!(
+            s,
+            "  mods in a file of their own, each read as a pack of its own: {}",
+            wrapped.join(", ")
+        )
+        .ok();
+    }
+}
+
 /// What was set aside in `p` and why: plugins, installers, scripts.
 fn skipped_lines(s: &mut String, p: &Pack) {
     let count = |w: Skipped| count_of(p, &w);
@@ -324,15 +341,7 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
-    let wrapped = names(Skipped::Wrapped);
-    if !wrapped.is_empty() {
-        writeln!(
-            s,
-            "  mods in a file of their own, each read as a pack of its own: {}",
-            wrapped.join(", ")
-        )
-        .ok();
-    }
+    wrapped_line(s, p);
     let mounted = names(Skipped::MountedFile);
     if !mounted.is_empty() {
         writeln!(

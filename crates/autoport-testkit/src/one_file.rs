@@ -31,10 +31,12 @@ pub fn one_file(loader: Loader, entries: &[(&str, &[u8])]) -> Fallible<Vec<u8>> 
     let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
     z.write_all(b"vcs1")?;
     for (name, bytes) in entries {
-        z.write_all(&i32::try_from(name.len())?.to_le_bytes())?;
+        let name_len = i32::try_from(name.len())?;
+        z.write_all(&name_len.to_le_bytes())?;
         z.write_all(name.as_bytes())?;
         z.write_all(&TIME.to_le_bytes())?;
-        z.write_all(&u64::try_from(bytes.len())?.to_le_bytes())?;
+        let size = u64::try_from(bytes.len())?;
+        z.write_all(&size.to_le_bytes())?;
         z.write_all(bytes)?;
     }
     z.write_all(&0i32.to_le_bytes())?;

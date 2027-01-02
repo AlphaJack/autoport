@@ -60,7 +60,8 @@ pub(super) struct Stream {
 /// stream right before itself.
 pub(super) fn stream(files: &dyn Files, path: &Path, len: u64) -> Option<Stream> {
     [DLL, CAR].into_iter().find_map(|t| {
-        let start = len.checked_sub(u64::try_from(t.len()).ok()?)?;
+        let trailer = u64::try_from(t.len()).ok()?;
+        let start = len.checked_sub(trailer)?;
         let b = files.read_at(path, start, t.len()).ok()?;
         let word = |i: usize| {
             let at = t.mark.len() + i * WORD;
@@ -100,7 +101,8 @@ pub(super) fn unpack(files: &dyn Files, path: &Path, sink: &mut dyn Sink) -> Res
             let rel = checked(&name, PathBuf::from(&name))?;
             total.file(sink, &rel, &name, &mut body)?;
         } else {
-            total.add(io::copy(&mut body, &mut io::sink())?)?;
+            let n = io::copy(&mut body, &mut io::sink())?;
+            total.add(n)?;
         }
         if body.limit() > 0 {
             return Err(Error::OneFileShort(name));

@@ -34,7 +34,8 @@ const SYSTEM_FILES: [&str; 3] = ["thumbs.db", "desktop.ini", ".ds_store"];
 pub(super) fn addition(fs: &dyn Files, dir: &Path, files: &[PathBuf]) -> Option<String> {
     let tagged = |f: &Path| {
         let len = fs.meta(f).map_or(0, |m| m.len);
-        let at = len.checked_sub(u64::try_from(TAG).ok()?)?;
+        let tag = u64::try_from(TAG).ok()?;
+        let at = len.checked_sub(tag)?;
         let tail = fs.read_at(f, at, TAG).ok()?;
         Some(TAGS.iter().any(|t| tail.starts_with(t)))
     };
