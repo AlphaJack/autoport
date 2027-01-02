@@ -1,0 +1,68 @@
+# start 1
+## log
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == mle
+[info +0.00s]   [mod-loader-ext files] dualsense-input -> loads
+[info +0.00s]       2 whole game file(s) handed to VISE in place of the game's, at their path in the game folder
+[info +0.00s]   [mod-loader-ext files] off -> skipped: switched off: its folder holds a .disabled file
+[info +0.00s]       1 whole game file(s) handed to VISE in place of the game's, at their path in the game folder
+[info +0.00s]   loaders bundled with the pack, not used: mod_loader_ext.dll; Autoport and your VISE load the cars
+[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+    overrides/g/data/ttdb/ui/platform.ttpf	13	0
+    overrides/g/data.rpf	20	0
+packages/autoport/overrides/g/data/ttdb/ui/platform.ttpf 13 c2938efa0b24a62e059d5ba291c340401c85c6b757257a65d396190cce0358c0
+packages/autoport/overrides/g/data.rpf 20 8ca65be19902be6e738ae62eb4b5566c54197d56cc77629397e0380e7df22a93
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == mle
+[info +0.00s]   [mod-loader-ext files] dualsense-input -> loads
+[info +0.00s]       2 whole game file(s) handed to VISE in place of the game's, at their path in the game folder
+[info +0.00s]   [mod-loader-ext files] off -> skipped: switched off: its folder holds a .disabled file
+[info +0.00s]       1 whole game file(s) handed to VISE in place of the game's, at their path in the game folder
+[info +0.00s]   loaders bundled with the pack, not used: mod_loader_ext.dll; Autoport and your VISE load the cars
+[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+## package
+packages/autoport/.autoport-stamp
+    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+    overrides/g/data/ttdb/ui/platform.ttpf	13	0
+    overrides/g/data.rpf	20	0
+packages/autoport/overrides/g/data/ttdb/ui/platform.ttpf 13 c2938efa0b24a62e059d5ba291c340401c85c6b757257a65d396190cce0358c0
+packages/autoport/overrides/g/data.rpf 20 8ca65be19902be6e738ae62eb4b5566c54197d56cc77629397e0380e7df22a93
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+    {
+      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
