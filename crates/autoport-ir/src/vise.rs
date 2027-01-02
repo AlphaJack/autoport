@@ -68,9 +68,10 @@ fn cut(slug: &str, len: usize) -> &str {
 
 /// The package id, and folder name, of each of `packs` (pack ids).
 ///
-/// `autoport-<slug>` ([`slug`]), within VISE's [`MAX_PACKAGE_ID`] bytes. The same pack gets the
-/// same id at every start; packs whose names clean up alike each get `-` and [`ID_HASH`] hex
-/// digits of the hash of their id.
+/// `autoport-<slug>`, within VISE's [`MAX_PACKAGE_ID`] bytes: the slug is the pack's name without
+/// its archive extension, lowercase, each run of characters other than `a`-`z` and `0`-`9` one `-`,
+/// without a leading `autoport-`. The same pack gets the same id at every start; packs whose names
+/// clean up alike each get `-` and 8 hex digits of the hash of their id.
 #[must_use]
 pub fn package_ids(packs: &[&str]) -> Vec<String> {
     let room = MAX_PACKAGE_ID - PACK_PREFIX.len();
