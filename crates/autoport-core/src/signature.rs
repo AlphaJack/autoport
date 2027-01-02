@@ -1,6 +1,8 @@
-//! Code of the game found by its bytes (its signature) in the image's executable sections, not by
-//! address: the engine sound hook's call (`sound.rs`), and another mod's patch over such bytes
-//! ([`find_patched`]). The hosts read the memory; this module finds the place.
+//! Code of the game found by its bytes (its signature), not by address.
+//!
+//! In the image's executable sections: the engine sound hook's call (`sound.rs`), and another
+//! mod's patch over such bytes ([`find_patched`]). The hosts read the memory; this module finds
+//! the place.
 
 use memchr::memmem;
 

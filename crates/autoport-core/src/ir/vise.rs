@@ -1078,7 +1078,7 @@ mod tests {
             },
         ));
         let t = tables(&[a], &mut no_type);
-        assert!(t.merged.is_empty());
+        assert_eq!(t.merged, Vec::<String>::new());
         assert_eq!(
             t.left,
             [

@@ -7,9 +7,9 @@
 //! VISE 1.3.0 or later is needed (`autoport_core::write::package::MIN_VISE`).
 //! Everything but the entry points (`entry.rs`) is plain Rust and tested on any system.
 
-pub mod read;
 #[cfg(windows)]
 pub mod image;
+pub mod read;
 #[cfg(windows)]
 pub mod sound;
 pub mod write;
