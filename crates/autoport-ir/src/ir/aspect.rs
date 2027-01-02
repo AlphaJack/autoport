@@ -36,13 +36,15 @@ pub enum Aspect {
     Rims,
     /// Its paint recipes.
     Tints,
+    /// Its row of the live displays' list.
+    Screens,
     /// Anything else of the game's files.
     Other,
 }
 
 impl Aspect {
     /// Every aspect, in the order they are told.
-    pub const EVERY: [Self; 12] = [
+    pub const EVERY: [Self; 13] = [
         Self::Models,
         Self::Sound,
         Self::Handling,
@@ -54,6 +56,7 @@ impl Aspect {
         Self::Rig,
         Self::Rims,
         Self::Tints,
+        Self::Screens,
         Self::Other,
     ];
 
@@ -70,7 +73,8 @@ impl Aspect {
             Self::Rig => 1 << 8,
             Self::Rims => 1 << 9,
             Self::Tints => 1 << 10,
-            Self::Other => 1 << 11,
+            Self::Screens => 1 << 11,
+            Self::Other => 1 << 12,
         }
     }
 
@@ -87,6 +91,7 @@ impl Aspect {
             Self::Rig => "rig",
             Self::Rims => "rims",
             Self::Tints => "tints",
+            Self::Screens => "screens",
             Self::Other => "other files",
         }
     }
@@ -102,6 +107,7 @@ impl Aspect {
             TableId::Walk => Self::Walk,
             TableId::Rig => Self::Rig,
             TableId::Tints => Self::Tints,
+            TableId::Screens => Self::Screens,
             TableId::Text { .. } => Self::Labels,
             TableId::Path(_) | TableId::V(_) | TableId::Entry { .. } => Self::Other,
         }

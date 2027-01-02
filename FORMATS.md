@@ -1818,15 +1818,15 @@ or the game's change.
 Packs load in the order of their names and the first wins a clash (`plan.rs`). Two packs that replace
 one stock car clash only on what both change of it, as their readers tell (`ir/aspect.rs`): its models
 (and their textures), its sound, its handling, its catalogue (register records and its place on the
-car list), its class sheet rows, its lamps, its labels, its walk, rig, rims and tints items, or other
-files. A reader that does not tell counts as changing everything.
+car list), its class sheet rows, its lamps, its labels, its walk, rig, rims, tints and live displays items,
+or other files. A reader that does not tell counts as changing everything.
 
 Byte ranges tell their own part, by the game file and the entry they fall in (`read/tables.rs`, from
 the game before the plan): a range of `audio.rpf` (the Ducati sound pack's `.dat`) changes the sound;
 one in a model or texture entry (`.zft`, `.ztd`, ...) the models; one in the handling table
 (`vehiclehandling`) the handling; one in `lights_and_vehicleinfo` or `vehiclecontent` the catalogue;
 one in a language archive's `global` text table the labels; one in the s21 lists (walk, rig, rims,
-tints, the compact class sheet) their part; one in `am_lights_proxy` the lamps. Any other range of
+tints, live displays, the compact class sheet) their part; one in `am_lights_proxy` the lamps. Any other range of
 another archive may change anything but the sound. A `stream` folder (or loose models, Czft's
 `carloader`) of model files only changes its models; hazey's own engine sound adds the sound. So a
 sound pack and a pack of the car's models both load, as do a pack of its handling and one of its
