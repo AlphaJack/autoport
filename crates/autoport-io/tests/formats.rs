@@ -700,7 +700,7 @@ fn ranges_are_served(w: &World, packs: &[Pack], plan: &Plan) {
     let cache = w.dir.join("cache");
     let mut served = Vec::new();
     for at in &plan.kept {
-        let c = packs[at.pack].components[at.component];
+        let c = &packs[at.pack].components[at.component];
         if c.support != ready || c.ranges.is_empty() {
             continue;
         }
