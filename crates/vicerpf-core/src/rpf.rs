@@ -173,7 +173,8 @@ pub fn chunk_desc(d: u64, fmt: u8) -> Result<Chunk> {
     Ok(match fmt {
         2 => {
             let (pad, total) = ((hi >> 26) & 0xF, ((d >> 28) as u32) & 0xFFF_FFF0);
-            Chunk { stored: total - pad, pad, size: (lo & 0xFF_FFFF) << 4, codec: top >> 6 }
+            // Autoport: a padding past the chunk's size is a damaged table, not an underflow
+            Chunk { stored: total.checked_sub(pad).context("chunk padding past its size")?, pad, size: (lo & 0xFF_FFFF) << 4, codec: top >> 6 }
         }
         3 => {
             let stored = 0x10000 - ((d >> 16) as u32 & 0xFFFF);
@@ -181,7 +182,7 @@ pub fn chunk_desc(d: u64, fmt: u8) -> Result<Chunk> {
         }
         4 => {
             let (pad, total) = ((hi >> 20) & 0xF, ((d >> 24) as u32) & 0xFFF_FFF0);
-            Chunk { stored: total - pad, pad, size: lo & 0xFFF_FFFF, codec: top & 3 }
+            Chunk { stored: total.checked_sub(pad).context("chunk padding past its size")?, pad, size: lo & 0xFFF_FFFF, codec: top & 3 }
         }
         _ => bail!("unknown chunk table format {fmt}"),
     })
@@ -295,15 +296,16 @@ impl Archive {
                 // One raw deflate stream. The game tells these by the byte after the type byte of the
                 // location (0x1400F62E0), which is 1 on exactly the 161 entries whose size exceeds their
                 // stored bytes; the Entry does not carry that byte, so the size tells them here.
-                let mut out = Vec::with_capacity(e.size as usize);
-                flate2::read::DeflateDecoder::new(&data[..]).read_to_end(&mut out).context("deflate entry")?;
+                // Autoport: the size a damaged table gives is neither reserved whole nor inflated past
+                let mut out = Vec::with_capacity((e.size as usize).min(MAX_RESERVE));
+                flate2::read::DeflateDecoder::new(&data[..]).take(e.size.saturating_add(1)).read_to_end(&mut out).context("deflate entry")?;
                 ensure!(out.len() as u64 == e.size, "deflate entry inflated to {} bytes, not {}", out.len(), e.size);
                 return Ok(out);
             }
             data.truncate(e.size as usize); // stored sizes are padded to 16
             return Ok(data);
         }
-        let mut out = Vec::with_capacity(e.size as usize);
+        let mut out = Vec::with_capacity((e.size as usize).min(MAX_RESERVE));
         for c in &e.chunks {
             let piece = data.get(pos..pos + c.stored as usize).context("chunk past the stored data")?;
             match c.codec {
@@ -313,7 +315,7 @@ impl Archive {
                     // the padding too: zlib ends where its stream does, and a modded chunk may run into it
                     // (GT3 RS 992 pack: 5 bytes past its stored size). (Autoport change.)
                     let padded = data.get(pos..pos + (c.stored + c.pad) as usize).unwrap_or(piece);
-                    flate2::read::ZlibDecoder::new(padded).read_to_end(&mut out).with_context(|| {
+                    flate2::read::ZlibDecoder::new(padded).take(u64::from(c.size) + 1).read_to_end(&mut out).with_context(|| {
                         format!("{}/{:016x} at 0x{:x}: zlib chunk at +{pos} ({} -> {} bytes)", self.label, e.name, self.base + e.offset, c.stored, c.size)
                     })?;
                     ensure!(out.len() - before == c.size as usize, "zlib chunk inflated to another size");
@@ -529,6 +531,9 @@ struct Location {
     rsc: Option<[u32; 2]>,
 }
 
+/// Autoport: the most an entry's read reserves ahead, whatever size its table gives (it grows past).
+const MAX_RESERVE: usize = 1 << 24;
+
 const RSC_LEN: usize = 0x11;
 const LOC_LEN: usize = 0x18;
 const ALT_LEN: usize = 0x10;
@@ -594,6 +599,18 @@ pub(crate) fn parse_toc(h: &Header, buf: &[u8], keep_raw: bool) -> Result<(Vec<E
     ensure!(count <= buf.len(), "more entries than the TOC holds");
     let cols: Vec<(u64, u32, u32, u16)> =
         (0..ncol).map(|j| { let o = desc + j * 24; (rd64(buf, o), rd32(buf, o + 8), rd32(buf, o + 12), rd16(buf, o + 16)) }).collect();
+    // Autoport: each column read below is at least as wide as what is read of its values: a damaged
+    // stride read past the TOC
+    for c in &cols {
+        let need = match c.0 {
+            COL_NAME | COL_DIGEST | COL_CHUNKS => 8,
+            COL_HASH32 => 4,
+            COL_CIPHER => 0x18 + 4 * 8,
+            h if ARRAY_COLUMNS.contains(&h) => 4,
+            _ => 0,
+        };
+        ensure!(c.3 as usize >= need, "column {:016X} of stride {}, narrower than its values", c.0, c.3);
+    }
     let find = |hash: u64| cols.iter().position(|c| c.0 == hash);
     let null = if w == 4 { u32::MAX as usize } else { (1usize << (8 * w)) - 1 };
     // where entry e's value of column j lives (0x140038300), None when absent

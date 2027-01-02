@@ -621,7 +621,9 @@ mod tests {
     impl Source for Bytes {
         fn read_at(&self, off: u64, len: usize) -> anyhow::Result<Vec<u8>> {
             let at = usize::try_from(off)?;
-            Ok(self.0[at..at + len].to_vec())
+            let got = self.0.get(at..at.saturating_add(len));
+            got.map(<[u8]>::to_vec)
+                .ok_or_else(|| anyhow::anyhow!("past the end"))
         }
     }
 
@@ -641,6 +643,39 @@ mod tests {
             String::new(),
         );
         assert!(opened.is_err());
+    }
+
+    /// Archives that panicked or reserved terabytes in the fuzz campaign (`fuzz/`, target `rpf`),
+    /// minimized: narrow columns read past the table, chunk paddings past their size, sizes
+    /// reserved whole (fixed in the vendored vicerpf-core). Each opens and reads to an error at worst.
+    #[test]
+    fn fuzzed_archives_read_without_a_panic() {
+        let files: [&[u8]; 11] = [
+            include_bytes!("game/fuzzed/crash-1.rpf"),
+            include_bytes!("game/fuzzed/crash-2.rpf"),
+            include_bytes!("game/fuzzed/crash-3.rpf"),
+            include_bytes!("game/fuzzed/crash-4.rpf"),
+            include_bytes!("game/fuzzed/crash-5.rpf"),
+            include_bytes!("game/fuzzed/crash-6.rpf"),
+            include_bytes!("game/fuzzed/crash-7.rpf"),
+            include_bytes!("game/fuzzed/crash-8.rpf"),
+            include_bytes!("game/fuzzed/crash-9.rpf"),
+            include_bytes!("game/fuzzed/oom-10.rpf"),
+            include_bytes!("game/fuzzed/oom-11.rpf"),
+        ];
+        let exe = Exe::empty();
+        for b in files {
+            let len = b.len() as u64;
+            let src = Arc::new(Bytes(b.to_vec()));
+            let Ok(ar) = Archive::open_source(&exe, src, Path::new(""), 0, len, String::new())
+            else {
+                continue;
+            };
+            ar.raw_toc(&exe).ok();
+            for e in &ar.entries {
+                ar.read(&exe, e).ok();
+            }
+        }
     }
 
     fn entry(rsc: Option<[u32; 2]>) -> Entry {
