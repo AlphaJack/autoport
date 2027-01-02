@@ -17,7 +17,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4691bc6f3920f1ec01981e804756b6560af677a6c7624cddf5569cc6576bb5f0
+    scripts/main.luau	4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/multivia_00ee53d6/addon/multivia.zft	48	0
@@ -39,7 +39,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4023 4691bc6f3920f1ec01981e804756b6560af677a6c7624cddf5569cc6576bb5f0
+packages/autoport/scripts/main.luau 3976 4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
 packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
@@ -88,7 +88,7 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4691bc6f3920f1ec01981e804756b6560af677a6c7624cddf5569cc6576bb5f0
+    scripts/main.luau	4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/multivia_00ee53d6/addon/multivia.zft	48	0
@@ -110,7 +110,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4023 4691bc6f3920f1ec01981e804756b6560af677a6c7624cddf5569cc6576bb5f0
+packages/autoport/scripts/main.luau 3976 4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
 packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea

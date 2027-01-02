@@ -19,7 +19,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	8632def65c183e746dae0db98b8e36af775dadfc39beddc3a4e44a4b2854958c
+    scripts/main.luau	88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
     tables/tables.json	158	0
     ranges/8941bdd3c0f6558d.bin	22	0
     ranges/ranges.json	260	0
@@ -67,7 +67,7 @@ packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b949
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4014 8632def65c183e746dae0db98b8e36af775dadfc39beddc3a4e44a4b2854958c
+packages/autoport/scripts/main.luau 3967 88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
 packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
 packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59fb6b4de7029f4874ef9642ba55
     {
@@ -127,7 +127,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	8632def65c183e746dae0db98b8e36af775dadfc39beddc3a4e44a4b2854958c
+    scripts/main.luau	88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
     tables/tables.json	158	0
     ranges/8941bdd3c0f6558d.bin	22	0
     ranges/ranges.json	260	0
@@ -175,7 +175,7 @@ packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b949
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4014 8632def65c183e746dae0db98b8e36af775dadfc39beddc3a4e44a4b2854958c
+packages/autoport/scripts/main.luau 3967 88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
 packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
 packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59fb6b4de7029f4874ef9642ba55
     {

@@ -13,7 +13,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ad8000b092e13eb80977bb0dd1d71e8b7cc6a2b4b8fe2704f41bc8f67550b73c
+    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
     ranges/e9f4fb40e4de184a.bin	22	0
     ranges/ranges.json	260	0
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
@@ -30,7 +30,7 @@ packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4005 ad8000b092e13eb80977bb0dd1d71e8b7cc6a2b4b8fe2704f41bc8f67550b73c
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
 packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
     {
       "description": "2 files from the car packs Autoport loads; rebuilt when they change",
@@ -61,7 +61,7 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 ## package
 packages/autoport/.autoport-stamp
     {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ad8000b092e13eb80977bb0dd1d71e8b7cc6a2b4b8fe2704f41bc8f67550b73c
+    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
     ranges/e9f4fb40e4de184a.bin	22	0
     ranges/ranges.json	260	0
 packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
@@ -78,7 +78,7 @@ packages/autoport/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4005 ad8000b092e13eb80977bb0dd1d71e8b7cc6a2b4b8fe2704f41bc8f67550b73c
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
 packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
     {
       "description": "2 files from the car packs Autoport loads; rebuilt when they change",
