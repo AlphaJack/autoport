@@ -71,9 +71,12 @@ pub fn read(json: &[u8]) -> Result<Lncar, Error> {
         return Err(Error::Name(name.to_owned()));
     }
     let donor = text(Key::BaseCar).map(str::to_ascii_lowercase);
-    let (models, patches) = match &donor {
-        Some(_) => (models(&v)?, patches(&v)?),
-        None => (Vec::new(), Vec::new()),
+    let (models, patches) = if donor.is_some() {
+        let models = models(&v)?;
+        let patches = patches(&v)?;
+        (models, patches)
+    } else {
+        (Vec::new(), Vec::new())
     };
     let left_out = LEFT_OUT
         .into_iter()

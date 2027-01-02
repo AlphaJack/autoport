@@ -61,24 +61,6 @@ pub fn build(
     for pack in packs.iter_mut() {
         let mut added = Vec::new();
         for c in &mut pack.components {
-            if c.format == Format::Lncar && c.support == Support::Ready {
-                let patched = cache
-                    .keyed(Kept::S21, &c.path.to_string_lossy())
-                    .with_extension("patches");
-                let at = Folders {
-                    game: game_dir,
-                    out: &patched,
-                };
-                match lncar_patches(host, c, at) {
-                    Ok(Some(p)) => added.push(p),
-                    Ok(None) => {}
-                    Err(e) => {
-                        log.push(format!("{} / {}: not built: {e}", pack.id, c.label));
-                        c.support = Support::Refused(e.into());
-                    }
-                }
-                continue;
-            }
             if !matches!(c.support, Support::Planned(_)) {
                 continue;
             }
@@ -135,6 +117,42 @@ pub fn build(
                     c.support = Support::Refused(e.into());
                     let label = format!("{} texture patches", c.label);
                     added.retain(|p: &Component| p.label != label);
+                }
+            }
+        }
+        pack.components.extend(added);
+    }
+    log
+}
+
+/// Adds each built `LNcarLoader` car's texture patches (`lncar.json` `patches`) to its pack as a
+/// component of their byte ranges; a car whose patches do not read or are for another game is
+/// refused, with the reason. Its car copy is built already (`copies.rs`). Lines for the log.
+pub fn build_lncar_patches(
+    host: &dyn Host,
+    packs: &mut [Pack],
+    game_dir: &Path,
+    cache: Cache<'_>,
+) -> Vec<String> {
+    let mut log = Vec::new();
+    for pack in packs.iter_mut() {
+        let mut added = Vec::new();
+        for c in &mut pack.components {
+            if c.format != Format::Lncar || c.support != Support::Ready {
+                continue;
+            }
+            let patched = cache
+                .keyed(Kept::S21, &c.path.to_string_lossy())
+                .with_extension("patches");
+            let at = Folders {
+                game: game_dir,
+                out: &patched,
+            };
+            match lncar_patches(host, c, at) {
+                Ok(p) => added.extend(p),
+                Err(e) => {
+                    log.push(format!("{} / {}: not built: {e}", pack.id, c.label));
+                    c.support = Support::Refused(e.into());
                 }
             }
         }
