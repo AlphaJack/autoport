@@ -5,9 +5,8 @@
 [info +0.00s] entries/entries.json: 3 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
-[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08, packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: not as byte ranges; vise-vfs serves its merge from tables/tables.json in their place
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == myfast
@@ -16,16 +15,15 @@
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
 [info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
-[info +0.00s] package: 15 files in 1 packages; unchanged false, disabled false, linked 15, copied 0
+[info +0.00s] package: 14 files in 1 packages; unchanged false, disabled false, linked 14, copied 0
 [info +0.00s] add-on myfa shown None of myfast
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
     tables/tables.json	346	0
     ranges/34572856d29eaa30.bin	44	0
-    ranges/b37a6061b9cd07a8.bin	191	0
-    ranges/ranges.json	410	0
+    ranges/ranges.json	258	0
     stream/myfast_f3c2d14d/myfa.zft	48	0
     stream/myfast_f3c2d14d/myfa.zft.like	5	0
     stream/myfast_f3c2d14d/myfa_hi.zft	48	0
@@ -71,17 +69,10 @@ packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffa
     }
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/ranges/b37a6061b9cd07a8.bin 191 b37a6061b9cd07a86e8d052588f11e1ed55091d360a32e4f5f1e52b76a080af4
-packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba806859eabc8ec9019037facc4
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
-        {
-          "data": "b37a6061b9cd07a8.bin",
-          "expect_sha256": "d1a12f5cb063bbff3e0272dd9602eb7b50370eaddb219d9d280b63d5823d5f81",
-          "file": "packs.rpf",
-          "offset": "0x3000"
-        },
         {
           "data": "34572856d29eaa30.bin",
           "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
@@ -132,9 +123,9 @@ packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832
         "myfa"
       ]
     }
-packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
-      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -163,9 +154,8 @@ packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4
 [info +0.00s] entries/entries.json: 3 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
-[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08, packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: not as byte ranges; vise-vfs serves its merge from tables/tables.json in their place
 [info +0.00s] new cars' shared tables made earlier
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] Autoport: 1 pack(s)
@@ -175,16 +165,15 @@ packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4
 [info +0.00s]       catalogue rows: its VISE package's register clones of fast
 [info +0.00s]   [VISE package] myfa (new car over fast) -> loads
 [info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
-[info +0.00s] package: 15 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 14 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 [info +0.00s] add-on myfa shown None of myfast
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
     tables/tables.json	346	0
     ranges/34572856d29eaa30.bin	44	0
-    ranges/b37a6061b9cd07a8.bin	191	0
-    ranges/ranges.json	410	0
+    ranges/ranges.json	258	0
     stream/myfast_f3c2d14d/myfa.zft	48	0
     stream/myfast_f3c2d14d/myfa.zft.like	5	0
     stream/myfast_f3c2d14d/myfa_hi.zft	48	0
@@ -230,17 +219,10 @@ packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffa
     }
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/ranges/b37a6061b9cd07a8.bin 191 b37a6061b9cd07a86e8d052588f11e1ed55091d360a32e4f5f1e52b76a080af4
-packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba806859eabc8ec9019037facc4
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
-        {
-          "data": "b37a6061b9cd07a8.bin",
-          "expect_sha256": "d1a12f5cb063bbff3e0272dd9602eb7b50370eaddb219d9d280b63d5823d5f81",
-          "file": "packs.rpf",
-          "offset": "0x3000"
-        },
         {
           "data": "34572856d29eaa30.bin",
           "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
@@ -291,9 +273,9 @@ packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832
         "myfa"
       ]
     }
-packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
-      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
