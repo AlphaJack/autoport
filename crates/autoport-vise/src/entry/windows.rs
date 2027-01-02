@@ -9,6 +9,7 @@ use std::path::PathBuf;
 
 use autoport_core::signature::Error as ScanError;
 use autoport_core::sound::{self, Error, Lookup};
+use autoport_core::span::Span;
 use vise_plugin::{Host, HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;
@@ -122,7 +123,7 @@ pub(super) fn locate(host: Host<'_>) -> Result<Lookup, Error> {
 /// [`sound::locate`]'s; [`Error::Held`] when another mod's patch is over the code around the call.
 fn locate_in(image: Image) -> Result<Lookup, Error> {
     let sections = sections(image)?;
-    let span = autoport_core::span::Span {
+    let span = Span {
         at: image.base,
         len: image.size,
     };
