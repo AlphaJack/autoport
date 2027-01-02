@@ -238,7 +238,7 @@ as the table stores it (column ids are the table's: `73BCB72DCE74F11F` its 64-bi
 `97C27D974803FFEC` and `D07A10F04686160D` lists in the stock table). The 157-car pack's 402 are `.zdr`
 (type 2) with two chunks, none of whose keys is in its redirected bodies. Autoport reads each from the
 game with the data appended and stages it by key, `addon/0x<key>.<ext>`, as s21's new entries are: VISE
-registers them by key (add-by-key, VISE #608, PR #613, in VISE since 1.2.1).
+registers them by key (add-by-key, VISE #608, PR #613).
 
 ### OpenSix Lite car fix (`edits-*.bin`)
 
@@ -668,7 +668,7 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
 
 On Linux this goes through PengVIn's port of VISE. New entries known only by key, as the Golf GTI's
 and the 205's three wheel `.zdr`, are staged as `addon/0x<key>.<ext>`, which VISE registers by key
-(add-by-key, VISE #608, PR #613, in VISE since 1.2.1). A car whose `.dll` switch is renamed `.disabled` is off.
+(add-by-key, VISE #608, PR #613). A car whose `.dll` switch is renamed `.disabled` is off.
 
 ### LNcarLoader (`lncar.json`)
 
@@ -944,7 +944,7 @@ car it finds by model (`tailgater2`, `elegy`), and plays its `.wav` files. The `
 read as vise-vfs files (no car: its props go in whole, where vise-vfs registers them), its
 `.dgtex` as textures, and the script is carried as above. V9 and V8 add `<prop>.zdr.needs`
 sidecars (the stock texture keys a prop holds, 5 for the Golf, 8 for the R34, under a `#` comment
-line naming VISE 1.2.1), staged beside the props as the pack ships them, and use `vise.storage`;
+line), staged beside the props as the pack ships them, and use `vise.storage`;
 the R34 loads VISE's shared module `world_helpers`.
 
 Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it
@@ -1134,7 +1134,7 @@ what it adds is the sound pack (`read/formats/hazey_sound.rs`, `read/scan/hazey_
 game's memory and plays the shifts. Autoport writes the same as the VISE package
 (`write/engine_sound.rs`): the files in `assets/engine/<model>/`, and the module
 `scripts/lib/autoport_engine.luau`, which the entry requires, with the same calls by `@/assets/...`
-paths. It needs VISE's `vise.audio.engine_bind` (in VISE 1.2.5) and no hook. Each model's first car
+paths. It needs VISE's `vise.audio.engine_bind` and no hook. Each model's first car
 in load order plays; its files and the packs' own scripts with theirs stay within 24 MiB (VISE skips
 a package whose files outside its asset folders pass 32 MiB); a car past that is left out, logged. Left out, logged: the gear shift
 sounds, as VISE gives a script no vehicle's gear (a `vise.vehicle` gear read, or a gear change
@@ -1196,12 +1196,11 @@ left out and logged.
 
 Autoport needs VISE 1.3.0 or later (its `vise-bundle.json` version; on Linux PengVIn's port of it,
 the `version` of its `mod.toml`), the first whose vise-vfs serves `tints` parts of `tables.json`
-(VISE #675, with `allow_unsigned_archives = 1`) and the merged models list by its name (VISE #785;
-1.2.6 was the first to build `clone` rows from the stock register, VISE #673, and 1.2.5 the first to
-serve the merged register to the game by name, VISE #686), with `vise_table_merge.dll` beside
+(VISE #675, with `allow_unsigned_archives = 1`), the merged models list and register by their name
+(VISE #785, #686) and `clone` rows built from the stock register (VISE #673), with `vise_table_merge.dll` beside
 `vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
 Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
-`resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
+`resolve_table_merge_helper`), so Autoport then writes nothing. It also writes:
 - `ranges/ranges.json` (`vise.byte_ranges.v1`; `crates/autoport-write/src/write/ranges.rs`): the raw
   ranges of each range pack that checks out against the game, each with `expect_sha256`, the SHA-256
   of the game's bytes it replaces, so vise-vfs skips it after a game update; and the shared tables'
@@ -1212,14 +1211,14 @@ Runner Bundle ships it): without that helper vise-vfs skips the table merge (`pl
 - `<model>.needs` beside each `.zft`, `.zdr` and `.zdd` of a pack: the stock texture keys its kept
   components need held (Czft's name-only textures, s21 add-ons' `needs`), one per line.
 - `<model>.like` beside each new model (`.zft`, `.zdr`, `.zdd` under `addon/`) whose donor is known
-  (VISE #690, 1.2.5): one line, the stock donor's name, whose texture list vise-vfs gives the model.
+  (VISE #690): one line, the stock donor's name, whose texture list vise-vfs gives the model.
   A car copy's `<car>[_mid|_hi].zft` names `<donor>[_mid|_hi]`; an s21 graft's names its `like`
   entry by the stock model name that hashes to it, else, for a `.zft` or `.zdr`, by `0x` and its 16
   hex digit key (vise-vfs finds a donor by key only in a type the game looks up by 64-bit key, as it
   registers `addon/0x<key>` files). A donor named by name carries its list, so the s21 graft's
   `.needs` then holds only its own `needs`; one named by key keeps the donor's list in `.needs` too.
 
-No `entries/entries.json` (`vise.stock_entries.v1`, VISE 1.2.6): a car copy's models are its donor's
+No `entries/entries.json` (`vise.stock_entries.v1`): a car copy's models are its donor's
 bytes when the pack has none of its own, but vise-vfs serves an entry of that list as a new asset
 from `mods/.vise_cache/entries/addon/`, where no `.like` names its donor, so the model would load
 without the donor's texture list; and the copy's sheets (`vehicleinfostr`, `hullinfo`,
@@ -1445,7 +1444,7 @@ go in an `S21REG01` fragment instead (`catalogue::fragment`), one block per pool
 new models as records, and a fixup for each reference to a new row. vise-vfs appends the blocks
 after the register's and relocates the fixups, so the limit is 1 MiB per block and per record list.
 
-Clones (VISE #673, 1.2.6): when vise-vfs takes the register, an add-on whose rows VISE's own clone
+Clones (VISE #673): when vise-vfs takes the register, an add-on whose rows VISE's own clone
 gives as the fragment has them is written as a `clone` row of `tables/tables.json` instead
 (`catalogue/clones.rs`): `{"table": "register", "from": "<donor>", "as": "<car>", "set": {...},
 "sheets": ["vehicleinfostr"]}`, with `"handlinginfo"` too for a car with a handling row of its own,
@@ -1657,7 +1656,7 @@ s21 cars are built by s21build instead ([above](#built-at-start-s21build)).
 Delivery, all in the package:
 - `stream/<pack>/addon/<car>_<file>.zmt` and `<car>[_mid|_hi].zft`: the new files. vicerpf names
   the records `<car>/<file>` inside a rebuilt `vehicle_metadata.rpf`; a loose file can't hold a `/`,
-  and vise-vfs registers an `addon/0x<key>` file (VISE #613, 1.2.1) only for a type the game looks up
+  and vise-vfs registers an `addon/0x<key>` file (VISE #613) only for a type the game looks up
   by 64-bit key, which `.zmt` is not (its key is 32-bit). So they get Vehicle Forge's loose names,
   the 32-bit keys of `<car>/<file>` in the records become those of `<car>_<file>`, and so do the
   content list's items. The models and `vehicleinfostr`/`handlinginfo` also form the add-on set of
@@ -1676,8 +1675,8 @@ Delivery, all in the package:
   one `S21REG01` fragment (`register.s21reg`): the s21 cars' fragments, then the add-ons' and car
   copies' catalogue rows ([room](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)), but for
   those vise-vfs clones from the stock register itself, which are `clone` rows of the manifest
-  (VISE 1.2.6; [clones](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
-  whole as before: the register when a graft or a patch by path changes it (the add-ons' rows are
+  ([clones](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
+  whole: the register when a graft or a patch by path changes it (the add-ons' rows are
   then built over that copy, in its room), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
   patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
   game does not tell. The log names each.

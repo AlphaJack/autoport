@@ -1,6 +1,6 @@
 //! The rows vise-vfs merges into the shared tables at its start: `tables/tables.json`.
 //!
-//! VISE 1.2.2 reads a package's `tables/tables.json` (`vise.table_merge.v1`) and its data files
+//! VISE reads a package's `tables/tables.json` (`vise.table_merge.v1`) and its data files
 //! (`plugins/vise-vfs/README.md`, "Shared tables").
 //!
 //! vise-vfs merges every package's rows into the stock tables and serves each merged table in place
@@ -10,9 +10,8 @@
 //! when it takes every row Autoport puts in that table, so the two never both change one entry;
 //! the register's fragment is made by the caller ([`Tables::hand_register`]), with the add-ons'
 //! catalogue rows added by the package (`catalogue.rs`): as [`CloneRow`]s vise-vfs builds from the
-//! stock register (VISE 1.2.6), else in the fragment. The tints vise-vfs serves in a `common.rpf`
-//! it rebuilds, only when the player sets `allow_unsigned_archives = 1` (VISE 1.3.0). Autoport
-//! stages the others whole, as before:
+//! stock register, else in the fragment. The tints vise-vfs serves in a `common.rpf` it rebuilds,
+//! only when the player sets `allow_unsigned_archives = 1`. Autoport stages the others whole:
 //! - a table that a vicerpf patch or an entry replaced by its path changes too: Autoport applies
 //!   them over its own merge, and a path it cannot tell apart from the lists' counts for each
 //! - an entry replaced whole, or by a diff that changes its virtual size or of a type not known
@@ -56,8 +55,8 @@ const REGISTER_KEY: &str = "register";
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 /// The walk list, which a clone may add a row to.
 const WALK: u64 = 0x9cb6_b7b0_81fc_d2d2;
-/// The manifest's key of the rows vise-vfs copies from stock vehicles at each scan (VISE #673,
-/// 1.2.6), and the table of those Autoport writes.
+/// The manifest's key of the rows vise-vfs copies from stock vehicles at each scan (VISE #673),
+/// and the table of those Autoport writes.
 const CLONE_KEY: &str = "clone";
 const CLONE_TABLE: &str = "register";
 /// A clone row's keys of its table and of its new name.
@@ -1273,7 +1272,7 @@ mod tests {
         assert_eq!(without_register(register_only), (None, 1));
     }
 
-    /// Clone rows as VISE 1.2.6's README writes them; none leave the manifest without `clone`.
+    /// Clone rows as VISE's README writes them; none leave the manifest without `clone`.
     #[test]
     fn clone_rows_in_the_manifest() {
         let row = CloneRow {

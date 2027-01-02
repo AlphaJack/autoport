@@ -71,7 +71,7 @@ pub fn runner_dir(module: &Path) -> Option<PathBuf> {
 /// VISE's file that names its version.
 const BUNDLE: &str = "vise-bundle.json";
 /// vise-vfs's helper that merges the packages' shared-table rows, beside `vise-vfs.asi` in VISE's
-/// plugins folder (`ini::plugins`): without it VISE 1.2.5 skips the merge (`plugin_entry.cpp`,
+/// plugins folder (`ini::plugins`): without it VISE skips the merge (`plugin_entry.cpp`,
 /// `resolve_table_merge_helper`).
 const TABLE_MERGE: &str = "vise_table_merge.dll";
 
@@ -101,7 +101,7 @@ autoport_core::names! {
 ///
 /// # Errors
 /// The bundle file names an older VISE, or cannot be read; or `vise_table_merge.dll` is missing
-/// from VISE's plugins folder, as in a VISE older than 1.2.5. Without a bundle file (a VISE built from source) the
+/// from VISE's plugins folder. Without a bundle file (a VISE built from source) the
 /// version is `Ok(None)`: unknown, go ahead.
 #[expect(clippy::disallowed_methods, reason = "the host: VISE's runner folder")]
 pub fn version(runner: &Path) -> Result<Option<String>, Error> {

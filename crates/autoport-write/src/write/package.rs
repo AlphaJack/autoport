@@ -30,13 +30,13 @@ use crate::write::spawn_menu;
 pub use crate::vise::ID;
 use crate::vise::{model_len, short_folder};
 
-/// The first VISE whose vise-vfs reads all Autoport writes.
+/// The VISE Autoport writes for: its vise-vfs reads all Autoport writes.
 ///
 /// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`),
 /// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686),
-/// their `clone` rows, built from the stock register at each scan (VISE #673, 1.2.6), and
-/// `tints` parts, served in a `common.rpf` vise-vfs rebuilds when the player opts in (VISE #675,
-/// 1.3.0). CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
+/// their `clone` rows, built from the stock register at each scan (VISE #673), and
+/// `tints` parts, served in a `common.rpf` vise-vfs rebuilds when the player opts in (VISE #675).
+/// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
 pub const MIN_VISE: [u32; 3] = [1, 3, 0];
 
 /// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it is not a semantic version.

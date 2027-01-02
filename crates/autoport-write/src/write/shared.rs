@@ -610,7 +610,7 @@ fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables
 /// The tables staged by their path under the package's `overrides/`, but for those vise-vfs merges.
 ///
 /// It serves its merged table at the same path (`handling`: `platform/data/vehiclehandling.zmt`,
-/// from `mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE 1.2.5, #686), so a
+/// from `mods/.vise_cache/table-paths/`, the first `overrides/` root; VISE #686), so a
 /// whole copy there is not shipped.
 ///
 /// The language tables (`<language>_final.rpf/global`) stay whole, with one log line: VISE has no
