@@ -7,7 +7,7 @@
 //! `rvr-wheels.txt` listing them, `rvr-ground.txt`, the wrap's pixels and the engine recording;
 //! `stream/rvr_generated/` with the wrap's texture.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use autoport_ir::hash::sha256;
 use autoport_ir::text::hex_text as hex;
@@ -38,7 +38,6 @@ fn resource(body: &[u8]) -> Vec<u8> {
 /// The package of car `car`, each file by its path below `mods/`.
 #[must_use]
 pub fn package(car: &str) -> Vec<(PathBuf, Vec<u8>)> {
-    let dir = format!("stream/vehicles/{car}");
     let models = [
         (
             format!("{car}_hi.zft"),
@@ -85,12 +84,15 @@ pub fn package(car: &str) -> Vec<(PathBuf, Vec<u8>)> {
     files.push(("rvr-wheels.txt".into(), manifest.to_string().into_bytes()));
     files.push(("rvr-wrap.bin".into(), wrap));
     files.push(("rvr-engine-source.bin".into(), b"ADAT engine".to_vec()));
+    let dir = Path::new("stream").join("vehicles").join(car);
+    // `addon/<name>` a component at a time
     let mut out: Vec<(PathBuf, Vec<u8>)> = files
         .into_iter()
-        .map(|(at, b)| (PathBuf::from(format!("{dir}/{at}")), b))
+        .map(|(at, b)| (at.split('/').fold(dir.clone(), |p, c| p.join(c)), b))
         .collect();
+    let wrap = Path::new("stream").join("rvr_generated");
     out.push((
-        PathBuf::from(format!("stream/rvr_generated/rvr-{car}-wrap.dgtex")),
+        wrap.join(format!("rvr-{car}-wrap.dgtex")),
         b"DGTX wrap".to_vec(),
     ));
     out

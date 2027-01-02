@@ -279,7 +279,7 @@ fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<
         let mut c = Component::new(Format::ViseStream, at, name.clone());
         c.adds.push(name.clone());
         if workshop::is_workshop(&text) {
-            let read = workshop::read(fs, dir, &name, &text);
+            let read = workshop::read(fs, dir, &name, workshop::Ini(&text));
             c.notes.push(format!(
                 "Vehicle Workshop package, cloned from its template {template}: its own models, wheels and handling values over the copy"
             ));

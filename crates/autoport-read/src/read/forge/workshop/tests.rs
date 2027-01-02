@@ -12,13 +12,16 @@ fn sample(car: &str) -> (Memory, std::path::PathBuf) {
     for (at, b) in package(car) {
         host.put(&Path::new("mods").join(at), b);
     }
-    (host, Path::new("mods/stream/vehicles").join(car))
+    (
+        host,
+        Path::new("mods").join("stream").join("vehicles").join(car),
+    )
 }
 
 fn read_sample(host: &Memory, dir: &Path, car: &str) -> Read {
     let ini = host.read_string(&dir.join(INI)).unwrap();
     assert!(is_workshop(&ini));
-    read(host, dir, car, &ini)
+    read(host, dir, car, Ini(&ini))
 }
 
 #[test]
@@ -67,7 +70,10 @@ fn a_package_s_handling_wheels_and_levels_of_detail() {
 #[test]
 fn a_wheel_not_as_listed_is_left_out() {
     let (host, dir) = sample("wcar");
-    host.put(&dir.join("addon/rim_wcar_hi.zdr"), b"other".as_slice());
+    host.put(
+        &dir.join("addon").join("rim_wcar_hi.zdr"),
+        b"other".as_slice(),
+    );
     let r = read_sample(&host, &dir, "wcar");
     assert_eq!(r.workshop.files.len(), 4);
     assert!(

@@ -77,21 +77,25 @@ const MAX_DOOR: f32 = 180.0;
 /// The stock wheel files' model extension.
 const WHEEL_EXT: &str = "zdr";
 
+/// A package's `rvr-package.ini`, as text.
+#[derive(Debug, Clone, Copy)]
+pub struct Ini<'a>(pub &'a str);
+
 /// Whether `ini`, an `rvr-package.ini`, is a Vehicle Workshop package's.
 #[must_use]
 pub fn is_workshop(ini: &str) -> bool {
-    setting(ini, CONVERTER_KEY) == Some(CONVERTER)
+    setting(Ini(ini), CONVERTER_KEY) == Some(CONVERTER)
 }
 
 /// The value of `key` in the `[package]` section of `ini`.
-fn setting<'a>(ini: &'a str, key: &str) -> Option<&'a str> {
+fn setting<'a>(ini: Ini<'a>, key: &str) -> Option<&'a str> {
     settings(ini).find(|(k, _)| *k == key).map(|(_, v)| v)
 }
 
 /// The settings of the `[package]` section of `ini`.
-fn settings(ini: &str) -> impl Iterator<Item = (&str, &str)> {
+fn settings(ini: Ini<'_>) -> impl Iterator<Item = (&str, &str)> {
     let mut section = "";
-    ini.lines().map(str::trim).filter_map(move |l| {
+    ini.0.lines().map(str::trim).filter_map(move |l| {
         if let Some(s) = l.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             section = s;
             return None;
@@ -111,7 +115,7 @@ pub struct Read {
 
 /// The package of car `name` in `dir` (its `rvr-package.ini`: `ini`).
 #[must_use]
-pub fn read(fs: &dyn Files, dir: &Path, name: &str, ini: &str) -> Read {
+pub fn read(fs: &dyn Files, dir: &Path, name: &str, ini: Ini<'_>) -> Read {
     let mut out = Read::default();
     out.workshop.inputs = [INI, GROUND, FLIGHT, NATIVE_FLIGHT, WHEELS]
         .iter()
@@ -140,7 +144,7 @@ pub fn read(fs: &dyn Files, dir: &Path, name: &str, ini: &str) -> Read {
 
 /// What the car copy leaves out of the package: its wrap livery, its own engine sound and its
 /// other catalogue edits, with why.
-fn left_out(fs: &dyn Files, dir: &Path, ini: &str, notes: &mut Vec<String>) {
+fn left_out(fs: &dyn Files, dir: &Path, ini: Ini<'_>, notes: &mut Vec<String>) {
     if fs.is_file(&dir.join(WRAP)) {
         notes.push(format!(
             "{WRAP}: its wrap livery left out; its texture has a key no stock model names, which vise-textures adds to no model, and its livery items are rows of the catalogue a copy does not clone"
@@ -166,7 +170,7 @@ fn left_out(fs: &dyn Files, dir: &Path, ini: &str, notes: &mut Vec<String>) {
 
 /// The models of the levels of detail `body_lods` gives no model of their own: the model of the
 /// level it names, under the level's name.
-fn lods(fs: &dyn Files, dir: &Path, name: &str, ini: &str, out: &mut Read) {
+fn lods(fs: &dyn Files, dir: &Path, name: &str, ini: Ini<'_>, out: &mut Read) {
     let Some(value) = setting(ini, BODY_LODS) else {
         return;
     };
