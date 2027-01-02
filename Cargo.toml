@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/autoport-core", "crates/vicerpf-cars", "crates/autoport-cli", "crates/autoport-pengvin", "crates/autoport-vise", "crates/pengvin-mod", "crates/vise-plugin", "crates/conventions", "crates/autoport-converter", "crates/autoport-io", "crates/bench-support"]
+members = ["crates/autoport-core", "crates/autoport-ir", "crates/autoport-runtime", "crates/autoport-read", "crates/autoport-write", "crates/vicerpf-cars", "crates/autoport-cli", "crates/autoport-pengvin", "crates/autoport-vise", "crates/pengvin-mod", "crates/vise-plugin", "crates/conventions", "crates/autoport-converter", "crates/autoport-io", "crates/bench-support"]
 exclude = ["crates/vicerpf-core"]
 # what PengVIn's mod browser builds with a bare `cargo build --release --locked`
 default-members = ["crates/autoport-pengvin"]
@@ -96,32 +96,36 @@ codegen-units = 16
 strip = "none"
 
 [workspace.metadata.acyclic]
-# The core's layers, lowest first: a module uses only its own layer and those before it.
-# Foundation; the car IR; the read side (with the pack model); the writers, which take the IR and
-# not the read side (`crates/conventions/tests/conventions/ir_only.rs` keeps each off the other);
-# the plan; what runs a start.
+# Test helpers that other crates' tests take (`test-support`) and that build on the module they test. Without the
+# feature they are `cfg(test)`, which the index leaves out.
+allow = [
+    { calls_up_to = "autoport_write::lib::fixture", reason = "the test game's variants start from the test game" },
+    { calls_up_to = "autoport_write::lib::write::s21build::lists", reason = "the made-up car list is built as the real one" },
+    { calls_up_to = "autoport_write::lib::write::s21build::register", reason = "the made-up register is built as the real one" },
+]
+# Each crate's modules in layers, lowest first: a module uses only its own layer and those before it. Cargo keeps
+# the crates apart: the foundation and the car IR (autoport_ir), the hosts' game patches over it (autoport_runtime),
+# the readers (autoport_read) and the writers (autoport_write) each over the IR and not over each other, the plan and
+# what runs a start (autoport_core) over all.
 layers = [
     [
-        "autoport_core::lib::audio",
-        "autoport_core::lib::cache",
-        "autoport_core::lib::error",
-        "autoport_core::lib::files",
-        "autoport_core::lib::foreign",
-        "autoport_core::lib::game",
-        "autoport_core::lib::hash",
-        "autoport_core::lib::le",
-        "autoport_core::lib::names",
-        "autoport_core::lib::signature",
-        "autoport_core::lib::sound",
-        "autoport_core::lib::span",
-        "autoport_core::lib::text",
-        "autoport_core::lib::vise",
-        "autoport_core::lib::wav",
-        "autoport_core::lib::xml",
+        "autoport_ir::lib::audio",
+        "autoport_ir::lib::cache",
+        "autoport_ir::lib::error",
+        "autoport_ir::lib::files",
+        "autoport_ir::lib::game",
+        "autoport_ir::lib::hash",
+        "autoport_ir::lib::le",
+        "autoport_ir::lib::names",
+        "autoport_ir::lib::span",
+        "autoport_ir::lib::text",
+        "autoport_ir::lib::vise",
+        "autoport_ir::lib::wav",
+        "autoport_ir::lib::xml",
     ],
-    ["autoport_core::lib::ir", "autoport_core::lib::log"],
-    ["autoport_core::lib::model", "autoport_core::lib::read"],
-    "autoport_core::lib::write",
+    ["autoport_ir::lib::ir", "autoport_ir::lib::log"],
+    ["autoport_runtime::lib::foreign", "autoport_runtime::lib::signature", "autoport_runtime::lib::sound"],
+    ["autoport_read::lib::model", "autoport_read::lib::read"],
     "autoport_core::lib::plan",
     ["autoport_core::lib::load", "autoport_core::lib::report", "autoport_core::lib::session"],
 ]

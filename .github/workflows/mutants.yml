@@ -45,7 +45,7 @@ jobs:
           # A cache whose key matches is never saved again: a new build command needs a new key.
           shared-key: mutants
       - name: Build the tests
-        run: cargo test -p autoport-core -p autoport-converter -p autoport-io -p autoport-cli --locked --no-run
+        run: cargo test -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-converter -p autoport-io -p autoport-cli --locked --no-run
 
   mutants:
     name: mutants (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -81,7 +81,7 @@ jobs:
           SHARDS: ${{ strategy.job-total }}
           # A mutant changes one function in place: the build reuses the rest of its crate.
           CARGO_INCREMENTAL: "1"
-        run: cargo mutants -p autoport-core -p autoport-converter -p autoport-io -p autoport-cli -vV --in-place --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
+        run: cargo mutants -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-converter -p autoport-io -p autoport-cli -vV --in-place --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
       - name: Upload what the tests missed
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,4 +1,4 @@
-//! The core says what happened with `tracing` events (`crates/autoport-core/src/log.rs`), not with
+//! The core says what happened with `tracing` events (`crates/autoport-ir/src/log.rs`), not with
 //! lines handed back: no `Vec<String>` field or parameter named like a log ([`NAMES`]) and no
 //! `format!` pushed onto one. The files of [`NOT_YET`] still do, until their rows move to events;
 //! a file that no longer does leaves the list, and none joins it.
@@ -7,8 +7,14 @@ use syn::visit::{self, Visit};
 
 use super::support::{all_sources, is_test, is_test_file};
 
-/// The sources of the core.
-const CORE: &str = "crates/autoport-core/src/";
+/// The sources of the core, in its crates.
+const CORE: [&str; 5] = [
+    "crates/autoport-core/src/",
+    "crates/autoport-ir/src/",
+    "crates/autoport-read/src/",
+    "crates/autoport-runtime/src/",
+    "crates/autoport-write/src/",
+];
 
 /// What a list of log lines is called.
 const NAMES: [&str; 3] = ["log", "lines", "warnings"];
@@ -21,20 +27,20 @@ const NOT_YET: [&str; 20] = [
     "crates/autoport-core/src/load/from_game.rs",
     "crates/autoport-core/src/load/from_game/fixes.rs",
     "crates/autoport-core/src/load/s21cars.rs",
-    "crates/autoport-core/src/read/audio.rs",
     "crates/autoport-core/src/session.rs",
-    "crates/autoport-core/src/write/audio.rs",
-    "crates/autoport-core/src/write/czft.rs",
-    "crates/autoport-core/src/write/engine_sound.rs",
-    "crates/autoport-core/src/write/entries.rs",
-    "crates/autoport-core/src/write/lncar.rs",
-    "crates/autoport-core/src/write/overlay.rs",
-    "crates/autoport-core/src/write/pack_script.rs",
-    "crates/autoport-core/src/write/package.rs",
-    "crates/autoport-core/src/write/shared.rs",
-    "crates/autoport-core/src/write/tables.rs",
-    "crates/autoport-core/src/write/valet.rs",
-    "crates/autoport-core/src/write/valet_lamps.rs",
+    "crates/autoport-read/src/read/audio.rs",
+    "crates/autoport-write/src/write/audio.rs",
+    "crates/autoport-write/src/write/czft.rs",
+    "crates/autoport-write/src/write/engine_sound.rs",
+    "crates/autoport-write/src/write/entries.rs",
+    "crates/autoport-write/src/write/lncar.rs",
+    "crates/autoport-write/src/write/overlay.rs",
+    "crates/autoport-write/src/write/pack_script.rs",
+    "crates/autoport-write/src/write/package.rs",
+    "crates/autoport-write/src/write/shared.rs",
+    "crates/autoport-write/src/write/tables.rs",
+    "crates/autoport-write/src/write/valet.rs",
+    "crates/autoport-write/src/write/valet_lamps.rs",
 ];
 
 /// Whether `ty` is `Vec<String>`, or a reference to one.
@@ -129,7 +135,7 @@ fn the_core_logs_with_events() {
     let mut new = Vec::new();
     let mut done = Vec::new();
     for (file, source) in all_sources() {
-        if !file.starts_with(CORE) || is_test_file(&file) {
+        if !CORE.iter().any(|c| file.starts_with(c)) || is_test_file(&file) {
             continue;
         }
         let lines = plumbing(&source);

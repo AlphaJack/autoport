@@ -1,0 +1,38 @@
+[package]
+name = "autoport-ir"
+description = "The converter's foundation (files, the game's archives, hashes, names, text) and the car IR, with the log."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# vicerpf-core's `Source::read_at` returns `anyhow::Result`.
+anyhow = "1.0.105"
+# What `Files` reads and `Op::Write` writes: shared, sliced without a copy.
+bytes.workspace = true
+# Hex text: the SHA-256 sums of packs, caches and ranges, and the bytes of a pack's records.
+hex = { version = "0.4.3", default-features = false, features = ["alloc"] }
+# Error enums: `Display` from each variant's message, `source` from its cause.
+thiserror.workspace = true
+# What a start says, as events (`log.rs`), and the layer that renders them as rows.
+tracing.workspace = true
+tracing-subscriber.workspace = true
+# Edits to data files as vicerpf shows them in XML (a `.bikepack`'s lamps and box).
+roxmltree = "0.21.2"
+# JSON that packs ship and that Autoport writes.
+serde_json = "1.0.157"
+# The SHA-256 hashes packs and the game are checked against.
+sha2 = "0.11.3"
+# vicerpf's data files (PSO to XML and back, patches, text tables) and car copy (vendored).
+vicerpf-cars = { path = "../vicerpf-cars" }
+# The game's archives and the keys in its executable.
+vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
+
+[features]
+# The game opened with a keyless executable (`Archives::with_exe`), for other crates' tests.
+test-support = []

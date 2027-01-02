@@ -3,7 +3,14 @@
 //! environment and processes.
 
 /// The crates that do no I/O of their own.
-const SANS_IO: [&str; 2] = ["crates/autoport-core/", "crates/autoport-converter/"];
+const SANS_IO: [&str; 6] = [
+    "crates/autoport-core/",
+    "crates/autoport-ir/",
+    "crates/autoport-read/",
+    "crates/autoport-runtime/",
+    "crates/autoport-write/",
+    "crates/autoport-converter/",
+];
 
 /// Paths and calls of the host's I/O.
 const HOST_IO: [&str; 7] = [

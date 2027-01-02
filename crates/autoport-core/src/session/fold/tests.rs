@@ -14,7 +14,9 @@ use crate::game::EXE;
 use crate::ir::audio::Edit;
 use crate::ir::{DataRef, Format, Kind, Origin};
 use crate::model::Component;
+use crate::read::cars::OriginOf;
 use crate::write::audio::{Donor, Source, merge};
+use crate::write::rebuild::Rebuild as _;
 
 /// The file's header (type, data size) before the data, and the engine's offset in the data.
 const HEAD: usize = 8;

@@ -1,5 +1,5 @@
 //! A V car mod's metadata and a JSON document's keys are looked up by enum, never by a string
-//! (`crates/autoport-core/src/names.rs`): a misspelled variant does not compile, a misspelled string finds nothing.
+//! (`crates/autoport-ir/src/names.rs`): a misspelled variant does not compile, a misspelled string finds nothing.
 //! Outside the tests no string spells a metadata file or a handling field, an XML lookup (`has_tag_name`, `attribute`,
 //! `child`, `value_of`) takes no string literal, and neither does a JSON lookup (`value["key"]`, `get("key")`,
 //! `get_mut("key")`, `pointer("/key")`): a name of `names.rs` or a named constant.
@@ -20,7 +20,7 @@ const JSON_LOOKUPS: [&str; 2] = ["get", "get_mut"];
 const JSON_POINTER: &str = "pointer";
 
 fn names_file() -> std::path::PathBuf {
-    // the core's: the one crate with a `names!` module
+    // the IR crate's: the one crate with a `names!` module
     super::support::crate_dirs()
         .into_iter()
         .map(|dir| dir.join("src").join("names.rs"))

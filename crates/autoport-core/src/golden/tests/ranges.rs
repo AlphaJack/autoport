@@ -14,6 +14,7 @@ use crate::fixture;
 use crate::game::Archives;
 use crate::hash::name_hash;
 use crate::read::formats::ranges::tests::range_dat;
+use crate::write::rebuild::Rebuild as _;
 
 /// The test game's model of `fast` that range packs change, in `levels.rpf`.
 const MODEL: &str = "fast_hi";

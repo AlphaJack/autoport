@@ -724,6 +724,7 @@ mod tests {
     use super::*;
     use crate::ir::vise_package::Package;
     use crate::ir::{Format, Origin};
+    use crate::read::cars::OriginOf;
 
     #[test]
     fn a_vise_package_s_rows_with_no_game_are_left_out_with_a_row() {

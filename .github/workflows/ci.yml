@@ -49,7 +49,7 @@ jobs:
       - name: Run cargo-deny
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
       # The core's compressed bytes depend on flate2's backend, which features of the whole build pick: each shipped
-      # crate and the tests' workspace build must get the one autoport-core pins (zlib-rs).
+      # crate and the tests' workspace build must get the one the readers and writers pin (zlib-rs).
       - name: One flate2 backend in every build
         run: |
           for p in autoport-vise autoport-pengvin autoport-cli; do
@@ -60,7 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-core/src/write/package.rs)
+          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-write/src/write/package.rs)
           latest=$(gh release view --repo letilav0/VISE --json tagName --jq .tagName)
           echo "MIN_VISE $min, latest $latest"
           [ -n "$min" ] && [ -n "$latest" ]
@@ -224,7 +224,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          if [ "$EVENT" = pull_request ] && git diff --quiet "origin/$BASE_REF...HEAD" -- crates/autoport-core crates/bench-support Cargo.toml Cargo.lock; then
+          if [ "$EVENT" = pull_request ] && git diff --quiet "origin/$BASE_REF...HEAD" -- crates/autoport-core crates/autoport-ir crates/autoport-read crates/autoport-runtime crates/autoport-write crates/bench-support Cargo.toml Cargo.lock; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
