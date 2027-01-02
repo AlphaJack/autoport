@@ -483,10 +483,10 @@ fn report(s: &Session, no_game: bool) {
 /// What VISE's package rows are about.
 const PACKAGE: &str = "package";
 
-/// Writes `<packages>/autoport/`, or removes it when nothing is staged. Whether it changed.
+/// Writes Autoport's packages in `<packages>/`, after removing those of the launch before.
+/// Whether any was written or removed.
 fn write_package(s: &mut Session, layout: &Layout) -> bool {
     let packages = &layout.packages;
-    let dir = packages.join(package::ID);
     let written = {
         let _phase = log::phase(PACKAGE).entered();
         s.write_package(&Disk, packages)
@@ -505,32 +505,34 @@ fn write_package(s: &mut Session, layout: &Layout) -> bool {
     let _phase = log::phase(PACKAGE).entered();
     match written {
         Ok(None) => false,
-        Ok(Some((_, w))) if w.disabled => {
-            let off = packages.join(package::DISABLED).join(package::ID);
-            let reason = format!(
-                "{} exists; turn it on there to load the cars",
-                off.display()
-            );
-            warn!(
-                file = %dir.display(),
-                reason = reason.as_str(),
-                "turned off in VISE Manager, so not written"
-            );
-            false
-        }
-        Ok(Some((_, w))) if w.unchanged => {
-            info!(file = %dir.display(), "unchanged");
-            false
-        }
         Ok(Some((files, w))) => {
-            info!(file = %dir.display(), "{files} files{}", package::spread(w.packages));
+            for id in &w.disabled {
+                let off = packages.join(package::DISABLED).join(id);
+                let reason = format!(
+                    "{} exists; turn it on there to load its cars",
+                    off.display()
+                );
+                warn!(
+                    file = %packages.join(id).display(),
+                    reason = reason.as_str(),
+                    "turned off in VISE Manager, so not written"
+                );
+            }
+            if !w.packages.is_empty() {
+                info!(
+                    file = %packages.display(),
+                    "{files} files in {} packages: {}",
+                    w.packages.len(),
+                    w.packages.join(", ")
+                );
+            }
             if w.copied > 0 {
                 copied(layout, files, &w);
             }
-            true
+            !w.packages.is_empty() || !w.removed.is_empty()
         }
         Err(e) => {
-            error!(file = %dir.display(), "not written; {e}");
+            error!(file = %packages.display(), "not written; {e}");
             false
         }
     }
@@ -670,11 +672,19 @@ mod tests {
         assert!(!runner.join("autoport").join("settings.json").exists());
         assert!(runner.join("autoport").join("cars-metadata.json").is_file());
         assert!(text.iter().all(|l| l.starts_with(SOURCE)), "{text:#?}");
+        assert!(
+            runner
+                .join("packages")
+                .join("autoport-celta")
+                .join("stream")
+                .is_dir(),
+            "{text:#?}"
+        );
         let first = first_log(&runner);
-        // Nothing changed: the package is left as it is; the last log is kept as the old one.
+        // The packages are written anew at every launch; the last log is kept as the old one.
         let again = run_with_env(&runner, &Process::default(), &none).lines;
         assert!(
-            again.iter().any(|(_, l)| l.ends_with(": unchanged")),
+            again.iter().any(|(_, l)| l.contains("autoport-celta")),
             "{again:#?}"
         );
         let old = fs::read_to_string(runner.join("autoport").join(log::OLD_FILE_NAME)).unwrap();

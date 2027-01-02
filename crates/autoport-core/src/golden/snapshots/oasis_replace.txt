@@ -5,25 +5,29 @@
 [info +0.00s]   [VISE package] akane.viCAR -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 3 files in autoport, autoport-akane-vicar; removed 0, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by akane.viCAR
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4b07992350e2f2105381a8adc8ef1634d829f1b35959026841577db1520634de
-    stream/akane_vicar_8a4d2d16/akane/akane.zft	48	0
-    stream/akane_vicar_8a4d2d16/akane/akane_hi.zft	48	0
-    stream/akane_vicar_8a4d2d16/akane/akane_mid.zft	48	0
 packages/autoport/scripts/main.luau 3965 4b07992350e2f2105381a8adc8ef1634d829f1b35959026841577db1520634de
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-akane-vicar/vise.mod.json 196 1b2d859e9d0ede5ccb3cfba6aebb9736b419b5269b027336d73a3e8d117047d3
+    {
+      "description": "3 files of the car pack akane.viCAR, converted by Autoport",
+      "id": "autoport-akane-vicar",
+      "load_order": 1,
+      "name": "akane.viCAR (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -44,30 +48,36 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-akane-vicar: removed; Autoport writes its packages anew at every start
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == akane.viCAR
 [info +0.00s]   [VISE package] akane.viCAR -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 3 files in autoport, autoport-akane-vicar; removed 2, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by akane.viCAR
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4b07992350e2f2105381a8adc8ef1634d829f1b35959026841577db1520634de
-    stream/akane_vicar_8a4d2d16/akane/akane.zft	48	0
-    stream/akane_vicar_8a4d2d16/akane/akane_hi.zft	48	0
-    stream/akane_vicar_8a4d2d16/akane/akane_mid.zft	48	0
 packages/autoport/scripts/main.luau 3965 4b07992350e2f2105381a8adc8ef1634d829f1b35959026841577db1520634de
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-akane-vicar/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-akane-vicar/vise.mod.json 196 1b2d859e9d0ede5ccb3cfba6aebb9736b419b5269b027336d73a3e8d117047d3
+    {
+      "description": "3 files of the car pack akane.viCAR, converted by Autoport",
+      "id": "autoport-akane-vicar",
+      "load_order": 1,
+      "name": "akane.viCAR (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

@@ -134,6 +134,7 @@ const BOUNDED: &[(&str, &[&str])] = &[
             "opensix::read_list",
             "opensix::is_lines",
             "game::find_game_file",
+            "package::size",
         ],
     ),
     (
@@ -199,8 +200,8 @@ const UNMEASURED: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "reads records of the host, not the packs: VISE's add-on list, the stamps of a cache",
-        &["addon_list::update", "files::file_stamps"],
+        "reads records of the host, not the packs: VISE's add-on list, the stamps of a cache, the packages in its folder",
+        &["addon_list::update", "files::file_stamps", "package::found"],
     ),
     (
         "a whole start: its stages are measured here one by one, the game's with `autoport load --timings`",

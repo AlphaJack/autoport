@@ -60,9 +60,9 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 37 files in 1 packages; unchanged false, disabled false, linked 37, copied 0
-[info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] package: 39 files in autoport, autoport-celta, autoport-kagasaki, autoport-laferrari, autoport-lncar, autoport-nr750; removed 0, disabled [], linked 39, copied 0
 [info +0.00s] mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mycar shown Some("My Car") of lncar
 [info +0.00s] add-on mybike shown Some("My Bike") of nr750
 [info +0.00s] replaced akane by celta
@@ -71,70 +71,16 @@
 [info +0.00s] lncar [LNcarLoader] mycar: engine sound of fast (its donor's)
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"37 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	32b865e5b7d7f4f6db173e0bc7702997f224345643aa749e737057018434e212
-    ranges/11507a0e2f5e69d5.bin	3	0
-    ranges/e98821b012a947f7.bin	462	0
-    ranges/e9f4fb40e4de184a.bin	22	0
-    ranges/f7d360a61ba207a5.bin	44	0
-    ranges/ranges.json	720	0
-    stream/celta_72359553/akane.zft	48	0
-    stream/celta_72359553/akane_hi.zft	48	0
-    stream/celta_72359553/akane_mid.zft	48	0
-    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
-    textures/laferrari_c34b180b/laferrari.dgtex	64	0
-    stream/lncar_c223999c/addon/mycar.zft	48	0
-    stream/lncar_c223999c/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	448	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
-    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
-    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
-    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
-    stream/lncar_c223999c/addon/mycar.zft.needs	17	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.needs	17	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.needs	17	0
-    stream/nr750_aa3c1665/addon/mybike.zft	9	0
-    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1748	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	1076	0
-    stream/_shared/vehiclehandling.zmt	1748	0
-    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
-packages/autoport/ranges/11507a0e2f5e69d5.bin 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
 packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
-packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
 packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
-packages/autoport/ranges/ranges.json 720 b8c479acf68dfa74eb519814259f698363f486bf9efc06313ebceb326a0fd018
+packages/autoport/ranges/ranges.json 411 1caad006e606f81f508e8ff178186e6dd853ef9e360b189c64a1589b5902543f
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
-        {
-          "data": "e9f4fb40e4de184a.bin",
-          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
-          "file": "levels.rpf",
-          "offset": "0x2000"
-        },
-        {
-          "data": "11507a0e2f5e69d5.bin",
-          "expect_sha256": "348fbb44967377ced7e055fcbee6c17092a342966c8f1f867f5fbf3269bbb845",
-          "file": "data/livery.bin",
-          "offset": "0x10"
-        },
         {
           "data": "f7d360a61ba207a5.bin",
           "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
@@ -155,45 +101,119 @@ packages/autoport/stream/_shared/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4
 packages/autoport/stream/_shared/vehiclecontent.zmt 1076 c8a9ba2d36bf5350ad0cfcaf1ba410a3d2a1cde4cc994b9c3489a06756086b40
 packages/autoport/stream/_shared/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
 packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
-packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
-packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f141649ed0dcc8c3c80065
+packages/autoport/vise.mod.json 193 452cdaffc250aa5c822107a24a94ad82447560bfb924d9aeebb3c42e9f4582e3
     {
-      "description": "37 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "11 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-celta/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-celta/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-celta/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-celta/vise.mod.json 178 6f62769c26eb682dba4fb73f790c8460302a022cdd240264bc21c6bc4d404bfb
+    {
+      "description": "3 files of the car pack celta, converted by Autoport",
+      "id": "autoport-celta",
+      "load_order": 1,
+      "name": "celta (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-kagasaki/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport-kagasaki/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-kagasaki/vise.mod.json 187 b3f90901ebd1c9b94d801dc7da1da176e04b32a095afb6b6f33bb7b8011df342
+    {
+      "description": "2 files of the car pack kagasaki, converted by Autoport",
+      "id": "autoport-kagasaki",
+      "load_order": 2,
+      "name": "kagasaki (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-laferrari/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport-laferrari/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport-laferrari/vise.mod.json 190 7791eaa9c02081870e8ea2fe44e62deb5b4f2ab895b32f632a3e6c7e9f0b2344
+    {
+      "description": "2 files of the car pack laferrari, converted by Autoport",
+      "id": "autoport-laferrari",
+      "load_order": 3,
+      "name": "laferrari (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-lncar/ranges/11507a0e2f5e69d5.bin 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
+packages/autoport-lncar/ranges/ranges.json 263 d89a902c3c62ff7668ec7921f7ee169a886ac67c4c8c0ed66649bd971a665e9b
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "11507a0e2f5e69d5.bin",
+          "expect_sha256": "348fbb44967377ced7e055fcbee6c17092a342966c8f1f867f5fbf3269bbb845",
+          "file": "data/livery.bin",
+          "offset": "0x10"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport-lncar/vise.mod.json 179 43204a131522163168b6c09e19e3a137c20c19a56ce17bdcf91683dbe1ca39cb
+    {
+      "description": "13 files of the car pack lncar, converted by Autoport",
+      "id": "autoport-lncar",
+      "load_order": 4,
+      "name": "lncar (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport-nr750/vise.mod.json 178 cf9b1270aca09745a4e4f3eec94032c1e3024940e283c6e9face630374e2a35f
+    {
+      "description": "8 files of the car pack nr750, converted by Autoport",
+      "id": "autoport-nr750",
+      "load_order": 5,
+      "name": "nr750 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -230,6 +250,12 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-celta: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-kagasaki: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-laferrari: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-lncar: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-nr750: removed; Autoport writes its packages anew at every start
 [info +0.00s] e46 / nocar: car copy made earlier
 [info +0.00s] lncar / My Car: car copy made earlier
 [info +0.00s] nr750 / My Bike: car copy made earlier
@@ -291,9 +317,9 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       FASTMOD1: 1 ranges of levels.rpf
 [info +0.00s]       credits
-[info +0.00s] package: 37 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
-[info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] package: 39 files in autoport, autoport-celta, autoport-kagasaki, autoport-laferrari, autoport-lncar, autoport-nr750; removed 6, disabled [], linked 39, copied 0
 [info +0.00s] mycar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mycar shown Some("My Car") of lncar
 [info +0.00s] add-on mybike shown Some("My Bike") of nr750
 [info +0.00s] replaced akane by celta
@@ -302,70 +328,16 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 [info +0.00s] lncar [LNcarLoader] mycar: engine sound of fast (its donor's)
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"37 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	32b865e5b7d7f4f6db173e0bc7702997f224345643aa749e737057018434e212
-    ranges/11507a0e2f5e69d5.bin	3	0
-    ranges/e98821b012a947f7.bin	462	0
-    ranges/e9f4fb40e4de184a.bin	22	0
-    ranges/f7d360a61ba207a5.bin	44	0
-    ranges/ranges.json	720	0
-    stream/celta_72359553/akane.zft	48	0
-    stream/celta_72359553/akane_hi.zft	48	0
-    stream/celta_72359553/akane_mid.zft	48	0
-    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
-    textures/laferrari_c34b180b/laferrari.dgtex	64	0
-    stream/lncar_c223999c/addon/mycar.zft	48	0
-    stream/lncar_c223999c/addon/mycar.zft.like	5	0
-    stream/lncar_c223999c/addon/mycar_hi.zft	448	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.like	8	0
-    stream/lncar_c223999c/addon/mycar_mid.zft	64	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.like	9	0
-    stream/lncar_c223999c/addon/mycar_vehicleclass.zmt	1348	0
-    stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt	1764	0
-    stream/lncar_c223999c/addon/mycar.zft.needs	17	0
-    stream/lncar_c223999c/addon/mycar_hi.zft.needs	17	0
-    stream/lncar_c223999c/addon/mycar_mid.zft.needs	17	0
-    stream/nr750_aa3c1665/addon/mybike.zft	9	0
-    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1748	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	1076	0
-    stream/_shared/vehiclehandling.zmt	1748	0
-    stream/_tables/0xf22c38d200a82dc3.zmt	1348	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 e4e5e2a8188c97de4642d27dc3dafabd9da54cf8158c38e497b623258045dcf8
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
-packages/autoport/ranges/11507a0e2f5e69d5.bin 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
 packages/autoport/ranges/e98821b012a947f7.bin 462 e98821b012a947f79fa9a62bc61e7636143c96d3baf784c15877769d86e64db2
-packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
 packages/autoport/ranges/f7d360a61ba207a5.bin 44 f7d360a61ba207a53d07a9a09bdf4a41e92806186cb5d9767bee2d6c18de99cc
-packages/autoport/ranges/ranges.json 720 b8c479acf68dfa74eb519814259f698363f486bf9efc06313ebceb326a0fd018
+packages/autoport/ranges/ranges.json 411 1caad006e606f81f508e8ff178186e6dd853ef9e360b189c64a1589b5902543f
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
-        {
-          "data": "e9f4fb40e4de184a.bin",
-          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
-          "file": "levels.rpf",
-          "offset": "0x2000"
-        },
-        {
-          "data": "11507a0e2f5e69d5.bin",
-          "expect_sha256": "348fbb44967377ced7e055fcbee6c17092a342966c8f1f867f5fbf3269bbb845",
-          "file": "data/livery.bin",
-          "offset": "0x10"
-        },
         {
           "data": "f7d360a61ba207a5.bin",
           "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
@@ -386,45 +358,119 @@ packages/autoport/stream/_shared/gameconfig.zmt 44 f7d360a61ba207a53d07a9a09bdf4
 packages/autoport/stream/_shared/vehiclecontent.zmt 1076 c8a9ba2d36bf5350ad0cfcaf1ba410a3d2a1cde4cc994b9c3489a06756086b40
 packages/autoport/stream/_shared/vehiclehandling.zmt 1748 7d9659cd942551d4c2c482375568292117dad8b226f58003bf8c28e65b093c1c
 packages/autoport/stream/_tables/0xf22c38d200a82dc3.zmt 1348 ebda864027b8debc101642705c88235eab371300614babb1b1c764b5a5952909
-packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
-    f02173332514f890
-packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
-packages/autoport/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f141649ed0dcc8c3c80065
+packages/autoport/vise.mod.json 193 452cdaffc250aa5c822107a24a94ad82447560bfb924d9aeebb3c42e9f4582e3
     {
-      "description": "37 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "11 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-celta/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-celta/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-celta/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-celta/vise.mod.json 178 6f62769c26eb682dba4fb73f790c8460302a022cdd240264bc21c6bc4d404bfb
+    {
+      "description": "3 files of the car pack celta, converted by Autoport",
+      "id": "autoport-celta",
+      "load_order": 1,
+      "name": "celta (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-kagasaki/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport-kagasaki/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "e9f4fb40e4de184a.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-kagasaki/vise.mod.json 187 b3f90901ebd1c9b94d801dc7da1da176e04b32a095afb6b6f33bb7b8011df342
+    {
+      "description": "2 files of the car pack kagasaki, converted by Autoport",
+      "id": "autoport-kagasaki",
+      "load_order": 2,
+      "name": "kagasaki (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-laferrari/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport-laferrari/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport-laferrari/vise.mod.json 190 7791eaa9c02081870e8ea2fe44e62deb5b4f2ab895b32f632a3e6c7e9f0b2344
+    {
+      "description": "2 files of the car pack laferrari, converted by Autoport",
+      "id": "autoport-laferrari",
+      "load_order": 3,
+      "name": "laferrari (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-lncar/ranges/11507a0e2f5e69d5.bin 3 11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437
+packages/autoport-lncar/ranges/ranges.json 263 d89a902c3c62ff7668ec7921f7ee169a886ac67c4c8c0ed66649bd971a665e9b
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "11507a0e2f5e69d5.bin",
+          "expect_sha256": "348fbb44967377ced7e055fcbee6c17092a342966c8f1f867f5fbf3269bbb845",
+          "file": "data/livery.bin",
+          "offset": "0x10"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft 48 188ed56dacc2b6007fb648d3f7398aad5d3d52761ee253ce608d587046d9b347
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft 448 d7f112649eccc25db3460971a8b429b36f73536aca46c6962fbf3e5d2c3f8e2d
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_hi.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft 64 66bcb3f8b2b826949a0b8f5a4cd6dc7b153c0a77eb9bd97575946d39f2fbd231
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_mid.zft.needs 17 b7ae19110156884b242295d860483aadc3ab559b9cce9b474ffde31eb0f6d039
+    f02173332514f890
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_vehicleclass.zmt 1348 29e617581f920cabbdd44eb9f0192b398507154107d6a5aa650b9f789b7cf7b4
+packages/autoport-lncar/stream/lncar_c223999c/addon/mycar_vehicleinfo.zmt 1764 6287563258f79cbd1d843d82af2d335a71e526c45da06ae6f2a7bdb3b21235b4
+packages/autoport-lncar/vise.mod.json 179 43204a131522163168b6c09e19e3a137c20c19a56ce17bdcf91683dbe1ca39cb
+    {
+      "description": "13 files of the car pack lncar, converted by Autoport",
+      "id": "autoport-lncar",
+      "load_order": 4,
+      "name": "lncar (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport-nr750/vise.mod.json 178 cf9b1270aca09745a4e4f3eec94032c1e3024940e283c6e9face630374e2a35f
+    {
+      "description": "8 files of the car pack nr750, converted by Autoport",
+      "id": "autoport-nr750",
+      "load_order": 5,
+      "name": "nr750 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

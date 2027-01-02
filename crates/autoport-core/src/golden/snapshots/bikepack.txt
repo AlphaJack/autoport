@@ -14,31 +14,11 @@
 [info +0.00s]   [bikepack add-on] My Bike -> loads
 [info +0.00s]       adds: mybike
 [info +0.00s]       cloned from fast: its own models, records, `handling`, `lamps` and `box` over the copy
-[info +0.00s] package: 17 files in 1 packages; unchanged false, disabled false, linked 17, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-nr750; removed 0, disabled [], linked 17, copied 0
 [info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mybike shown Some("My Bike") of nr750
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ef419fff1f66637f3b2305c2f536967dd341483c8945bc047c86ae680c29284e
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/nr750_aa3c1665/addon/mybike.zft	9	0
-    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 acc32bd762453b9115455d83a6d00981aeb598a3b6cbcb99e7d4609c6f23f609
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 acc32bd762453b9115455d83a6d00981aeb598a3b6cbcb99e7d4609c6f23f609
@@ -61,23 +41,33 @@ packages/autoport/scripts/main.luau 3956 ef419fff1f66637f3b2305c2f536967dd341483
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 6b5b60a53f7e962f4fc8795b0f6392419486e6b1eb6db6bfaf039b46a00ff119
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 0a4d6308e2b1c3e60893701b60402a19b77bbf00c931fe41c7d8e5f1f24aefa3
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport-nr750/vise.mod.json 178 a2251df08b92af0ed4f7f53ac5a4d8537db661d4f30e46ecd3809dbf389e551e
+    {
+      "description": "8 files of the car pack nr750, converted by Autoport",
+      "id": "autoport-nr750",
+      "load_order": 1,
+      "name": "nr750 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -98,6 +88,8 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-nr750: removed; Autoport writes its packages anew at every start
 [info +0.00s] nr750 / My Bike: car copy made earlier
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -113,31 +105,11 @@ packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2
 [info +0.00s]   [bikepack add-on] My Bike -> loads
 [info +0.00s]       adds: mybike
 [info +0.00s]       cloned from fast: its own models, records, `handling`, `lamps` and `box` over the copy
-[info +0.00s] package: 17 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 17 files in autoport, autoport-nr750; removed 2, disabled [], linked 17, copied 0
 [info +0.00s] mybike: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on mybike shown Some("My Bike") of nr750
 [info +0.00s] nr750 [Bikepack] mybike: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"17 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ef419fff1f66637f3b2305c2f536967dd341483c8945bc047c86ae680c29284e
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/nr750_aa3c1665/addon/mybike.zft	9	0
-    stream/nr750_aa3c1665/addon/mybike.zft.like	5	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft	12	0
-    stream/nr750_aa3c1665/addon/mybike_hi.zft.like	8	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft	32	0
-    stream/nr750_aa3c1665/addon/mybike_mid.zft.like	9	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt	1348	0
-    stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt	10	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 acc32bd762453b9115455d83a6d00981aeb598a3b6cbcb99e7d4609c6f23f609
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 acc32bd762453b9115455d83a6d00981aeb598a3b6cbcb99e7d4609c6f23f609
@@ -160,23 +132,33 @@ packages/autoport/scripts/main.luau 3956 ef419fff1f66637f3b2305c2f536967dd341483
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 6b5b60a53f7e962f4fc8795b0f6392419486e6b1eb6db6bfaf039b46a00ff119
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 0a4d6308e2b1c3e60893701b60402a19b77bbf00c931fe41c7d8e5f1f24aefa3
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
-packages/autoport/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
-    fast_hi
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
-    fast_mid
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
-packages/autoport/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
-packages/autoport/vise.mod.json 193 fe62a1545d644b90f5d276589c2f1a3392681c0d7de2fa16247c56daa2115b59
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "17 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft 9 feae498b3179bc779f9925e6e6bf46c5220a6bb7cc5c5c4d426e73caf059f64f
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft 12 aabf9712ab26d3bc9c2a41581d7acde678743fdb9a0472051464fd30d473c862
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleclass.zmt 1348 257f5d6e740a9dd0f113822df4c25921cee9bbe9a074da4fa3251e40ffcb01cb
+packages/autoport-nr750/stream/nr750_aa3c1665/addon/mybike_vehicleinfo.zmt 10 4e8637d4966751951f48d54eaa93deda8733de347f43e2c0b4da597281a990fb
+packages/autoport-nr750/vise.mod.json 178 a2251df08b92af0ed4f7f53ac5a4d8537db661d4f30e46ecd3809dbf389e551e
+    {
+      "description": "8 files of the car pack nr750, converted by Autoport",
+      "id": "autoport-nr750",
+      "load_order": 1,
+      "name": "nr750 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

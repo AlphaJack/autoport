@@ -733,7 +733,7 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   the `RSC8` header from `virt` and the `like` entry's resource words; sheets get Vehicle Forge's loose
   names `<car>_<file>.zmt` and the 32-bit keys of `<car>/<file>` in them become those of `<car>_<file>`;
   an entry whose name is not known is staged as `0x<16 lower hex>.<ext>`, which VISE PR #613 registers
-  under that key; each new model gets a `.like` naming its `like` entry ([above](#the-vise-package-autoport-writes));
+  under that key; each new model gets a `.like` naming its `like` entry ([above](#the-vise-packages-autoport-writes));
 - the register fragments, the car list (`vehiclecontent`), the shared lists (models, walk, rig, rims,
   handling) and whole-table grafts into the game's tables, once for all kept cars and car copies,
   staged as for car copies (`stream/_shared/`, `overrides/platform/data/`). A pack of shared lists
@@ -924,7 +924,7 @@ it is. Its folders:
   are (only flat `scripts/*.luau` of no package run from Autoport's package); `assets/`, which only
   those scripts load, with them (logged).
 - `ranges/ranges.json` (`vise.byte_ranges.v1`, `read/formats/byte_ranges.rs`): byte ranges, served
-  as a range pack's ([`ranges/ranges.json`](#the-vise-package-autoport-writes), its `expect` or
+  as a range pack's ([`ranges/ranges.json`](#the-vise-packages-autoport-writes), its `expect` or
   `expect_sha256` checked against the game). A manifest vise-vfs rejects (it does not parse, a key it
   does not know, a path it does not take) is left out whole, a range it skips (data file missing,
   empty or past 64 MiB, `expect` not as long as the data) alone; logged.
@@ -943,7 +943,7 @@ it is. Its folders:
   - `register` (an `S21REG01` fragment), `vehicles` and `parts` go on a car of no name, merged with
     the other cars' rows: one register fragment, the names joined, each list's parts joined (the
     same part once), handed to vise-vfs or merged by Autoport as any car's
-    ([`tables/`](#the-vise-package-autoport-writes)).
+    ([`tables/`](#the-vise-packages-autoport-writes)).
   - `diffs` of stock entries: checked against the game as vise-vfs checks them (the entry there,
     of the type `ext` names, the stock bytes the diff was made for); one that fails is left out.
     Two diffs of one entry are joined into one, applied in package then manifest order, so the
@@ -1252,37 +1252,79 @@ vehicles of the model than the player's, or a VISE without its Luau plugin.
   `carcols.meta` kits and lights they name: the game's paint is a colour on each appearance, and no
   table of V's palette, kits or siren sets is known in it; left out and logged.
 
-### The VISE package Autoport writes
+### The VISE packages Autoport writes
+
+One package per car pack, `packages/autoport-<pack>/`, and one shared package, `packages/autoport/`:
 
 ```
-<data>/vise/packages/autoport/vise.mod.json        {"schema":"vise.mod.v1","id":"autoport",...}
-<data>/vise/packages/autoport/stream/<pack>/...    the files of ready stream, carloader and loose-model packs
-<data>/vise/packages/autoport/textures/<pack>/...  their .dgtex files
-<data>/vise/packages/autoport/overrides/common/sdk_addons/<file>   add-on sets, second link (below)
-<data>/vise/packages/autoport/overrides/audio/config/<file>        audio metadata (above)
-<data>/vise/packages/autoport/overrides/<mount>/<path>              whole game files ([ViceHook](#vicehook-package-vicemodjson), [VISE packages](#vise-packages-in-a-pack-packagesid))
-<data>/vise/packages/autoport/patches/vehicles.vpatch.json         their changeset declarations
-<data>/vise/packages/autoport/patches/<pack>/...                   the patches of a pack's VISE package (above)
-<data>/vise/packages/autoport/stream/_shared/<table>               whole tables new cars share (below)
-<data>/vise/packages/autoport/tables/tables.json                   rows of the tables new cars share (below)
-<data>/vise/packages/autoport/stream/_tables/<table>               tables two cars change, merged (below)
-<data>/vise/packages/autoport/overrides/platform/data/<table>      the same, for data.rpf tables opened by path that vise-vfs does not merge
-<data>/vise/packages/autoport/ranges/ranges.json                   byte ranges (below)
-<data>/vise/packages/autoport/stream/<pack>/<model>.needs           stock textures a model needs
-<data>/vise/packages/autoport/scripts/main.luau                     the VISE Menu page (entry)
-<data>/vise/packages/autoport/scripts/lib/autoport_runtime.luau     cars' dents and kept parts ([Valet](#dents-and-kept-parts))
-<data>/vise/packages/autoport/scripts/lib/autoport_packs.luau       the packs' own scripts' view of VISE ([loose sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt))
-<data>/vise/packages/autoport/scripts/lib/autoport_pack_<folder>_<n>.luau   a pack's own script
-<data>/vise/packages/autoport/assets/<folder>/...                   the files it loads (sounds)
-<data>/vise/packages/autoport/scripts/lib/autoport_engine.luau      cars' own engine sound ([hazey's `SOUND/`](#own-engine-sound-hazeys-sound))
-<data>/vise/packages/autoport/assets/engine/<model>/<clip>.wav      its WAVs
+<data>/vise/packages/autoport-<pack>/vise.mod.json     {"schema":"vise.mod.v1","id":"autoport-<pack>","load_order":<n>,...}
+<data>/vise/packages/autoport-<pack>/stream/<folder>/...    the pack's files of ready stream, carloader and loose-model packs
+<data>/vise/packages/autoport-<pack>/textures/<folder>/...  their .dgtex files
+<data>/vise/packages/autoport-<pack>/stream/<folder>/<model>.needs   stock textures a model needs
+<data>/vise/packages/autoport-<pack>/overrides/common/sdk_addons/<file>   its add-on sets, second link (below)
+<data>/vise/packages/autoport-<pack>/overrides/<mount>/<path>    its whole game files ([ViceHook](#vicehook-package-vicemodjson), [VISE packages](#vise-packages-in-a-pack-packagesid))
+<data>/vise/packages/autoport-<pack>/patches/vehicles.vpatch.json   its add-ons' changeset declarations
+<data>/vise/packages/autoport-<pack>/patches/<folder>/...   the patches of the pack's VISE package (above)
+<data>/vise/packages/autoport-<pack>/tables/tables.json    its add-ons' catalogue rows: register fragment and clone rows (below)
+<data>/vise/packages/autoport-<pack>/ranges/ranges.json    its byte ranges (below)
+<data>/vise/packages/autoport-<pack>/modshop/<car>.modshop.json   its cars' mod shop items ([Valet](#valet-valetini))
+<data>/vise/packages/autoport-<pack>/scripts/main.luau      its entry, when it has one of the modules below
+<data>/vise/packages/autoport-<pack>/scripts/lib/autoport_runtime.luau   its cars' dents and kept parts ([Valet](#dents-and-kept-parts))
+<data>/vise/packages/autoport-<pack>/scripts/lib/autoport_engine.luau    its cars' own engine sound ([hazey's `SOUND/`](#own-engine-sound-hazeys-sound))
+<data>/vise/packages/autoport-<pack>/assets/engine/<model>/<clip>.wav   its WAVs
+<data>/vise/packages/autoport-<pack>/scripts/lib/autoport_packs.luau     the pack's own scripts' view of VISE ([loose sets](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt))
+<data>/vise/packages/autoport-<pack>/scripts/lib/autoport_pack_<folder>_<n>.luau   a pack's own script
+<data>/vise/packages/autoport-<pack>/assets/<folder>/...   the files it loads (sounds)
+
+<data>/vise/packages/autoport/vise.mod.json              {"schema":"vise.mod.v1","id":"autoport","load_order":0,...}
+<data>/vise/packages/autoport/scripts/main.luau          the VISE Menu page (entry)
+<data>/vise/packages/autoport/overrides/audio/config/game_common.dat581.rel   audio metadata, merged (above)
+<data>/vise/packages/autoport/overrides/<mount>/<path>   a game file several packs change by ranges, merged (the first pack's package keeps its own)
+<data>/vise/packages/autoport/stream/_shared/<table>     whole tables new cars share, and the raised vehicle model pool (below)
+<data>/vise/packages/autoport/tables/tables.json         rows of the tables new cars share (below)
+<data>/vise/packages/autoport/entries/entries.json       stock entries of the VISE packages in the packs
+<data>/vise/packages/autoport/stream/_tables/<table>     tables two cars change, merged (below)
+<data>/vise/packages/autoport/overrides/platform/data/<table>   the same, for data.rpf tables opened by path that vise-vfs does not merge
+<data>/vise/packages/autoport/ranges/ranges.json         the shared tables' byte ranges (below)
 ```
+
+`<pack>`: the pack's name without its archive extension (`.zip`, `.7z`, `.rar`), lowercase, each
+run of characters other than `a`-`z` and `0`-`9` one `-` (a subset of what VISE takes in a package
+id), without a `-` at either end or a leading `autoport-`; `pack` when nothing is left; cut so the
+id stays within VISE's 64 bytes. Two packs whose names come out alike (`golf.zip` and a `golf`
+folder) each get `-` and 8 hex digits of the hash of their name. `load_order` is the pack's place in
+Autoport's load order from 1 (the first pack wins a clash, as the earlier package wins a whole file
+in VISE, `(load_order, id)`), the shared package's 0, so its merged files win over the packs' own.
+`<folder>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
+bytes). `crates/autoport-write/src/write/package.rs`.
+
+At every start Autoport removes every folder of `packages/` named `autoport` or starting with
+`autoport-` (a link by such a name is removed as a link; what it leads to stays) and writes the
+packages anew; each removed folder is logged. A package VISE Manager turned off
+(`packages/.disabled/<id>/`) is not written, and its pack's cars do not load.
+
+Each pack's package is a VISE package of its own: copied alone into another VISE's `packages/`, it
+loads the pack's cars without Autoport, but for what only the shared package holds, which VISE
+cannot yet take from several packages:
+- `game_common.dat581.rel`: the game's sound objects with every pack's and each add-on's engine
+  sound, one whole file ([Engine sound of new cars](#engine-sound-of-new-cars)). Per package once
+  VISE merges sound objects, or takes engine sound aliases per package (VISE #774,
+  `audio/engine_aliases.json`, on main, not released).
+- Each language's text table (`<language>_final.rpf/global`), whole: VISE merges no text labels
+  (VISE #780, on main, not released).
+- The vehicle model pool raised in `data/gameconfig` for every pack's new models together
+  ([New cars](#new-cars-vicerpfs-car-copy)): no VISE feature adds to a pool from several packages.
+- The shared tables Autoport merges for new cars ([New cars](#new-cars-vicerpfs-car-copy), and the
+  rows and stock entries of the VISE packages in the packs): vicerpf patches, labels and entries
+  replaced whole, and the tables two cars change ([Tables two cars change](#tables-two-cars-change)),
+  merged with the game's by Autoport, with their byte ranges.
+- A game file several packs change by ranges, merged: of the packs' own whole files, one at a
+  place, the first pack's package keeps its own, which loads without the shared package.
+- The VISE Menu page spawning the cars: optional.
 
 A package past VISE's caps (4096 files, 2 GiB or 16384 entries in its asset folders) is skipped
-whole, so the packs that do not fit in `autoport/` go in `autoport-2/` and on (up to 8), each pack's
-folder whole: their `stream/`, `textures/` and add-on second links, with a `vise.mod.json` of their
-own. The patch, the tables, the scripts and `assets/` stay in `autoport/`. A pack too big for any of them is
-left out and logged.
+whole, so what would pass them in a pack's package is left out of it, car by car, model by model or
+folder by folder, and logged.
 
 Autoport needs VISE 1.3.0 or later (its `vise-bundle.json` version; on Linux PengVIn's port of it,
 the `version` of its `mod.toml`), the first whose vise-vfs serves `tints` parts of `tables.json`
@@ -1314,8 +1356,6 @@ from `mods/.vise_cache/entries/addon/`, where no `.like` names its donor, so the
 without the donor's texture list; and the copy's sheets (`vehicleinfostr`, `hullinfo`,
 `handlinginfo`, `lights`) carry the car's own name, so they are not the stock entries' bytes.
 
-`<pack>`: up to 16 letters of the pack's name, `_`, 8 hex of its hash (VISE skips paths over 250
-bytes). How it is written and swapped in: `crates/autoport-write/src/write/package.rs`.
 A pack's own `.ztyp`/`.zcd` (VIda-R34's, the R8's) are registered only by a VISE whose vise-vfs has
 `e8d2627b` (a MapTypesStore request for add-on `.ztyp`/`.zcd`).
 

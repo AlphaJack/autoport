@@ -9,16 +9,22 @@
 [info +0.00s]       in place of the Fast
 [info +0.00s]       needs levels.rpf of 20944 bytes
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-autopak; removed 0, disabled [], linked 2, copied 0
 [info +0.00s] replaced fast by autopak
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
-    ranges/765c715def3d85d1.bin	22	0
-    ranges/ranges.json	260	0
-packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
-packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-autopak/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -31,13 +37,12 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport-autopak/vise.mod.json 184 a1bc71f8f9778d435d6721b46ccc5a809e13a4289bb6e21684963be62ecd025e
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack autopak, converted by Autoport",
+      "id": "autoport-autopak",
+      "load_order": 1,
+      "name": "autopak (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -49,6 +54,8 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-autopak: removed; Autoport writes its packages anew at every start
 [info +0.00s] autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == autopak
@@ -58,16 +65,22 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 [info +0.00s]       in place of the Fast
 [info +0.00s]       needs levels.rpf of 20944 bytes
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-autopak; removed 2, disabled [], linked 2, copied 0
 [info +0.00s] replaced fast by autopak
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
-    ranges/765c715def3d85d1.bin	22	0
-    ranges/ranges.json	260	0
-packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
-packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-autopak/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -80,13 +93,12 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport-autopak/vise.mod.json 184 a1bc71f8f9778d435d6721b46ccc5a809e13a4289bb6e21684963be62ecd025e
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack autopak, converted by Autoport",
+      "id": "autoport-autopak",
+      "load_order": 1,
+      "name": "autopak (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

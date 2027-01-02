@@ -21,29 +21,11 @@
 [info +0.00s]   loaders bundled with the pack, not used: libs21carloader.so, s21build; Autoport and your VISE load the cars
 [info +0.00s]   1 installer file(s), never run
 [info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-[info +0.00s] package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
+[info +0.00s] package: 13 files in autoport, autoport-f1; removed 0, disabled [], linked 13, copied 0
 [info +0.00s] f1: 1 VISE script(s) run from the package (car_names.luau), with 0 file(s) they load in assets/f1_fbee2c3c/ and 0 prop(s) in stream/f1_fbee2c3c/addon/
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of f1
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	2f10da748ff51bfacc7db3f4b0834ce4d64f80f55dfd69480a71fe422c929902
-    tables/register.s21reg	56	0
-    tables/tables.json	155	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/f1_fbee2c3c/addon/bcps_hi.zft	32	0
-    stream/f1_fbee2c3c/addon/bcps_hi.zft.like	19	0
-    stream/f1_fbee2c3c/addon/bcps_lights.zmt	16	0
-    stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt	28	0
-    textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex	64	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/0xaa7997c3187b98b9.zmt	372	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehicles_cars_super.zmt	372	0
-    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-    scripts/lib/autoport_pack_f1_fbee2c3c_1.luau	eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -59,17 +41,10 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_pack_f1_fbee2c3c_1.luau 112 eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
-packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-packages/autoport/scripts/main.luau 4013 2f10da748ff51bfacc7db3f4b0834ce4d64f80f55dfd69480a71fe422c929902
+packages/autoport/scripts/main.luau 3946 5725adbd8d2e285a68d4eab668ca8e25718bd55cecfd103e8fc930d19443826e
 packages/autoport/stream/_shared/0xaa7997c3187b98b9.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehicles_cars_super.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
-    0x4a547df2f049a617
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_lights.zmt 16 d761d406af2a4a5a15f67c924378ed88d1f85c13f1a37fc7366f59789b3bcd65
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt 28 5407bda9f46536a384875dab7ea1e32d0e23ac856fa276a8504a5c2f44ebe736
 packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
 packages/autoport/tables/tables.json 155 1bd9fd87c83a059bd1447c0fa2991838aaf79d309abc13107ac737cb1cb83c8c
     {
@@ -80,13 +55,32 @@ packages/autoport/tables/tables.json 155 1bd9fd87c83a059bd1447c0fa2991838aaf79d3
         "bcps"
       ]
     }
-packages/autoport/textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex 64 6cfeeb3aa25d3f411dae5eec17d7369ca7153e72dcf54bcf4c3daec0f5b21fc7
-packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda05262169b2539fc3988d
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-f1/scripts/lib/autoport_pack_f1_fbee2c3c_1.luau 112 eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
+packages/autoport-f1/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport-f1/scripts/main.luau 67 b1e35f441ee1cb8a05eab3a3ed0be068a5c15da5654914a7a8afa6e4096a22f9
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_lights.zmt 16 d761d406af2a4a5a15f67c924378ed88d1f85c13f1a37fc7366f59789b3bcd65
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt 28 5407bda9f46536a384875dab7ea1e32d0e23ac856fa276a8504a5c2f44ebe736
+packages/autoport-f1/textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex 64 6cfeeb3aa25d3f411dae5eec17d7369ca7153e72dcf54bcf4c3daec0f5b21fc7
+packages/autoport-f1/vise.mod.json 197 9de3fe12f62d49bfb5f13c033226133246a64566f421f91610d6ea93962abdb0
+    {
+      "description": "5 files of the car pack f1, converted by Autoport",
+      "entry": "scripts/main.luau",
+      "id": "autoport-f1",
+      "load_order": 1,
+      "name": "f1 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -107,6 +101,8 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-f1: removed; Autoport writes its packages anew at every start
 [info +0.00s] f1 / bcps: s21 car built earlier (4 files)
 [info +0.00s] shared tables: vehicles, register merged by vise-vfs from tables/tables.json
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -129,29 +125,11 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 [info +0.00s]   loaders bundled with the pack, not used: libs21carloader.so, s21build; Autoport and your VISE load the cars
 [info +0.00s]   1 installer file(s), never run
 [info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-[info +0.00s] package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 13 files in autoport, autoport-f1; removed 2, disabled [], linked 13, copied 0
 [info +0.00s] f1: 1 VISE script(s) run from the package (car_names.luau), with 0 file(s) they load in assets/f1_fbee2c3c/ and 0 prop(s) in stream/f1_fbee2c3c/addon/
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of f1
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	2f10da748ff51bfacc7db3f4b0834ce4d64f80f55dfd69480a71fe422c929902
-    tables/register.s21reg	56	0
-    tables/tables.json	155	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/f1_fbee2c3c/addon/bcps_hi.zft	32	0
-    stream/f1_fbee2c3c/addon/bcps_hi.zft.like	19	0
-    stream/f1_fbee2c3c/addon/bcps_lights.zmt	16	0
-    stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt	28	0
-    textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex	64	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/0xaa7997c3187b98b9.zmt	372	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehicles_cars_super.zmt	372	0
-    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-    scripts/lib/autoport_pack_f1_fbee2c3c_1.luau	eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -167,17 +145,10 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_pack_f1_fbee2c3c_1.luau 112 eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
-packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-packages/autoport/scripts/main.luau 4013 2f10da748ff51bfacc7db3f4b0834ce4d64f80f55dfd69480a71fe422c929902
+packages/autoport/scripts/main.luau 3946 5725adbd8d2e285a68d4eab668ca8e25718bd55cecfd103e8fc930d19443826e
 packages/autoport/stream/_shared/0xaa7997c3187b98b9.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehicles_cars_super.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
-    0x4a547df2f049a617
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_lights.zmt 16 d761d406af2a4a5a15f67c924378ed88d1f85c13f1a37fc7366f59789b3bcd65
-packages/autoport/stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt 28 5407bda9f46536a384875dab7ea1e32d0e23ac856fa276a8504a5c2f44ebe736
 packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
 packages/autoport/tables/tables.json 155 1bd9fd87c83a059bd1447c0fa2991838aaf79d309abc13107ac737cb1cb83c8c
     {
@@ -188,13 +159,32 @@ packages/autoport/tables/tables.json 155 1bd9fd87c83a059bd1447c0fa2991838aaf79d3
         "bcps"
       ]
     }
-packages/autoport/textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex 64 6cfeeb3aa25d3f411dae5eec17d7369ca7153e72dcf54bcf4c3daec0f5b21fc7
-packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda05262169b2539fc3988d
+packages/autoport/vise.mod.json 192 0b59dfcf4c636646fc9d6051a93d5914cae306a3350ac9734474485408a70be5
     {
-      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "8 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-f1/scripts/lib/autoport_pack_f1_fbee2c3c_1.luau 112 eb98f0b5542e467e5523492952cce49235827916fddd5da868b09c8f210fad03
+packages/autoport-f1/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport-f1/scripts/main.luau 67 b1e35f441ee1cb8a05eab3a3ed0be068a5c15da5654914a7a8afa6e4096a22f9
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_lights.zmt 16 d761d406af2a4a5a15f67c924378ed88d1f85c13f1a37fc7366f59789b3bcd65
+packages/autoport-f1/stream/f1_fbee2c3c/addon/bcps_vehicleinfo.zmt 28 5407bda9f46536a384875dab7ea1e32d0e23ac856fa276a8504a5c2f44ebe736
+packages/autoport-f1/textures/f1_fbee2c3c/ffffdb3db88137b9.dgtex 64 6cfeeb3aa25d3f411dae5eec17d7369ca7153e72dcf54bcf4c3daec0f5b21fc7
+packages/autoport-f1/vise.mod.json 197 9de3fe12f62d49bfb5f13c033226133246a64566f421f91610d6ea93962abdb0
+    {
+      "description": "5 files of the car pack f1, converted by Autoport",
+      "entry": "scripts/main.luau",
+      "id": "autoport-f1",
+      "load_order": 1,
+      "name": "f1 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

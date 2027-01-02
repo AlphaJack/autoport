@@ -441,7 +441,11 @@ pub fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
         };
         let rel = rel.to_string_lossy().replace('\\', "/");
         if !rel.starts_with('.') {
-            out.staged.push(Staged { src: f, rel });
+            out.staged.push(Staged {
+                src: f,
+                rel,
+                pack: None,
+            });
         }
     }
     for (name, bytes) in read_files(fs, &dir.join(SERVE))? {
