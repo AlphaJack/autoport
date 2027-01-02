@@ -1,6 +1,7 @@
-//! What the add-on's package takes from the game for its donor (`package`): the donor's class and
-//! sheets, its walk row, paint recipes and reflection shapes, and the diffs of them renamed. Ported
-//! from LCK Car Maker (`Maker.Make` in `CarCore.cs`, GPL-3.0).
+//! What the add-on's package takes from the game for its donor (`package`).
+//!
+//! The donor's class and sheets, its walk row, paint recipes and reflection shapes, and the diffs
+//! of them renamed. Ported from LCK Car Maker (`Maker.Make` in `CarCore.cs`, GPL-3.0).
 
 use std::collections::BTreeMap;
 
