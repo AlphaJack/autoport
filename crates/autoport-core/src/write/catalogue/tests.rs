@@ -767,6 +767,7 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
         "plain",
         "own_handling",
         "laid_out",
+        "no_such_model",
         "name_of_16_chars",
         "shared",
     ];
@@ -786,9 +787,14 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
         ],
     );
     stock.handling.insert("own_handling".into());
+    // another model's value: read from the table, given as it is
     stock.sets.insert(
         "laid_out".into(),
         vec![set(Rows::Model, "layout", Value::SameAs("other".into()))],
+    );
+    stock.sets.insert(
+        "no_such_model".into(),
+        vec![set(Rows::Model, "layout", Value::SameAs("nosuch".into()))],
     );
     stock.covered.insert("shared".into());
     let all: Vec<String> = names.map(str::to_owned).to_vec();
@@ -818,6 +824,11 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
                 Vec::new(),
                 vec!["vehicleinfostr", "handlinginfo"]
             ),
+            row(
+                "laid_out",
+                vec![("layout".into(), CloneValue::Name("0x0000001a".into()))],
+                vec!["vehicleinfostr"],
+            ),
         ]
     );
     let kept: Vec<(&str, String)> = cloned
@@ -827,7 +838,7 @@ fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
         .collect();
     assert_eq!(kept.len(), 2, "{kept:?}");
     assert!(
-        kept[0].0 == "laid_out" && kept[0].1.contains("other's value"),
+        kept[0].0 == "no_such_model" && kept[0].1.contains("nosuch"),
         "{kept:?}"
     );
     assert!(

@@ -2,14 +2,18 @@
 //! own register at each scan (VISE #673, 1.2.6), so the package ships no rows made from the game.
 //!
 //! VISE's clone is a port of the same cloning as [`super::fragment`] (the same rows, the same new
-//! keys `joaat("<name>_<donor key>")`, the same sheet and handling links), but it sets a field on the
-//! copied appearances and model wherever they have it, takes no Vehicle Forge body and no value of
-//! another model's row, and only model names of at most 15 characters. An add-on it would give other
-//! rows keeps its fragment ([`Cloned::kept`], with why).
+//! keys `joaat("<name>_<donor key>")`, the same sheet and handling links). A field set only in the
+//! model or only in the appearances, where both rows have one of that name, is named with its row
+//! (`model/`, `appearance/`, VISE 1.3.0); a value of another model's row ([`Value::SameAs`]) is
+//! read from the table here and given as it is. It takes no Vehicle Forge body, and only model
+//! names of at most 15 characters. An add-on it would give other rows keeps its fragment
+//! ([`Cloned::kept`], with why).
 
+use super::vehicles::model_row;
+use super::words::u32_at;
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, AddOn, KEY, MODEL, MODEL_HANDLING,
-    MODEL_NAME, Rows, Set, Spec, Stock, Table, Value,
+    MODEL_NAME, Rows, Set, Spec, Stock, T_ENUM, T_HASH, T_I32, Table, Value,
 };
 use crate::hash::joaat_exact;
 use crate::ir::vise::{CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_CLONES, clone_name};
@@ -20,6 +24,9 @@ const INFO: &str = "vehicleinfostr";
 const HANDLING: &str = "handlinginfo";
 /// Hex digits of a name VISE takes as a hash as it is (`0x` before them).
 const HASH_DIGITS: usize = 8;
+/// The rows a clone's field name may start with, `<row>/` (VISE 1.3.0).
+const MODEL_ROW: &str = "model";
+const APPEARANCE_ROW: &str = "appearance";
 
 /// Why vise-vfs's clone would not give an add-on the rows its fragment has.
 #[derive(Debug, thiserror::Error)]
@@ -45,11 +52,11 @@ pub enum NoClone {
     Body,
     #[error("field {0}: not a name a clone takes")]
     FieldName(String),
-    #[error("field {0}: a clone sets it in the model and the appearances alike")]
-    BothRows(String),
+    #[error("field {0}: not one field of its rows")]
+    NotOnce(String),
     #[error("field {0}: one the clone writes itself")]
     Managed(String),
-    #[error("field {field}: {model}'s value, which a clone does not read")]
+    #[error("field {field}: {model}'s value, not one a clone takes")]
     SameAs { field: String, model: String },
     #[error("field {field}: {entry}: not a name a clone takes")]
     EntryName { field: String, entry: String },
@@ -103,10 +110,11 @@ fn clone_row(t: &Table<'_>, add: &AddOn) -> Result<CloneRow, NoClone> {
     }
     let mut set: Vec<(String, CloneValue)> = Vec::new();
     for s in &add.sets {
-        if set.iter().any(|(f, _)| *f == s.field) {
+        let (name, v) = value(t, s)?;
+        if set.iter().any(|(f, _)| *f == name) {
             return Err(NoClone::Twice(s.field.clone()));
         }
-        set.push((s.field.clone(), value(t, s)?));
+        set.push((name, v));
     }
     let mut sheets = vec![INFO];
     if add.handling {
@@ -120,36 +128,52 @@ fn clone_row(t: &Table<'_>, add: &AddOn) -> Result<CloneRow, NoClone> {
     })
 }
 
-/// What a clone sets for `s`: only in the rows `s` names, in a field that is not one the clone
+/// The name and value a clone sets for `s`: only in the rows `s` names (with the row before the
+/// field when the other rows have a field of that name), in a field that is not one the clone
 /// writes itself.
-fn value(t: &Table<'_>, s: &Set) -> Result<CloneValue, NoClone> {
+fn value(t: &Table<'_>, s: &Set) -> Result<(String, CloneValue), NoClone> {
     let field = &s.field;
-    let (spec, other, managed): (&Spec, &Spec, &[usize]) = match s.rows {
-        Rows::Model => (&MODEL, &APPEARANCE, &[MODEL_NAME, MODEL_HANDLING]),
+    let (spec, other, managed, row): (&Spec, &Spec, &[usize], &str) = match s.rows {
+        Rows::Model => (
+            &MODEL,
+            &APPEARANCE,
+            &[MODEL_NAME, MODEL_HANDLING],
+            MODEL_ROW,
+        ),
         Rows::Appearances => (
             &APPEARANCE,
             &MODEL,
             &[KEY, APPEARANCE_FAMILY, APPEARANCE_HANDLING],
+            APPEARANCE_ROW,
         ),
         Rows::Body => return Err(NoClone::Body),
     };
-    if field.is_empty() || field.len() > CLONE_SET_NAME || hash_like(field) {
+    let name = |with_row: bool| {
+        if with_row {
+            format!("{row}/{field}")
+        } else {
+            field.clone()
+        }
+    };
+    if field.is_empty() || field.contains(['/', '.']) || hash_like(field) {
         return Err(NoClone::FieldName(field.clone()));
     }
     let count = |of: &Spec| -> Result<usize, NoClone> {
         let (_, fields) = t.named_fields(of.tag)?;
         Ok(fields.iter().filter(|f| f.0 == joaat_exact(field)).count())
     };
-    let own = count(spec)?;
-    let elsewhere = count(other)?;
-    if own != 1 || elsewhere != 0 {
-        return Err(NoClone::BothRows(field.clone()));
+    if count(spec)? != 1 {
+        return Err(NoClone::NotOnce(field.clone()));
     }
-    let (at, _, _) = t.named(spec, field, 0)?;
+    let named = name(count(other)? != 0);
+    if named.len() > CLONE_SET_NAME {
+        return Err(NoClone::FieldName(field.clone()));
+    }
+    let (at, ty, extra) = t.named(spec, field, 0)?;
     if managed.contains(&at) {
         return Err(NoClone::Managed(field.clone()));
     }
-    match &s.value {
+    let v = match &s.value {
         Value::Enum(entry)
             if !entry.is_empty() && entry.len() <= CLONE_SET_NAME && !hash_like(entry) =>
         {
@@ -157,7 +181,21 @@ fn value(t: &Table<'_>, s: &Set) -> Result<CloneValue, NoClone> {
         }
         Value::I32(n) => Ok(CloneValue::Number(*n)),
         Value::Rgb(rgb) => Ok(CloneValue::Rgb(*rgb)),
-        Value::Hash(key) => Ok(CloneValue::Name(format!("0x{key:08x}"))),
+        Value::Hash(key) => Ok(hash(*key)),
+        Value::SameAs(model) if s.rows == Rows::Model => {
+            let (_, _, from) = model_row(t, model)?;
+            let now = u32_at(from, at)?;
+            match ty {
+                T_HASH => Ok(hash(now)),
+                T_I32 => Ok(CloneValue::Number(i32::from_le_bytes(now.to_le_bytes()))),
+                // the entry by its name's hash, as VISE takes an enum entry
+                T_ENUM => Ok(hash(t.enum_entry(extra, now)?)),
+                _ => Err(NoClone::SameAs {
+                    field: field.clone(),
+                    model: model.clone(),
+                }),
+            }
+        }
         Value::SameAs(model) => Err(NoClone::SameAs {
             field: field.clone(),
             model: model.clone(),
@@ -167,7 +205,13 @@ fn value(t: &Table<'_>, s: &Set) -> Result<CloneValue, NoClone> {
             entry: entry.clone(),
         }),
         Value::Body(_) => Err(NoClone::Body),
-    }
+    }?;
+    Ok((named, v))
+}
+
+/// A key as VISE takes it as it is: `0x` and 8 hex digits.
+fn hash(key: u32) -> CloneValue {
+    CloneValue::Name(format!("0x{key:08x}"))
 }
 
 /// Whether VISE reads `name` as a hash as it is (`0x` and 8 hex digits), not as a name to hash.

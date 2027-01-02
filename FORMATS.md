@@ -1478,7 +1478,12 @@ gives as the fragment has them is written as a `clone` row of `tables/tables.jso
 (`catalogue/clones.rs`): `{"table": "register", "from": "<donor>", "as": "<car>", "set": {...},
 "sheets": ["vehicleinfostr"]}`, with `"handlinginfo"` too for a car with a handling row of its own,
 and its values in `set` by field name (an enum entry's name, a whole number, `[red, green, blue]`,
-a key as `0x` and 8 hex digits). vise-vfs builds the rows from the player's own register (with the
+a key as `0x` and 8 hex digits). A field set only in the model or only in the appearances, where the
+other rows have a field of that name too, is named with its row (`model/<field>`,
+`appearance/<field>`, VISE 1.3.0). A value Vehicle Forge takes from another stock model's row (its
+seat layout, `SameAs`) is read from that row of the table Autoport builds over and written as it is:
+a key or an enum entry as `0x` and 8 hex digits (an entry by its name's hash), a whole number as
+one. vise-vfs builds the rows from the player's own register (with the
 packages' diffs) at each scan, after the package's own `register` fragment, so the package ships no
 rows made from the game. VISE's clone is a port of the same cloning (same rows, same new keys
 `joaat("<car>_<donor key>")`, same sheet and handling links); Autoport still builds the fragment
@@ -1486,10 +1491,9 @@ first, to check that the add-on clones (and log why not), then leaves the cloned
 Kept in the fragment, with a log line each (`<car>: catalogue rows in the register fragment; not a
 vise-vfs clone: ...`):
 - a Vehicle Forge car with its own body (`own_body`): a clone copies the donor's body rows as they are
-- a value taken from another stock model's row (Vehicle Forge's seat layout): a clone sets only
-  values given in the manifest
-- a value in a field that both the model and the appearance rows have, or in a field the clone
-  writes itself: a clone sets a field on both, and refuses those
+- a value taken from a model the table does not have once, or from a field of another type than a
+  key, a whole number or an enum
+- a field its rows do not have once, or one the clone writes itself
 - a car or donor name of more than 15 characters, or other than lowercase letters, digits and `_`;
   more than 64 values; past 256 clones
 - every add-on when the register is built whole over a catalogue a pack ships that changes the

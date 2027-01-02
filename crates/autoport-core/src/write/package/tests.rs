@@ -523,15 +523,15 @@ fn addon_rows_go_in_the_register_fragment() {
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
     stock.staged = Some(Fragment::default());
-    // a value a clone does not take: the rows go in the fragment
-    stock.sets.insert(
-        "mycar".into(),
-        vec![crate::ir::catalogue::Set {
-            rows: crate::ir::catalogue::Rows::Model,
-            field: "layout".into(),
-            value: crate::ir::catalogue::Value::SameAs("other".into()),
-        }],
-    );
+    // more values than a clone takes: the rows go in the fragment
+    let year = crate::ir::catalogue::Set {
+        rows: crate::ir::catalogue::Rows::Model,
+        field: "year".into(),
+        value: crate::ir::catalogue::Value::I32(1),
+    };
+    stock
+        .sets
+        .insert("mycar".into(), vec![year; crate::ir::vise::CLONE_SETS + 1]);
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);
