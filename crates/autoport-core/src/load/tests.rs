@@ -35,3 +35,13 @@ fn opensix_data_loose_in_the_cars_folder_is_found() {
     let lite = opensix::read(&host, &c.path, &c.outer).unwrap();
     assert_eq!(lite.files[0].data, parts);
 }
+
+/// The empty file the release puts in `cars/` to say what the folder is for is no pack.
+#[test]
+fn the_release_s_placeholder_in_the_cars_folder_is_no_pack() {
+    let host = Memory::new();
+    let cars = Path::new("cars");
+    host.put(&cars.join("_PUT_YOUR_MOD_ARCHIVES_HERE"), Vec::new());
+    let packs = load_packs(&host, cars, Cache(Path::new("cache")));
+    assert!(packs.is_empty(), "{packs:?}");
+}
