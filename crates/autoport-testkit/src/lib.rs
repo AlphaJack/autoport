@@ -13,6 +13,7 @@ pub mod error;
 pub mod fixture;
 pub mod forge_update;
 pub mod gameconfig;
+pub mod hzsound;
 pub mod lists;
 pub mod lncar;
 pub mod ranges;

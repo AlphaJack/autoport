@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use crate::model::Component;
 use crate::read::cars::{CarOf, valet_of};
-use crate::read::formats::s21;
 use crate::read::formats::valet_lights;
+use crate::read::formats::{hzsound, s21};
 use crate::read::rows;
 use autoport_ir::cache::s21::{RECORDS, REQUESTS, STAMP};
 use autoport_ir::error::{self, FileError};
@@ -17,6 +17,7 @@ use autoport_ir::files;
 use autoport_ir::files::{Files, Shared as FilesOf, file_stamps};
 use autoport_ir::game;
 use autoport_ir::hash::{fnv, sha256};
+use autoport_ir::ir::hzsound::{OFF, Reference, Sound};
 use autoport_ir::ir::lamps::FILE as PRESETS;
 use autoport_ir::ir::s21::{DIFF_MAGIC, Fragment};
 use autoport_ir::ir::s21car::Car as S21Car;
@@ -39,6 +40,12 @@ pub enum Error {
     /// A file the car names is not one of its own (outside its folder, or not in its DLL).
     #[error("{0}: not a file of the car")]
     NotInCar(String),
+    /// The car's own sound in the game's audio (`native_sound`) does not read.
+    #[error("{path}: {source}")]
+    Sound {
+        path: String,
+        source: hzsound::Error,
+    },
     /// A texture patch's game file is not the one it was made for.
     #[error("{0} does not hold the bytes the texture patch was made for (another game version?)")]
     PatchStock(String),
@@ -136,6 +143,7 @@ pub fn car_of(fs: &dyn Files, c: &Component) -> R<(S21Car, Source)> {
             content: false,
             live_dials: false,
             sound: None,
+            native_sound: None,
         }
     } else {
         let json = src.read(JSON)?;
@@ -412,6 +420,38 @@ pub struct Read {
     pub wholes: Vec<Whole>,
     /// What of its rows is left out, for the log.
     pub left: Vec<String>,
+    /// Its own sound in the game's audio (`native_sound`), when it names one.
+    pub native: Option<(Reference, Native)>,
+}
+
+/// A car's own sound in the game's audio, as its files give it.
+#[doc(hidden)]
+#[derive(Debug)]
+pub enum Native {
+    /// The player switched it off ([`OFF`] in the car's folder, Hazey Car Loader 2.1's switch).
+    Off,
+    Read(Box<Sound>),
+    /// Its file is missing or does not read.
+    Unread(Error),
+}
+
+/// The car's own sound `r` in the game's audio, from the files of `src`.
+fn native(fs: &dyn Files, src: &Source, r: &Reference) -> Native {
+    if let Source::Dir(_, dir) = src
+        && fs.exists(&dir.join(OFF))
+    {
+        return Native::Off;
+    }
+    let sound = src.read(&r.path).and_then(|b| {
+        hzsound::read(&b).map_err(|source| Error::Sound {
+            path: r.path.clone(),
+            source,
+        })
+    });
+    match sound {
+        Ok(s) => Native::Read(Box::new(s)),
+        Err(e) => Native::Unread(e),
+    }
 }
 
 /// Car `c` with its register fragment, name and parts, and the entries it replaces whole.
@@ -444,11 +484,16 @@ pub fn car(fs: &dyn Files, c: &Component, overrides: &[(String, &Path)]) -> R<Re
             rows: rows::s21_whole(file, g.virt)?,
         });
     }
+    let sound = (s.native_sound.clone()).map(|r| {
+        let n = native(fs, &src, &r);
+        (r, n)
+    });
     Ok(Read {
         car,
         s21: s,
         valet,
         wholes,
         left,
+        native: sound,
     })
 }

@@ -157,34 +157,81 @@ fn words(b: &[u8]) -> Vec<u32> {
         .collect()
 }
 
-/// The parts of a file, read in turn.
-struct Cursor<'a> {
+/// Index records by 32-bit name, as `b` holds them.
+fn short_keys(b: &[u8]) -> Vec<Key<u32>> {
+    (b.as_chunks::<SHORT_KEY>().0.iter())
+        .filter_map(|r| short_key(r))
+        .collect()
+}
+
+/// Index records by 64-bit name, as `b` holds them.
+fn long_keys(b: &[u8]) -> Vec<Key<u64>> {
+    (b.as_chunks::<LONG_KEY>().0.iter())
+        .filter_map(|r| long_key(r))
+        .collect()
+}
+
+/// The parts of a file, read in turn: words, parts and lists, each with its count or size
+/// before it.
+#[derive(Debug)]
+pub struct Cursor<'a> {
     left: &'a [u8],
     at: usize,
 }
 
 impl<'a> Cursor<'a> {
-    fn take(&mut self, n: usize) -> Result<&'a [u8], Error> {
+    /// The parts of `b`, from its start.
+    #[must_use]
+    pub const fn new(b: &'a [u8]) -> Self {
+        Self { left: b, at: 0 }
+    }
+
+    /// The next `n` bytes.
+    ///
+    /// # Errors
+    /// Fewer are left ([`Error::Cut`]).
+    pub fn take(&mut self, n: usize) -> Result<&'a [u8], Error> {
         let (part, rest) = self.left.split_at_checked(n).ok_or(Error::Cut(self.at))?;
         self.left = rest;
         self.at += n;
         Ok(part)
     }
 
-    fn word(&mut self) -> Result<u32, Error> {
+    /// The next word.
+    ///
+    /// # Errors
+    /// It is cut short ([`Error::Cut`]).
+    pub fn word(&mut self) -> Result<u32, Error> {
         let at = self.at;
         let b = self.take(WORD)?;
         word_at(b, 0).ok_or(Error::Cut(at))
     }
 
-    fn count(&mut self) -> Result<usize, Error> {
+    /// The next `u64`.
+    ///
+    /// # Errors
+    /// It is cut short ([`Error::Cut`]).
+    pub fn long(&mut self) -> Result<u64, Error> {
+        let at = self.at;
+        let b = self.take(LONG)?;
+        long_at(b, 0).ok_or(Error::Cut(at))
+    }
+
+    /// The next word, as a count.
+    ///
+    /// # Errors
+    /// It is cut short ([`Error::Cut`]).
+    pub fn count(&mut self) -> Result<usize, Error> {
         let at = self.at;
         let n = self.word()?;
         usize::try_from(n).map_err(|_| Error::Cut(at))
     }
 
     /// A part with its size in bytes before it.
-    fn part(&mut self) -> Result<Vec<u8>, Error> {
+    ///
+    /// # Errors
+    /// It is cut short ([`Error::Cut`]).
+    pub fn part(&mut self) -> Result<Vec<u8>, Error> {
         let n = self.count()?;
         Ok(self.take(n)?.to_vec())
     }
@@ -196,6 +243,55 @@ impl<'a> Cursor<'a> {
         let len = n.checked_mul(size).ok_or(Error::Cut(at))?;
         self.take(len)
     }
+
+    /// Words with their count before them.
+    ///
+    /// # Errors
+    /// They are cut short ([`Error::Cut`]).
+    pub fn words(&mut self) -> Result<Vec<u32>, Error> {
+        Ok(words(self.records(WORD)?))
+    }
+
+    /// Index records by 32-bit name (`{u32 key, u32 offset}`) with their count before them.
+    ///
+    /// # Errors
+    /// They are cut short ([`Error::Cut`]).
+    pub fn short_keys(&mut self) -> Result<Vec<Key<u32>>, Error> {
+        Ok(short_keys(self.records(SHORT_KEY)?))
+    }
+
+    /// Index records by 64-bit name (`{u64 key, u32 offset}`) with their count before them.
+    ///
+    /// # Errors
+    /// They are cut short ([`Error::Cut`]).
+    pub fn long_keys(&mut self) -> Result<Vec<Key<u64>>, Error> {
+        Ok(long_keys(self.records(LONG_KEY)?))
+    }
+
+    /// Names of other files' objects (`{u32 name, u32 flags}`) with their count before them.
+    ///
+    /// # Errors
+    /// They are cut short ([`Error::Cut`]).
+    pub fn names(&mut self) -> Result<Vec<Name>, Error> {
+        let b = self.records(NAME)?;
+        Ok(b.as_chunks::<NAME>()
+            .0
+            .iter()
+            .filter_map(|r| name(r))
+            .collect())
+    }
+
+    /// Checks that nothing is left.
+    ///
+    /// # Errors
+    /// Bytes are left ([`Error::After`]).
+    pub fn end(&self) -> Result<(), Error> {
+        if self.left.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::After(self.left.len()))
+        }
+    }
 }
 
 /// Reads the audio settings file `b`.
@@ -203,7 +299,7 @@ impl<'a> Cursor<'a> {
 /// # Errors
 /// It is not laid out as one ([`Error`]).
 pub fn read(b: &[u8]) -> Result<Settings, Error> {
-    let mut c = Cursor { left: b, at: 0 };
+    let mut c = Cursor::new(b);
     let kind = c.word()?;
     let data = c.part()?;
     let first = word_at(&data, 0).unwrap_or_default();
@@ -212,40 +308,20 @@ pub fn read(b: &[u8]) -> Result<Settings, Error> {
     }
     let groups = c.part()?;
     let unread = c.part()?;
-    let short: Vec<Key<u32>> = c
-        .records(SHORT_KEY)?
-        .as_chunks::<SHORT_KEY>()
-        .0
-        .iter()
-        .filter_map(|r| short_key(r))
-        .collect();
-    let long: Vec<Key<u64>> = c
-        .records(LONG_KEY)?
-        .as_chunks::<LONG_KEY>()
-        .0
-        .iter()
-        .filter_map(|r| long_key(r))
-        .collect();
+    let short = c.short_keys()?;
+    let long = c.long_keys()?;
     if short.len() != long.len() {
         return Err(Error::Indexes {
             short: short.len(),
             long: long.len(),
         });
     }
-    let first = words(c.records(WORD)?);
-    let banks = words(c.records(WORD)?);
-    let grouped = words(c.records(WORD)?);
-    let names = c
-        .records(NAME)?
-        .as_chunks::<NAME>()
-        .0
-        .iter()
-        .filter_map(|r| name(r))
-        .collect();
-    let indexed = words(c.records(WORD)?);
-    if !c.left.is_empty() {
-        return Err(Error::After(c.left.len()));
-    }
+    let first = c.words()?;
+    let banks = c.words()?;
+    let grouped = c.words()?;
+    let names = c.names()?;
+    let indexed = c.words()?;
+    c.end()?;
     Ok(Settings {
         kind,
         data,
@@ -420,16 +496,12 @@ impl KeyList {
         let n = ix(word_at(object, WORD)?);
         let body = object.get(LIST_COUNT..)?;
         let shorts = |b: &[u8]| -> Option<Keys> {
-            let keys: Vec<Key<u32>> = (b.as_chunks::<SHORT_KEY>().0.iter())
-                .filter_map(|r| short_key(r))
-                .collect();
+            let keys = short_keys(b);
             let ok = keys.iter().all(|k| index.short.get(&k.at) == Some(&k.key));
             ok.then_some(Keys::Short(keys))
         };
         let longs = |b: &[u8]| -> Option<Keys> {
-            let keys: Vec<Key<u64>> = (b.as_chunks::<LONG_KEY>().0.iter())
-                .filter_map(|r| long_key(r))
-                .collect();
+            let keys = long_keys(b);
             let ok = keys.iter().all(|k| index.long.get(&k.at) == Some(&k.key));
             ok.then_some(Keys::Long(keys))
         };

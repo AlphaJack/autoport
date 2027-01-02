@@ -3,6 +3,7 @@
 //! car".
 
 use crate::ir::RowSet;
+use crate::ir::hzsound::Reference;
 use crate::ir::s21::Diff;
 use crate::names::PartKind;
 
@@ -29,6 +30,8 @@ pub struct Car {
     /// The stock car whose engine sound it takes (`crate::sound`): `"sound"` (hazey's cars, for
     /// `hazeyloader.dll`) or `"audio"` (`LNcarLoader`'s `LNbuild`).
     pub sound: Option<String>,
+    /// `"native_sound"`: its own sound in the game's audio (Hazey Car Loader 2.1's `.hzsound`).
+    pub native_sound: Option<Reference>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

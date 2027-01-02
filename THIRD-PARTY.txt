@@ -307,6 +307,10 @@ By Hazey (RandomNoob402).
 
 By Hazey (RandomNoob402). The repository has no licence file at that commit.
 
+== Hazey Car Loader 2.1 (https://github.com/RandomNoob402/Hazey-Car-Loader-2.0, 22f4aacfee1af2a5ab791ff0b4353a1ff34b1aeb) and BMW M2 G87 Vorsteiner ADD-ON 0.2 (https://github.com/RandomNoob402/cars, baf9d5744ccdff461f1869e8d32ade86fa8fb7a1, addon/BMW M2 G87 Vorsteiner ADD-ON 0.2 (by hazey).zip): crates/autoport-read/src/read/formats/hzsound.rs, crates/autoport-read/src/read/native_sound.rs and crates/autoport-ir/src/ir/hzsound.rs follow the zip's source/builder/src/snd.rs (open, add, bank, louder) and source/builder/src/main.rs (add_sound) for the .hzsound format, and code/app/native.ps1 (ReadNative) for the player's native-sound-off switch ==
+
+By Hazey (RandomNoob402). The zip's LICENSES.txt, as Hazey Car Loader 2.1's, gives s21carloader's MIT licence for hazeyloader.dll and hazeybuild.exe, which are based on it; neither gives one for the builder's own sound code.
+
 == LNcarLoader (https://github.com/cmury10/LNcarLoader, 446966e97e6c47ce77cdc1a67814ed1b6d7a8b5b): crates/autoport-runtime/src/sound.rs finds the sound lookup's call by the bytes of src/loader/LNcarLoader.c (k_car_audio) ==
 
 By cmury10.
