@@ -100,7 +100,7 @@ fn added(b: &[u8]) -> R<Added> {
         *p = c.words()?;
     }
     let names = c.names()?;
-    let named = c.words()?;
+    let name_places = c.words()?;
     c.end()?;
     let a = Added {
         stock: Stock { len, fnv },
@@ -110,7 +110,7 @@ fn added(b: &[u8]) -> R<Added> {
         long,
         places,
         names,
-        named,
+        named: name_places,
     };
     inside(&a)?;
     Ok(a)
