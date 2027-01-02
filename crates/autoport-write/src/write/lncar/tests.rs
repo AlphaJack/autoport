@@ -3,9 +3,10 @@ use std::path::PathBuf;
 use autoport_testkit::catalogue::synthetic;
 
 use super::*;
-use crate::files::Memory;
-use crate::ir::catalogue::{Set, Value};
-use crate::read::formats::lncar::catalogue_sets;
+use autoport_ir::files::Memory;
+use autoport_ir::ir::catalogue::{Set, Value};
+use autoport_read::read;
+use autoport_read::read::formats::lncar::catalogue_sets;
 use vicerpf_core::hash::joaat;
 
 /// A loose resource of `virt` bytes of virtual block and the rest physical, version 0x26.
@@ -66,8 +67,7 @@ fn the_models_go_over_the_copy() {
     host.put(&dir.join("mycar_hi.zft"), hi.clone());
     host.put(&dir.join("m").join("mid.zft"), [2; 48]);
     host.put(&dir.join("mycar.zft"), loose(&[3; 16], 16));
-    let car =
-        crate::read::formats::lncar::read(&host.get(&dir.join("LNCAR.json")).unwrap()).unwrap();
+    let car = read::formats::lncar::read(&host.get(&dir.join("LNCAR.json")).unwrap()).unwrap();
     let mut files = Files::new();
     for t in Tier::ALL {
         files.insert(

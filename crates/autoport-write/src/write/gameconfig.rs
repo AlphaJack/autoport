@@ -181,6 +181,10 @@ mod tests {
 
     use super::*;
     use crate::write::rebuild::Rebuild as _;
+    use autoport_ir::files;
+    use autoport_ir::game;
+    use autoport_ir::hash;
+    use autoport_testkit::fixture;
 
     #[test]
     fn raises_by_key() {
@@ -228,19 +232,16 @@ mod tests {
         assert!(vehicle_pool(&table(&[(k, 350), (k, 350)])).is_err());
     }
 
-    /// The test game's table (`crate::fixture`), read from its archive: 350 models, the checksum
+    /// The test game's table (`autoport_testkit::fixture`), read from its archive: 350 models, the checksum
     /// this module writes is the stored one, and the raised table goes back into the archive's chunks.
     #[test]
     fn game_table() {
-        let host = crate::files::Memory::new();
-        let dir = crate::fixture::game(&host, "gameconfig").unwrap();
-        let mut game = crate::game::Archives::with_exe(&host, &dir, crate::fixture::exe());
-        let (archive, entry) = game.find(ARCHIVE, crate::hash::name_hash(NAME)).unwrap();
+        let host = files::Memory::new();
+        let dir = fixture::game(&host, "gameconfig").unwrap();
+        let mut game = game::Archives::with_exe(&host, &dir, fixture::exe());
+        let (archive, entry) = game.find(ARCHIVE, hash::name_hash(NAME)).unwrap();
         let stock = game.read_entry(archive, &entry).unwrap();
-        assert_eq!(
-            vehicle_pool(&stock).unwrap().1,
-            crate::fixture::VEHICLE_MODELS
-        );
+        assert_eq!(vehicle_pool(&stock).unwrap().1, fixture::VEHICLE_MODELS);
         let mut same = stock.clone();
         checksum(&mut same);
         assert_eq!(same, stock);

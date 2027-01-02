@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 use std::io::Read;
 
-use crate::ir::installer::{File, Installer, Make, Patch, Piece};
-use crate::ir::recipe::StockPart;
-use crate::names::VicerpfKey;
-use crate::text::{self, SHA_LEN};
+use autoport_ir::ir::installer::{File, Installer, Make, Patch, Piece};
+use autoport_ir::ir::recipe::StockPart;
+use autoport_ir::names::VicerpfKey;
+use autoport_ir::text::{self, SHA_LEN};
 
 /// Why a vicerpf mod's files, an installer's `liste.txt` and diffs, or an `MVP1` recipe do not read.
 #[derive(Debug, thiserror::Error)]

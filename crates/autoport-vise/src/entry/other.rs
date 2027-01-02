@@ -1,7 +1,7 @@
 //! The entry points' part on Linux: the work is done by Autoport's `PengVIn` mod before the port
 //! calls the plugin.
 
-use autoport_core::sound::{Error, Lookup};
+use autoport_runtime::sound::{Error, Lookup};
 use vise_plugin::{Host, LogLevel};
 
 use crate::write::run::Done;

@@ -7,13 +7,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use autoport_core::cache::Cache;
-use autoport_core::log::{self, Row};
 use autoport_core::session::{self, Session};
-use autoport_core::sound::{self, Lookup, Table};
-use autoport_core::text::{MIB_SHIFT, filled_lines};
-use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
+use autoport_ir::cache::Cache;
+use autoport_ir::log::{self, Row};
+use autoport_ir::text::{MIB_SHIFT, filled_lines};
+use autoport_runtime::sound::{self, Lookup, Table};
+use autoport_write::write::{addon_list, metadata, package};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use tracing::{Level, error, info, warn};
@@ -145,7 +145,7 @@ pub struct Done {
     /// again only when told (PengVIn's port: `vise:rescan`).
     pub changed: bool,
     /// The donor's engine sound of each add-on that loaded, for the hook VISE puts on the sound
-    /// lookup (`autoport_core::sound`).
+    /// lookup (`autoport_runtime::sound`).
     pub sounds: Table,
     /// The sound lookup, when the host found it before VISE's init (`PengVIn`, from the game's own
     /// bytes); on Windows the plugin finds it at init.
@@ -153,7 +153,7 @@ pub struct Done {
 }
 
 impl Done {
-    /// Adds the line of the engine sound hook (`autoport_core::sound`): what it did, or why it
+    /// Adds the line of the engine sound hook (`autoport_runtime::sound`): what it did, or why it
     /// left the game alone, as a warning.
     pub fn sound(&mut self, hooked: Result<String, sound::Error>) {
         self.lines.push(match hooked {

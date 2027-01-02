@@ -14,14 +14,14 @@
 
 use std::collections::BTreeMap;
 
-use autoport_core::hash::name_hash;
-use autoport_core::ir::vise::{self, CloneRow, PackageClone};
-use autoport_core::ir::vise_package::{StockEntry, entries_files};
-use autoport_core::ir::{self, RowSet, TableId, TableRows};
-use autoport_core::names::PartKind;
-use autoport_core::read::formats::s21 as files;
-use autoport_core::vise::LIKE;
-use autoport_core::write::catalogue::Stock;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::vise::{self, CloneRow, PackageClone};
+use autoport_ir::ir::vise_package::{StockEntry, entries_files};
+use autoport_ir::ir::{self, RowSet, TableId, TableRows};
+use autoport_ir::names::PartKind;
+use autoport_ir::vise::LIKE;
+use autoport_read::read::formats::s21 as files;
+use autoport_write::write::catalogue::Stock;
 
 use super::car::{
     COMPACT, Change, Game, LOADED, MERGED, PACKS, SHAPE_FOLDER, SHAPE_VIRT, SHAPES, SHEETS,
@@ -33,7 +33,7 @@ use super::register::{HandlingRow, Identity, Reg};
 use super::sheet::Sheet;
 use super::words::h64;
 use super::{Refused, SUFFIXES};
-use autoport_core::ir::Renaming;
+use autoport_ir::ir::Renaming;
 
 /// The folder of the package's streamed files.
 const STREAM: &str = "stream";

@@ -2,11 +2,11 @@
 
 use std::fmt::{self, Write};
 
-use crate::files::Files;
-use crate::model::{Component, Failure, MadeOver, Pack, Refusal, Skipped, Support};
 use crate::plan::{At, Dropped, Plan};
-use crate::text::{MIB_SHIFT, short_list};
-use crate::write::apply::new_hash;
+use autoport_ir::files::Files;
+use autoport_ir::text::{MIB_SHIFT, short_list};
+use autoport_read::model::{Component, Failure, MadeOver, Pack, Refusal, Skipped, Support};
+use autoport_write::write::apply::new_hash;
 
 /// The bytes of a count below its whole mebibytes.
 const PART_MIB: u64 = (1 << MIB_SHIFT) - 1;

@@ -6,8 +6,8 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, fs};
 
-use autoport_core::game::EXE;
-use autoport_core::names::Name as _;
+use autoport_ir::game::EXE;
+use autoport_ir::names::Name as _;
 
 /// What the search may look at besides the disk.
 pub struct Hints<'a> {
@@ -78,7 +78,7 @@ pub fn read_game_dir_txt(text: &str) -> Option<PathBuf> {
     (!line.is_empty()).then(|| PathBuf::from(line))
 }
 
-autoport_core::names! {
+autoport_ir::names! {
     /// A key of a launcher's config that holds the game's folder, in the order they are looked for.
     LauncherKey {
         GameDir = "gameDir",

@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-use autoport_core::read::forge::{self, Manifest, checks, labels, update};
-use autoport_core::read::formats::{
+use autoport_read::read::forge::{self, Manifest, checks, labels, update};
+use autoport_read::read::formats::{
     byte_ranges, car_json, hazey_sound, lncar, opensix_pack, ranges, valet, valet_lights, vicemod,
     vicerpf, xor_delta,
 };

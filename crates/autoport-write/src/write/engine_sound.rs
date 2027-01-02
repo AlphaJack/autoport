@@ -1,7 +1,7 @@
 //! The VISE package's script and files for its cars' own engine sound ([`EngineSound`] nodes).
 //!
 //! Each model's sound files go in the package's `assets/engine/<model>/` in the one WAV form
-//! (`crate::wav`), and a Luau module of the package, `engine_sound.luau` after tables of those
+//! (`autoport_ir::wav`), and a Luau module of the package, `engine_sound.luau` after tables of those
 //! models, registers the loops with VISE's audio library (`scripts/lib/audio.luau`,
 //! `register_model_engine`, `tick_player_engine`: `vise.audio.engine_bind` on the player's vehicle)
 //! and plays the effects with `vise.audio.play`, by `@/assets/...` paths. No code of the game is
@@ -15,12 +15,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Write as _};
 use std::io;
 
-use crate::files::Files;
-use crate::ir::engine::{Clip, EngineSound};
-use crate::ir::{Asset, Car};
-use crate::names::HazeyClip;
-use crate::wav::{self, Kind};
 use crate::write::runtime::Script;
+use autoport_ir::files::Files;
+use autoport_ir::ir::engine::{Clip, EngineSound};
+use autoport_ir::ir::{Asset, Car};
+use autoport_ir::names::HazeyClip;
+use autoport_ir::text;
+use autoport_ir::wav::{self, Kind};
 
 /// The module's name, which the entry requires, and its path in the package.
 const MODULE: &str = "autoport_engine";
@@ -151,13 +152,11 @@ pub fn engines(fs: &dyn Files, cars: &[Car], room: u64) -> Engines {
                 continue;
             }
         };
-        let bytes: u64 = (m.files.iter())
-            .map(|(_, b)| crate::text::len_u64(b.len()))
-            .sum();
+        let bytes: u64 = (m.files.iter()).map(|(_, b)| text::len_u64(b.len())).sum();
         if used + bytes > room {
             out.log.push(format!(
                 "{id}: engine sound: its own left out; with it the package's sounds and scripts would pass {} MiB, which keeps the package within VISE's cap",
-                BUDGET >> crate::text::MIB_SHIFT
+                BUDGET >> text::MIB_SHIFT
             ));
             continue;
         }
@@ -224,11 +223,11 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::files::Memory;
-    use crate::ir::Format;
-    use crate::ir::engine::{EFFECTS, LOOPS};
-    use crate::model::Component;
-    use crate::read::cars::CarOf;
+    use autoport_ir::files::Memory;
+    use autoport_ir::ir::Format;
+    use autoport_ir::ir::engine::{EFFECTS, LOOPS};
+    use autoport_read::model::Component;
+    use autoport_read::read::cars::CarOf;
 
     /// A mono 48 kHz 16-bit WAV of `n` samples.
     fn one_form(n: usize) -> Vec<u8> {

@@ -11,8 +11,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ir::Car;
-use crate::ir::valet::Item;
+use autoport_ir::ir::Car;
+use autoport_ir::ir::valet::Item;
 
 /// The package folder VISE reads `*.modshop.json` files from, and the files' extension.
 pub const DIR: &str = "modshop";
@@ -120,7 +120,7 @@ pub fn files(cars: &[Car]) -> Files {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{Format, Kind, Origin};
+    use autoport_ir::ir::{Format, Kind, Origin};
 
     fn item(section: &str, code: u32, copy: u32) -> Item {
         Item {

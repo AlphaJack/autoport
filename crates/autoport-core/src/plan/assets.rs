@@ -4,14 +4,14 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use crate::files::{Files, files_under};
-use crate::ir::script::PackScript;
-use crate::ir::{Aspect, Asset, Car, Format, Named};
-use crate::model::{Component, Pack, Skipped, StagedCopy, Support};
 use crate::plan::Plan;
-use crate::read::scan::{self, scripts, staged};
-use crate::vise::changeset::{ARCHETYPES, prop_kind};
-use crate::vise::{OVERRIDES, PATCHES, model_len, short_folder};
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir::script::PackScript;
+use autoport_ir::ir::{Aspect, Asset, Car, Format, Named};
+use autoport_ir::vise::changeset::{ARCHETYPES, prop_kind};
+use autoport_ir::vise::{OVERRIDES, PATCHES, model_len, short_folder};
+use autoport_read::model::{Component, Pack, Skipped, StagedCopy, Support};
+use autoport_read::read::scan::{self, scripts, staged};
 
 /// The kept components' cars ([`Plan::cars`]), in priority order.
 ///
@@ -282,7 +282,7 @@ pub fn stages(c: &Component) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
+    use autoport_ir::files::Memory;
 
     /// A loose add-on set with its pack's script (the Mustang GT3's layout): the script, the
     /// files below its folder it loads (not its `lib/`, not a picture) and the props beside the

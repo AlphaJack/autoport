@@ -9,10 +9,12 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use crate::error::{FileError, at};
-use crate::files::{Host, Op};
-use crate::hash::name_hash;
-use crate::vise::valid;
+use autoport_ir::error::{FileError, at};
+use autoport_ir::files;
+use autoport_ir::files::{Host, Op};
+use autoport_ir::hash::name_hash;
+use autoport_ir::text;
+use autoport_ir::vise::valid;
 
 /// The folder under the local application data folder, and the file in it.
 pub const FOLDER: &str = "VehicleForge";
@@ -23,7 +25,7 @@ pub const LEGACY_FOLDER: &str = "VehicleSDKStudio";
 pub const WRITTEN: &str = "addons-written.txt";
 /// The most rows the menu keeps.
 pub const MAX_ROWS: usize = 256;
-/// What the list's rows are about (`crate::log`).
+/// What the list's rows are about (`autoport_ir::log`).
 pub const SCOPE: &str = "add-on list";
 /// The longest shown name the menu takes, in bytes.
 pub const MAX_NAME: usize = 400;
@@ -76,7 +78,7 @@ pub struct Merged {
 pub fn merge(existing: &str, before: &BTreeSet<String>, added: &[Addon]) -> Merged {
     let mut out = Merged::default();
     let adding: BTreeSet<&str> = added.iter().map(|a| a.id.as_str()).collect();
-    let mut rows: Vec<String> = crate::text::filled_lines(existing)
+    let mut rows: Vec<String> = text::filled_lines(existing)
         .filter(|l| {
             let id = l.split('\t').next().unwrap_or_default();
             !before.contains(id) && !adding.contains(id)
@@ -110,7 +112,7 @@ pub struct Updated {
 }
 
 impl Updated {
-    /// Its row, and a warning for each id left out (`crate::log`).
+    /// Its row, and a warning for each id left out (`autoport_ir::log`).
     pub fn log(&self) {
         tracing::info!(scope = SCOPE, file = %self.list.display(), "{} of ours", self.ours);
         let reason = format!("ids are [a-z0-9_], at most {MAX_ROWS} rows");
@@ -143,7 +145,7 @@ pub fn update(
     let Folders { local, data } = folders;
     let written = data.join(WRITTEN);
     let before: BTreeSet<String> =
-        crate::text::filled_lines(&host.read_string(&written).unwrap_or_default())
+        text::filled_lines(&host.read_string(&written).unwrap_or_default())
             .map(str::to_owned)
             .collect();
     if added.is_empty() && before.is_empty() {
@@ -159,12 +161,12 @@ pub fn update(
     };
     let m = merge(&existing, &before, added);
     if m.text != existing || !listed {
-        crate::files::write(host, &list, m.text.as_bytes())?;
+        files::write(host, &list, m.text.as_bytes())?;
     }
     if m.ours.is_empty() {
-        crate::files::apply(host, &written, vec![Op::Remove(written.clone())]).ok();
+        files::apply(host, &written, vec![Op::Remove(written.clone())]).ok();
     } else {
-        crate::files::write(host, &written, m.ours.join("\n") + "\n")?;
+        files::write(host, &written, m.ours.join("\n") + "\n")?;
     }
     Ok(Some(Updated {
         list,
@@ -176,7 +178,8 @@ pub fn update(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Files as _;
+    use autoport_ir::files;
+    use autoport_ir::files::Files as _;
 
     fn add(id: &str, shown: Option<&str>) -> Addon {
         Addon {
@@ -234,7 +237,7 @@ mod tests {
 
     #[test]
     fn updates_the_file_and_its_record() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let (local, data) = (PathBuf::from("local"), PathBuf::from("data"));
         let forge = "forge_kestrel\tb9b296cd940e3afe\tForge Kestrel\n";
         host.put(&local.join(LEGACY_FOLDER).join(FILE), forge);

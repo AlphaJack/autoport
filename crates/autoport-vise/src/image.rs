@@ -1,15 +1,15 @@
 //! The game image's bytes as they are in memory on Windows, for finding code in it.
 //!
-//! For `autoport_core::signature`: its executable sections, a read where it is committed, and
+//! For `autoport_runtime::signature`: its executable sections, a read where it is committed, and
 //! another mod's patch over code that is not found, with the module it leads into (`held`).
 
 use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
-use autoport_core::foreign::{self, Held};
-use autoport_core::signature::{self, Error, Section};
-use autoport_core::span::Span;
+use autoport_ir::span::Span;
+use autoport_runtime::foreign::{self, Held};
+use autoport_runtime::signature::{self, Error, Section};
 use vise_plugin::TargetImageInfoV1;
 
 /// The game image VISE matched, from `vise_plugin_start_early`.

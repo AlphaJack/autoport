@@ -19,19 +19,22 @@ use super::names::lower_name;
 use super::scripts::MANIFEST;
 use super::vicerpf_mods::manifest_text;
 use super::walk::part_names;
-use crate::files::{Files, files_under};
-use crate::ir::vise::{DIR as TABLES, MANIFEST as TABLES_MANIFEST, MAX_DATA, PackageClone};
-use crate::ir::vise_package::{ENTRIES_DIR, ENTRIES_MANIFEST, Package, StockDiff, StockEntry};
-use crate::ir::{Base, Car, Format, Kind, Origin, RowSet, Rows, TableId, TableRows};
 use crate::model::{Component, LooseFile, Pack, Skipped, SkippedFile, Support};
-use crate::names::ViseModKey;
 use crate::read::cars::OriginOf;
 use crate::read::formats::vise_rows::{self, DiffItem};
 use crate::read::formats::{byte_ranges, s21};
 use crate::read::rows::part;
-use crate::text::len_u64;
-use crate::vise::ranges::{DIR as RANGES, MANIFEST as RANGES_MANIFEST};
-use crate::vise::{OVERRIDES, PATCHES};
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir;
+use autoport_ir::ir::vise::{DIR as TABLES, MANIFEST as TABLES_MANIFEST, MAX_DATA, PackageClone};
+use autoport_ir::ir::vise_package::{
+    ENTRIES_DIR, ENTRIES_MANIFEST, Package, StockDiff, StockEntry,
+};
+use autoport_ir::ir::{Base, Car, Format, Kind, Origin, RowSet, Rows, TableId, TableRows};
+use autoport_ir::names::ViseModKey;
+use autoport_ir::text::len_u64;
+use autoport_ir::vise::ranges::{DIR as RANGES, MANIFEST as RANGES_MANIFEST};
+use autoport_ir::vise::{OVERRIDES, PATCHES};
 
 /// The folders of rows vise-vfs merges into the shared tables (`tables/tables.json`) and of stock
 /// entries it serves under new keys (`entries/entries.json`).
@@ -312,7 +315,7 @@ fn data_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<Vec<u8>, DataFile>
 }
 
 /// The `S21DIFF1` file `rel` below `dir`, decoded, or why vise-vfs skips what names it.
-fn diff_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<crate::ir::s21::Diff, DataFile> {
+fn diff_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<ir::s21::Diff, DataFile> {
     let bytes = data_file(fs, dir, rel)?;
     s21::diff(&bytes).map_err(DataFile::Decode)
 }
@@ -377,7 +380,7 @@ fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &P
 }
 
 /// Diff `d` of the entry in `file`'s nested archive `archive`, decoded.
-fn stock_diff(d: &DiffItem, file: String, archive: u64, diff: crate::ir::s21::Diff) -> StockDiff {
+fn stock_diff(d: &DiffItem, file: String, archive: u64, diff: ir::s21::Diff) -> StockDiff {
     StockDiff {
         file,
         archive,

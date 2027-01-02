@@ -10,14 +10,14 @@ use std::collections::BTreeMap;
 use bytes::Bytes;
 
 use crate::read::formats::s21::{self, DIFF_MAGIC};
-use crate::vise::changeset::{CarFile, rename_paths};
+use autoport_ir::vise::changeset::{CarFile, rename_paths};
 use vicerpf_cars::patch::SUFFIX;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
-use crate::ir::parts::Merge;
-use crate::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
-use crate::names::{LANG, LIKE, STREAM, text_table};
+use autoport_ir::ir::parts::Merge;
+use autoport_ir::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
+use autoport_ir::names::{LANG, LIKE, STREAM, text_table};
 
 /// Fills `car` with the rows of the s21 car `s`, its files read by `read`.
 ///
@@ -207,14 +207,14 @@ fn patch_text(path: &str, bytes: &[u8], added: &[String]) -> Result<String, Erro
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Format;
-    use crate::ir::s21::{
+    use crate::model::Component;
+    use crate::read::cars::CarOf;
+    use autoport_ir::ir::Format;
+    use autoport_ir::ir::s21::{
         Append, Block, Change, Diff, Fragment, Item, Items, Moved, Part, Place, Reference,
     };
-    use crate::ir::{Kind, parts::s21_kind};
-    use crate::model::Component;
-    use crate::names::{FINAL, JSON, PartKind};
-    use crate::read::cars::CarOf;
+    use autoport_ir::ir::{Kind, parts::s21_kind};
+    use autoport_ir::names::{FINAL, JSON, PartKind};
 
     fn add_on() -> Car {
         let mut c = Component::new(Format::S21, "p".into(), "Car");
@@ -287,7 +287,7 @@ mod tests {
     }
 
     /// hazey's `"content": false` keeps the car off the car list; its engine sound is no row
-    /// (`crate::sound`).
+    /// (`autoport_runtime::sound`).
     #[test]
     fn an_s21_car_off_the_car_list() {
         let s = s21::read(

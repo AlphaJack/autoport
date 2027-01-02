@@ -21,9 +21,9 @@
 
 use vicerpf_core::hash::joaat;
 
-use crate::hash::name_hash;
-use crate::ir::lamps::{Lamp, Lamps};
-use crate::le;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::lamps::{Lamp, Lamps};
+use autoport_ir::le;
 
 mod layout;
 mod pso;
@@ -34,7 +34,7 @@ use pso::{Pso, Spec, T_HASH, T_HASH64, T_VEC3, Want, Words};
 
 type R<T> = Result<T, Error>;
 
-pub use crate::ir::lamps::{ARCHIVE, ENTRY, FILE};
+pub use autoport_ir::ir::lamps::{ARCHIVE, ENTRY, FILE};
 /// The extension of a car's preset file.
 pub const EXT: &str = "ztyp";
 /// What ends the name of a car's preset, `<car>_valet_lamps`, and of its groups,

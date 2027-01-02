@@ -6,19 +6,19 @@ use autoport_testkit::s21build::diff;
 use autoport_testkit::valet_lamps::{LIGHT_SIZE, a, lamps, lights, presets};
 
 use super::*;
-use crate::files::{Files, Memory};
-use crate::fixture::{self, TestGame as _};
-use crate::game;
-use crate::hash::name_hash;
-use crate::ir::s21car::Graft;
-use crate::ir::{Renaming, RowSet, TableId};
-use crate::read::formats::s21;
-use crate::read::s21cars::{JSON, car_of, graft_files};
-use crate::write::s21build::{lists, register};
-use crate::write::s21cars::{
+use autoport_ir::files::{Files, Memory};
+use autoport_ir::game;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::s21car::Graft;
+use autoport_ir::ir::{Renaming, RowSet, TableId};
+use autoport_read::read::formats::s21;
+use autoport_read::read::s21cars::{JSON, car_of, graft_files};
+use autoport_testkit::fixture::{self, TestGame as _};
+use autoport_write::write::s21build::{lists, register};
+use autoport_write::write::s21cars::{
     Addons, Lamped, Like, addons, entry_name, handling_rows, lamp_files, loose_graft, own_lamps,
 };
-use crate::write::valet_lamps::{self, Presets};
+use autoport_write::write::valet_lamps::{self, Presets};
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::joaat;
 use vicerpf_core::rpf::Entry;

@@ -17,8 +17,8 @@ use super::{
     APPEARANCE, ARRAY_COUNT, ARRAY_REF, AddOn, Error, GROUP, KEY, Kind, POOL_HASHES, PRESET,
     PRESET_PARENT, R, Row, Spec, Table, U32,
 };
-use crate::hash::{joaat_exact, name_hash};
-use crate::ir::catalogue::{Body, Induction};
+use autoport_ir::hash::{joaat_exact, name_hash};
+use autoport_ir::ir::catalogue::{Body, Induction};
 
 /// A body visual: its key, and the model it draws (64-bit name hash).
 pub(super) const VISUAL: Spec = Spec {

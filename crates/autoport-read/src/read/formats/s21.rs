@@ -6,15 +6,15 @@
 use memchr::memmem;
 use serde_json::Value;
 
-use crate::ir::s21::{
+use autoport_ir::ir::s21::{
     APPEND_MAGIC, Append, Block, Change, DIFF_CHANGES, DIFF_COUNT, DIFF_FNV, DIFF_RESERVED,
     DIFF_SIZE, Diff, FRAGMENT_ALIGN, FRAGMENT_FIXES, FRAGMENT_HEAD, FRAGMENT_MAGIC,
     FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
     WalkEntry,
 };
-pub use crate::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
-use crate::le;
-use crate::names::{Name as _, PartKind, S21File, S21Key};
+pub use autoport_ir::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
+use autoport_ir::le;
+use autoport_ir::names::{Name as _, PartKind, S21File, S21Key};
 
 /// Why an `s21car.json`, or a DLL that should hold one, does not read.
 #[derive(Debug, thiserror::Error)]
@@ -81,7 +81,8 @@ pub struct Patch {
 }
 
 pub const PATCH_MAGIC: &[u8] = b"S21PTCH1";
-pub use crate::ir::s21::DIFF_MAGIC;
+use autoport_ir::ir;
+pub use autoport_ir::ir::s21::DIFF_MAGIC;
 const U32: usize = size_of::<u32>();
 /// `S21PTCH1` header fields (layout: `FORMATS.md`).
 const PATCH_PARTS: usize = 12;
@@ -93,7 +94,7 @@ const PART_STARTS: usize = 24;
 const PART_FNV: usize = 32;
 const PART_HEAD: usize = 40;
 
-/// Decodes an `S21DIFF1` file (`.s21diff`, layout: [`crate::ir::s21::Diff`]).
+/// Decodes an `S21DIFF1` file (`.s21diff`, layout: [`autoport_ir::ir::s21::Diff`]).
 ///
 /// # Errors
 /// Not an `S21DIFF1` file, a change past its end, or of the wrong length.
@@ -135,7 +136,7 @@ pub fn diff(d: &[u8]) -> Result<Diff, Error> {
     })
 }
 
-/// Decodes an `S21REG01` file (`.s21reg`, layout: [`crate::ir::s21::Fragment`]).
+/// Decodes an `S21REG01` file (`.s21reg`, layout: [`autoport_ir::ir::s21::Fragment`]).
 ///
 /// # Errors
 /// Not an `S21REG01` file, a block past its end, or of the wrong length.
@@ -247,7 +248,7 @@ impl Words<'_> {
 }
 
 /// Decodes an `S21PSIN1` file (`.s21models`, `.s21rims`, `.s21handling`; layout:
-/// [`crate::ir::s21::Append`]).
+/// [`autoport_ir::ir::s21::Append`]).
 ///
 /// # Errors
 /// Not an `S21PSIN1` file, cut short, or with bytes after its end.
@@ -268,7 +269,7 @@ pub fn append(f: &[u8]) -> Result<Append, Error> {
         let block = w.word()?;
         let n = w.count()?;
         let bytes = w.bytes(n)?.to_vec();
-        out.parts.push(crate::ir::s21::Part { block, bytes });
+        out.parts.push(ir::s21::Part { block, bytes });
     }
     for _ in 0..fixes {
         let from = w.place()?;
@@ -703,6 +704,7 @@ fn pe_sections(dll: &[u8]) -> Option<Vec<(u64, u64, u64, u64)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::hash;
 
     #[test]
     fn walk_entries_and_tints_decode_and_encode_back() {
@@ -757,7 +759,7 @@ mod tests {
     /// The donor a car's models are made like, by the key of a stock model.
     #[test]
     fn the_donor_is_the_stock_model_a_graft_is_like() {
-        let like = |name: &str| format!("{:016x}", crate::hash::name_hash(name));
+        let like = |name: &str| format!("{:016x}", hash::name_hash(name));
         let car = read(&format!(
             r#"{{"name":"g468","grafts":[
             {{"file":"f","name":"1","ty":5,"like":"{}","path":"a"}},

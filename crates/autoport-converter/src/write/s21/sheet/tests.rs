@@ -2,7 +2,7 @@
 //! compact class's sheet, and the sheets and rows that are refused.
 
 use super::*;
-use autoport_core::write::register::Error;
+use autoport_write::write::register::Error;
 
 /// The parts of the made-up sheets, by block: the cars, the models, the car row's two lists,
 /// the detail levels, their model names, the bytes, the sub-lists and their part, the wide rows,

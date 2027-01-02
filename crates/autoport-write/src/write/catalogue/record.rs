@@ -9,7 +9,8 @@ use super::{
     MAGIC_AT, MODEL, POOLS_AT, R, Rows, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
     SCHEMA_ROWS_AT, SCHEMA_SIZE, Set, T_HASH, U32, Value,
 };
-use crate::hash::joaat_exact;
+use autoport_ir::hash::joaat_exact;
+use autoport_ir::text;
 
 /// Sets the 32-bit key field `field` (by its name in the resource's own schema) of every model
 /// definition in `pso`, a decoded PSO resource. The number of rows set.
@@ -131,6 +132,6 @@ const HASH_DIGITS: usize = 8;
 pub(super) fn field_hash(name: &str) -> u32 {
     name.strip_prefix(HASHED)
         .filter(|d| d.len() == HASH_DIGITS && d.bytes().all(|b| b.is_ascii_hexdigit()))
-        .and_then(crate::text::hex_u32)
+        .and_then(text::hex_u32)
         .unwrap_or_else(|| joaat_exact(name))
 }

@@ -10,11 +10,13 @@ use sha2::{Digest as _, Sha256};
 use vicerpf_core::rpf::{COL_LOC, Entry};
 
 use super::cars;
-use crate::files::Memory;
-use crate::fixture;
-use crate::game::Archives;
-use crate::hash::name_hash;
-use crate::write::rebuild::Rebuild as _;
+use autoport_ir::files::Memory;
+use autoport_ir::game;
+use autoport_ir::game::Archives;
+use autoport_ir::hash::name_hash;
+use autoport_ir::text;
+use autoport_testkit::fixture;
+use autoport_write::write::rebuild::Rebuild as _;
 
 /// The test game's model of `fast` that range packs change, in `levels.rpf`.
 const MODEL: &str = "fast_hi";
@@ -66,7 +68,7 @@ fn sha(b: &[u8]) -> [u8; 32] {
 }
 
 fn hex(b: &[u8]) -> String {
-    crate::text::hex_text(b)
+    text::hex_text(b)
 }
 
 /// A Kagasaki `.dat` of `runs`, with its credits naming the model it replaces.
@@ -184,7 +186,7 @@ pub(super) fn before_after(host: &Memory, game: &Path) {
 /// Where each chunk of `e` (in archive `a` of `g`) starts in its game file, and its decoded bytes.
 fn chunks(g: &Archives, a: usize, e: &Entry) -> Vec<(u64, Vec<u8>)> {
     let decoded = g.read_entry(a, e).unwrap();
-    let chunked = crate::game::chunked(e);
+    let chunked = game::chunked(e);
     let mut at = g.opened[a].base + e.offset + (e.stored - chunked);
     let mut dec = 0usize;
     let mut out = Vec::new();
@@ -390,11 +392,11 @@ pub(super) fn opensix_fix(host: &Memory, game: &Path) {
     let fix = cars().join("crx-fix").join("scripts");
     host.put(&fix.join("opensix-lite.txt"), list);
     let first = entry.chunks[0];
-    let at = entry.stored - crate::game::chunked(&entry);
+    let at = entry.stored - game::chunked(&entry);
     let mut d = b"DFX2".to_vec();
     d.extend(1u32.to_le_bytes());
     d.extend(at.to_le_bytes());
-    let mode = u32::from(first.codec != crate::game::ZLIB);
+    let mode = u32::from(first.codec != game::ZLIB);
     for w in [first.stored, first.size, mode, 0, 1] {
         d.extend(w.to_le_bytes());
     }

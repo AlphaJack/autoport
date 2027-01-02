@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use autoport_testkit::forge_update::{Sample, rel, sample};
 
 use super::*;
-use crate::files::Memory;
-use crate::read::scan::scan;
+use autoport_ir::files::Memory;
+use autoport_read::read::scan::scan;
 
 /// A model's bytes: a resource header and its name.
 fn model(name: &str) -> Vec<u8> {

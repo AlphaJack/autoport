@@ -12,7 +12,7 @@
 //! holds to them (which Vehicle Forge's output does not). The move is kept only where the fragment
 //! reads back.
 
-use autoport_core::ir::Body;
+use autoport_ir::ir::Body;
 use or_io::container::rpf::Rpf9Sections;
 use or_io::gta6::headerless::{
     Bone, DrawableWithBound, HeaderlessError, Skeleton, SkeletonOwner, place_fragment_child,

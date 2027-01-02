@@ -7,9 +7,9 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::ir::{DataRef, FileStock, Range};
-use crate::names::DeltaKey;
-use crate::text;
+use autoport_ir::ir::{DataRef, FileStock, Range};
+use autoport_ir::names::DeltaKey;
+use autoport_ir::text;
 
 /// Why a manifest or an installer script does not describe a delta.
 #[derive(Debug, thiserror::Error)]

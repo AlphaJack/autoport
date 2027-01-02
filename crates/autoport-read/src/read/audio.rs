@@ -11,14 +11,14 @@ use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::audio::{
+use autoport_ir::audio::{
     self, ARCHIVE, ENTRY, FILE, Index, KEY_LIST, Key, KeyList, Keys, PLACE, Settings, ix,
 };
-use crate::files::Files;
-use crate::game::{self, Archives, OpenError};
-use crate::hash::name_hash;
-use crate::ir::audio::{Edit, NameUse, Object, Sounds};
-use crate::ir::{Asset, Car};
+use autoport_ir::files::Files;
+use autoport_ir::game::{self, Archives, OpenError};
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::audio::{Edit, NameUse, Object, Sounds};
+use autoport_ir::ir::{Asset, Car};
 
 /// The bytes of a place, as an offset.
 const PLACE_LEN: u32 = 4;

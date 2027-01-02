@@ -10,11 +10,13 @@ use std::path::Path;
 
 use vicerpf_cars::write::{loose_resource, read_loose};
 
-use crate::error::{self, FileError};
-use crate::ir::lncar::{AUDIO_FIELD, FILE, Lncar, Model, Tier};
-use crate::vise::changeset::CarFile;
 use crate::write::carcopy;
 use crate::write::catalogue;
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files;
+use autoport_ir::ir::lncar::{AUDIO_FIELD, FILE, Lncar, Model, Tier};
+use autoport_ir::names;
+use autoport_ir::vise::changeset::CarFile;
 
 /// The car copy's record holding its model definition.
 const VEHICLEINFO: &str = "vehicleinfo";
@@ -52,20 +54,15 @@ pub enum Error {
 /// # Errors
 /// A model does not read or takes no header, or the sound does not go in the model definition.
 pub fn over_copy(
-    fs: &dyn crate::files::Files,
+    fs: &dyn files::Files,
     dir: &Path,
     car: &Lncar,
     files: &mut Files,
     log: &mut Vec<String>,
 ) -> R<()> {
-    let own = crate::files::files_under(fs, dir);
+    let own = files::files_under(fs, dir);
     for m in &car.models {
-        let at = format!(
-            "{}{}{}.zft",
-            crate::names::STREAM,
-            car.name,
-            m.tier.suffix()
-        );
+        let at = format!("{}{}{}.zft", names::STREAM, car.name, m.tier.suffix());
         let path = m.file(dir, &own);
         let bytes = fs.read(&path).map_err(error::at(&path))?;
         let model = if read_loose(&bytes).is_ok() {

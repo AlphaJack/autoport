@@ -5,8 +5,8 @@ use std::path::Path;
 
 use super::names::{ext, lower_name};
 use super::walk::part_name;
-use crate::files::Files;
 use crate::model::Pack;
+use autoport_ir::files::Files;
 
 /// The folder VISE runs flat scripts from.
 pub const SCRIPTS: &str = "scripts";
@@ -79,7 +79,7 @@ pub fn name_of(f: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
+    use autoport_ir::files::Memory;
 
     fn pack(root: &str) -> Pack {
         Pack {

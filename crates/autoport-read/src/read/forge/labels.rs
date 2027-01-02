@@ -11,9 +11,9 @@ use serde_json::Value;
 
 use super::json::field;
 use super::{Error, Manifest};
-use crate::hash::joaat_exact;
-use crate::ir::catalogue::{Rows, Set, Value as Field};
-use crate::names::ForgeKey;
+use autoport_ir::hash::joaat_exact;
+use autoport_ir::ir::catalogue::{Rows, Set, Value as Field};
+use autoport_ir::names::ForgeKey;
 
 /// The label version Vehicle Forge writes.
 const VERSION: u64 = 1;

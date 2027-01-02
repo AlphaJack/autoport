@@ -1,4 +1,4 @@
-//! Fields of JSON objects, by a name of `crate::names`.
+//! Fields of JSON objects, by a name of `autoport_ir::names`.
 
 use serde_json::Value as Json;
 

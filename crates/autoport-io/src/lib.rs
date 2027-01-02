@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::UNIX_EPOCH;
 
-use autoport_core::files::{Applied, Changes, Files, Host, Meta, Op, ReadSeek, Shared, Sink};
+use autoport_ir::files::{Applied, Changes, Files, Host, Meta, Op, ReadSeek, Shared, Sink};
 use bytes::Bytes;
 
 /// The disk.

@@ -7,12 +7,14 @@ use std::sync::Arc;
 
 use super::COPY;
 use super::names::lower_name;
-use crate::files::Files;
-use crate::ir::Format;
-use crate::ir::lncar::Lncar;
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::lncar::{self, Switches};
+use autoport_ir::files::Files;
+use autoport_ir::ir::Format;
+use autoport_ir::ir::lncar::Lncar;
 
+use autoport_ir::files;
+use autoport_ir::le;
 pub(super) use lncar::FILE;
 
 /// The pack's `LNcarLoader/cars.json`, when it ships one that reads.
@@ -39,7 +41,7 @@ pub(super) fn read_lncar(fs: &dyn Files, pack: &mut Pack, f: &Path, switches: Op
     };
     let mut c = Component::new(Format::Lncar, dir.to_path_buf(), car.shown.clone());
     c.adds.push(car.name.clone());
-    // the game looks the sound up by the model's name, not `audioNameHash`: `crate::sound`
+    // the game looks the sound up by the model's name, not `audioNameHash`: `autoport_runtime::sound`
     c.sound = car.audio.clone().filter(|a| !a.is_empty());
     c.notes.extend(car.left_out_lines());
     c.requests = model_textures(fs, dir, &car);
@@ -78,7 +80,7 @@ const VERSION_BITS: u32 = 0xF;
 /// once (`LNbuild`'s `needs`; the stock car's list comes with `.like`). Only each model's virtual
 /// block is read; a model that does not read names none here (the car copy then refuses it).
 fn model_textures(fs: &dyn Files, dir: &Path, car: &Lncar) -> Vec<u64> {
-    let own = crate::files::files_under(fs, dir);
+    let own = files::files_under(fs, dir);
     let mut keys = Vec::new();
     for m in &car.models {
         let Ok(mut f) = fs.open(&m.file(dir, &own)) else {
@@ -89,7 +91,7 @@ fn model_textures(fs: &dyn Files, dir: &Path, car: &Lncar) -> Vec<u64> {
             continue;
         }
         let (mut block, virt) = if head.starts_with(RSC8) {
-            let size = crate::le::u32_at(&head, VIRT_WORD).map_or(0, |w| w & !VERSION_BITS);
+            let size = le::u32_at(&head, VIRT_WORD).map_or(0, |w| w & !VERSION_BITS);
             (Vec::new(), u64::from(size))
         } else {
             (head, m.virt.unwrap_or(0))

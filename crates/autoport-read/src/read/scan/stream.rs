@@ -9,10 +9,12 @@ use super::names::{
 };
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
-use crate::files::{Files, files_under};
-use crate::ir::{Aspect, Aspects, Format};
 use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
-use crate::vise::model_len;
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir;
+use autoport_ir::ir::{Aspect, Aspects, Format};
+use autoport_ir::vise;
+use autoport_ir::vise::model_len;
 
 /// Why a `stream` folder's new cars wait: no catalogue rows of its own, and no stock car to copy.
 pub(super) const NO_DONOR: &str =
@@ -139,7 +141,7 @@ pub(super) fn read_stream(
         return;
     }
     // a whole vehicle catalogue with the pack's cars in it (the V Cars packs)
-    let register = crate::ir::vise::REGISTER_FILE;
+    let register = ir::vise::REGISTER_FILE;
     let catalogue = files.iter().any(|f| lower_name(f) == register)
         || staged
             .as_ref()
@@ -203,7 +205,7 @@ pub(super) fn read_stream(
 /// What the component `c` of the `stream` folder notes of its new cars: the startup declarations
 /// they would take, and the rows of the vehicle catalogue the pack ships (`catalogue`).
 fn note_adds(fs: &dyn Files, stream: &Path, c: &mut Component, catalogue: bool) {
-    let register = crate::ir::vise::REGISTER_FILE;
+    let register = ir::vise::REGISTER_FILE;
     if c.adds.is_empty() {
         c.notes
             .push("handed to VISE as files by name (needs VISE)".into());
@@ -213,10 +215,10 @@ fn note_adds(fs: &dyn Files, stream: &Path, c: &mut Component, catalogue: bool) 
             .into_iter()
             .filter_map(|f| {
                 let rel = f.strip_prefix(stream).ok()?.to_string_lossy().into_owned();
-                Some(crate::vise::Staged { src: f, rel })
+                Some(vise::Staged { src: f, rel })
             })
             .collect();
-        let d = crate::vise::changeset::declare(&files, "");
+        let d = vise::changeset::declare(&files, "");
         if !d.vehicles.is_empty() {
             c.notes.push(format!(
                 "complete add-on sets, startup declarations ready: {}",

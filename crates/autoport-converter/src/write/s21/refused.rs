@@ -3,8 +3,8 @@
 
 use std::fmt;
 
-use autoport_core::le;
-use autoport_core::model::Failure;
+use autoport_ir::le;
+use autoport_read::model::Failure;
 
 use super::car::LONGEST;
 use super::register;

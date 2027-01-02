@@ -9,17 +9,17 @@ use vicerpf_core::crypto::ctr_stripes;
 use vicerpf_core::exe::{Exe, MAGIC_ENC};
 use vicerpf_core::rpf::{Archive, Entry, Source, TocPatch, added_entry};
 
-use crate::cache::Cache;
-use crate::error::{self, FileError};
-use crate::files::{Files, Host, Op};
-use crate::game::{
+use autoport_ir::cache::Cache;
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files::{Files, Host, Op};
+use autoport_ir::game::{
     Appended, Archives, ChunkAt, EXE, Error, HEAD_SHOWN, Hit, OpenError, Parts, Patches, TABLE,
     ZLIB, chunked, find_game_file, loose, untyped_ext,
 };
-use crate::ir::Range;
-use crate::ir::ctex::{self, Pools};
-use crate::ir::opensix::{self, Add, Appended as AppendedFile, Redirect};
-use crate::span::Span;
+use autoport_ir::ir::Range;
+use autoport_ir::ir::ctex::{self, Pools};
+use autoport_ir::ir::opensix::{self, Add, Appended as AppendedFile, Redirect};
+use autoport_ir::span::Span;
 
 mod edited;
 mod errors;
@@ -164,7 +164,7 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String
     format!(
         "{}\n{}",
         crate::write::overlay::NOTES,
-        crate::files::file_stamps(fs, paths)
+        files::file_stamps(fs, paths)
     )
 }
 
@@ -172,7 +172,7 @@ fn stamp(fs: &dyn Files, pack: &Path, raw: &[&Range], game_dir: &Path) -> String
 /// `.requests` ...).
 #[doc(hidden)]
 pub fn built_files(fs: &dyn Files, out: &Path) -> usize {
-    crate::files::files_under(fs, out)
+    files::files_under(fs, out)
         .iter()
         .filter(|f| {
             !f.strip_prefix(out)
@@ -195,7 +195,7 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
     };
     Some(Rebuilt {
         files,
-        ranges: crate::files::files_under(fs, &out.join(SERVE)).len(),
+        ranges: files::files_under(fs, &out.join(SERVE)).len(),
         skipped: lines(SKIPPED),
         notes: lines(NOTES),
         cached: true,
@@ -207,14 +207,14 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
 #[doc(hidden)]
 pub fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Serve> {
     let dir = out.join(SERVE);
-    let mut found = crate::files::files_under(fs, &dir);
+    let mut found = files::files_under(fs, &dir);
     found.sort();
     found
         .into_iter()
         .filter_map(|f| {
             let name = f.file_name()?.to_str()?;
             let (file, offset) = name.rsplit_once('@')?;
-            let offset = u64::from_str_radix(offset, crate::text::HEX).ok()?;
+            let offset = u64::from_str_radix(offset, text::HEX).ok()?;
             Some(crate::write::apply::Serve {
                 file: file.to_owned(),
                 offset,
@@ -236,7 +236,7 @@ fn open_game<'a>(
 
 fn fresh(host: &dyn Host, out: &Path) -> Result<(), FileError> {
     let ops = vec![Op::Remove(out.to_path_buf()), Op::Dir(out.to_path_buf())];
-    crate::files::apply(host, out, ops)
+    files::apply(host, out, ops)
 }
 
 /// Writes `entry`'s loose file `<name>.<ext>` with decoded `data` into `out` (an audio metadata
@@ -256,7 +256,7 @@ fn write_entry(
         && let Some(rel) = game.rel_path(archive, entry, data)
     {
         let path = out.join(crate::write::package::OVERRIDES).join(&rel);
-        crate::files::write(host, &path, data)?;
+        files::write(host, &path, data)?;
         // so another pack's ranges of the same file can be laid beside these (`overlay.rs`)
         let stock = game.read_entry(archive, entry)?;
         crate::write::overlay::note(
@@ -276,7 +276,7 @@ fn write_entry(
         .and_then(|t| game.ext(t))
         .or_else(|| untyped_ext(data))
     else {
-        let head = crate::text::hex_text(data.get(..HEAD_SHOWN).unwrap_or(data));
+        let head = text::hex_text(data.get(..HEAD_SHOWN).unwrap_or(data));
         done.skipped.push(format!(
             "{name}: a type the game's table does not name (starts {head})"
         ));
@@ -286,7 +286,7 @@ fn write_entry(
         name: format!("{name}.{ext}"),
         error,
     })?;
-    crate::files::write(host, &out.join(format!("{name}.{ext}")), bytes)?;
+    files::write(host, &out.join(format!("{name}.{ext}")), bytes)?;
     done.files += 1;
     Ok(())
 }
@@ -338,7 +338,7 @@ fn pool_textures(
                     key,
                 }
             })??;
-            crate::files::write(host, &out.join(format!("0x{key:016x}.dgtex")), dgtex)?;
+            files::write(host, &out.join(format!("0x{key:016x}.dgtex")), dgtex)?;
             done.files += 1;
         }
     }
@@ -470,7 +470,7 @@ fn finish(
     if done.files == 0 && done.ranges == 0 {
         return Err(RebuildError::Nothing(done.skipped));
     }
-    let write = |name: &str, text: &str| crate::files::write(host, &out.join(name), text);
+    let write = |name: &str, text: &str| files::write(host, &out.join(name), text);
     write(SKIPPED, &done.skipped.join("\n"))?;
     write(NOTES, &done.notes.join("\n"))?;
     write(STAMP, inputs)?;
@@ -530,7 +530,7 @@ pub fn rebuild_patches(
             .iter()
             .filter_map(|(_, r)| Some(r.data.path.file_stem()?.to_string_lossy().into_owned()))
             .collect();
-        let name = crate::game::stock::resource_name(e.name, stems.iter().map(String::as_str))
+        let name = game::stock::resource_name(e.name, stems.iter().map(String::as_str))
             .unwrap_or_else(|| format!("0x{:016x}", e.name));
         let data: Vec<bytes::Bytes> = pieces
             .iter()
@@ -556,7 +556,7 @@ pub fn rebuild_patches(
 /// Rebuilds the archive entries a raw-range component changes into `out` as loose files.
 ///
 /// This is for hosts that cannot serve byte ranges. Raw-range components are byte patches, XOR
-/// deltas and before/after blocks; `raw` is its cars' ranges ([`crate::ir::Car::raw`]),
+/// deltas and before/after blocks; `raw` is its cars' ranges ([`autoport_ir::ir::Car::raw`]),
 /// `stock_pools` the game's texture pools they change, read, and `pack` its file or folder. The ranges are checked against the stock bytes first, as when they are
 /// served.
 ///
@@ -625,8 +625,8 @@ pub fn rebuild_ranges(
     let mut done = Rebuilt::default();
     pool_textures(host, (pools, stock_pools), out, &mut done)?;
     for (archive, e, patches) in groups {
-        let name = crate::game::stock::resource_name(e.name, [])
-            .unwrap_or_else(|| format!("0x{:016x}", e.name));
+        let name =
+            game::stock::resource_name(e.name, []).unwrap_or_else(|| format!("0x{:016x}", e.name));
         let decoded =
             game.read_patched(archive, &e, patches)
                 .map_err(|error| RebuildError::Patched {
@@ -676,7 +676,10 @@ fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
         .collect()
 }
 
-pub use crate::ir::dfx2::FileEdits;
+use autoport_ir::files;
+use autoport_ir::game;
+pub use autoport_ir::ir::dfx2::FileEdits;
+use autoport_ir::text;
 
 /// What an `OpenSix` Lite component's rebuild reads, as the stamp of its output: its list, the
 /// game's executable, each game file and the data appended to it, and the edits of that data.
@@ -692,10 +695,7 @@ fn redirect_inputs(
         paths.extend(find_game_file(host, game_dir, &a.file));
     }
     paths.extend(edits.iter().flat_map(|e| e.parts.iter().cloned()));
-    format!(
-        "{REDIRECTS_VERSION}\n{}",
-        crate::files::file_stamps(host, paths)
-    )
+    format!("{REDIRECTS_VERSION}\n{}", files::file_stamps(host, paths))
 }
 
 /// The game file at `path` read with the data `a` appends to it.
@@ -707,7 +707,7 @@ fn appended(
     let shared = host.shared();
     let data = Parts::new(&shared, &a.data).map_err(error::at(path))?;
     Ok(Arc::new(Appended {
-        inner: Arc::new(crate::files::Source {
+        inner: Arc::new(files::Source {
             files: shared,
             path: path.to_path_buf(),
         }),
@@ -793,7 +793,7 @@ pub fn rebuild_redirects(
                 .patched_entries(&game.exe, &patches)
                 .map_err(Error::Archive)?
             {
-                let known = crate::game::stock::resource_name(e.name, []);
+                let known = game::stock::resource_name(e.name, []);
                 let by_key = known.is_none();
                 let name = known.unwrap_or_else(|| format!("0x{:016x}", e.name));
                 let data = read_entry(&game.exe, (&ar, &e), edited.as_ref(), &name)?;
@@ -862,7 +862,7 @@ fn table_ranges(
         Ok((file, patches)) => {
             for (offset, bytes) in patches {
                 let at = out.join(SERVE).join(format!("{file}@{offset:x}"));
-                crate::files::write(host, &at, bytes)?;
+                files::write(host, &at, bytes)?;
                 done.ranges += 1;
             }
             Ok(true)
@@ -908,7 +908,12 @@ fn write_added(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
+    use autoport_ir::files;
+    use autoport_ir::files::Memory;
+    use autoport_ir::hash;
+    use autoport_ir::ir;
+    use autoport_read::read;
+    use autoport_testkit::fixture;
 
     /// What [`rebuilds_redirected_entries`] reads: a game whose `levels.rpf` has a known id, a
     /// redirect of the car's model to a copy of it appended there, and an add of it under `added`.
@@ -927,19 +932,19 @@ mod tests {
     fn redirected(host: &Memory, path: &str) -> Redirection {
         use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
         const ID: u64 = 0x0123_4567_89AB_CDEF;
-        let dir = crate::fixture::game(host, "opensix").unwrap();
-        let key = crate::hash::name_hash(path);
+        let dir = fixture::game(host, "opensix").unwrap();
+        let key = hash::name_hash(path);
         let levels = dir.join("levels.rpf");
         let mut bytes = Vec::from(host.read(&levels).unwrap());
         // the test archives share one id; the game's are told apart by it
         let base = {
-            let mut game_ro = Archives::with_exe(host, &dir, crate::fixture::exe());
+            let mut game_ro = Archives::with_exe(host, &dir, fixture::exe());
             let (arc, _) = game_ro.find("levels.rpf", key).unwrap();
             usize::try_from(game_ro.opened[arc].base).unwrap()
         };
         bytes[base + 0x10..base + 0x18].copy_from_slice(&ID.to_le_bytes());
         host.put(&levels, bytes.clone());
-        let mut game_ro = Archives::with_exe(host, &dir, crate::fixture::exe());
+        let mut game_ro = Archives::with_exe(host, &dir, fixture::exe());
         let (arc, entry) = game_ro.find("levels.rpf", key).unwrap();
         let stock = game_ro.read_entry(arc, &entry).unwrap();
         let ar = &game_ro.opened[arc];
@@ -1017,7 +1022,7 @@ mod tests {
             redirect,
             add,
             mut file,
-        } = redirected(&host, crate::fixture::CAR);
+        } = redirected(&host, fixture::CAR);
         let out = dir.join("out");
         let mut game = Some(Ok(game_ro));
         let rebuilt = rebuild_redirects(
@@ -1042,7 +1047,7 @@ mod tests {
             .unwrap();
         assert_eq!(staged, written);
         file.size += 1;
-        crate::files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
+        files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
         assert!(matches!(
             rebuild_redirects(
                 &host,
@@ -1077,7 +1082,7 @@ mod tests {
         vec![FileEdits {
             file: "levels.rpf".into(),
             parts: Vec::new(),
-            edits: crate::read::formats::dfx2::parse(&stored).unwrap(),
+            edits: read::formats::dfx2::parse(&stored).unwrap(),
         }]
     }
 
@@ -1095,7 +1100,7 @@ mod tests {
             redirect,
             file,
             ..
-        } = redirected(&host, crate::fixture::CAR);
+        } = redirected(&host, fixture::CAR);
         let first = entry.chunks[0];
         let chunked: u64 = (entry.chunks.iter())
             .map(|c| u64::from(c.stored + c.pad))
@@ -1123,7 +1128,7 @@ mod tests {
         want[..4].copy_from_slice(b"EDIT");
         let written = host.read(&out.join(format!("0x{key:016x}.zft"))).unwrap();
         assert_eq!(written, loose(&entry, &want).unwrap());
-        crate::files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
+        files::apply(&host, &out, vec![Op::Remove(out.clone())]).unwrap();
         let other = edits(at, (first.stored, first.size + 1), first.codec);
         assert!(matches!(
             rebuild_redirects(
@@ -1207,7 +1212,7 @@ mod tests {
 
     /// The loose files a rebuild wrote into `out`, but Autoport's own.
     fn written(host: &Memory, out: &Path) -> Vec<PathBuf> {
-        crate::files::files_under(host, out)
+        files::files_under(host, out)
             .into_iter()
             .filter(|f| {
                 !f.strip_prefix(out)
@@ -1222,8 +1227,8 @@ mod tests {
     #[test]
     fn a_raw_range_car_is_rebuilt_as_its_loose_table() {
         let host = Memory::new();
-        let dir = crate::fixture::game_with_exe(&host, "rebuild_ranges").unwrap();
-        let ranges = crate::fixture::table_ranges(&host, &dir, "car", &[(5, 4)]).unwrap();
+        let dir = fixture::game_with_exe(&host, "rebuild_ranges").unwrap();
+        let ranges = fixture::table_ranges(&host, &dir, "car", &[(5, 4)]).unwrap();
         let raw: Vec<&Range> = ranges.iter().collect();
         let (pack, out, cache) = (
             dir.join("packs").join("car"),
@@ -1257,7 +1262,7 @@ mod tests {
             "{}",
             file.display()
         );
-        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
+        let (game, a, e) = fixture::handling(&host, &dir).unwrap();
         let mut table = game.read_entry(a, &e).unwrap();
         table[5] ^= 4;
         assert_eq!(host.get(file), Some(table));
@@ -1280,7 +1285,7 @@ mod tests {
     #[test]
     fn a_range_over_an_index_or_of_another_size_is_refused() {
         let host = Memory::new();
-        let dir = crate::fixture::game_with_exe(&host, "rebuild_index").unwrap();
+        let dir = fixture::game_with_exe(&host, "rebuild_index").unwrap();
         let data = dir.join("packs").join("index.bin");
         host.put(&data, *b"XXXX");
         let index = Range {
@@ -1292,7 +1297,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
-            data: crate::ir::DataRef {
+            data: ir::DataRef {
                 path: data,
                 offset: 0,
                 len: 4,
@@ -1311,7 +1316,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(e, RebuildError::ChangesIndex { .. }), "{e}");
-        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
+        let (game, a, e) = fixture::handling(&host, &dir).unwrap();
         let short = game.rewrite_entry(a, &e, &[0; 3]).unwrap_err();
         assert!(
             matches!(short, RewriteError::EntrySize { new: 3, .. }),
@@ -1328,7 +1333,7 @@ mod tests {
     /// refused.
     #[test]
     fn pool_chunks_and_records_make_one_texture() {
-        use crate::read::formats::ctex::{game_pools, read_pool};
+        use autoport_read::read::formats::ctex::{game_pools, read_pool};
         use autoport_testkit::textures::pool as stock_pool;
         use std::io::Write as _;
         let host = Memory::new();

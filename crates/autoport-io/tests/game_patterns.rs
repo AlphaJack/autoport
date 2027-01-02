@@ -3,7 +3,7 @@
 //!
 //! The executable is not in the repository: the test runs when `AUTOPORT_GAME_EXE` names
 //! `game_scarlett_master.exe` of 1.0.2.1 and is skipped otherwise. The patterns' own tests on
-//! made-up images are in `autoport_core::signature` and `autoport_core::sound`.
+//! made-up images are in `autoport_runtime::signature` and `autoport_runtime::sound`.
 
 #![expect(
     clippy::disallowed_methods,
@@ -12,9 +12,9 @@
 
 use std::path::PathBuf;
 
-use autoport_core::signature::{self, Section};
-use autoport_core::sound::{self, CALL_LEN, Call, PROLOGUE, Start};
-use autoport_core::span::Span;
+use autoport_ir::span::Span;
+use autoport_runtime::signature::{self, Section};
+use autoport_runtime::sound::{self, CALL_LEN, Call, PROLOGUE, Start};
 
 /// The variable naming the executable.
 const EXE: &str = "AUTOPORT_GAME_EXE";

@@ -7,9 +7,9 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::audio::ARCHIVE as AUDIO;
-use crate::ir::{Aspect, Aspects, DataRef, Range};
-use crate::text::{self, SHA_LEN};
+use autoport_ir::audio::ARCHIVE as AUDIO;
+use autoport_ir::ir::{Aspect, Aspects, DataRef, Range};
+use autoport_ir::text::{self, SHA_LEN};
 
 /// Largest record the installers accept.
 const MAX_RECORD: u64 = 8_000_000;

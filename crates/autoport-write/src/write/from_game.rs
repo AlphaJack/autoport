@@ -10,15 +10,15 @@ use std::fmt::Write as _;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::files::{Changes, Op, Sink};
-use crate::hash::sha256;
-use crate::ir::car_recipe::{self, Inputs, Pair, Part, PartPatch, Table};
-use crate::ir::ctex;
-use crate::ir::vrv1::{self, Block, Op as ChunkOp};
-use crate::names::PATCHES_TXT;
-use crate::text::last_part;
+use autoport_ir::files::{Changes, Op, Sink};
+use autoport_ir::hash::sha256;
+use autoport_ir::ir::car_recipe::{self, Inputs, Pair, Part, PartPatch, Table};
+use autoport_ir::ir::ctex;
+use autoport_ir::ir::vrv1::{self, Block, Op as ChunkOp};
+use autoport_ir::names::PATCHES_TXT;
+use autoport_ir::text::last_part;
 
-pub use crate::cache::from_game::{LEFT_OUT, NAMES, STAMP};
+pub use autoport_ir::cache::from_game::{LEFT_OUT, NAMES, STAMP};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

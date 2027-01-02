@@ -1,17 +1,18 @@
 //! Czft's `.ctex` texture files and the game's texture pools (`RDS5`, `ETPF`), read into
-//! [`crate::ir::ctex`].
+//! [`autoport_ir::ir::ctex`].
 //!
 //! The `.ctex` layout, what its pieces point at and the pool directory: `FORMATS.md`, "`.ctex`".
 
 use std::io::Read;
 use std::path::Path;
 
-use crate::error;
-use crate::files::Files;
-use crate::ir::ctex::{
+use autoport_ir::error;
+use autoport_ir::files::Files;
+use autoport_ir::game;
+use autoport_ir::ir::ctex::{
     Chunk, Error, GamePool, PAGE, Piece, Pool, PoolCheck, Pools, RECORD, Texture, is_pool,
 };
-use crate::le::{u32_at, u64_at};
+use autoport_ir::le::{u32_at, u64_at};
 
 /// Largest `.ctex` read.
 pub const MAX_CTEX: u64 = 256 << 20;
@@ -216,7 +217,7 @@ pub fn game_pools<'a>(
         if out.contains_key(file) {
             continue;
         }
-        if let Some(path) = crate::game::find_game_file(fs, game_dir, file) {
+        if let Some(path) = game::find_game_file(fs, game_dir, file) {
             let pool = read_pool_file(fs, &path);
             out.insert(file.to_owned(), GamePool { path, pool });
         }

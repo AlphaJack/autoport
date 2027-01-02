@@ -27,16 +27,16 @@ mod shapes;
 use std::hint::black_box;
 use std::path::Path;
 
-use autoport_core::cache::Cache;
-use autoport_core::files::Memory;
-use autoport_core::ir::Car;
 use autoport_core::load;
 use autoport_core::plan::{self, assets};
-use autoport_core::read::cars::CarOf;
-use autoport_core::read::unpack;
 use autoport_core::report;
 use autoport_core::session;
-use autoport_core::write::{metadata, modshop, pack_script, package, runtime, tables};
+use autoport_ir::cache::Cache;
+use autoport_ir::files::Memory;
+use autoport_ir::ir::Car;
+use autoport_read::read::cars::CarOf;
+use autoport_read::read::unpack;
+use autoport_write::write::{metadata, modshop, pack_script, package, runtime, tables};
 use bench_support::{ExitCode, Phased, Work, callgrind, phase};
 
 /// The smallest input: small, so each function is judged on its own cost, which shows a quadratic

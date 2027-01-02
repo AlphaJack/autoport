@@ -9,11 +9,11 @@ use std::path::Path;
 use serde_json::Value as Json;
 use vicerpf_core::hash::joaat;
 
-use crate::files::Files;
-use crate::game::{resource_size, with_loose_head};
-use crate::ir::class_shape::{Bone, ClassShape, LampMove, WheelSize};
-use crate::names::OpenSixKey as Key;
 use crate::read::unpack;
+use autoport_ir::files::Files;
+use autoport_ir::game::{resource_size, with_loose_head};
+use autoport_ir::ir::class_shape::{Bone, ClassShape, LampMove, WheelSize};
+use autoport_ir::names::OpenSixKey as Key;
 
 /// A package's manifest, at its root.
 pub const PACKAGE: &str = "package.json";

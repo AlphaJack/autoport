@@ -6,22 +6,23 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::cache::s21::{RECORDS, REQUESTS, STAMP};
-use crate::error::{self, FileError};
-use crate::files::{Files, Shared as FilesOf, file_stamps};
-use crate::game;
-use crate::hash::{fnv, sha256};
-use crate::ir::lamps::FILE as PRESETS;
-use crate::ir::s21::{DIFF_MAGIC, Fragment};
-use crate::ir::s21car::{GraftFile, Over, Whole};
-use crate::ir::valet::{Error as ValetError, Found};
-use crate::ir::{Car, DataRef, FileStock, Format, Range};
 use crate::model::Component;
 use crate::read::cars::{CarOf, valet_of};
 use crate::read::formats::s21;
 use crate::read::formats::valet_lights;
 use crate::read::rows;
-use crate::text::hex64;
+use autoport_ir::cache::s21::{RECORDS, REQUESTS, STAMP};
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files;
+use autoport_ir::files::{Files, Shared as FilesOf, file_stamps};
+use autoport_ir::game;
+use autoport_ir::hash::{fnv, sha256};
+use autoport_ir::ir::lamps::FILE as PRESETS;
+use autoport_ir::ir::s21::{DIFF_MAGIC, Fragment};
+use autoport_ir::ir::s21car::{GraftFile, Over, Whole};
+use autoport_ir::ir::valet::{Error as ValetError, Found};
+use autoport_ir::ir::{Car, DataRef, FileStock, Format, Range};
+use autoport_ir::text::hex64;
 
 type R<T> = Result<T, Error>;
 
@@ -108,7 +109,7 @@ impl Source {
     /// The files whose changes the cache depends on.
     fn paths(&self, c: &Component) -> Vec<PathBuf> {
         match self {
-            Self::Dir(fs, d) => crate::files::files_under(&**fs, d),
+            Self::Dir(fs, d) => files::files_under(&**fs, d),
             Self::Dll(..) => vec![c.path.clone()],
         }
     }
@@ -183,7 +184,7 @@ pub fn inputs(fs: &dyn Files, c: &Component, game_dir: &Path) -> R<Inputs> {
 /// The stamp of the files under `dir`, as a build stamps its inputs.
 #[doc(hidden)]
 pub fn stamp_of(fs: &dyn Files, dir: &Path) -> String {
-    let paths = crate::files::files_under(fs, dir);
+    let paths = files::files_under(fs, dir);
     format!("{VERSION}\n{}", file_stamps(fs, &paths))
 }
 

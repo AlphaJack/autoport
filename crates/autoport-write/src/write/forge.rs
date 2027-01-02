@@ -8,10 +8,10 @@ use std::collections::BTreeMap;
 
 use vicerpf_cars::newcar::{WHEEL_HEADER, without_items};
 
-use crate::error::HandlingError;
-use crate::ir::{ForgeEdits, WheelHeader};
-use crate::names::FORGE_MANIFEST;
 use crate::write::bikepack::set_handling;
+use autoport_ir::error::HandlingError;
+use autoport_ir::ir::{ForgeEdits, WheelHeader};
+use autoport_ir::names::FORGE_MANIFEST;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -63,7 +63,7 @@ pub fn apply(files: &mut BTreeMap<String, Vec<u8>>, edits: &ForgeEdits) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::read::forge::{self as read, Manifest, handling_fields};
+    use autoport_read::read::forge::{self as read, Manifest, handling_fields};
 
     #[test]
     fn names_only_vehicle_forge_s_fields() {

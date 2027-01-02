@@ -5,16 +5,17 @@
 
 use std::path::Path;
 
-use crate::files::Files;
+use autoport_ir::files::Files;
 use std::io;
 
-use crate::ir::{DataRef, Range};
-use crate::text;
+use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::names;
+use autoport_ir::text;
 
 /// Why a `patches.txt` does not read, or its chunks do not go back into a resource. `line` counts
 /// from 1.
 /// The list's file name.
-pub const LIST: &str = crate::names::PATCHES_TXT;
+pub const LIST: &str = names::PATCHES_TXT;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -133,10 +134,11 @@ pub fn model_from_files(ranges: &[Range]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::files;
 
     #[test]
     fn reads_lines() {
-        let files = crate::files::Memory::new();
+        let files = files::Memory::new();
         let dir = Path::new("p");
         files.put(&dir.join("car").join("elegy_hi_cpu0_r34.bin"), [0u8; 4]);
         let text = "# comment\r\nlevels.rpf\t0x1139f54010\t4\tcar\\elegy_hi_cpu0_r34.bin\r\n";

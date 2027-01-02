@@ -16,12 +16,13 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use autoport_core::cache::Cache;
-use autoport_core::ir::Format;
-use autoport_core::model::{Component, Pack, Support};
 use autoport_core::plan::{assets, plan};
-use autoport_core::{load_packs, rebuild_decoded, write::apply, write::metadata, write::package};
+use autoport_core::{load_packs, rebuild_decoded};
 use autoport_io::Disk;
+use autoport_ir::cache::Cache;
+use autoport_ir::ir::Format;
+use autoport_read::model::{Component, Pack, Support};
+use autoport_write::{write::apply, write::metadata, write::package};
 use sha2::{Digest, Sha256};
 
 const LEVELS: usize = 64 << 10;

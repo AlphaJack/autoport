@@ -14,8 +14,8 @@ use vicerpf_cars::texttable;
 use vicerpf_core::rpf::Entry;
 
 use super::{Game, Install, R, Stock, TEXT_TABLE};
-use crate::hash::name_hash;
-use crate::names::{FINAL, JSON, LANG};
+use autoport_ir::hash::name_hash;
+use autoport_ir::names::{FINAL, JSON, LANG};
 /// A language archive's name as the game hashes it: `data/lang/<language>_final`.
 const ARCHIVE_NAME: &str = "data/lang/";
 const ARCHIVE_END: &str = "_final";

@@ -10,26 +10,30 @@
 
 use std::path::Path;
 
-use crate::cache::{Cache, Kept};
-use crate::error::FileError;
-use crate::files::Host;
-use crate::ir::{Base, Car, Format, Kind, Origin, Renaming};
-use crate::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
-use crate::read::cars::OriginOf;
-use crate::read::copies::{self as read, NewCars};
-use crate::read::from_game::fresh;
-use crate::write::carcopy::{self, Game};
-use crate::write::catalogue;
-use crate::write::copies::{self as write, Built, PIECE, RECORDS};
-use crate::write::czft;
-use crate::write::lncar;
-use crate::write::oasis;
-use crate::write::shared::{self, Room};
-use crate::{load::independent, load::s21cars, read::cars::valet_roofs};
+use crate::{load::independent, load::s21cars};
+use autoport_ir::cache::{Cache, Kept};
+use autoport_ir::error::FileError;
+use autoport_ir::files::Host;
+use autoport_ir::ir::{Base, Car, Format, Kind, Origin, Renaming};
+use autoport_read::model::{CarCopy, Component, CopySource, Pack, StagedCopy, Support};
+use autoport_read::read::cars::OriginOf;
+use autoport_read::read::cars::valet_roofs;
+use autoport_read::read::copies::{self as read, NewCars};
+use autoport_read::read::from_game::fresh;
+use autoport_write::write::carcopy::{self, Game};
+use autoport_write::write::catalogue;
+use autoport_write::write::copies::{self as write, Built, PIECE, RECORDS};
+use autoport_write::write::czft;
+use autoport_write::write::lncar;
+use autoport_write::write::oasis;
+use autoport_write::write::shared::{self, Room};
 
-pub use crate::write::shared::Shared;
+pub use autoport_write::write::shared::Shared;
 
 mod sources;
+use autoport_ir::files;
+use autoport_ir::ir;
+use autoport_write::write::forge;
 use sources::{mod_files, no_car_mod};
 
 type R<T> = Result<T, Error>;
@@ -49,7 +53,7 @@ pub enum Error {
     #[error("{0}")]
     Oasis(#[source] oasis::Error),
     #[error("{0}")]
-    ForgeEdits(#[source] crate::write::forge::Error),
+    ForgeEdits(#[source] forge::Error),
     #[error("{0}")]
     Czft(#[source] czft::Error),
     #[error("{0}")]
@@ -116,7 +120,7 @@ pub fn build(
                     own: &own,
                     inputs: &inputs,
                 };
-                crate::files::apply(host, &out, write::built(&out, &b))?;
+                files::apply(host, &out, write::built(&out, &b))?;
                 Ok(addons.len())
             })();
             log.extend(
@@ -180,11 +184,7 @@ fn built_name(c: &Component) -> String {
 ///
 /// The donor of rows it clones, whether it has its own handling row to link ([`catalogue::AddOn::handling`]), and
 /// its own catalogue values ([`catalogue::AddOn::sets`]).
-pub fn catalogue_inputs(
-    fs: &dyn crate::files::Files,
-    kept: &[&Component],
-    stock: &mut catalogue::Stock,
-) {
+pub fn catalogue_inputs(fs: &dyn files::Files, kept: &[&Component], stock: &mut catalogue::Stock) {
     for c in kept {
         let (Some(copy), Some(built)) = (&c.copy, &c.built) else {
             continue;
@@ -274,7 +274,7 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         out.catalogue = shared::catalogue_of(&changes.all);
         shared::ranges(&game, changes, &mut out);
         let ops = shared::cache_ops(&dir, &files, &out, &inputs);
-        crate::files::apply(host, &dir, ops)?;
+        files::apply(host, &dir, ops)?;
         out.staged = shared::staged_in(&dir, &files);
         Ok(())
     })();
@@ -295,7 +295,7 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
 /// appended.
 fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Option<Car> {
     let path = read::staged_handling(game.files(), c)?;
-    let rows = (|| -> R<crate::ir::TableRows> {
+    let rows = (|| -> R<ir::TableRows> {
         let pack = read::file(game.files(), &path)?;
         Ok(shared::staged_rows(game, &pack)?)
     })();

@@ -12,13 +12,15 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::error::FileError;
-use crate::files::Files;
-use crate::text::SHA_LEN;
-use crate::text::hex_text;
-use crate::vise::ranges::{self as vfs, Refused};
-pub use crate::vise::ranges::{BUDGET, DIR, MANIFEST, MAX_DATA, MAX_PATH, SCHEMA};
 use crate::write::apply::Serve;
+use autoport_ir::error;
+use autoport_ir::error::FileError;
+use autoport_ir::files::Files;
+use autoport_ir::game;
+use autoport_ir::text::SHA_LEN;
+use autoport_ir::text::hex_text;
+use autoport_ir::vise::ranges::{self as vfs, Refused};
+pub use autoport_ir::vise::ranges::{BUDGET, DIR, MANIFEST, MAX_DATA, MAX_PATH, SCHEMA};
 
 /// Hex digits of a data file's SHA-256 in its name.
 const NAME_HEX: usize = 16;
@@ -70,13 +72,13 @@ pub fn entries(fs: &dyn Files, game: &Path, serve: &[Serve]) -> Result<Vec<Entry
     let mut out = Vec::new();
     for s in serve {
         check(&s.file)?;
-        let path = crate::game::find_game_file(fs, game, &s.file)
+        let path = game::find_game_file(fs, game, &s.file)
             .ok_or_else(|| Error::Missing(s.file.clone()))?;
         let mut offset = s.offset;
         for piece in s.bytes.chunks(MAX_DATA) {
             let stock = fs
                 .read_at(&path, offset, piece.len())
-                .map_err(|e| Error::File(crate::error::at(&path)(e)))?;
+                .map_err(|e| Error::File(error::at(&path)(e)))?;
             out.push(Entry {
                 file: s.file.clone(),
                 offset,
@@ -132,7 +134,7 @@ pub fn files(entries: &[Entry]) -> BTreeMap<String, Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
+    use autoport_ir::files::Memory;
 
     #[test]
     fn takes_game_paths_but_pools() {

@@ -7,8 +7,8 @@ use super::pso::{
     T_STRUCT, T_U64, Want, Words,
 };
 use super::{Error, R};
-use crate::ir::lamps::{Lamp, Smoke};
-use crate::le;
+use autoport_ir::ir::lamps::{Lamp, Smoke};
+use autoport_ir::le;
 
 /// `CMapTypes`, the root: its archetypes, a list of references.
 pub(super) const ARCHETYPES: usize = 0x18;

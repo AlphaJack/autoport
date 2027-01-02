@@ -21,14 +21,14 @@ use std::path::{Path, PathBuf};
 use semver::Version;
 use vicerpf_cars::write::{loose_resource, read_loose};
 
-use crate::files::{Changes, Files, Host, Op};
-use crate::ir::s21::Fragment;
-use crate::ir::{Asset, Car, vise};
-use crate::names::ViseModKey;
 use crate::write::spawn_menu;
+use autoport_ir::files::{Changes, Files, Host, Op};
+use autoport_ir::ir::s21::Fragment;
+use autoport_ir::ir::{Asset, Car, vise};
+use autoport_ir::names::ViseModKey;
 
-pub use crate::vise::ID;
-use crate::vise::{model_len, short_folder};
+pub use autoport_ir::vise::ID;
+use autoport_ir::vise::{model_len, short_folder};
 
 /// The VISE Autoport writes for: its vise-vfs reads all Autoport writes.
 ///
@@ -48,9 +48,9 @@ pub fn vise_supported(version: &str) -> Option<bool> {
     let v = Version::parse(version).ok()?;
     Some([v.major, v.minor, v.patch] >= MIN_VISE.map(u64::from))
 }
-pub use crate::vise::{CATALOGUE, OVERRIDES};
+pub use autoport_ir::vise::{CATALOGUE, OVERRIDES};
 
-pub use crate::vise::Staged;
+pub use autoport_ir::vise::Staged;
 
 /// Where VISE Manager moves a package it turns off: `packages/.disabled/<id>/`
 /// (`mod_package.hpp`, `disabled_directory_name`).
@@ -77,7 +77,7 @@ pub const ASSET_DIRS: [&str; 7] = [
     "patches",
     "overrides",
     "tables",
-    crate::ir::vise_package::ENTRIES_DIR,
+    ir::vise_package::ENTRIES_DIR,
     crate::write::ranges::DIR,
 ];
 
@@ -95,7 +95,7 @@ pub const VISE_CAPS: Caps = Caps {
 /// the patch, and their folders.
 const RESERVE_FILES: usize = 3;
 const RESERVE_ENTRIES: usize = 8;
-/// The patch's bytes: [`crate::vise::changeset`]'s limit of declarations keeps it far under.
+/// The patch's bytes: [`autoport_ir::vise::changeset`]'s limit of declarations keeps it far under.
 const RESERVE_PATCH_BYTES: u64 = 1 << 20;
 
 /// What did not fit in the package: a pack's folder (`stream/<pack>`), or one file.
@@ -113,7 +113,7 @@ impl std::fmt::Display for LeftOut {
             "{}: left out of the VISE packages ({} files, {} MiB): with it, any of the {} packages Autoport writes would pass VISE's cap of {} files, {} GiB or {} entries in {}, and VISE would skip the whole package",
             self.at,
             self.files,
-            self.bytes >> crate::text::MIB_SHIFT,
+            self.bytes >> text::MIB_SHIFT,
             MAX_PACKAGES,
             VISE_CAPS.files,
             VISE_CAPS.bytes >> GIB_SHIFT,
@@ -158,7 +158,7 @@ fn unit(rel: &str) -> &str {
         return &rel[..dir.len() + 1 + n];
     }
     // a pack's patches are one folder: a preset names its patch files beside it
-    let patches = top.eq_ignore_ascii_case(crate::vise::PATCHES);
+    let patches = top.eq_ignore_ascii_case(PATCHES);
     match rest.split_once('/') {
         Some((folder, _)) if streamed || patches => &rel[..=top.len() + folder.len()],
         _ => rel,
@@ -180,10 +180,10 @@ fn car_len(name: &str) -> Option<usize> {
     let base = base
         .strip_suffix(".zbft")
         .map_or_else(|| base.to_owned(), |stem| format!("{stem}.zft"));
-    crate::vise::changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
+    changeset::addon_vehicle(&format!("addon/{base}")).map(|car| car.len())
 }
 
-/// Whether [`changeset::declare`](crate::vise::changeset::declare) may link the file a second
+/// Whether [`changeset::declare`](autoport_ir::vise::changeset::declare) may link the file a second
 /// time (an add-on's part): it then counts twice.
 fn may_link(rel: &str) -> bool {
     let p = Path::new(rel);
@@ -192,7 +192,7 @@ fn may_link(rel: &str) -> bool {
         .is_some_and(|n| n.eq_ignore_ascii_case("addon"))
         && p.file_name()
             .and_then(|n| n.to_str())
-            .is_some_and(|n| crate::vise::changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
+            .is_some_and(|n| changeset::vehicle_of(&n.to_ascii_lowercase()).is_some())
 }
 
 /// Keeps `files` (in priority order) within `caps` less `reserve` bytes: each pack's folder whole,
@@ -277,7 +277,12 @@ pub fn stage(cars: &[Car]) -> Vec<Staged> {
     out
 }
 
-pub use crate::vise::{LIKE, NEEDS};
+use autoport_ir::ir;
+use autoport_ir::text;
+use autoport_ir::vise::PATCHES;
+use autoport_ir::vise::SIDECAR_MODELS;
+use autoport_ir::vise::changeset;
+pub use autoport_ir::vise::{LIKE, NEEDS};
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;
 /// A `.needs` sidecar (vise-vfs) beside each staged model of a pack with stock textures to hold.
@@ -314,11 +319,9 @@ pub fn needs(cars: &[Car], files: &[Staged]) -> BTreeMap<String, Vec<u8>> {
         .collect();
     let mut out = BTreeMap::new();
     for f in files {
-        let model = Path::new(&f.rel).extension().is_some_and(|e| {
-            crate::vise::SIDECAR_MODELS
-                .iter()
-                .any(|m| e.eq_ignore_ascii_case(m))
-        });
+        let model = Path::new(&f.rel)
+            .extension()
+            .is_some_and(|e| SIDECAR_MODELS.iter().any(|m| e.eq_ignore_ascii_case(m)));
         let list = f
             .rel
             .strip_prefix("stream/")
@@ -457,7 +460,7 @@ fn stamp(host: &dyn Files, manifest: &str, files: &[Staged], script: Option<&str
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::Digest as _;
-    crate::text::hex_text(&sha2::Sha256::digest(bytes))
+    text::hex_text(&sha2::Sha256::digest(bytes))
 }
 
 /// The package's changes and what they make; the counts of links and copies come from applying
@@ -789,10 +792,7 @@ fn built(
         });
     }
     let named = [
-        (
-            crate::vise::changeset::PATCH,
-            c.patch.map(String::into_bytes),
-        ),
+        (changeset::PATCH, c.patch.map(String::into_bytes)),
         (spawn_menu::ENTRY, c.script.map(|s| s.as_bytes().to_vec())),
         ("vise.mod.json", Some(manifest.into_bytes())),
         (STAMP, Some(stamp.into_bytes())),
@@ -923,7 +923,7 @@ impl OwnRows {
     /// in that catalogue's folder.
     fn covers(&self, files: &[Staged], vehicle: &str) -> bool {
         files.iter().any(|f| {
-            crate::vise::changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
+            changeset::addon_vehicle(&f.rel).is_some_and(|v| v == vehicle)
                 && self.folders.iter().any(|d| {
                     f.rel
                         .strip_prefix(d.as_str())
@@ -1210,14 +1210,14 @@ fn clone_rows(
 /// add-ons left out and the catalogues taken as rows.
 ///
 /// The rows go in `clone` rows and a register fragment vise-vfs merges at its start, with the cars'
-/// one staged ([`crate::ir::vise`]); when the register is staged whole instead ([`CATALOGUE`], something
+/// one staged ([`autoport_ir::ir::vise`]); when the register is staged whole instead ([`CATALOGUE`], something
 /// vise-vfs does not take changes it), in that table, as far as it has room.
 fn catalogued(
     host: &dyn Files,
     files: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
 ) -> Catalogued {
-    let mut declared = crate::vise::changeset::declare(files, ID);
+    let mut declared = changeset::declare(files, ID);
     // the catalogues packs ship go in the register, add-ons or not: one whole register loads
     let shipped = files.iter().any(|f| ships_register(&f.rel));
     let (table, addons, left, own) =
@@ -1241,7 +1241,7 @@ fn catalogued(
     let files: Vec<Staged> = files
         .iter()
         .filter(|f| {
-            crate::vise::changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
+            changeset::addon_vehicle(&f.rel).is_none_or(|v| !left.contains(&v))
                 && !own.taken.contains(&f.rel)
         })
         .cloned()
@@ -1257,7 +1257,7 @@ fn catalogued(
 
 /// What [`catalogued`] gives.
 struct Catalogued {
-    declared: crate::vise::changeset::Declared,
+    declared: changeset::Declared,
     /// Files written in place of those staged.
     tables: Writes,
     /// The add-ons that went in.

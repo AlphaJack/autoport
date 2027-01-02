@@ -10,10 +10,11 @@
 //! `new`. What those patches change (the catalogue and handling rows of the car) is left out with
 //! the rest of the prepared install: the car copy builds those rows. FORMATS.md -> "Vehicle Forge".
 
-use crate::files::Files;
-use crate::ir::forge_update::{ForgeUpdate, Variant};
-use crate::model::{Component, Pack, Refusal, Support};
-use crate::read::forge::package::check;
+use autoport_ir::files::Files;
+use autoport_ir::ir::forge_update::{ForgeUpdate, Variant};
+use autoport_ir::log;
+use autoport_read::model::{Component, Pack, Refusal, Support};
+use autoport_read::read::forge::package::check;
 
 /// The packages updates are known for, by car: what to put in cars/ for one.
 const KNOWN: [(&str, &str); 1] = [(
@@ -90,7 +91,7 @@ pub fn pair(fs: &dyn Files, packs: &mut [Pack]) {
         let Some(u) = packs[p].components[i].update.clone() else {
             continue;
         };
-        let _pack = crate::log::pack(&packs[p].id).entered();
+        let _pack = log::pack(&packs[p].id).entered();
         let Some(((bp, bi), v)) = base_of(fs, packs, &u) else {
             let why = Refusal::NoUpdateBase(needed(&u.model));
             tracing::warn!(car = u.model.as_str(), reason = %why, "not built");

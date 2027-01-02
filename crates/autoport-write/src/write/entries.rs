@@ -18,11 +18,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::hash::name_hash;
-use crate::text::HEX;
-use crate::vise::Staged;
-use crate::vise::{LIKE, NEEDS};
 use crate::write::catalogue;
+use autoport_ir::hash::name_hash;
+use autoport_ir::text::HEX;
+use autoport_ir::vise::Staged;
+use autoport_ir::vise::{LIKE, NEEDS};
 
 /// The tables whose names Autoport knows: a file named by one's number is staged by its name.
 const NAMED: [&str; 4] = [

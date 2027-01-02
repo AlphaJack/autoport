@@ -12,7 +12,7 @@
 
 use std::fmt;
 
-use crate::span::Span;
+use autoport_ir::span::Span;
 
 /// Bytes read at a patched place: enough for the longest patch read here, `jmp [rip+0]` and the
 /// address after it (14).

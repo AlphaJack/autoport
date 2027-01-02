@@ -7,26 +7,32 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::cache::Cache;
-use crate::files::{Files, Host};
-use crate::ir::s21::Fragment;
-use crate::ir::{Car, Kind, Range, vise};
-use crate::model::{Component, Pack, Support};
 use crate::plan::{self, At, Plan};
-use crate::read::cars::valet_of;
-use crate::read::formats::s21;
-use crate::vise::Staged;
-use crate::write::addon_list::Addon;
-use crate::write::engine_sound;
-use crate::write::entries;
-use crate::write::pack_script::{self, Carried};
-use crate::write::package::{self, Written};
-use crate::write::runtime;
-use crate::write::tables::{self, Sharer};
-use crate::write::valet;
+use autoport_ir::cache::Cache;
+use autoport_ir::files::{Files, Host};
+use autoport_ir::ir::s21::Fragment;
+use autoport_ir::ir::{Car, Kind, Range, vise};
+use autoport_ir::vise::Staged;
+use autoport_read::model::{Component, Pack, Support};
+use autoport_read::read::cars::valet_of;
+use autoport_read::read::formats::s21;
+use autoport_write::write::addon_list::Addon;
+use autoport_write::write::engine_sound;
+use autoport_write::write::entries;
+use autoport_write::write::pack_script::{self, Carried};
+use autoport_write::write::package::{self, Written};
+use autoport_write::write::runtime;
+use autoport_write::write::tables::{self, Sharer};
+use autoport_write::write::valet;
 
 mod fold;
 
+use autoport_ir::audio;
+use autoport_ir::log;
+use autoport_ir::text;
+use autoport_read::read;
+use autoport_runtime::sound;
+use autoport_write::write;
 use fold::Folded;
 
 #[derive(Debug)]
@@ -39,7 +45,7 @@ pub struct Session {
     loaded: Vec<At>,
     /// The game's vehicle catalogue and add-on donors; with it, staged add-ons get catalogue rows
     /// ([`package::write`]). Read with the game, over s21's table when s21 cars changed it.
-    pub catalogue: Option<crate::write::catalogue::Stock>,
+    pub catalogue: Option<write::catalogue::Stock>,
     /// The game's tables with every kept new car, and the vehicle model pool raised
     /// (`copies.rs`).
     pub shared: crate::load::copies::Shared,
@@ -54,7 +60,7 @@ pub struct Session {
 
 /// The package's path of the game's sound objects, which the game opens by path.
 fn sounds_rel() -> String {
-    format!("{}/{}", package::OVERRIDES, crate::audio::FILE)
+    format!("{}/{}", package::OVERRIDES, audio::FILE)
 }
 
 /// What [`Session::write_package`] stages, before the package is written.
@@ -63,8 +69,8 @@ struct Staging {
     files: Vec<Staged>,
     /// Lines for the log of the files merged.
     log: Vec<String>,
-    /// The game's sound objects ([`crate::write::audio`]), when read.
-    sounds: Option<crate::audio::Settings>,
+    /// The game's sound objects ([`autoport_write::write::audio`]), when read.
+    sounds: Option<audio::Settings>,
     /// The cars' byte ranges of `audio.rpf` read as changes to them ([`fold`]).
     folded: Folded,
     /// The packs' own scripts, their files staged ([`pack_script::carry`]).
@@ -98,8 +104,8 @@ pub fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> 
 /// Gives the kept s21 cars their Valet runtime nodes and catalogue items.
 ///
 /// Those of `packs` with a `valet.ini` that asks for dents or kept parts get their
-/// [`crate::ir::runtime::Runtime`] node, and those with `[item]` or `[part<n>]` their
-/// [`crate::ir::Car::items`], on the first car of each such component in `plan`. Lines
+/// [`autoport_ir::ir::runtime::Runtime`] node, and those with `[item]` or `[part<n>]` their
+/// [`autoport_ir::ir::Car::items`], on the first car of each such component in `plan`. Lines
 /// for the log, each `<car>: valet.ini ...`.
 pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
     let mut log = Vec::new();
@@ -136,8 +142,8 @@ fn nested_without_game(kept: &[(&str, &Component)]) {
         if c.vise.is_none() {
             continue;
         }
-        let _pack = crate::log::pack(pack).entered();
-        let _car = crate::log::car(c.format, &c.label).entered();
+        let _pack = log::pack(pack).entered();
+        let _car = log::car(c.format, &c.label).entered();
         tracing::warn!(
             file = %c.path.display(),
             reason = NO_GAME_ROWS,
@@ -240,8 +246,8 @@ fn catalogue(
     game: &Path,
     s21: Option<Vec<u8>>,
     log: &mut Vec<String>,
-) -> Option<crate::write::catalogue::Stock> {
-    let read = crate::write::catalogue::Stock::from_game(fs, game).and_then(|mut stock| {
+) -> Option<write::catalogue::Stock> {
+    let read = write::catalogue::Stock::from_game(fs, game).and_then(|mut stock| {
         if let Some(b) = s21 {
             stock.over(b)?;
         }
@@ -296,7 +302,7 @@ impl Session {
             .collect()
     }
 
-    /// The byte ranges of `at`: its cars' ([`crate::ir::Car::raw`]), without those
+    /// The byte ranges of `at`: its cars' ([`autoport_ir::ir::Car::raw`]), without those
     /// of the tables merged for several cars.
     #[must_use]
     pub fn raw(&self, at: At) -> Vec<&Range> {
@@ -322,8 +328,8 @@ impl Session {
         game: &Path,
         cache: Cache<'_>,
     ) -> Vec<String> {
-        use crate::write::ranges;
-        let budget_mib = ranges::BUDGET >> crate::text::MIB_SHIFT;
+        use autoport_write::write::ranges;
+        let budget_mib = ranges::BUDGET >> text::MIB_SHIFT;
         let mut log = Vec::new();
         let mut entries = Vec::new();
         let mut served = Vec::new();
@@ -333,7 +339,7 @@ impl Session {
             if raw.iter().any(|r| !r.raw) {
                 continue;
             }
-            let Ok(prepared) = crate::write::apply::prepare(host, raw, game, cache) else {
+            let Ok(prepared) = write::apply::prepare(host, raw, game, cache) else {
                 continue;
             };
             let Ok(got) = ranges::entries(host, game, &prepared.serve) else {
@@ -380,15 +386,15 @@ impl Session {
     /// The files the package stages, the kept components' cars and the log's lines of merged
     /// files. The game's sound objects are read when the game is known and a car changes them or
     /// is new; a car's whole `game_common.dat581.rel` then goes on it as changes
-    /// ([`crate::read::audio::fill`]), and so do its byte ranges of `audio.rpf` that fall in that
+    /// ([`autoport_read::read::audio::fill`]), and so do its byte ranges of `audio.rpf` that fall in that
     /// file ([`fold::fold`]), merged by [`Session::stage_sounds`].
     fn stage_files(&self, host: &dyn Host) -> io::Result<Staging> {
         let mut cars = plan::assets::cars(host, &self.packs, &self.plan);
         let sounds = self.game_sounds(host, &cars);
         let rel = sounds_rel();
-        let mut log = sounds.as_ref().map_or_else(Vec::new, |s| {
-            crate::read::audio::fill(host, &mut cars, s, &rel)
-        });
+        let mut log = sounds
+            .as_ref()
+            .map_or_else(Vec::new, |s| read::audio::fill(host, &mut cars, s, &rel));
         let folded = match (&sounds, self.game.as_deref()) {
             (Some(s), Some(dir)) => {
                 let game = fold::Game {
@@ -407,28 +413,23 @@ impl Session {
             &self.cache.join(package::NEEDS),
             &mut files,
         )?;
-        let shop = crate::write::modshop::files(&cars);
+        let shop = write::modshop::files(&cars);
         stage_made(
             host,
             &shop,
-            &self.cache.join(crate::write::modshop::CACHE),
+            &self.cache.join(write::modshop::CACHE),
             &mut files,
         )?;
-        log.extend(crate::write::overlay::merge(
+        log.extend(write::overlay::merge(
             host,
             &cars,
             &mut files,
-            &self.cache.join(crate::write::overlay::MERGED),
+            &self.cache.join(write::overlay::MERGED),
         ));
         let mut packs = pack_script::carry(host, &cars);
         let taken: u64 = (packs.files.iter())
             .map(|f| host.meta(&f.src).map_or(0, |m| m.len))
-            .chain(
-                packs
-                    .modules
-                    .iter()
-                    .map(|(_, t)| crate::text::len_u64(t.len())),
-            )
+            .chain(packs.modules.iter().map(|(_, t)| text::len_u64(t.len())))
             .sum();
         files.append(&mut packs.files);
         log.append(&mut packs.log);
@@ -453,7 +454,7 @@ impl Session {
     }
 
     /// The game's sound objects, when the game is known and one of `cars` is new or ships them.
-    fn game_sounds(&self, fs: &dyn Files, cars: &[Car]) -> Option<crate::audio::Settings> {
+    fn game_sounds(&self, fs: &dyn Files, cars: &[Car]) -> Option<audio::Settings> {
         let dir = self.game.as_deref()?;
         let rel = sounds_rel();
         let wanted = cars.iter().any(|c| {
@@ -462,7 +463,7 @@ impl Session {
         if !wanted {
             return None;
         }
-        crate::read::audio::stock(fs, dir).ok()
+        read::audio::stock(fs, dir).ok()
     }
 
     /// One `game_common.dat581.rel` with the packs' sound objects ([`Car::audio`]) and each new
@@ -473,11 +474,11 @@ impl Session {
         &mut self,
         host: &dyn Host,
         cars: &[Car],
-        stock: &crate::audio::Settings,
+        stock: &audio::Settings,
         files: &mut Vec<Staged>,
         folded: Folded,
     ) -> Vec<String> {
-        use crate::write::audio::{Donor, Inputs, Source};
+        use autoport_write::write::audio::{Donor, Inputs, Source};
         let labels: Vec<String> = cars.iter().map(|c| c.from.name()).collect();
         let packs: Vec<Source<'_>> = cars
             .iter()
@@ -499,8 +500,8 @@ impl Session {
             packs: &packs,
             donors: &donors,
         };
-        let dir = self.cache.join(crate::write::overlay::MERGED);
-        let written = crate::write::audio::write(host, &dir, inputs);
+        let dir = self.cache.join(write::overlay::MERGED);
+        let written = write::audio::write(host, &dir, inputs);
         let mut log = written.log;
         self.sounded.clear();
         if let Some(src) = written.path {
@@ -559,7 +560,7 @@ impl Session {
         if let Some(stock) = &sounds {
             merged.extend(self.stage_sounds(host, &cars, stock, &mut files, folded));
         }
-        let menu = crate::write::spawn_menu::script(crate::write::spawn_menu::Cars {
+        let menu = write::spawn_menu::script(write::spawn_menu::Cars {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
@@ -623,19 +624,19 @@ impl Session {
     }
 
     /// The engine sound each new model of what loaded takes, by its model's name hash, for the
-    /// hosts' hook (`crate::sound`), with a row for each (`crate::log`). Its donor, in the order of
-    /// [`crate::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
+    /// hosts' hook (`autoport_runtime::sound`), with a row for each (`autoport_ir::log`). Its donor, in the order of
+    /// [`autoport_runtime::sound::By`]: the car's own `sound`, Valet's `[sound] like` (read through `fs`), the
     /// stock car it is made from or like, or its catalogue rows' donor ([`Session::write_package`]
     /// fills those first). A model whose engine sound the package's `game_common.dat581.rel`
     /// holds is left out of the hook: it plays by its name with VISE alone.
     #[must_use]
-    pub fn sounds(&self, fs: &dyn Files) -> crate::sound::Table {
+    pub fn sounds(&self, fs: &dyn Files) -> sound::Table {
         let cars = self.donors(fs);
-        let file = crate::audio::FILE;
+        let file = audio::FILE;
         let in_file = |id: &str| self.sounded.contains(&id.to_ascii_lowercase());
         for (at, id, c) in &cars {
-            let _pack = crate::log::pack(&self.packs[at.pack].id).entered();
-            let _car = crate::log::car(self.component(*at).format, id).entered();
+            let _pack = log::pack(&self.packs[at.pack].id).entered();
+            let _car = log::car(self.component(*at).format, id).entered();
             if in_file(id.as_str()) {
                 tracing::info!("{c}, from {file}");
             } else {
@@ -643,13 +644,13 @@ impl Session {
             }
         }
         let hooked = cars.iter().filter(|(_, id, _)| !in_file(id.as_str()));
-        crate::sound::Table::new(hooked.map(|(_, m, c)| (m.as_str(), c.donor.as_str())))
+        sound::Table::new(hooked.map(|(_, m, c)| (m.as_str(), c.donor.as_str())))
     }
 
     /// Each new model of what loaded, in load order, once, and the stock car whose engine sound
-    /// it takes, in the order of [`crate::sound::By`].
-    fn donors(&self, fs: &dyn Files) -> Vec<(At, String, crate::sound::Choice)> {
-        let mut cars: Vec<(At, String, crate::sound::Choice)> = Vec::new();
+    /// it takes, in the order of [`autoport_runtime::sound::By`].
+    fn donors(&self, fs: &dyn Files) -> Vec<(At, String, sound::Choice)> {
+        let mut cars: Vec<(At, String, sound::Choice)> = Vec::new();
         let catalogue = self.catalogue.as_ref().map(|s| &s.donors);
         for at in self.loaded_in_order() {
             let c = self.component(at);
@@ -665,7 +666,7 @@ impl Session {
                     continue;
                 }
                 let made = donor.as_deref().or(c.like.as_deref());
-                let sources = crate::sound::Sources {
+                let sources = sound::Sources {
                     car: car.sound.as_deref(),
                     valet: valet.as_deref(),
                     donor: made.or_else(|| catalogue?.get(id).map(String::as_str)),
@@ -705,7 +706,7 @@ impl Session {
     /// `cars-metadata.json` for what loaded, in load order.
     #[must_use]
     pub fn metadata(&self) -> String {
-        crate::write::metadata::render(&self.plan.listed(&self.loaded_in_order()))
+        write::metadata::render(&self.plan.listed(&self.loaded_in_order()))
     }
 
     /// What loaded, in load order, each once.
@@ -722,9 +723,10 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::ir::vise_package::Package;
-    use crate::ir::{Format, Origin};
-    use crate::read::cars::OriginOf;
+    use autoport_ir::ir::vise_package::Package;
+    use autoport_ir::ir::{Format, Origin};
+    use autoport_ir::log;
+    use autoport_read::read::cars::OriginOf;
 
     #[test]
     fn a_vise_package_s_rows_with_no_game_are_left_out_with_a_row() {
@@ -738,9 +740,9 @@ mod tests {
             clones: Vec::new(),
             entries: Vec::new(),
         }));
-        let rows = crate::log::capture(Arc::new(crate::log::Still));
+        let rows = log::capture(Arc::new(log::Still));
         nested_without_game(&[("p", &c), ("p", &plain)]);
-        let got: Vec<String> = rows.rows().iter().map(crate::log::Row::stamped).collect();
+        let got: Vec<String> = rows.rows().iter().map(log::Row::stamped).collect();
         assert_eq!(
             got,
             [format!(

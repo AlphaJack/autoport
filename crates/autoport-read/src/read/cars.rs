@@ -5,11 +5,11 @@ use vicerpf_core::hash::joaat;
 
 use std::path::{Path, PathBuf};
 
-use crate::files::Files;
-use crate::ir::valet::{Ask, Error as ValetError, FILE as VALET, Found, GLOW};
-use crate::ir::{Base, Car, Format, Kind, ModelName, Origin, Rows};
 use crate::model::Component;
 use crate::read::formats::valet;
+use autoport_ir::files::Files;
+use autoport_ir::ir::valet::{Ask, Error as ValetError, FILE as VALET, Found, GLOW};
+use autoport_ir::ir::{Base, Car, Format, Kind, ModelName, Origin, Rows};
 
 /// What vicerpf's `car copy` names after the new car besides the car: its kit and its text code.
 const COPY_NAMES: [&str; 2] = ["_kit", "_name"];
@@ -166,8 +166,9 @@ mod tests {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::ir::{Base, DataRef, Format, Range};
     use crate::model::{CarCopy, CopySource};
+    use autoport_ir::files;
+    use autoport_ir::ir::{Base, DataRef, Format, Range};
 
     #[test]
     fn a_copy_is_an_add_on_over_its_donor_and_a_replacement_keeps_the_stock_rows() {
@@ -262,7 +263,7 @@ mod tests {
 
     #[test]
     fn finds_the_file_in_any_case_with_the_player_s_beside_it() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let dir = Path::new("mods").join("mycar");
         host.put(
             &dir.join("Valet.INI"),

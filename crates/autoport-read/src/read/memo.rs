@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use crate::files::{Changes, Files, Meta, Op};
+use autoport_ir::files::{Changes, Files, Meta, Op};
 
 pub const FILE: &str = "verified.tsv";
 
@@ -78,7 +78,7 @@ impl Verified {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::{Host, Memory};
+    use autoport_ir::files::{Host, Memory};
     use std::time::Duration;
 
     #[test]

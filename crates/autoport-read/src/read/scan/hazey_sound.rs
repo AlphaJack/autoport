@@ -15,17 +15,17 @@ use std::path::{Component as Part, Path, PathBuf};
 use serde_json::Value;
 
 use super::names::{lower_name, named_in};
-use crate::files::Files;
-use crate::hash::name_hash;
-use crate::ir::engine::{Clip, EFFECTS, EngineSound, LOOPS, SHIFTS};
-use crate::ir::{Aspect, Asset, Format};
 use crate::model::{Component, Pack, Skipped};
-use crate::names::{HazeyClip, S21Key};
 use crate::read::formats::hazey_sound::{
     self as sound, DEFAULT_RPM, DEFAULT_VOLUME, Error, IN_CAR, Options,
 };
 use crate::read::formats::s21;
-use crate::text::hex64;
+use autoport_ir::files::Files;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::engine::{Clip, EFFECTS, EngineSound, LOOPS, SHIFTS};
+use autoport_ir::ir::{Aspect, Asset, Format};
+use autoport_ir::names::{HazeyClip, S21Key};
+use autoport_ir::text::hex64;
 
 /// The folder a replacement's `car.dat` is in, below its car's top.
 const AUTOPAK_DIR: &str = "files";
@@ -313,8 +313,8 @@ fn read(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
     use crate::read::scan::scan;
+    use autoport_ir::files::Memory;
 
     const RIFF: &[u8] = b"RIFF";
 

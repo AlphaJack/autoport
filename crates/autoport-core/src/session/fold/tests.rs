@@ -7,16 +7,17 @@ use std::path::PathBuf;
 use vicerpf_core::hash::joaat;
 
 use super::*;
-use crate::audio::ix;
-use crate::files::Memory;
-use crate::fixture;
-use crate::game::EXE;
-use crate::ir::audio::Edit;
-use crate::ir::{DataRef, Format, Kind, Origin};
-use crate::model::Component;
-use crate::read::cars::OriginOf;
-use crate::write::audio::{Donor, Source, merge};
-use crate::write::rebuild::Rebuild as _;
+use autoport_ir::audio::ix;
+use autoport_ir::files::Memory;
+use autoport_ir::game::EXE;
+use autoport_ir::ir::audio::Edit;
+use autoport_ir::ir::{DataRef, Format, Kind, Origin};
+use autoport_read::model::Component;
+use autoport_read::read;
+use autoport_read::read::cars::OriginOf;
+use autoport_testkit::fixture;
+use autoport_write::write::audio::{Donor, Source, merge};
+use autoport_write::write::rebuild::Rebuild as _;
 
 /// The file's header (type, data size) before the data, and the engine's offset in the data.
 const HEAD: usize = 8;
@@ -80,7 +81,7 @@ fn car(id: &str, raw: Vec<Range>) -> Car {
 }
 
 fn folded(host: &Memory, dir: &Path, cars: &mut [Car]) -> Folded {
-    let stock = crate::read::audio::stock(host, dir).unwrap();
+    let stock = read::audio::stock(host, dir).unwrap();
     let cache = PathBuf::from("cache");
     let game = Game {
         dir,
@@ -113,7 +114,7 @@ fn a_range_in_the_file_is_laid_into_it_and_the_donor_s_copy_gets_it() {
         (raw.len(), true)
     );
 
-    let stock = crate::read::audio::stock(&host, &dir).unwrap();
+    let stock = read::audio::stock(&host, &dir).unwrap();
     let packs = [Source {
         label: "lectro",
         sounds: &sounds,
@@ -146,7 +147,7 @@ fn of_a_pack_s_change_and_a_range_the_first_in_load_order_is_kept() {
             bytes: vec![OTHER],
         }],
     };
-    let stock = crate::read::audio::stock(&host, &dir).unwrap();
+    let stock = read::audio::stock(&host, &dir).unwrap();
     let packs = [
         Source {
             label: "first",

@@ -24,8 +24,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::hash::{joaat_exact, name_hash};
-use crate::ir::s21::Fragment;
+use autoport_ir::hash::{joaat_exact, name_hash};
+use autoport_ir::ir::s21::Fragment;
 use vicerpf_core::rpf::Entry;
 
 mod added;
@@ -75,7 +75,9 @@ pub struct AddOn {
     pub sets: Vec<Set>,
 }
 
-pub use crate::ir::catalogue::{Rows, Set, Value};
+use autoport_ir::files;
+use autoport_ir::game;
+pub use autoport_ir::ir::catalogue::{Rows, Set, Value};
 
 /// The archive of the game that holds the table.
 pub const ARCHIVE: &str = "packs.rpf";
@@ -97,7 +99,7 @@ pub struct Stock {
     /// row of their own here.
     pub covered: BTreeSet<String>,
     /// The cars' register fragment staged as `tables/register.s21reg`
-    /// ([`crate::ir::vise::REGISTER_DATA`]), decoded by the session: the add-ons' rows go in
+    /// ([`autoport_ir::ir::vise::REGISTER_DATA`]), decoded by the session: the add-ons' rows go in
     /// after it.
     pub staged: Option<Fragment>,
 }
@@ -138,8 +140,8 @@ impl Stock {
     ///
     /// # Errors
     /// The game cannot be read, the table is not there once, or is laid out otherwise.
-    pub fn from_game(fs: &dyn crate::files::Files, game_dir: &std::path::Path) -> R<Self> {
-        Self::read(crate::game::Archives::open(fs, game_dir)?)
+    pub fn from_game(fs: &dyn files::Files, game_dir: &std::path::Path) -> R<Self> {
+        Self::read(game::Archives::open(fs, game_dir)?)
     }
 
     /// Builds over `decoded` (the game's table with other records added, as s21's) instead of
@@ -154,7 +156,7 @@ impl Stock {
     }
 
     /// [`Self::from_game`] from a game already open.
-    fn read(mut game: crate::game::Archives) -> R<Self> {
+    fn read(mut game: game::Archives) -> R<Self> {
         let (archive, entry) = game.find(ARCHIVE, name_hash(NAME))?;
         if entry.ty.and_then(|t| game.ext(t)) != Some("zmt") {
             return Err(Error::NotZmt);
@@ -178,7 +180,7 @@ impl Stock {
     pub fn build(&self, vehicles: &[String]) -> Built {
         self.made(vehicles, &|addons: &[AddOn]| {
             let t = extend(&self.decoded, addons)?;
-            Ok(crate::game::loose(&self.entry, &t)?)
+            Ok(game::loose(&self.entry, &t)?)
         })
     }
 

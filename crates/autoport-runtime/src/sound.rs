@@ -23,9 +23,9 @@
 use std::fmt;
 
 use crate::foreign::Held;
-use crate::hash::name_hash;
 use crate::signature::{self, Section};
-use crate::span::Span;
+use autoport_ir::hash::name_hash;
+use autoport_ir::span::Span;
 use vicerpf_core::hash::joaat;
 
 /// The code around the call, ending with its `E8`.
@@ -257,7 +257,7 @@ pub struct Choice {
     pub donor: String,
 }
 
-/// The row of the choice, in its car's span (`crate::log`).
+/// The row of the choice, in its car's span (`autoport_ir::log`).
 impl fmt::Display for Choice {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "engine sound of {} ({})", self.donor, self.by)

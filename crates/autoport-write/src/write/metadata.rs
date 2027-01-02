@@ -6,8 +6,9 @@
 
 use serde_json::{Value, json};
 
-use crate::ir::{Car, Kind};
-use crate::names::CarsKey;
+use autoport_ir::game;
+use autoport_ir::ir::{Car, Kind};
+use autoport_ir::names::CarsKey;
 
 pub const FILE: &str = "cars-metadata.json";
 
@@ -25,7 +26,7 @@ pub fn render(loaded: &[&Car]) -> String {
             _ => continue,
         };
         // Part names (`buffalo6_bonnet_01`) are not cars; a replacement names a stock model.
-        let stock = crate::game::stock::display_name(model);
+        let stock = game::stock::display_name(model);
         if (kind == "replacement" && stock.is_none()) || !seen.insert(model.to_owned()) {
             continue;
         }
@@ -49,9 +50,9 @@ pub fn render(loaded: &[&Car]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Format;
-    use crate::model::Component;
-    use crate::read::cars::CarOf;
+    use autoport_ir::ir::Format;
+    use autoport_read::model::Component;
+    use autoport_read::read::cars::CarOf;
 
     #[test]
     fn lists_stock_models_once() {

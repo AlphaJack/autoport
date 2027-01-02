@@ -6,7 +6,7 @@
 )]
 
 use autoport_converter::write::s21::Name;
-use autoport_core::game::EXE;
+use autoport_ir::game::EXE;
 
 use super::*;
 

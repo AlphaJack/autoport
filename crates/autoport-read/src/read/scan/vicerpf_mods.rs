@@ -9,12 +9,12 @@ use std::sync::Arc;
 use super::names::{ext, folder_label, model_stem, stock_or_part};
 use super::walk::ancestor_named;
 use super::{COPY, ReadError};
-use crate::files::{Files, Located as _, files_under};
-use crate::ir::Format;
-use crate::ir::installer::Make;
-use crate::ir::recipe::Build;
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::{mvp1, vicerpf};
+use autoport_ir::files::{Files, Located as _, files_under};
+use autoport_ir::ir::Format;
+use autoport_ir::ir::installer::Make;
+use autoport_ir::ir::recipe::Build;
 
 /// Largest file read whole to sniff a build recipe.
 const MAX_BUILD_RECIPE: u64 = 64 << 20;

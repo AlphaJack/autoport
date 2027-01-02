@@ -3,7 +3,7 @@
 //! FORMATS.md -> "The vehicle catalogue" (the same resource format).
 
 use super::{Error, R};
-use crate::le;
+use autoport_ir::le;
 
 /// The header: its magic, the root's reference, the schema and directory pointers, the schema
 /// row and pool counts (`u16`), and the size the game keeps of it in 4 KiB pages (0: all).

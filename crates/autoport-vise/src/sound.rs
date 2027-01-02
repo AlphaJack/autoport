@@ -1,5 +1,5 @@
 //! Gives add-on cars their donor's engine sound through VISE's function hooks
-//! (`autoport_core::sound`), on both hosts.
+//! (`autoport_runtime::sound`), on both hosts.
 //!
 //! After Hazey's `loader/source/hazeyloader.c` (Hazey Standalone Cars, `RandomNoob402`, `588805c`),
 //! which redirects the one call to the sound lookup. Here VISE hooks the lookup itself at its entry
@@ -14,7 +14,7 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
-use autoport_core::sound::{self, Error, Lookup, SOUND_ID, Table};
+use autoport_runtime::sound::{self, Error, Lookup, SOUND_ID, Table};
 use vise_plugin::{Host, status_name};
 
 /// The game's lookup, `(audio object, spare sound id) -> sound`, in the game's calling convention

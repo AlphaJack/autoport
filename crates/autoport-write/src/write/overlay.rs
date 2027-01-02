@@ -12,12 +12,13 @@ use std::fmt::Write as _;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::error::FileError;
-use crate::files::{Files, Host};
-use crate::ir::{Asset, Car};
-use crate::text::HEX;
-use crate::vise::Staged;
 use crate::write::package::OVERRIDES;
+use autoport_ir::error::FileError;
+use autoport_ir::files;
+use autoport_ir::files::{Files, Host};
+use autoport_ir::ir::{Asset, Car};
+use autoport_ir::text::HEX;
+use autoport_ir::vise::Staged;
 
 /// The cache folder merged files are written to.
 pub const MERGED: &str = "merged";
@@ -68,7 +69,7 @@ pub fn note(host: &dyn Host, out: &Path, rel: &str, change: Change<'_>) -> Resul
         writeln!(t, "{:x} {:x}", r.start, r.len()).ok();
         t
     });
-    crate::files::write(host, &path, text)
+    files::write(host, &path, text)
 }
 
 /// The ranges noted for the rebuilt file `file`, staged as `name` (`overrides/<path>`): in the
@@ -143,7 +144,7 @@ pub fn merge(host: &dyn Host, cars: &[Car], files: &mut [Staged], dir: &Path) ->
                 let written = if same {
                     Ok(())
                 } else {
-                    crate::files::write(host, &path, bytes).map_err(|e| e.source)
+                    files::write(host, &path, bytes).map_err(|e| e.source)
                 };
                 if let Err(e) = written {
                     log.push(format!(
@@ -304,7 +305,8 @@ fn laid(fs: &dyn Files, writers: &[Writer]) -> Result<(Vec<u8>, Vec<Overlap>), U
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
+    use autoport_core::plan::assets;
+    use autoport_ir::files::Memory;
 
     #[test]
     fn the_first_added_owner_of_a_range_is_found() {
@@ -369,9 +371,9 @@ mod tests {
     /// Two packs' rebuilds of one audio metadata file: the package gets one file with both.
     #[test]
     fn merges_two_packs_rebuilds() {
-        use crate::ir::Format;
-        use crate::model::{Component, Pack, Support};
-        use crate::plan::plan;
+        use autoport_core::plan::plan;
+        use autoport_ir::ir::Format;
+        use autoport_read::model::{Component, Pack, Support};
         let host = Memory::new();
         let dir = PathBuf::from("merge");
         let rel = "audio/config/a.dat1.rel";
@@ -393,7 +395,7 @@ mod tests {
             }
         };
         let packs = vec![pack("a", b"Atock bytes"), pack("b", b"stock byteB")];
-        let cars = crate::plan::assets::cars(&host, &packs, &plan(&packs));
+        let cars = assets::cars(&host, &packs, &plan(&packs));
         let mut files = crate::write::package::stage(&cars);
         assert_eq!(files.len(), 1);
         let log = merge(&host, &cars, &mut files, &dir.join(MERGED));

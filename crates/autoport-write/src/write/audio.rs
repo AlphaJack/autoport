@@ -1,5 +1,5 @@
 //! One `game_common.dat581.rel` for the package (served whole as `overrides/<FILE>`): the game's,
-//! with every pack's own sound objects ([`crate::ir::audio::Sounds`]) and each add-on's engine
+//! with every pack's own sound objects ([`autoport_ir::ir::audio::Sounds`]) and each add-on's engine
 //! sound.
 //!
 //! The game picks a vehicle's engine and exhaust sound by its model's 64-bit name hash among the
@@ -17,13 +17,14 @@ use std::path::{Path, PathBuf};
 
 use vicerpf_core::hash::joaat;
 
-use crate::audio::{
+use crate::write::package::OVERRIDES;
+use autoport_ir::audio::{
     self, ENGINE, FILE, Index, KEY_LIST, Key, KeyList, Keys, Name, PLACE, Settings, ix,
 };
-use crate::files::Host;
-use crate::hash::name_hash;
-use crate::ir::audio::{Edit, NameUse, Object, Sounds};
-use crate::write::package::OVERRIDES;
+use autoport_ir::files;
+use autoport_ir::files::Host;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::audio::{Edit, NameUse, Object, Sounds};
 
 /// The file's name in the log.
 const SHOWN: &str = "game_common.dat581.rel";
@@ -493,7 +494,7 @@ pub fn write(host: &dyn Host, dir: &Path, inputs: Inputs<'_>) -> Written {
             if host.read(&path).is_ok_and(|b| b == bytes) {
                 return Ok(());
             }
-            crate::files::write(host, &path, bytes).map_err(|e| e.source.to_string())
+            files::write(host, &path, bytes).map_err(|e| e.source.to_string())
         });
     if let Err(e) = written {
         log.push(format!("{SHOWN}: not written; {e}"));

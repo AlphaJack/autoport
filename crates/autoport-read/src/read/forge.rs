@@ -13,10 +13,10 @@ use std::collections::BTreeMap;
 
 use serde_json::Value as Json;
 
-use crate::ir::{self, ForgeEdits, HandlingField, WheelHeader};
-use crate::names::{ForgeKey, HandlingName, Name as _};
+use autoport_ir::ir::{self, ForgeEdits, HandlingField, WheelHeader};
+use autoport_ir::names::{ForgeKey, HandlingName, Name as _};
 
-use crate::ir::catalogue::{Body, Induction, Rows, Set, Value};
+use autoport_ir::ir::catalogue::{Body, Induction, Rows, Set, Value};
 use json::field;
 
 pub mod checks;
@@ -26,7 +26,7 @@ pub mod package;
 pub mod update;
 
 /// The file of an installed add-on.
-pub use crate::names::FORGE_MANIFEST as MANIFEST;
+pub use autoport_ir::names::FORGE_MANIFEST as MANIFEST;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

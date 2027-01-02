@@ -1,4 +1,4 @@
-//! A Vehicle Forge own body ([`crate::ir::catalogue::Body`]) over a made-up table with the pools
+//! A Vehicle Forge own body ([`autoport_ir::ir::catalogue::Body`]) over a made-up table with the pools
 //! it reads: body visuals, parts, weighted parts and slot choices.
 
 use vicerpf_core::hash::joaat;
@@ -6,7 +6,7 @@ use vicerpf_core::hash::joaat;
 use super::super::body::{CHOICE, PART, VISUAL, WEIGHT};
 use super::super::words::{Pooled, pointer, put32, put64, reference};
 use super::super::*;
-use crate::ir::catalogue::Body;
+use autoport_ir::ir::catalogue::Body;
 
 const ROOT_TAG: u32 = 0xD25F_FB01;
 const DEPS_TAG: u32 = 0xAFED_70FD;

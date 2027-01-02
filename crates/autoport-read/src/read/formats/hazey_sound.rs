@@ -15,8 +15,9 @@ use std::fmt;
 
 use serde_json::Value;
 
-use crate::names::{HazeyClip, HazeySoundKey};
-use crate::text::hex64;
+use autoport_ir::ir;
+use autoport_ir::names::{HazeyClip, HazeySoundKey};
+use autoport_ir::text::hex64;
 
 /// The pack's folder next to the car's `mods/` or `files/` (any case).
 pub const FOLDER: &str = "sound";
@@ -203,7 +204,7 @@ pub fn shifts_complete(have: &[HazeyClip]) -> bool {
     match have.len() {
         0 => true,
         2 => have.contains(&HazeyClip::Dsg1) && have.contains(&HazeyClip::Dsg2),
-        n => n == crate::ir::engine::SHIFTS.len(),
+        n => n == ir::engine::SHIFTS.len(),
     }
 }
 

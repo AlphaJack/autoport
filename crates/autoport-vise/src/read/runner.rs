@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::{fmt, fs, io};
 
-use autoport_core::write::package;
+use autoport_write::write::package;
 
 /// Why VISE in the runner folder is not one Autoport writes for.
 #[derive(Debug)]
@@ -87,7 +87,7 @@ fn bundle_file(runner: &Path) -> PathBuf {
     beside.unwrap_or(own)
 }
 
-autoport_core::names! {
+autoport_ir::names! {
     /// A key of `vise-bundle.json`.
     BundleKey {
         Version = "version",

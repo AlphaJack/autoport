@@ -13,9 +13,9 @@ pub const MAX_TOTAL: u64 = 16 << 30;
 pub const MAX_ENTRIES: usize = 200_000;
 const DONE: &str = ".autoport-unpacked";
 
-use crate::cache::Cache;
-use crate::error::FileError;
-use crate::files::{Changes, Files, Host, Op, ReadSeek, Sink};
+use autoport_ir::cache::Cache;
+use autoport_ir::error::FileError;
+use autoport_ir::files::{Changes, Files, Host, Op, ReadSeek, Sink};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -393,11 +393,12 @@ mod tests {
     use autoport_testkit::unpack::zip;
 
     use super::*;
+    use autoport_ir::files;
 
     /// [`zip`] written at `path` on the disk, for the modules whose tests still use it.
     #[test]
     fn zip_round_trip_and_cache() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let path = Path::new("packs").join("car.zip");
         host.put(&path, zip(&[(b"mods/car/s21car.json", b"{}")]).unwrap());
         assert_eq!(sniff(&host, &path), Some(Kind::Zip));
@@ -415,7 +416,7 @@ mod tests {
 
     #[test]
     fn zip_slip_refused() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let cache = Cache(Path::new("cache"));
         let escaping: [(&str, &[u8]); 2] = [
             ("bad.zip", b"../evil.txt"),

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use super::walk::part_name;
 use crate::model::Pack;
+use autoport_ir::game;
 
 pub(super) fn lower_name(p: &Path) -> String {
     p.file_name()
@@ -39,10 +40,10 @@ pub(super) fn parent_label(f: &Path) -> String {
 
 /// A stock model, or a part named after one (`<model>_...`).
 pub(super) fn stock_or_part(name: &str) -> bool {
-    crate::game::stock::is_stock(name)
+    game::stock::is_stock(name)
         || name
             .match_indices('_')
-            .any(|(at, _)| crate::game::stock::is_stock(&name[..at]))
+            .any(|(at, _)| game::stock::is_stock(&name[..at]))
 }
 
 /// Folder names that say nothing about the car: loaders' own and generic ones.

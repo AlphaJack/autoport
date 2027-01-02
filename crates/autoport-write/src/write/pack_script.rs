@@ -21,11 +21,11 @@
 use std::collections::BTreeSet;
 use std::io;
 
-use crate::files::Files;
-use crate::ir::script::PackScript;
-use crate::ir::{Asset, Car, Named};
-use crate::text::{MIB_SHIFT, short_list};
-use crate::vise::Staged;
+use autoport_ir::files::Files;
+use autoport_ir::ir::script::PackScript;
+use autoport_ir::ir::{Asset, Car, Named};
+use autoport_ir::text::{MIB_SHIFT, short_list};
+use autoport_ir::vise::Staged;
 
 /// The module every pack script takes its view of VISE from, by name and by path.
 const HELPER_MODULE: &str = "autoport_packs";
@@ -267,8 +267,8 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
-    use crate::files::Memory;
-    use crate::ir::{Kind, Origin};
+    use autoport_ir::files::Memory;
+    use autoport_ir::ir::{Kind, Origin};
 
     fn file(name: &str, path: &Path) -> Named {
         Named {

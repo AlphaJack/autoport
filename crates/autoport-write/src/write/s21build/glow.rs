@@ -24,8 +24,9 @@ use std::ops::Range;
 use super::bytes::{
     Error as Bytes, R, U32, U64, put, rdn, span, u16_at, u32_at, u32_of, u64_at, us,
 };
-use crate::ir::glow::{Bar, Glow};
-use crate::ir::s21::Append;
+use autoport_ir::ir::glow::{Bar, Glow};
+use autoport_ir::ir::s21::Append;
+use autoport_ir::le;
 
 /// The model item: its size, and where its model code, points and lamp groups are.
 const ITEM: usize = 0xb0;
@@ -78,8 +79,8 @@ impl From<Bytes> for Refused {
 }
 
 /// A word past the fragment's end, as the fragment's reader says it.
-impl From<crate::le::Short> for Refused {
-    fn from(e: crate::le::Short) -> Self {
+impl From<le::Short> for Refused {
+    fn from(e: le::Short) -> Self {
         Self::Fragment(e.into())
     }
 }

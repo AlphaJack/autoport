@@ -13,8 +13,8 @@ pub mod lists;
 pub mod psin_diff;
 pub mod register;
 
-use crate::hash::fnv;
-use crate::ir::s21::Diff;
+use autoport_ir::hash::fnv;
+use autoport_ir::ir::s21::Diff;
 pub use bytes::{Error, R};
 use bytes::{put, us};
 
@@ -40,7 +40,7 @@ mod tests {
     use autoport_testkit::s21build::diff;
 
     use super::*;
-    use crate::read::formats::s21::diff as decode;
+    use autoport_read::read::formats::s21::diff as decode;
 
     #[test]
     fn diff_applies_to_its_stock_entry_only() {

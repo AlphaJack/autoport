@@ -7,9 +7,9 @@ use std::io::Read as _;
 use vicerpf_core::rpf::{Archive, Chunk, Entry, Source};
 
 use super::{ChangeError, EditError};
-use crate::game::ZLIB;
-use crate::ir::dfx2::{Block, Edits, Mode};
-use crate::span::Span;
+use autoport_ir::game::ZLIB;
+use autoport_ir::ir::dfx2::{Block, Edits, Mode};
+use autoport_ir::span::Span;
 
 /// A chunk's codec: stored as it is.
 const STORED: u8 = 0;

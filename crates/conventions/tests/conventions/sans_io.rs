@@ -1,4 +1,4 @@
-//! The core and the converter are sans-IO: they read through `autoport_core::files::Files` and
+//! The core and the converter are sans-IO: they read through `autoport_ir::files::Files` and
 //! return their writes as `Changes`. Only the host crates and the IO edge (`crates/autoport-io/`) touch the disk, the
 //! environment and processes.
 

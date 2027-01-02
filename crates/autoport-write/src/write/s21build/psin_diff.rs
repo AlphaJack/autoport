@@ -21,7 +21,7 @@
 
 use super::bytes::{Error, R, U32, U64, list_check, rdn, span, u16_at, u32_of, u64_at, us};
 use super::lists::{self, LIST_REF, MOVED, Psin, REF_BLOCK, REF_SHIFT};
-use crate::ir::s21::{self, Append};
+use autoport_ir::ir::s21::{self, Append};
 
 /// The alignments a moved array's new place is given, largest first; and the item sizes tried.
 const ALIGNS: [usize; 5] = [16, 8, 4, 2, 1];
@@ -427,8 +427,8 @@ fn encode(plan: &Plan) -> R<Append> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::s21::APPEND_MAGIC;
-    use crate::read::formats::s21::append;
+    use autoport_ir::ir::s21::APPEND_MAGIC;
+    use autoport_read::read::formats::s21::append;
     use autoport_testkit::lists::car_list;
 
     /// A fragment over the made-up car list: an 8-byte part of block 0 pointing at itself, and the

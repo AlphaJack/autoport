@@ -11,12 +11,13 @@ use std::collections::BTreeMap;
 
 use vicerpf_cars::newcar::{self, HandlingValue};
 
-use crate::error::HandlingError;
-use crate::ir::HandlingField;
-use crate::names::{BikePackKey, MetaTag};
-use crate::xml;
+use autoport_ir::error::HandlingError;
+use autoport_ir::ir::HandlingField;
+use autoport_ir::names::{BikePackKey, MetaTag};
+use autoport_ir::xml;
 
-pub use crate::names::BIKEPACK_MANIFEST as MANIFEST;
+pub use autoport_ir::names::BIKEPACK_MANIFEST as MANIFEST;
+use autoport_ir::text;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -70,7 +71,7 @@ pub fn handling(files: &mut BTreeMap<String, Vec<u8>>, manifest: &[u8]) -> Resul
     {
         let key_error = || Error::Key(k.clone());
         let (ty, path) = k.split_once('/').ok_or_else(key_error)?;
-        let record = u32::from_str_radix(ty, crate::text::HEX).map_err(|_| key_error())?;
+        let record = u32::from_str_radix(ty, text::HEX).map_err(|_| key_error())?;
         #[expect(clippy::cast_possible_truncation, reason = "the table keeps f32")]
         let numbers: Option<Vec<f32>> = v
             .as_array()

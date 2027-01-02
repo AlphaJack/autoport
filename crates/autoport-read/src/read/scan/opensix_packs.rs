@@ -4,10 +4,10 @@
 use std::path::Path;
 
 use super::names::lower_name;
-use crate::files::Files;
-use crate::ir::Format;
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Support};
 use crate::read::formats::opensix_pack::{self, Place};
+use autoport_ir::files::Files;
+use autoport_ir::ir::Format;
 
 /// A package: a component for each vehicle pack in it, the types of its other items in the
 /// first's notes. One of a newer format, or with no vehicle, is refused.

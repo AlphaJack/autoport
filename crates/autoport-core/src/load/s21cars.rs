@@ -10,19 +10,20 @@
 
 use std::path::Path;
 
-use crate::cache::{Cache, Kept};
-use crate::error::FileError;
-use crate::files::Host;
-use crate::ir::s21car::Over;
-use crate::ir::{Car, Format};
-use crate::model::{Component, CopySource, Pack, Support};
-use crate::read::s21cars::{self as read, Folders};
-use crate::write::carcopy::{self, Edit, Game};
-use crate::write::rebuild;
-use crate::write::s21cars::{self as write, Opened, STAMP};
-use crate::write::shared;
-use crate::write::valet;
-use crate::write::valet_lamps::Request;
+use autoport_ir::cache::{Cache, Kept};
+use autoport_ir::error::FileError;
+use autoport_ir::files;
+use autoport_ir::files::Host;
+use autoport_ir::ir::s21car::Over;
+use autoport_ir::ir::{Car, Format};
+use autoport_read::model::{Component, CopySource, Pack, Support};
+use autoport_read::read::s21cars::{self as read, Folders};
+use autoport_write::write::carcopy::{self, Edit, Game};
+use autoport_write::write::rebuild;
+use autoport_write::write::s21cars::{self as write, Opened, STAMP};
+use autoport_write::write::shared;
+use autoport_write::write::valet;
+use autoport_write::write::valet_lamps::Request;
 
 type R<T> = Result<T, Error>;
 
@@ -182,7 +183,7 @@ fn patch_component(
     p: read::Patches,
 ) -> R<Component> {
     for (copy, bytes) in &p.copies {
-        crate::files::write(host, copy, bytes.as_slice())?;
+        files::write(host, copy, bytes.as_slice())?;
     }
     let mut t = Component::new(
         format,
@@ -250,7 +251,7 @@ fn built_car(
     let fragment = read::register(&inputs.car, &inputs.src)?;
     let records = write::record_names(g, fragment.as_ref())?;
     let ops = write::built(out, over, &made, &records, &inputs.stamp);
-    crate::files::apply(host, out, ops)?;
+    files::apply(host, out, ops)?;
     let n = made.files.len();
     c.notes.extend(made.notes);
     c.requests = made.requests;
@@ -266,7 +267,7 @@ fn shared_lists(host: &dyn Host, c: &Component, cars: &[String], out: &Path) -> 
         return Err(Error::NotInCar(format!("no pack has the s21 car {target}")));
     }
     let text = read::stamp_of(host, &c.path);
-    crate::files::write(host, &out.join(STAMP), text)?;
+    files::write(host, &out.join(STAMP), text)?;
     Ok(format!("lists for the s21 car {target}, used with it"))
 }
 

@@ -45,7 +45,7 @@ pub mod write;
 
 use std::sync::Arc;
 
-use autoport_core::ir::Body;
+use autoport_ir::ir::Body;
 use bytes::Bytes;
 
 use or_io::container::rpf::Rpf9GrowError;

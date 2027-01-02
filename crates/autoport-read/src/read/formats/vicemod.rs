@@ -8,7 +8,7 @@
 //! `data/<mount>/<path>`, with `data/stream/<name>` for streamed files by name. Layout:
 //! `FORMATS.md`, "ViceHook package".
 
-use crate::names::ViceModKey;
+use autoport_ir::names::ViceModKey;
 
 /// Why a `vicemod.json` does not read.
 #[derive(Debug, thiserror::Error)]

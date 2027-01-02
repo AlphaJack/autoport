@@ -1,14 +1,16 @@
 use std::path::{Path, PathBuf};
 
-use crate::cache::{Cache, Kept};
-use crate::files::{Files, Host};
-use crate::ir::{Format, Range};
-use crate::model::{Pack, PackError, Support};
 use crate::plan::{At, Plan};
-use crate::read::formats::ctex::game_pools;
-use crate::read::from_game::stock_models_in;
-use crate::read::tables::Tables;
-use crate::{read::memo, read::scan, read::unpack};
+use autoport_ir::cache::{Cache, Kept};
+use autoport_ir::files;
+use autoport_ir::files::{Files, Host};
+use autoport_ir::ir::{Format, Range};
+use autoport_read::model::{Pack, PackError, Support};
+use autoport_read::read::formats::ctex::game_pools;
+use autoport_read::read::from_game::stock_models_in;
+use autoport_read::read::tables::Tables;
+use autoport_read::{read::memo, read::scan, read::unpack};
+use autoport_write::write;
 
 pub mod copies;
 pub mod forge_update;
@@ -97,7 +99,7 @@ const MAX_INNER: usize = 16;
 
 /// Archives inside a pack that has nothing else to load (at most [`MAX_INNER`]).
 fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = crate::files::files_under(fs, root)
+    let mut found: Vec<PathBuf> = files::files_under(fs, root)
         .into_iter()
         .filter(|f| unpack::sniff(fs, f).is_some())
         .collect();
@@ -126,7 +128,7 @@ pub fn rebuild_decoded(
                 continue;
             }
             let out = cache.keyed(Kept::Rebuilt, &c.path.to_string_lossy());
-            match crate::write::rebuild::rebuild_patches(
+            match write::rebuild::rebuild_patches(
                 host,
                 (&c.path, &c.ranges),
                 game_dir,
@@ -201,7 +203,7 @@ pub fn rebuild_ranges(
             }
             let out = cache.keyed(Kept::Rebuilt, &c.path.to_string_lossy());
             let pools = game_pools(host, game_dir, raw.iter().map(|r| r.file.as_str()));
-            let rebuilt = crate::write::rebuild::rebuild_ranges(
+            let rebuilt = write::rebuild::rebuild_ranges(
                 host,
                 &c.path,
                 (&raw, pools),
@@ -245,7 +247,7 @@ pub fn rebuild_ranges(
 }
 
 /// Marks the raw ranges of ready components that fall in a table of the game
-/// ([`crate::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
+/// ([`autoport_ir::ir::Range::table`]), so the plan lets two cars share it. Lines for the log.
 pub fn mark_tables(fs: &dyn Files, packs: &mut [Pack], game_dir: &Path) -> Vec<String> {
     let mut tables = match Tables::open(fs, game_dir) {
         Ok(t) => t,

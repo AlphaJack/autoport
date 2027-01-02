@@ -1,7 +1,7 @@
 //! Where a fragment's geometry keeps its buffers: the pointer walk `or-io`'s geometry writer takes
 //! (`write/geometry/mod.rs`, `locate`), which it does not make public.
 
-use autoport_core::le::{u16_at, u32_at, u64_at};
+use autoport_ir::le::{u16_at, u32_at, u64_at};
 use or_io::gta6::headerless::GeometryAt;
 
 /// A pointer word's tag nibble (bits 28 to 31) for each section, and the offset bits.

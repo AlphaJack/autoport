@@ -16,8 +16,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use crate::ir::Car;
-use crate::ir::runtime::{Keep, Runtime};
+use autoport_ir::ir::Car;
+use autoport_ir::ir::runtime::{Keep, Runtime};
 
 /// The module's name, which the entry requires, and its path in the package.
 const MODULE: &str = "autoport_runtime";
@@ -73,9 +73,9 @@ pub fn script(cars: &[Car]) -> Option<Script> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Format;
-    use crate::model::Component;
-    use crate::read::cars::CarOf;
+    use autoport_ir::ir::Format;
+    use autoport_read::model::Component;
+    use autoport_read::read::cars::CarOf;
 
     fn car(id: &str, node: Option<Runtime>) -> Car {
         let c = Component::new(Format::S21, id.into(), id);

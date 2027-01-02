@@ -3,9 +3,9 @@
 
 use std::path::Path;
 
-use crate::files::Files;
-use crate::game::{Archives, Hit, OpenError, TABLE};
-use crate::ir::Range;
+use autoport_ir::files::Files;
+use autoport_ir::game::{Archives, Hit, OpenError, TABLE};
+use autoport_ir::ir::Range;
 
 /// The game's archives, to look for its tables in.
 #[doc(hidden)]
@@ -22,7 +22,7 @@ impl Tables {
         Archives::open(fs, game_dir).map(Self)
     }
 
-    /// Whether the raw range `r` falls in a table of the game ([`crate::ir::Range::table`]).
+    /// Whether the raw range `r` falls in a table of the game ([`autoport_ir::ir::Range::table`]).
     #[doc(hidden)]
     pub fn hold(&mut self, r: &Range) -> bool {
         matches!(

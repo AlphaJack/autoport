@@ -15,11 +15,11 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::hash::name_hash as h64;
-use crate::ir::Renaming;
-use crate::ir::s21::{Block as FragmentBlock, Fragment, Place};
-use crate::le::{self, put32, put64, u16_at, u32_at, u64_at};
-use crate::span::Span;
+use autoport_ir::hash::name_hash as h64;
+use autoport_ir::ir::Renaming;
+use autoport_ir::ir::s21::{Block as FragmentBlock, Fragment, Place};
+use autoport_ir::le::{self, put32, put64, u16_at, u32_at, u64_at};
+use autoport_ir::span::Span;
 use vicerpf_core::hash::joaat as h32;
 
 /// Why a register does not read, or a car can't be made from the donor's.

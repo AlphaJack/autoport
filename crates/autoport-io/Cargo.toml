@@ -16,13 +16,18 @@ workspace = true
 reads = []
 
 [dependencies]
-autoport-core = { path = "../autoport-core" }
+autoport-ir = { path = "../autoport-ir" }
 # Files as `Bytes`; a mapped file's pieces are slices of its map.
 bytes.workspace = true
 # The game read through mapped files: it is read in many small pieces.
 memmap2 = "0.9.12"
 
 [dev-dependencies]
+# `tests/`: packs loaded and written, the game's code found by its bytes.
+autoport-core = { path = "../autoport-core" }
+autoport-read = { path = "../autoport-read" }
+autoport-runtime = { path = "../autoport-runtime" }
+autoport-write = { path = "../autoport-write" }
 # `tests/formats.rs` builds its packs: deflated zip entries, zlib data, hashes, the metadata read back.
 flate2 = "1.1.11"
 rawzip = "0.5.3"

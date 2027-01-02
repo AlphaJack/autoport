@@ -14,10 +14,10 @@ use super::ReadError;
 use super::names::lower_name;
 use super::vicerpf_mods::manifest_text;
 use super::walk::part_names;
-use crate::files::{Files, files_under};
-use crate::ir::Format;
 use crate::model::{Component, LooseFile, Pack, PackError, Skipped, SkippedFile};
 use crate::read::formats::vicemod;
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir::Format;
 
 /// The package's manifest, on top of it.
 pub(super) const MANIFEST: &str = "vicemod.json";

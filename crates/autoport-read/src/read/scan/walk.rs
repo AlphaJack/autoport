@@ -2,7 +2,7 @@
 
 use std::path::{self, Path, PathBuf};
 
-use crate::files::Files;
+use autoport_ir::files::Files;
 
 /// A path below a pack's root.
 pub(crate) trait Below {

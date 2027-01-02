@@ -1,5 +1,5 @@
-//! An item of a workspace library is imported once and then used by its short name: `use autoport_core::read::scan::Pack;`
-//! then `Pack`, not `autoport_core::read::scan::Pack` at each use. Macro bodies are tokens that this check does not parse.
+//! An item of a workspace library is imported once and then used by its short name: `use autoport_read::read::scan::Pack;`
+//! then `Pack`, not `autoport_read::read::scan::Pack` at each use. Macro bodies are tokens that this check does not parse.
 
 use std::fs;
 
@@ -12,7 +12,7 @@ struct FullPaths<'a> {
 }
 
 /// Whether `path` reaches into one of `libraries` with no leading `::`, through a module:
-/// `autoport_core::read::scan::Pack`.
+/// `autoport_read::read::scan::Pack`.
 fn reaches_in(path: &syn::Path, libraries: &[String]) -> bool {
     path.leading_colon.is_none()
         && path.segments.len() > 2

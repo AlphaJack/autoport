@@ -4,10 +4,10 @@ use std::num::TryFromIntError;
 use std::{fmt, io};
 
 use super::pieces::PiecesError;
-use crate::error::FileError;
-use crate::game::{Error, OpenError};
-use crate::ir::ctex;
 use crate::write::{apply, rechunk};
+use autoport_ir::error::FileError;
+use autoport_ir::game::{Error, OpenError};
+use autoport_ir::ir::ctex;
 
 /// Why [`super::Rebuild::rewrite_entry`] gives no patches.
 #[derive(Debug)]

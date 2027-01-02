@@ -11,13 +11,6 @@ use std::path::Path;
 
 use vicerpf_cars::newcar;
 
-use crate::error::FileError;
-use crate::files::Op;
-use crate::game;
-use crate::ir::Renaming;
-use crate::ir::class_shape::ClassShape;
-use crate::ir::installer::{Installer, Make, Patch, Piece};
-use crate::ir::recipe::Build;
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::class_shape;
@@ -26,9 +19,16 @@ use crate::write::multivia;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::s21cars;
 use crate::write::shared::write_files;
+use autoport_ir::error::FileError;
+use autoport_ir::files::Op;
+use autoport_ir::game;
+use autoport_ir::ir::Renaming;
+use autoport_ir::ir::class_shape::ClassShape;
+use autoport_ir::ir::installer::{Installer, Make, Patch, Piece};
+use autoport_ir::ir::recipe::Build;
 
-pub use crate::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
-pub use crate::ir::copy::{Files, Records, own_at, own_model, own_record};
+pub use autoport_ir::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
+pub use autoport_ir::ir::copy::{Files, Records, own_at, own_model, own_record};
 
 pub type R<T> = Result<T, Error>;
 

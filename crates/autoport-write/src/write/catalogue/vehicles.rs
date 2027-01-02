@@ -8,7 +8,7 @@ use super::{
     GROUP_MODEL, KEY, MODEL, MODEL_NAME, POOL_HASHES, PRESET, PRESET_FAMILY, PRESET_MODEL, R, RGB,
     Row, Rows, Set, Spec, T_COLOUR, T_ENUM, T_HASH, T_I32, Table, U32, U64, Value,
 };
-use crate::hash::name_hash;
+use autoport_ir::hash::name_hash;
 
 /// A vehicle's rows as the table holds them.
 #[derive(Debug, Clone, PartialEq, Eq)]

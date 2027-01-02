@@ -4,7 +4,7 @@
 //! Handling values are read only where they have a name on both sides and a known unit. The
 //! game's handling fields have no V names of their own (their schema hashes are not `joaat` of
 //! the V names); Vehicle Forge names five of them and vicerpf's `gta5 handling` thirteen
-//! (`crate::ir::named`). vicerpf carries them over as they are, but `fSteeringLock` (degrees in V,
+//! (`autoport_ir::ir::named`). vicerpf carries them over as they are, but `fSteeringLock` (degrees in V,
 //! radians in the game: its stock locks are 0.35-0.725) and `fInitialDriveMaxFlatVel` (to m/s);
 //! it read them back in the game and drove a converted car (`docs/REFERENCE.md`, "gta5 handling").
 //! `fEngineInertia`'s unit in the game is not known, so its value is left out, by name, for the
@@ -15,12 +15,13 @@
 //! (`VC_SPORT`; `CLASSES`), as Vehicle Forge's `vehicleClass` is set; its other fields are left
 //! out, by name, for the log. Its `carvariations.meta` item and its `carcols.meta` kits and lights (V palette
 //! indices, mod kits and siren sets the game has no known field for) are kept as XML rows
-//! ([`crate::ir::TableId::V`]): no game table takes them.
+//! ([`autoport_ir::ir::TableId::V`]): no game table takes them.
 
-use crate::ir::catalogue::{Rows, Set, Value};
-use crate::ir::{Body, Car, HandlingField, ModelName, RowSet, TableId, TableRows};
-use crate::names::{HandlingName, MetaFile, MetaTag, Name as _};
-use crate::xml::{self, Document, Node};
+use autoport_ir::ir;
+use autoport_ir::ir::catalogue::{Rows, Set, Value};
+use autoport_ir::ir::{Body, Car, HandlingField, ModelName, RowSet, TableId, TableRows};
+use autoport_ir::names::{HandlingName, MetaFile, MetaTag, Name as _};
+use autoport_ir::xml::{self, Document, Node};
 
 /// A V value the game takes as it is.
 const AS_IS: f32 = 1.0;
@@ -264,7 +265,7 @@ fn values(car: &mut Car, record: Node<'_, '_>) -> Result<Vec<String>, Error> {
             continue;
         };
         let Some((name, (record, paths))) =
-            HandlingName::of(tag).and_then(|n| crate::ir::named(n).map(|place| (n, place)))
+            HandlingName::of(tag).and_then(|n| ir::named(n).map(|place| (n, place)))
         else {
             unnamed.push(tag.to_owned());
             continue;
@@ -386,9 +387,9 @@ pub fn read<P: AsRef<str>, B: AsRef<[u8]>>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::Format;
     use crate::model::Component;
     use crate::read::cars::CarOf;
+    use autoport_ir::ir::Format;
 
     fn car() -> Car {
         Car::added("fusion", &Component::new(Format::S21, "p".into(), "Fusion"))

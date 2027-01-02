@@ -15,8 +15,10 @@ use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, AddOn, EnumValue, KEY, MODEL,
     MODEL_HANDLING, MODEL_NAME, Rows, Set, Spec, Stock, T_ENUM, T_HASH, T_I32, Table, Value,
 };
-use crate::hash::joaat_exact;
-use crate::ir::vise::{CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_CLONES, clone_name};
+use autoport_ir::hash::joaat_exact;
+use autoport_ir::ir::vise::{
+    CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_CLONES, clone_name,
+};
 
 /// The sheets a clone names as the add-on's own: its `vehicleinfostr` always, its `handlinginfo`
 /// with a handling row of its own ([`AddOn::handling`]), as [`super::fragment`] links them.

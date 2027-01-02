@@ -1,6 +1,6 @@
 //! Whether a V model is a car or a bike, and the kind of donor it is fitted over.
 
-use autoport_core::ir::Body;
+use autoport_ir::ir::Body;
 
 use crate::fit::place::Mode;
 

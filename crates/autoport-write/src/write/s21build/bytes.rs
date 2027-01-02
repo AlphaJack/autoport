@@ -30,8 +30,8 @@ pub enum Error {
     CarName(String),
 }
 
-impl From<crate::le::Short> for Error {
-    fn from(e: crate::le::Short) -> Self {
+impl From<le::Short> for Error {
+    fn from(e: le::Short) -> Self {
         Self::Short { at: e.at }
     }
 }
@@ -43,7 +43,8 @@ pub(super) const U64: usize = size_of::<u64>();
 /// Blocks and items start at multiples of this.
 pub(super) const ALIGN: usize = 16;
 
-pub(super) use crate::le::{bytes_at, put, put16, put32, put64, u16_at, u32_at, u64_at};
+use autoport_ir::le;
+pub(super) use autoport_ir::le::{bytes_at, put, put16, put32, put64, u16_at, u32_at, u64_at};
 
 /// The `u32` at `at` as a size or offset.
 pub(super) fn rdn(d: &[u8], at: usize) -> R<usize> {

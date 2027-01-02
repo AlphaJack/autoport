@@ -1,4 +1,4 @@
-//! A car copy's own lamp glow points and wheel sizes (`crate::ir::class_shape`) set in its class
+//! A car copy's own lamp glow points and wheel sizes (`autoport_ir::ir::class_shape`) set in its class
 //! file, as `OpenSix` installs a vehicle pack's (`Gta6VehicleRegistry.MoveLights`, `SetSize`).
 //!
 //! In the class item (`35113883`) every lamp point grows by `size`, one off the origin then moves by
@@ -14,11 +14,12 @@ use std::str::FromStr;
 
 use vicerpf_cars::newcar;
 
-use crate::ir::class_shape::{AXES, Bone, ClassShape};
-use crate::names::MetaTag;
-use crate::text::short_list;
 use crate::write::bikepack::{ITEMS, LAMP_POINTS, SHAPED, class_path};
-use crate::xml::{self, Node};
+use autoport_ir::ir::class_shape::{AXES, Bone, ClassShape};
+use autoport_ir::names::MetaTag;
+use autoport_ir::text;
+use autoport_ir::text::short_list;
+use autoport_ir::xml::{self, Node};
 
 /// The class item's lamp groups: by the lamp bone's code, its first point and how many.
 const LAMP_GROUPS: &str = "_0x25491BF3";
@@ -169,7 +170,7 @@ fn number<'a, 'i>(n: Node<'a, 'i>, name: &'static str) -> Result<(Node<'a, 'i>, 
 fn hash(t: &str) -> Option<u32> {
     let t = t.trim();
     let digits = t.strip_prefix("0x").or_else(|| t.strip_prefix("0X"))?;
-    u32::from_str_radix(digits, crate::text::HEX).ok()
+    u32::from_str_radix(digits, text::HEX).ok()
 }
 
 /// The child elements of the element `name` of `n`; none when it has none.

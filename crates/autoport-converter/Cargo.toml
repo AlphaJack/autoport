@@ -11,8 +11,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# The register reader (`write/register.rs`), shared with the shared-table merge.
-autoport-core = { path = "../autoport-core" }
+# The IR and the game's files; the s21 readers; the register reader and the catalogue, shared with the
+# shared-table merge.
+autoport-ir = { path = "../autoport-ir" }
+autoport-read = { path = "../autoport-read" }
+autoport-write = { path = "../autoport-write" }
 # Archive entries and texture dictionaries shared without copies.
 bytes.workspace = true
 # OpenRage (MIT): V models read, VI resources read and edited in place. Git only, pinned

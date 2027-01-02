@@ -2,8 +2,8 @@
 
 use std::fmt;
 
-use crate::game::{self, OpenError};
-use crate::le;
+use autoport_ir::game::{self, OpenError};
+use autoport_ir::le;
 
 use super::{ARCHIVE, NAME};
 

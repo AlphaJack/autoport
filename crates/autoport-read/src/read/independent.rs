@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 
 use vicerpf_cars::newcar;
 
-use crate::error::{self, FileError};
-use crate::files::{Files, files_under};
-use crate::ir::TableId;
 use crate::model::Component;
-use crate::names::STREAM;
 use crate::read::scan::independent::{ADDON, record_name};
 use crate::read::scan::scripts::name_of;
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir::TableId;
+use autoport_ir::names::STREAM;
 
 /// The tables' type.
 const TABLE: &str = "zmt";

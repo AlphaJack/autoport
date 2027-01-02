@@ -1,10 +1,13 @@
 use super::*;
-use crate::files::Memory;
-use crate::ir::{Format, Named};
-use crate::model::{Component, Pack, Support};
-use crate::plan::assets::cars;
-use crate::plan::plan;
-use crate::read::cars::CarOf;
+use autoport_core::plan::assets::cars;
+use autoport_core::plan::plan;
+use autoport_ir::files::Memory;
+use autoport_ir::ir;
+use autoport_ir::ir::{Format, Named};
+use autoport_ir::vise;
+use autoport_read::model::{Component, Pack, Support};
+use autoport_read::read;
+use autoport_read::read::cars::CarOf;
 
 /// Whole files staged by their place, the first car's kept; parts and zip entries left out.
 #[test]
@@ -73,7 +76,7 @@ fn writes_swaps_and_removes() {
     let stream = car.join("mods").join("stream");
     host.put(&stream.join("celta.zft"), b"m".as_slice());
     host.put(&stream.join("addon").join("new.zft"), b"n".as_slice());
-    let mut pack = crate::read::scan::scan(&host, "celta.zip", &car);
+    let mut pack = read::scan::scan(&host, "celta.zip", &car);
     // A replace-only stream folder is ready; this one also adds, so make it ready by hand.
     for c in &mut pack.components {
         c.support = Support::Ready;
@@ -186,7 +189,7 @@ fn carloader_models_and_game_files() {
         b"n".as_slice(),
     );
     host.put(&loader.join("new").join("merged.zmt"), b"n".as_slice());
-    let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
+    let packs = vec![read::scan::scan(&host, "comet.zip", &car)];
     let c = packs[0]
         .components
         .iter()
@@ -216,13 +219,13 @@ fn carloader_models_and_game_files() {
     let sheet = Path::new("cars").join("sheet");
     let only = sheet.join("mods").join("carloader");
     host.put(&only.join("vehicles_cars_muscle.zmt"), b"t".as_slice());
-    let packs = vec![crate::read::scan::scan(&host, "sheet.zip", &sheet)];
+    let packs = vec![read::scan::scan(&host, "sheet.zip", &sheet)];
     let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 1);
     assert!(files[0].rel.ends_with("/vehicles_cars_muscle.zmt"));
 
     host.put(&loader.join("comet7.ctex"), b"t".as_slice());
-    let packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
+    let packs = vec![read::scan::scan(&host, "comet.zip", &car)];
     assert_eq!(stage(&cars(&host, &packs, &plan(&packs))), []);
 }
 
@@ -261,7 +264,7 @@ fn addon_sets_declared() {
         b"mycar_hi.zft"
     );
     let patch = host
-        .read_string(&root.join(crate::vise::changeset::PATCH))
+        .read_string(&root.join(vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar_mid.zft"));
 }
@@ -307,7 +310,7 @@ fn addon_catalogue_staged() {
             .registered
     );
     let patch = host
-        .read_string(&root.join(crate::vise::changeset::PATCH))
+        .read_string(&root.join(vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft") && !patch.contains("lonely"));
     let lonely = root
@@ -527,10 +530,10 @@ fn addon_rows_go_in_the_register_fragment() {
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
     stock.staged = Some(Fragment::default());
     // more values than a clone takes: the rows go in the fragment
-    let year = crate::ir::catalogue::Set {
-        rows: crate::ir::catalogue::Rows::Model,
+    let year = ir::catalogue::Set {
+        rows: ir::catalogue::Rows::Model,
         field: "year".into(),
-        value: crate::ir::catalogue::Value::I32(1),
+        value: ir::catalogue::Value::I32(1),
     };
     stock
         .sets
@@ -551,7 +554,7 @@ fn addon_rows_go_in_the_register_fragment() {
     // the staged sources stay as they were
     assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
     let patch = host
-        .read_string(&root.join(crate::vise::changeset::PATCH))
+        .read_string(&root.join(vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft"));
 }
@@ -574,10 +577,10 @@ fn addon_rows_are_clone_rows() {
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
     stock.sets.insert(
         "mycar".into(),
-        vec![crate::ir::catalogue::Set {
-            rows: crate::ir::catalogue::Rows::Model,
+        vec![ir::catalogue::Set {
+            rows: ir::catalogue::Rows::Model,
             field: "vehicleClass".into(),
-            value: crate::ir::catalogue::Value::Enum("VC_SPORT".into()),
+            value: ir::catalogue::Value::Enum("VC_SPORT".into()),
         }],
     );
     let packages = Path::new("packages");
@@ -656,7 +659,7 @@ fn needs_beside_each_model_of_the_pack() {
     let car = Path::new("cars").join("comet");
     let loader = car.join("mods").join("carloader");
     host.put(&loader.join("comet7_hi.zft"), b"m".as_slice());
-    let mut packs = vec![crate::read::scan::scan(&host, "comet.zip", &car)];
+    let mut packs = vec![read::scan::scan(&host, "comet.zip", &car)];
     for c in &mut packs[0].components {
         c.requests = vec![0x24f9, 0x24f9, 1];
     }
@@ -898,7 +901,7 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
         )
     );
     let patch = host
-        .read_string(&root.join(crate::vise::changeset::PATCH))
+        .read_string(&root.join(vise::changeset::PATCH))
         .unwrap();
     assert!(patch.contains("common:/sdk_addons/s21car.zft"));
 }
