@@ -287,7 +287,7 @@ impl Cars for [Car] {
 
 /// Bytes a range may clash on, both ends included: a raw range's, or a decoded one's offset.
 /// Ranges that clash ([`Overlap::clashes`]) have spans that meet.
-fn span(r: &Range) -> (u64, u64) {
+const fn span(r: &Range) -> (u64, u64) {
     if r.raw {
         (r.offset, r.end())
     } else {

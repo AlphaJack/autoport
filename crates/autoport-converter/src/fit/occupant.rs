@@ -55,7 +55,7 @@ const MOVING: [&str; 4] = ["handlebars", "forks_u", "forks_l", "swingarm"];
 
 /// What the fit moves on a `body`, for the log.
 #[must_use]
-pub fn occupied(body: Body) -> &'static str {
+pub const fn occupied(body: Body) -> &'static str {
     match body {
         Body::Car => "seats and steering wheel",
         Body::Bike => "handlebars and seats",
@@ -63,7 +63,7 @@ pub fn occupied(body: Body) -> &'static str {
 }
 
 /// The bones moved on a `body`: each VI bone's names and its V bone.
-fn pairs(body: Body) -> &'static [(&'static [&'static str], &'static str)] {
+const fn pairs(body: Body) -> &'static [(&'static [&'static str], &'static str)] {
     match body {
         Body::Car => &CAR,
         Body::Bike => &BIKE,
