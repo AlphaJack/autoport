@@ -1,7 +1,8 @@
-//! The cars' own catalogue items (Valet's `[item]` and `[part<n>]`, [`Car::items`]) as VISE's mod
-//! shop items: one `modshop/<car>.modshop.json` per car, whose `items` rows VISE copies from a
-//! stock item into the game's item, price and unlock files at startup (VISE #792, 1.3.0,
-//! `docs/modshop-items.md`).
+//! The cars' own catalogue items as VISE's mod shop items.
+//!
+//! Valet's `[item]` and `[part<n>]` ([`Car::items`]) go in one `modshop/<car>.modshop.json` per
+//! car, whose `items` rows VISE copies from a stock item into the game's item, price and unlock
+//! files at startup (VISE #792, 1.3.0, `docs/modshop-items.md`).
 //!
 //! An `[item]` row is `{ item, copy, prices, kit }`, a `[part<n>]` row `{ item, copy, kit }` with
 //! its `part` as `kit`; `prices` is left out when the car gives none, and VISE then copies `copy`'s
