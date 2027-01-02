@@ -6,7 +6,7 @@
 use std::mem::offset_of;
 
 use super::{
-    ABI_MAJOR, ERR_ABI_MISMATCH, ERR_ALREADY_REGISTERED, ERR_INTERNAL, ERR_INVALID_ARG,
+    ABI_MAJOR, ABI_MINOR, ERR_ABI_MISMATCH, ERR_ALREADY_REGISTERED, ERR_INTERNAL, ERR_INVALID_ARG,
     ERR_NOT_FOUND, ERR_NOT_SUPPORTED, ERR_OUT_OF_MEMORY, ERR_UNAVAILABLE, HOOK_MAX_EXPECTED_BYTES,
     Handle, HookDescV1, HostApiV1, LogLevel, OK, PluginInfoV1, Status, StrView, TargetImageInfoV1,
 };
@@ -37,7 +37,7 @@ fn layout_matches_the_header() {
     };
     layout!(check, StrView, vise_str_view_t, "==", 16, data: 0, len: 8);
     layout!(check, Handle, vise_handle_t, "==", 8, id: 0, generation: 4);
-    // a newer host's table is longer; an older one's shorter, read only as far as it goes
+    // a newer host's table is longer
     layout!(check, HostApiV1, vise_host_api_v1, ">=", 240,
         size: 0, abi_major: 4, abi_minor: 6, ctx: 8, log: 16, register_tick: 24, unregister_tick: 32,
         query_capability: 40, register_ui: 48, unregister_ui: 56, target_image: 96,
@@ -74,6 +74,7 @@ fn layout_matches_the_header() {
     ] {
         check(name, "==", usize::try_from(value).unwrap());
     }
+    check("VISE_ABI_MINOR", ">=", ABI_MINOR.into());
     check(
         "VISE_HOOK_MAX_EXPECTED_BYTES",
         "==",
