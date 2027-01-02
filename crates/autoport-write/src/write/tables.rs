@@ -474,7 +474,7 @@ fn merged(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use autoport_core::plan::Plan;
+    use autoport_core::plan::{Plan, plan};
     use autoport_core::session::table_sharers;
     use autoport_ir::files;
     use autoport_read::model::Pack;
@@ -516,7 +516,6 @@ mod tests {
 
     #[test]
     fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
-        use autoport_core::plan::plan;
         use autoport_ir::ir::{DataRef, Format};
         use autoport_read::model::{Component, Support};
         let range = |offset| Range {

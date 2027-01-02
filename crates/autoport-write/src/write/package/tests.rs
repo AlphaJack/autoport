@@ -4,7 +4,6 @@ use autoport_core::plan::plan;
 use autoport_ir::files::Memory;
 use autoport_ir::ir;
 use autoport_ir::ir::{Format, Named};
-use autoport_ir::vise;
 use autoport_read::model::{Component, Pack, Support};
 use autoport_read::read;
 use autoport_read::read::cars::CarOf;
@@ -263,9 +262,7 @@ fn addon_sets_declared() {
         .unwrap(),
         b"mycar_hi.zft"
     );
-    let patch = host
-        .read_string(&root.join(vise::changeset::PATCH))
-        .unwrap();
+    let patch = host.read_string(&root.join(changeset::PATCH)).unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar_mid.zft"));
 }
 
@@ -309,9 +306,7 @@ fn addon_catalogue_staged() {
             .unwrap()
             .registered
     );
-    let patch = host
-        .read_string(&root.join(vise::changeset::PATCH))
-        .unwrap();
+    let patch = host.read_string(&root.join(changeset::PATCH)).unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft") && !patch.contains("lonely"));
     let lonely = root
         .join("overrides")
@@ -553,9 +548,7 @@ fn addon_rows_go_in_the_register_fragment() {
     assert_eq!(manifest.get("clone"), None);
     // the staged sources stay as they were
     assert_eq!(host.get(&src.join("register.s21reg")).unwrap().len(), 24);
-    let patch = host
-        .read_string(&root.join(vise::changeset::PATCH))
-        .unwrap();
+    let patch = host.read_string(&root.join(changeset::PATCH)).unwrap();
     assert!(patch.contains("common:/sdk_addons/mycar.zft"));
 }
 
@@ -900,9 +893,7 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
                 .join("s21car.zft")
         )
     );
-    let patch = host
-        .read_string(&root.join(vise::changeset::PATCH))
-        .unwrap();
+    let patch = host.read_string(&root.join(changeset::PATCH)).unwrap();
     assert!(patch.contains("common:/sdk_addons/s21car.zft"));
 }
 
