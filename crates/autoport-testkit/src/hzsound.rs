@@ -1,6 +1,8 @@
-//! A made-up `.hzsound` (hazey's own car sound in the game's audio), laid out as the BMW M2 G87
-//! Vorsteiner 0.2's `g87v.hzsound` (FORMATS.md -> "Own sound in the game's audio"): the magic,
-//! then the objects, the records, the bank and the volumes, each with its size before it.
+//! A made-up `.hzsound` (hazey's own car sound in the game's audio).
+//!
+//! Laid out as the BMW M2 G87 Vorsteiner 0.2's `g87v.hzsound` (FORMATS.md -> "Own sound in the
+//! game's audio"): the magic, then the objects, the records, the bank and the volumes, each with
+//! its size before it.
 
 use autoport_ir::hash::{fnv, name_hash};
 use autoport_ir::ir::hzsound::{MAGIC, VOLUME_HEAD};

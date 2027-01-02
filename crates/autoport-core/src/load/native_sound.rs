@@ -1,6 +1,7 @@
-//! Hazey Car Loader 2.1's own car sound in the game's audio (`s21car.json`'s `native_sound`, a
-//! `.hzsound` file): checked against the game it was made for (`read/native_sound.rs`), and left
-//! out. FORMATS.md -> "Own sound in the game's audio (hazey's `.hzsound`)".
+//! Hazey Car Loader 2.1's own car sound in the game's audio: checked, and left out.
+//!
+//! `s21car.json`'s `native_sound`, a `.hzsound` file, is checked against the game it was made for
+//! (`read/native_sound.rs`). FORMATS.md -> "Own sound in the game's audio (hazey's `.hzsound`)".
 //!
 //! Its three changes go together: the sound objects and records play recordings that only its
 //! change of a sound bank adds. vise-vfs serves the objects and the records (the whole files, by

@@ -1,5 +1,7 @@
-//! hazey's own car sound in the game's audio (Hazey Car Loader 2.1, a `.hzsound` file that
-//! `s21car.json`'s `native_sound` names), decoded into [`autoport_ir::ir::hzsound::Sound`].
+//! hazey's own car sound in the game's audio (a `.hzsound` file), decoded.
+//!
+//! Hazey Car Loader 2.1's file that `s21car.json`'s `native_sound` names, decoded into
+//! [`autoport_ir::ir::hzsound::Sound`].
 //!
 //! Little-endian: [`MAGIC`], then four parts, each with its size (`u32`) before it: the objects,
 //! the records, the bank and the volumes. The objects and the records are each a change of one of

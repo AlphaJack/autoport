@@ -1,7 +1,8 @@
-//! The game entries an s21 car's own sound in the game's audio (Hazey Car Loader 2.1's
-//! `native_sound`, [`autoport_ir::ir::hzsound`]) was made over, checked as hazey's builder checks them:
-//! by length and FNV-1a, so a car made for another game version is refused. FORMATS.md -> "Own
-//! sound in the game's audio (hazey's `.hzsound`)".
+//! The game entries an s21 car's own sound in the game's audio was made over, checked.
+//!
+//! Hazey Car Loader 2.1's `native_sound` ([`autoport_ir::ir::hzsound`]) is checked as hazey's
+//! builder checks it: by length and FNV-1a, so a car made for another game version is refused.
+//! FORMATS.md -> "Own sound in the game's audio (hazey's `.hzsound`)".
 
 use autoport_ir::audio::{ARCHIVE, ENTRY};
 use autoport_ir::game::{self, Archives};

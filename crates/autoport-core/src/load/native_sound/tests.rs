@@ -79,7 +79,7 @@ fn a_sound_switched_off_or_unread_is_said() {
     let host = Memory::new();
     let dir = fixture::native_sound_game(&host, "native_sound_off").unwrap();
     let mut game = Game::fixture(&host, &dir);
-    let (r, _) = sound(b"", b"", b"");
+    let (r, _) = sound(b"objects", b"records", b"ADAT bank");
     let off = line(&mut game, "bcps", &(r.clone(), Native::Off));
     assert!(off.ends_with("switched off (native-sound-off); its donor's engine sound plays"));
     let outside = Error::NotInCar("../bcps.hzsound".to_owned());

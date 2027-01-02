@@ -1,6 +1,7 @@
-//! Hazey Car Loader 2.1's own car sound in the game's audio (a `.hzsound` file, named by
-//! `s21car.json`'s `native_sound`), decoded (`read/formats/hzsound.rs`). FORMATS.md -> "Own sound in
-//! the game's audio (hazey's `.hzsound`)".
+//! Hazey Car Loader 2.1's own car sound in the game's audio (a `.hzsound` file), decoded.
+//!
+//! `s21car.json`'s `native_sound` names it; `read/formats/hzsound.rs` decodes it. FORMATS.md ->
+//! "Own sound in the game's audio (hazey's `.hzsound`)".
 //!
 //! It holds only what the car adds to three of the game's `audio.rpf` entries: sound objects for the
 //! game's objects ([`crate::audio`], `game_common.dat581.rel`), sound records for its sound list
