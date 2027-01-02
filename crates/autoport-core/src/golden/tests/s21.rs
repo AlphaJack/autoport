@@ -184,6 +184,23 @@ pub(super) fn audio_graft(host: &Memory, game: &Path) {
     host.put(&dir.join("game_common.s21diff"), diff(&stock, at, b"CK"));
 }
 
+/// An s21 car whose only graft replaces an untyped entry of `audio.rpf` that has no path (its
+/// list of metadata names) with longer bytes: no name or type to stage it by, and no room for it as
+/// byte ranges, so it is left out, with a line.
+pub(super) fn untyped_graft(host: &Memory, _game: &Path) {
+    let dir = cars().join("constellation").join("mods").join("bcps");
+    let key = format!("{:016x}", name_hash("manifest"));
+    let json = serde_json::json!({
+        "name": "bcps",
+        "grafts": [ { "file": "audio.rpf", "name": key, "path": "manifest.txt" } ],
+        "parts": []
+    });
+    host.put(&dir.join("s21car.json"), json.to_string());
+    let names =
+        "BaseCommon:game_common:GameObjects\nBaseCommon:bcps_common:GameObjects\n".repeat(64);
+    host.put(&dir.join("manifest.txt"), names);
+}
+
 /// A WAV of 16-bit PCM, `channels` channels at `rate`, of `samples` frames of a rising ramp.
 pub(super) fn wav(channels: u16, rate: u32, samples: u16) -> Vec<u8> {
     let data: Vec<u8> = (0..samples)

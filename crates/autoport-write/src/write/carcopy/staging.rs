@@ -542,6 +542,7 @@ fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
     for (path, s) in stock {
         let name = path.rsplit('/').next().unwrap_or(path).to_owned();
         let bytes = s.loose()?;
+        let same = s.virt == s.entry.virt;
         // every language's table has one name: each by its own path only
         if let Some(over) = labels::override_path(path) {
             out.overrides.insert(over, bytes);
@@ -549,12 +550,16 @@ fn finish(stock: &BTreeMap<String, Stock>, out: &mut Install) -> R<()> {
             tables(path, bytes, out);
         } else if let Some(rel) = &s.rel {
             out.overrides.insert(rel.clone(), bytes);
+        } else if same {
+            // byte ranges only ([`Install::unnamed`])
+            out.unnamed.push((s.archive, s.entry.name));
         } else {
             out.left_out.push(format!(
-                "{path}: no name or type to stage it by: byte ranges, and its game file whole when small"
+                "{path}: left out: no name or type to stage it by, and not as byte ranges, its virtual block changes size"
             ));
+            continue;
         }
-        if s.virt == s.entry.virt {
+        if same {
             out.changed
                 .push((s.archive, s.entry.clone(), s.bytes.clone()));
         } else {
