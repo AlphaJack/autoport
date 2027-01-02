@@ -21,7 +21,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	551a9e86ee8a8ecedbde8476b752e2e981e8c13101954c123da8516707747c8e
+    scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
     tables/tables.json	346	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/b37a6061b9cd07a8.bin	191	0
@@ -91,7 +91,7 @@ packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3300 551a9e86ee8a8ecedbde8476b752e2e981e8c13101954c123da8516707747c8e
+packages/autoport/scripts/main.luau 4001 97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
 packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
@@ -180,7 +180,7 @@ packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4
 ## package
 packages/autoport/.autoport-stamp
     {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	551a9e86ee8a8ecedbde8476b752e2e981e8c13101954c123da8516707747c8e
+    scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
     tables/tables.json	346	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/b37a6061b9cd07a8.bin	191	0
@@ -250,7 +250,7 @@ packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3300 551a9e86ee8a8ecedbde8476b752e2e981e8c13101954c123da8516707747c8e
+packages/autoport/scripts/main.luau 4001 97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
 packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
