@@ -10,6 +10,7 @@
 
 /* Constants. */
 _Static_assert(VISE_ABI_MAJOR == 1, "VISE_ABI_MAJOR");
+_Static_assert(VISE_ABI_MINOR >= 11, "VISE_ABI_MINOR");
 _Static_assert(sizeof(vise_status_t) == 4, "sizeof(vise_status_t)");
 _Static_assert(VISE_OK == 0, "VISE_OK");
 _Static_assert(VISE_ERR_INVALID_ARG == 1, "VISE_ERR_INVALID_ARG");
@@ -28,8 +29,8 @@ _Static_assert(VISE_LOG_INFO == 2, "VISE_LOG_INFO");
 _Static_assert(VISE_LOG_WARN == 3, "VISE_LOG_WARN");
 _Static_assert(VISE_LOG_ERROR == 4, "VISE_LOG_ERROR");
 
-/* Structs. The host table only grows: Autoport requires its ABI 1.0 prefix and reads each later
- * field only when the host's minor and size cover it. */
+/* Structs. The host table only grows: Autoport requires ABI 1.11 and a table at least as long as
+ * its own declaration. */
 _Static_assert(sizeof(vise_str_view_t) == 16, "sizeof(vise_str_view_t)");
 _Static_assert(offsetof(vise_str_view_t, data) == 0, "offsetof(vise_str_view_t, data)");
 _Static_assert(offsetof(vise_str_view_t, len) == 8, "offsetof(vise_str_view_t, len)");

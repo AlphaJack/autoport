@@ -2,19 +2,17 @@
 //! `sdk/include/vise.h` (VISE 1.3.0, ABI 1.11, MIT): the entry point's two structs, logging,
 //! capability queries, the matched game image (ABI 1.2) and function hooks (ABI 1.6).
 //!
-//! Later ABI minors only append fields to [`HostApiV1`], so a plugin that declares minor 0 and
-//! requires only the ABI 1.0 prefix loads on every 1.x host (`docs/abi.md`, "Versioning"); each
-//! later field is called only when the host's minor and table size both cover it. Nothing here
-//! depends on PengVIn or on Windows; the plugin's exports live in the plugin crate.
+//! The plugin declares ABI 1.11, that of VISE 1.3.0 (`MIN_VISE`), and takes a host of that minor or
+//! later whose table is at least as long as [`HostApiV1`] (`docs/abi.md`, "Versioning"). Nothing
+//! here depends on PengVIn or on Windows; the plugin's exports live in the plugin crate.
 
 use std::ffi::c_void;
 use std::marker::PhantomData;
-use std::mem::offset_of;
 
 /// `VISE_ABI_MAJOR`: must match the host's.
 pub const ABI_MAJOR: u16 = 1;
-/// The minor the plugin declares: 1.0, the prefix it requires. Later fields are checked one by one.
-pub const ABI_MINOR: u16 = 0;
+/// The minor the plugin declares and requires: VISE 1.3.0's.
+pub const ABI_MINOR: u16 = 11;
 
 /// `vise_status_t`.
 pub type Status = i32;
@@ -91,11 +89,6 @@ pub type UiFn = unsafe extern "C" fn(user: *mut c_void);
 /// A host function Autoport does not call: only its place in the table matters.
 pub type Unused = Option<unsafe extern "C" fn()>;
 
-/// The minor that appended `target_image` to the host table.
-pub const MINOR_TARGET_IMAGE: u16 = 2;
-/// The minor that appended `register_hook` and `unregister_hook`.
-pub const MINOR_HOOKS: u16 = 6;
-
 /// `VISE_HOOK_MAX_EXPECTED_BYTES`.
 pub const HOOK_MAX_EXPECTED_BYTES: usize = 32;
 
@@ -120,11 +113,8 @@ pub struct HookDescV1 {
     pub reserved: u32,
 }
 
-/// `vise_host_api_v1` as of ABI 1.11.
-///
-/// Only the ABI 1.0 prefix is required: each later field is read when the host's minor and size
-/// cover it ([`Host`]), never through a reference to the whole table, which an older host's is
-/// shorter than.
+/// `vise_host_api_v1` as of ABI 1.11, up to the last field Autoport reads past; a host's table may
+/// be longer.
 #[repr(C)]
 #[derive(Debug)]
 pub struct HostApiV1 {
@@ -184,9 +174,6 @@ pub struct HostApiV1 {
     pub read_log: Unused,
 }
 
-/// The bytes of the ABI 1.0 prefix every host has.
-pub const HOST_V1_0_SIZE: usize = offset_of!(HostApiV1, unregister_ui) + size_of::<usize>();
-
 /// `vise_plugin_info_v1`. The views must stay valid while the module is loaded: use literals.
 #[repr(C)]
 #[derive(Debug)]
@@ -211,19 +198,10 @@ pub struct TargetImageInfoV1 {
     pub build: StrView,
 }
 
-/// `vise_host_compatible` for this crate's required prefix: same major, and a table at least as
-/// long as the ABI 1.0 fields.
-#[must_use]
-pub const fn host_compatible(size: u32, abi_major: u16) -> bool {
-    abi_major == ABI_MAJOR && size as usize >= HOST_V1_0_SIZE
-}
-
 /// A checked host table.
 #[derive(Clone, Copy, Debug)]
 pub struct Host<'a> {
     table: *const HostApiV1,
-    size: usize,
-    minor: u16,
     ctx: *mut c_void,
     lives: PhantomData<&'a HostApiV1>,
 }
@@ -239,8 +217,8 @@ impl Host<'_> {
         if ptr.is_null() {
             return None;
         }
-        // SAFETY: non-null and valid per the caller; the ABI 1.0 header fields are read one by
-        // one, before the size says how much more there is.
+        // SAFETY: non-null and valid per the caller; the header fields are read one by one, before
+        // the size says how much more there is.
         let (size, major, minor, ctx) = unsafe {
             (
                 (&raw const (*ptr).size).read(),
@@ -249,30 +227,19 @@ impl Host<'_> {
                 (&raw const (*ptr).ctx).read(),
             )
         };
-        host_compatible(size, major).then_some(Self {
+        // `vise_host_compatible`: same major, a minor and a table at least ours
+        let compatible =
+            major == ABI_MAJOR && minor >= ABI_MINOR && size as usize >= size_of::<HostApiV1>();
+        compatible.then_some(Self {
             table: ptr,
-            size: size as usize,
-            minor,
             ctx,
             lives: PhantomData,
         })
     }
 
-    /// The host's minor.
-    #[must_use]
-    pub const fn minor(&self) -> u16 {
-        self.minor
-    }
-
-    /// Whether the host's table has the field at `offset`, appended in ABI 1.`minor`: its minor is
-    /// at least that and its size covers the field (`docs/abi.md`, "Versioning").
-    const fn covers(&self, minor: u16, offset: usize) -> bool {
-        self.minor >= minor && self.size >= offset + size_of::<usize>()
-    }
-
     /// One line in `vise.log`.
     pub fn log(&self, level: LogLevel, message: &str) {
-        // SAFETY: in the ABI 1.0 prefix, which a compatible host has.
+        // SAFETY: a compatible host's table covers the field.
         let log = unsafe { (&raw const (*self.table).log).read() };
         // SAFETY: a compatible host's `log` is valid with its own `ctx`; the view lives for the call.
         unsafe { log(self.ctx, level, StrView::new(message)) }
@@ -288,7 +255,7 @@ impl Host<'_> {
     /// `f` must be safe to call with `user` from VISE's tick thread until the plugin's shutdown.
     pub unsafe fn register_tick(&self, f: TickFn, user: *mut c_void) -> Result<Handle, Status> {
         let mut handle = Handle::default();
-        // SAFETY: in the ABI 1.0 prefix, which a compatible host has.
+        // SAFETY: a compatible host's table covers the field.
         let register = unsafe { (&raw const (*self.table).register_tick).read() };
         // SAFETY: as in `log`; `handle` outlives the call; the caller vouches for `f` and `user`.
         let status = unsafe { register(self.ctx, f, user, &raw mut handle) };
@@ -303,7 +270,7 @@ impl Host<'_> {
     #[must_use]
     pub fn has(&self, name: &str) -> bool {
         let mut present = 0;
-        // SAFETY: in the ABI 1.0 prefix, which a compatible host has.
+        // SAFETY: a compatible host's table covers the field.
         let query = unsafe { (&raw const (*self.table).query_capability).read() };
         // SAFETY: as in `log`; `present` outlives the call.
         let status = unsafe { query(self.ctx, StrView::new(name), &raw mut present) };
@@ -313,14 +280,10 @@ impl Host<'_> {
     /// The game image the host matched (ABI 1.2). Its `build` view lives as long as the host.
     ///
     /// # Errors
-    /// [`ERR_NOT_SUPPORTED`] from a host older than ABI 1.2, else the host's status
+    /// [`ERR_NOT_SUPPORTED`] when the host's table has no function there, else the host's status
     /// ([`ERR_UNAVAILABLE`]: no image matched).
     pub fn target_image(&self) -> Result<TargetImageInfoV1, Status> {
-        if !self.covers(MINOR_TARGET_IMAGE, offset_of!(HostApiV1, target_image)) {
-            return Err(ERR_NOT_SUPPORTED);
-        }
-        // SAFETY: the table covers the field (checked above); read through the raw pointer, with
-        // no reference to the rest of it.
+        // SAFETY: a compatible host's table covers the field.
         let f =
             unsafe { (&raw const (*self.table).target_image).read() }.ok_or(ERR_NOT_SUPPORTED)?;
         let mut info = TargetImageInfoV1 {
@@ -343,8 +306,8 @@ impl Host<'_> {
     /// The handle, or why not.
     ///
     /// # Errors
-    /// [`ERR_NOT_SUPPORTED`] from a host older than ABI 1.6, [`ERR_INVALID_ARG`] for too many
-    /// expected bytes, else the host's status.
+    /// [`ERR_NOT_SUPPORTED`] when the host's table has no function there, [`ERR_INVALID_ARG`] for
+    /// too many expected bytes, else the host's status.
     ///
     /// # Safety
     /// `detour` is a function with the game function's exact signature and calling convention,
@@ -357,9 +320,6 @@ impl Host<'_> {
         original: *mut *mut c_void,
         expected: &[u8],
     ) -> Result<Handle, Status> {
-        if !self.covers(MINOR_HOOKS, offset_of!(HostApiV1, register_hook)) {
-            return Err(ERR_NOT_SUPPORTED);
-        }
         // SAFETY: as in `target_image`.
         let f =
             unsafe { (&raw const (*self.table).register_hook).read() }.ok_or(ERR_NOT_SUPPORTED)?;
@@ -394,12 +354,9 @@ impl Host<'_> {
     /// Removes a hook [`Host::register_hook`] made (ABI 1.6).
     ///
     /// # Errors
-    /// [`ERR_NOT_SUPPORTED`] from a host older than ABI 1.6, else the host's status
+    /// [`ERR_NOT_SUPPORTED`] when the host's table has no function there, else the host's status
     /// ([`ERR_UNAVAILABLE`]: the hook stays, and so does the handle).
     pub fn unregister_hook(&self, handle: Handle) -> Result<(), Status> {
-        if !self.covers(MINOR_HOOKS, offset_of!(HostApiV1, unregister_hook)) {
-            return Err(ERR_NOT_SUPPORTED);
-        }
         // SAFETY: as in `target_image`.
         let f = unsafe { (&raw const (*self.table).unregister_hook).read() }
             .ok_or(ERR_NOT_SUPPORTED)?;
@@ -497,7 +454,7 @@ mod tests {
         HostApiV1 {
             size,
             abi_major: major,
-            abi_minor: 11,
+            abi_minor: ABI_MINOR,
             ctx: std::ptr::from_mut(seen).cast(),
             log,
             register_tick: reg_tick,
@@ -542,9 +499,9 @@ mod tests {
         assert_eq!(seen.0, vec![(LogLevel::Warn, "hi".to_owned())]);
 
         let mut other = Seen(Vec::new());
-        let short = u32::try_from(HOST_V1_0_SIZE).unwrap();
-        for (size, major) in [(short - 8, 1), (full, 2)] {
-            let t = table(&mut other, size, major);
+        for (size, major, minor) in [(full - 8, 1, 11), (full, 2, 11), (full, 1, 10)] {
+            let mut t = table(&mut other, size, major);
+            t.abi_minor = minor;
             // SAFETY: `t` lives until the end of this iteration, past the call.
             assert!(unsafe { Host::from_ptr(&raw const t) }.is_none());
         }
@@ -552,10 +509,9 @@ mod tests {
         assert!(unsafe { Host::from_ptr(std::ptr::null()) }.is_none());
     }
 
-    /// The matched image and a hook, from a host whose minor and size cover them; refused, with
-    /// nothing called, from one whose table ends before them.
+    /// The matched image and a hook, from the host's table.
     #[test]
-    fn later_fields_are_called_only_when_the_host_has_them() {
+    fn calls_the_image_and_the_hooks() {
         let mut seen = Seen(Vec::new());
         let full = u32::try_from(size_of::<HostApiV1>()).unwrap();
         let t = table(&mut seen, full, 1);
@@ -584,29 +540,5 @@ mod tests {
         );
         assert_eq!(status_name(ERR_NOT_FOUND), "not_found");
         assert_eq!(status_name(99), "unknown");
-
-        // a host of ABI 1.5: its table ends before `register_hook`
-        let mut old = Seen(Vec::new());
-        let mut t = table(
-            &mut old,
-            u32::try_from(offset_of!(HostApiV1, register_hook)).unwrap(),
-            1,
-        );
-        t.abi_minor = 5;
-        // SAFETY: `t` lives for the block.
-        let host = unsafe { Host::from_ptr(&raw const t) }.unwrap();
-        assert_eq!(host.minor(), 5);
-        assert!(host.target_image().is_ok());
-        // SAFETY: refused before the host is called.
-        let refused = unsafe { host.register_hook(1, detour, &raw mut original, &[]) };
-        assert_eq!(refused.unwrap_err(), ERR_NOT_SUPPORTED);
-        assert_eq!(host.unregister_hook(handle), Err(ERR_NOT_SUPPORTED));
-        // a long table that says ABI 1.1: no image either
-        t.size = full;
-        t.abi_minor = 1;
-        // SAFETY: `t` lives for the block.
-        let host = unsafe { Host::from_ptr(&raw const t) }.unwrap();
-        assert_eq!(host.target_image().unwrap_err(), ERR_NOT_SUPPORTED);
-        assert_eq!(old.0, []);
     }
 }
