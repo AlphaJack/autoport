@@ -70,12 +70,13 @@ pub struct Caps {
 }
 
 /// The asset folders [`Caps`] cover (top level, any case).
-pub const ASSET_DIRS: [&str; 6] = [
+pub const ASSET_DIRS: [&str; 7] = [
     "stream",
     "textures",
     "patches",
     "overrides",
     "tables",
+    crate::ir::vise_package::ENTRIES_DIR,
     crate::write::ranges::DIR,
 ];
 
@@ -857,13 +858,15 @@ fn staged_bytes(
 
 /// The register fragment staged among `files` (the cars' records, `staged`, decoded) with
 /// `fragments` (the add-ons' rows) after it, and the manifest naming it (a new one when none is
-/// staged) with the add-ons' `clones`. With no fragment at all the manifest names none.
+/// staged) with the add-ons' `clones` before the VISE packages' it carries ([`vise::with_clones`],
+/// those taken out logged). With no fragment at all the manifest names none.
 fn register_writes(
     host: &dyn Files,
     files: &[Staged],
     staged: Option<&Fragment>,
     fragments: Vec<Fragment>,
     clones: &[vise::CloneRow],
+    log: &mut Vec<String>,
 ) -> Result<Writes, RegisterError> {
     let data = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
     let at = format!("{}/{}", vise::DIR, vise::MANIFEST);
@@ -876,7 +879,9 @@ fn register_writes(
         writes.push((data, one.encode()));
         manifest = Some(vise::with_register(manifest.as_deref()).ok_or(RegisterError::Manifest)?);
     }
-    let json = vise::with_clones(manifest.as_deref(), clones).ok_or(RegisterError::Manifest)?;
+    let (json, left) =
+        vise::with_clones(manifest.as_deref(), clones).ok_or(RegisterError::Manifest)?;
+    log.extend(left);
     writes.push((at, json));
     Ok(writes)
 }
@@ -1025,11 +1030,16 @@ fn over_changed(
     }
     let rel = &base.file.rel;
     match built_over(host, files, &base.file, &all) {
-        Ok((writes, taken)) => {
+        Ok((writes, taken, clones)) => {
             own.log.push(format!(
                 "{rel}: the register built over it with {} register fragments, staged whole in place of vise-vfs's merged one",
                 all.len()
             ));
+            if clones > 0 {
+                own.log.push(format!(
+                    "{rel}: {clones} clone rows of the register from the VISE packages in the packs left out; vise-vfs's merge of them would replace the register staged whole"
+                ));
+            }
             own.taken.extend(taken);
             Ok(writes)
         }
@@ -1038,19 +1048,20 @@ fn over_changed(
                 "{rel}: vise-vfs's merged register replaces it; the register not built over it: {e}"
             ));
             let fragments: Vec<Fragment> = fragments.into_iter().chain(base.piece).collect();
-            register_writes(host, files, staged, fragments, &[])
+            register_writes(host, files, staged, fragments, &[], &mut own.log)
         }
     }
 }
 
 /// [`over_changed`]'s register built over `base` with `fragments`, and the manifest without the
-/// register: the files written, and the staged ones taken out.
+/// register: the files written, the staged ones taken out, and how many clone rows of the register
+/// went with it.
 fn built_over(
     host: &dyn Files,
     files: &[Staged],
     base: &Staged,
     fragments: &[Fragment],
-) -> Result<(Writes, Vec<String>), RegisterError> {
+) -> Result<(Writes, Vec<String>, usize), RegisterError> {
     let file = host.read(&base.src).map_err(RegisterError::Read)?;
     let (virt, body) = read_loose(&file).map_err(RegisterError::Loose)?;
     let decoded = usize::try_from(virt)
@@ -1068,13 +1079,16 @@ fn built_over(
     if files.iter().any(|f| f.rel == data) {
         taken.push(data);
     }
+    let mut clones = 0;
     if let Some(manifest) = staged_bytes(host, files, &at)? {
-        match vise::without_register(&manifest) {
+        let (rest, register_rows) = vise::without_register(&manifest);
+        clones = register_rows;
+        match rest {
             Some(json) => writes.push((at, json)),
             None => taken.push(at),
         }
     }
-    Ok((writes, taken))
+    Ok((writes, taken, clones))
 }
 
 /// The catalogue rows of the add-ons `vehicles` among `files`, over the game's `stock`.
@@ -1130,7 +1144,7 @@ fn rows(
                 Some(over_changed(host, files, base, fragments, &mut own))
             }
             None => (!fragments.is_empty() || !clones.is_empty())
-                .then(|| register_writes(host, files, staged, fragments, &clones)),
+                .then(|| register_writes(host, files, staged, fragments, &clones, &mut own.log)),
         };
         (built, writes)
     };

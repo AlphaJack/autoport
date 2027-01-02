@@ -352,6 +352,8 @@ pub struct NewCars<'a> {
     pub s21: Vec<&'a Component>,
     pub staged: Option<&'a Component>,
     pub independent: Vec<&'a Component>,
+    /// The VISE packages in the packs with rows of the shared tables or stock entries.
+    pub nested: Vec<&'a Component>,
 }
 
 /// What the new cars' shared tables are made from, to tell whether their cache is current: the
@@ -368,6 +370,7 @@ pub(crate) fn shared_inputs(
         s21,
         staged,
         independent,
+        nested,
     } = cars;
     let mut inputs = format!(
         "{}added {}\n",
@@ -391,6 +394,9 @@ pub(crate) fn shared_inputs(
         paths
     });
     inputs.push_str(&file_stamps(fs, own));
+    for c in nested {
+        inputs.push_str(&file_stamps(fs, crate::files::files_under(fs, &c.path)));
+    }
     inputs
 }
 

@@ -451,7 +451,8 @@ pub(super) fn hazey_sound_replace(host: &Memory, game: &Path) {
 
 /// A VISE package in a pack (`packages/<id>/`, as Hazey Car Loader 2.0 copies it): its stream
 /// file and its byte range of `levels.rpf`, a whole game file in `overrides/`, its patches with
-/// their preset; its rows, its scripts' assets, its script and its plugin set aside.
+/// their preset, its clone of the walk list and its stock entry under a new key; its scripts'
+/// assets, its script and its plugin set aside.
 pub(super) fn vise_package(host: &Memory, game: &Path) {
     let runs = patches(host, game, (LEVELS, MODEL), &[(5, 0x66)]);
     let p = &runs[0];
@@ -479,8 +480,14 @@ pub(super) fn vise_package(host: &Memory, game: &Path) {
             ("overrides/common/data/version.txt", b"vp".to_vec()),
             ("patches/tune/handling.vpatch.json", patch.as_bytes().to_vec()),
             ("patches/tune/preset.json", br#"{"schema":"vise.xml_preset.v1"}"#.to_vec()),
-            ("tables/tables.json", br#"{"schema":"vise.table_merge.v1","vehicles":["vp"]}"#.to_vec()),
-            ("entries/entries.json", br#"{"schema":"vise.stock_entries.v1","entries":[]}"#.to_vec()),
+            (
+                "tables/tables.json",
+                br#"{"schema":"vise.table_merge.v1","clone":[{"table":"walk","from":"akane","as":"vp"}]}"#.to_vec(),
+            ),
+            (
+                "entries/entries.json",
+                br#"{"schema":"vise.stock_entries.v1","entries":[{"key":"0x00000000000000b1","ext":"zmt","from":"0x00000000000000b2","file":"levels.rpf"}]}"#.to_vec(),
+            ),
             ("assets/icon.png", b"PNG".to_vec()),
             ("scripts/main.luau", b"-- entry\n".to_vec()),
             ("plugins/vp.asi", b"MZ".to_vec()),

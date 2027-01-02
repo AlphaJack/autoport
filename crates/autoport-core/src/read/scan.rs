@@ -165,7 +165,12 @@ pub fn scan_with(
     for dir in &s21_dirs {
         read_s21(fs, &mut pack, dir);
     }
-    read_s21_shared(&mut pack, &files, &s21_dirs);
+    // a VISE package's data files are its own, whatever their names
+    let unowned: Vec<PathBuf> = (files.iter())
+        .filter(|f| !vise_package::owns(&packages, f))
+        .cloned()
+        .collect();
+    read_s21_shared(&mut pack, &unowned, &s21_dirs);
 
     let mut stream_roots = forge.clone();
     let mut carloaders = BTreeSet::new();
@@ -274,10 +279,6 @@ pub fn scan_with(
     for c in carloaders {
         read_carloader(fs, &mut pack, &c);
     }
-    let unowned: Vec<PathBuf> = (files.iter())
-        .filter(|f| !vise_package::owns(&packages, f))
-        .cloned()
-        .collect();
     read_loose(fs, &mut pack, &unowned, &s21_dirs);
     vise_package::read(fs, &mut pack, &packages);
     read_before_after(fs, &mut pack, &files, &scripts);

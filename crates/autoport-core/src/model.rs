@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::ir::engine::EngineSound;
 use crate::ir::forge_update::ForgeUpdate;
+use crate::ir::vise_package::Package;
 use crate::ir::{ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
@@ -77,6 +78,9 @@ pub struct Component {
     pub update: Option<ForgeUpdate>,
     /// The folder of the models of the update paired with it, read over its own.
     pub updated: Option<PathBuf>,
+    /// A VISE package's rows of the shared tables and stock entries under new keys (its `tables/`
+    /// and `entries/`), decoded when scanned (`read/scan/vise_package.rs`), when it has any.
+    pub vise: Option<Arc<Package>>,
 }
 
 /// A whole game file a pack serves through vise-vfs's loose mount (`mods/<path>`, Autoport's
@@ -200,6 +204,7 @@ impl Component {
             engine: None,
             update: None,
             updated: None,
+            vise: None,
         }
     }
 }
@@ -228,9 +233,6 @@ pub enum Skipped {
     /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or
     /// `data/.vise_cache/`, or in a folder named `patches` or `.disabled`.
     MountedFile,
-    /// A file of a VISE package's `tables/` or `entries/` (a pack's `packages/<id>/`): rows vise-vfs
-    /// merges into the shared tables, and stock entries it serves under new keys.
-    PackageRows,
     /// A file of a VISE package's `assets/`, which only its own scripts load.
     PackageAssets,
     /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder

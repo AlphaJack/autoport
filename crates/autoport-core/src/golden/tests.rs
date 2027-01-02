@@ -120,6 +120,7 @@ golden! {
     opensix_lite_lines: Cars, ranges::opensix_lite_lines;
     opensix_fix: Cars, ranges::opensix_fix;
     vise_package: Cars, ranges::vise_package;
+    vise_package_rows: S21, s21::package_rows;
     tables_two_cars: Cars, ranges::two_cars;
     mixed: Cars, several;
 }

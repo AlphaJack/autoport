@@ -881,10 +881,34 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
 - `overrides/<mount>/<path>`: whole game files, staged at the same place in Autoport's package.
 - `patches/` (`.vpatch.json`, `preset.json`): staged whole in `patches/<pack>/`, where vise-vfs reads
   them (to four folders deep) as from the pack's own package; their `priority` and `id` order them.
-- `tables/` (`tables.json`: rows vise-vfs merges into the shared tables) and `entries/`
-  (`entries.json`: stock entries under new keys): left out, logged. Autoport hands vise-vfs one
-  `tables/tables.json` of its own, so a package's rows would have to go through its shared tables
-  (their register fragment, `S21PSIN1` parts and `S21DIFF1` diffs are the s21 formats it reads).
+- `tables/tables.json` (`vise.table_merge.v1`) and `entries/entries.json` (`vise.stock_entries.v1`),
+  read as VISE 1.2.6's vise-vfs reads them (`read/formats/vise_rows.rs`, `src/table_merge.hpp`,
+  `src/stock_entries.hpp`): a manifest that does not parse, is past 1 MiB, has a key it does not
+  know, a path it does not take (empty, absolute, `.` or `..` segment, past 250 bytes, `:*?"<>|`),
+  a list past 256 items or a value out of its limits is left out whole; a data file missing, past
+  64 MiB or that does not decode, alone; logged. Autoport writes one VISE package, so it merges the
+  packages' rows into its own `tables/` and `entries/` as vise-vfs merges packages
+  (`ir/vise_package.rs`), in VISE's package order `(load_order, id)` (their `vise.mod.json`), after
+  the packs' own cars, when the game folder is known:
+  - `register` (an `S21REG01` fragment), `vehicles` and `parts` go on a car of no name, merged with
+    the other cars' rows: one register fragment, the names joined, each list's parts joined (the
+    same part once), handed to vise-vfs or merged by Autoport as any car's
+    ([`tables/`](#the-vise-package-autoport-writes)).
+  - `diffs` of stock entries: checked against the game as vise-vfs checks them (the entry there,
+    of the type `ext` names, the stock bytes the diff was made for); one that fails is left out.
+    Two diffs of one entry are joined into one, applied in package then manifest order, so the
+    later wins where both change a byte; one naming another archive for the entry than the first,
+    or made over other stock bytes, is left out. A diff of a shared table (`entry` a table's name
+    or key) is left out: Autoport merges the tables' rows itself. An entry another car of the packs
+    already changes keeps that car's (logged).
+  - `clone` rows: carried into Autoport's manifest. Of two clones of one name into one table the
+    earlier package's is kept; a clone of the register into the name of one of Autoport's add-ons
+    (cloned first) is left out, as is one past 256 clones. A clone of a table Autoport stages whole
+    (the register patched or built over a pack's catalogue, the walk list patched) is left out:
+    vise-vfs's merge of that table would replace Autoport's copy. A `set` number past 32 bits
+    leaves its clone out.
+  - `entries`: joined into Autoport's `entries/entries.json`; of one key the earlier package's is
+    kept, and those past 256 are left out.
 
 ### Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)
 
