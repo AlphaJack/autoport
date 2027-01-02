@@ -33,9 +33,22 @@ local replacements = {}
 for _, a in ADDONS do
     addon[a.id] = true
 end
+-- One row per replaced car, naming every pack that changes it, in load order.
+local by_car: { [string]: { id: string, about: string, pack: string } } = {}
 for _, r in REPLACED do
-    if not addon[r.id] then
-        table.insert(replacements, r)
+    if addon[r.id] then
+        continue
+    end
+    local car = by_car[r.id]
+    if car == nil then
+        car = { id = r.id, about = r.about, pack = r.pack }
+        by_car[r.id] = car
+        table.insert(replacements, car)
+    elseif not string.find(", " .. car.pack .. ", ", ", " .. r.pack .. ", ", 1, true) then
+        car.pack ..= ", " .. r.pack
+        if car.about ~= r.about then
+            car.about ..= ", " .. r.about
+        end
     end
 end
 if #ADDONS > 0 then
