@@ -14,24 +14,10 @@
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: dials, vehicleinfo
 [info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 11 files in 1 packages; unchanged false, disabled false, linked 11, copied 0
+[info +0.00s] package: 11 files in autoport, autoport-hazey-m2; removed 0, disabled [], linked 11, copied 0
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of hazey-m2
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"11 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	08f35210cdb53e7638e9ff7a1bb2fde46ba955fce3c4c12e0e660a1c9be374eb
-    tables/diffs/0-eefb18218a97912c.s21diff	42	0
-    tables/register.s21reg	56	0
-    tables/tables.json	268	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft	32	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft.like	19	0
-    stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt	28	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs	17	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -49,12 +35,6 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3958 08f35210cdb53e7638e9ff7a1bb2fde46ba955fce3c4c12e0e660a1c9be374eb
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
-    0x4a547df2f049a617
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
-    a29708d2eab9012b
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
 packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 c88e766dc2ee753626d330dbd0bac32d17d840a69a59db3ec83c304dda442106
 packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
 packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
@@ -74,12 +54,28 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 193 1724426571dc5c09caff8191abd629858935cf74aeb430a54b02432e6420624f
+packages/autoport/vise.mod.json 192 18c5e7a55ec7aae0b4364cc730231c177cd889da0e14ca359f93da2ef6733ca3
     {
-      "description": "11 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "7 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport-hazey-m2/vise.mod.json 187 bd00ce205cc54b3cfa0c43917e29d44c35d896f66d4d762ce899eea60c91317c
+    {
+      "description": "4 files of the car pack hazey-m2, converted by Autoport",
+      "id": "autoport-hazey-m2",
+      "load_order": 1,
+      "name": "hazey-m2 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -100,6 +96,8 @@ packages/autoport/vise.mod.json 193 1724426571dc5c09caff8191abd629858935cf74aeb4
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-hazey-m2: removed; Autoport writes its packages anew at every start
 [info +0.00s] hazey-m2 / bcps: s21 car built earlier (3 files)
 [info +0.00s] bcps: own sound in the game's audio (bcps.hzsound): left out; vise-vfs cannot serve its change of the sound bank audio.rpf/de8310e0faed9848/9124a963b14db5e8 (29 -> 53 bytes), and without it its 1 sound object(s) and 1 sound record(s) would play recordings the game does not have; its donor's engine sound plays
 [info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
@@ -115,24 +113,10 @@ packages/autoport/vise.mod.json 193 1724426571dc5c09caff8191abd629858935cf74aeb4
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: dials, vehicleinfo
 [info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 11 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 11 files in autoport, autoport-hazey-m2; removed 2, disabled [], linked 11, copied 0
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of hazey-m2
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"11 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	08f35210cdb53e7638e9ff7a1bb2fde46ba955fce3c4c12e0e660a1c9be374eb
-    tables/diffs/0-eefb18218a97912c.s21diff	42	0
-    tables/register.s21reg	56	0
-    tables/tables.json	268	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft	32	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft.like	19	0
-    stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt	28	0
-    stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs	17	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -150,12 +134,6 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3958 08f35210cdb53e7638e9ff7a1bb2fde46ba955fce3c4c12e0e660a1c9be374eb
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
-    0x4a547df2f049a617
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
-    a29708d2eab9012b
-packages/autoport/stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
 packages/autoport/tables/diffs/0-eefb18218a97912c.s21diff 42 c88e766dc2ee753626d330dbd0bac32d17d840a69a59db3ec83c304dda442106
 packages/autoport/tables/register.s21reg 56 9a579ba72afe675102ca32c3797b66e644184371b3dffee6920211db21f27dc2
 packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9179ec082df6893f5c0b4643ad
@@ -175,12 +153,28 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 193 1724426571dc5c09caff8191abd629858935cf74aeb430a54b02432e6420624f
+packages/autoport/vise.mod.json 192 18c5e7a55ec7aae0b4364cc730231c177cd889da0e14ca359f93da2ef6733ca3
     {
-      "description": "11 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "7 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft 32 4bb06f8e4e3a7715d201d573d0aa423762e55dabd61a2c02278fa56cc6d294e0
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft.like 19 da3804f4c62176705e9728ba007c773b8d46c31f343c723a53100b39751d01a4
+    0x4a547df2f049a617
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_hi.zft.needs 17 74de0084d99b623bc1b657bed760878615c746a70fcd198aae2cb5043d2b50c5
+    a29708d2eab9012b
+packages/autoport-hazey-m2/stream/hazey_m2_5261c189/addon/bcps_vehicleinfo.zmt 28 9dfe823d64c00bfc9a173ab80524f0f266a33584450f791144ec71b007f59586
+packages/autoport-hazey-m2/vise.mod.json 187 bd00ce205cc54b3cfa0c43917e29d44c35d896f66d4d762ce899eea60c91317c
+    {
+      "description": "4 files of the car pack hazey-m2, converted by Autoport",
+      "id": "autoport-hazey-m2",
+      "load_order": 1,
+      "name": "hazey-m2 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
