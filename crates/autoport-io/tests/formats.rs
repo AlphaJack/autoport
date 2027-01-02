@@ -773,8 +773,13 @@ fn every_layout_end_to_end() {
     );
     let vise = w.dir.join("vise").join("packages");
     fs::create_dir_all(&vise).unwrap();
-    package::write(&Disk, &vise, &staged, None, None).unwrap();
-    assert!(vise.join("autoport").join("vise.mod.json").is_file());
+    let written = package::write(&Disk, &vise, &staged, None, &package::Packs::default()).unwrap();
+    // the packs' packages: stream and textures are theirs, so there is no shared one
+    assert!(written.packages[0].starts_with("autoport-"));
+    for id in &written.packages {
+        assert!(id.starts_with("autoport-"), "{id}");
+        assert!(vise.join(id).join("vise.mod.json").is_file());
+    }
 
     // cars-metadata.json: the stock cars replaced, once each.
     let doc: serde_json::Value =

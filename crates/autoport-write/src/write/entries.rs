@@ -143,6 +143,7 @@ mod tests {
         Staged {
             src: rel.into(),
             rel: rel.to_owned(),
+            pack: None,
         }
     }
 

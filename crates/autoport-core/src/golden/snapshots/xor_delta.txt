@@ -13,17 +13,21 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-saveiro, autoport-trailblazer; removed 0, disabled [], linked 4, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/21317d84eb4e7ba8.bin	22	0
-    ranges/9c260b772e44c781.bin	22	0
-    ranges/ranges.json	413	0
-packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
-packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
-packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-saveiro/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
+packages/autoport-saveiro/ranges/ranges.json 260 40db28dd32af9a505a727290f1801530ee2f932bf83e916eaf75e2fe1eb0000a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -32,7 +36,24 @@ packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f
           "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
           "file": "levels.rpf",
           "offset": "0x2000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-saveiro/vise.mod.json 184 829b068cf53158999eff88146cdc87cf518e429e440a71d250f9c6bd8fd8f37a
+    {
+      "description": "2 files of the car pack saveiro, converted by Autoport",
+      "id": "autoport-saveiro",
+      "load_order": 1,
+      "name": "saveiro (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-trailblazer/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
+packages/autoport-trailblazer/ranges/ranges.json 260 d2ff2ce4aef0c2ec57b7b94756113cd072a5cf358b424070e18a41e0e05b05b8
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "9c260b772e44c781.bin",
           "expect_sha256": "6e7f5912cc148e60d61135de1081e3d799e879f628bdc698ab8d787cca9703fa",
@@ -42,13 +63,12 @@ packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-trailblazer/vise.mod.json 196 3406e0b9c217f7ba5eb9433c674c8682eeee0adb8d5ef8f324e49b8d7e527c0d
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack trailblazer, converted by Autoport",
+      "id": "autoport-trailblazer",
+      "load_order": 2,
+      "name": "trailblazer (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -60,6 +80,9 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-saveiro: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-trailblazer: removed; Autoport writes its packages anew at every start
 [info +0.00s] saveiro / Iluminacao: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] trailblazer / Perfil: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 2 pack(s)
@@ -73,17 +96,21 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       22 bytes of levels.rpf at 0x3000, checked against the stock archive (read whole once)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-saveiro, autoport-trailblazer; removed 3, disabled [], linked 4, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/21317d84eb4e7ba8.bin	22	0
-    ranges/9c260b772e44c781.bin	22	0
-    ranges/ranges.json	413	0
-packages/autoport/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
-packages/autoport/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
-packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f714aba867688888125648911f
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-saveiro/ranges/21317d84eb4e7ba8.bin 22 21317d84eb4e7ba8b4b66d928a8ca6d65283484dc5864ac848faea128910f0fb
+packages/autoport-saveiro/ranges/ranges.json 260 40db28dd32af9a505a727290f1801530ee2f932bf83e916eaf75e2fe1eb0000a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -92,7 +119,24 @@ packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f
           "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
           "file": "levels.rpf",
           "offset": "0x2000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-saveiro/vise.mod.json 184 829b068cf53158999eff88146cdc87cf518e429e440a71d250f9c6bd8fd8f37a
+    {
+      "description": "2 files of the car pack saveiro, converted by Autoport",
+      "id": "autoport-saveiro",
+      "load_order": 1,
+      "name": "saveiro (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-trailblazer/ranges/9c260b772e44c781.bin 22 9c260b772e44c781b74b53c5f687502871a4fb1536e7d67aadd8be3671f11794
+packages/autoport-trailblazer/ranges/ranges.json 260 d2ff2ce4aef0c2ec57b7b94756113cd072a5cf358b424070e18a41e0e05b05b8
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "9c260b772e44c781.bin",
           "expect_sha256": "6e7f5912cc148e60d61135de1081e3d799e879f628bdc698ab8d787cca9703fa",
@@ -102,13 +146,12 @@ packages/autoport/ranges/ranges.json 413 6fe98b75376bcdf613e2db47e3e923cc0c3d90f
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-trailblazer/vise.mod.json 196 3406e0b9c217f7ba5eb9433c674c8682eeee0adb8d5ef8f324e49b8d7e527c0d
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack trailblazer, converted by Autoport",
+      "id": "autoport-trailblazer",
+      "load_order": 2,
+      "name": "trailblazer (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

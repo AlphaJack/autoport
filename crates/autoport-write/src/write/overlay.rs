@@ -95,6 +95,8 @@ fn noted(fs: &dyn Files, file: &Path, name: &str) -> Option<Vec<Range<usize>>> {
 /// One pack's rebuilt copy of a shared file.
 struct Writer {
     name: String,
+    /// The pack, whose package the merged file goes in when it is the only one.
+    pack: String,
     file: PathBuf,
     ranges: Option<Vec<Range<usize>>>,
 }
@@ -103,11 +105,12 @@ struct Writer {
 ///
 /// `cars` are the kept components' cars with the files the package stages
 /// (`autoport_core::plan::assets::cars`), highest priority first; their rebuilt files are their
-/// assets staged under `overrides/`. The file of `files` (their [`crate::write::package::stage`])
-/// is replaced by one with all their ranges, written under `dir`. The log names the packs and any
-/// overlap; when a pack's file has no noted ranges (its size changed), only the higher priority
-/// pack's loads.
-pub fn merge(host: &dyn Host, cars: &[Car], files: &mut [Staged], dir: &Path) -> Vec<String> {
+/// assets staged under `overrides/`. One with all their ranges is written under `dir`: it replaces
+/// the file of `files` (their [`crate::write::package::stage`]) when they are of one pack, and is
+/// staged in the shared package when they are of several, which loads before the packs' packages,
+/// the first pack's keeping its own file. The log names the packs and any overlap; when a pack's file
+/// has no noted ranges (its size changed), only the higher priority pack's loads.
+pub fn merge(host: &dyn Host, cars: &[Car], files: &mut Vec<Staged>, dir: &Path) -> Vec<String> {
     let mut by_rel: BTreeMap<String, Vec<Writer>> = BTreeMap::new();
     for car in cars {
         for n in &car.assets {
@@ -127,6 +130,7 @@ pub fn merge(host: &dyn Host, cars: &[Car], files: &mut [Staged], dir: &Path) ->
             }
             writers.push(Writer {
                 name: car.from.name(),
+                pack: car.from.pack.clone(),
                 file: path.clone(),
                 ranges: noted(host, path, &n.name),
             });
@@ -152,8 +156,15 @@ pub fn merge(host: &dyn Host, cars: &[Car], files: &mut [Staged], dir: &Path) ->
                     ));
                     continue;
                 }
-                if let Some(s) = files.iter_mut().find(|s| s.rel == rel) {
+                let one = writers.iter().all(|w| w.pack == writers[0].pack);
+                if one && let Some(s) = files.iter_mut().find(|s| s.rel == rel) {
                     s.src = path;
+                } else {
+                    files.push(Staged {
+                        src: path,
+                        rel: rel.clone(),
+                        pack: None,
+                    });
                 }
                 log.push(format!("{rel}: changed by {names}; their ranges merged"));
                 log.extend(overlaps.into_iter().map(|(at, high, low)| {
@@ -355,6 +366,7 @@ mod tests {
             host.put(&file, new);
             Writer {
                 name: name.to_owned(),
+                pack: name.to_owned(),
                 file,
                 ranges: changed(Change { stock: &stock, new }),
             }
@@ -405,6 +417,10 @@ mod tests {
                 "{OVERRIDES}/{rel}: changed by a / sound, b / sound; their ranges merged"
             )]
         );
-        assert_eq!(&host.read(&files[0].src).unwrap()[..], b"Atock byteB");
+        // the first pack keeps its own file, and the merged one goes in the shared package
+        assert_eq!(files.len(), 2);
+        assert_eq!(&host.read(&files[1].src).unwrap()[..], b"Atock byteB");
+        assert_eq!(files[1].pack, None);
+        assert_eq!(&host.read(&files[0].src).unwrap()[..], b"Atock bytes");
     }
 }

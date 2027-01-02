@@ -63,7 +63,7 @@ fn sounds_rel() -> String {
     format!("{}/{}", package::OVERRIDES, audio::FILE)
 }
 
-/// What [`Session::write_package`] stages, before the package is written.
+/// What [`Session::write_package`] stages, before the packages are written.
 struct Staging {
     cars: Vec<Car>,
     files: Vec<Staged>,
@@ -73,10 +73,20 @@ struct Staging {
     sounds: Option<audio::Settings>,
     /// The cars' byte ranges of `audio.rpf` read as changes to them ([`fold`]).
     folded: Folded,
-    /// The packs' own scripts, their files staged ([`pack_script::carry`]).
-    packs: Carried,
-    /// The module playing the cars' own engine sound, when one has it.
-    engine: Option<runtime::Script>,
+    /// Each pack's Luau, by its id ([`pack_luau`]).
+    scripts: std::collections::BTreeMap<String, package::Luau>,
+}
+
+/// `cars` by their pack, in the order of each pack's first car.
+fn by_pack(cars: &[Car]) -> Vec<(String, Vec<Car>)> {
+    let mut out: Vec<(String, Vec<Car>)> = Vec::new();
+    for car in cars {
+        match out.iter_mut().find(|(p, _)| *p == car.from.pack) {
+            Some((_, cars)) => cars.push(car.clone()),
+            None => out.push((car.from.pack.clone(), vec![car.clone()])),
+        }
+    }
+    out
 }
 
 /// The kept components whose cars change a table (none built from the game's files), in load
@@ -210,11 +220,11 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     }
 }
 
-/// Files Autoport makes for the package (`made`, by their place in it), kept in the cache folder
-/// `dir` and staged in `files` ([`package::made`]).
+/// Files Autoport makes for the packages (`made`, by their pack and place), kept in the cache
+/// folder `dir` and staged in `files` ([`package::made`]).
 fn stage_made(
     host: &dyn Host,
-    made: &std::collections::BTreeMap<String, Vec<u8>>,
+    made: &package::Made,
     dir: &Path,
     files: &mut Vec<Staged>,
 ) -> io::Result<()> {
@@ -224,19 +234,20 @@ fn stage_made(
     Ok(())
 }
 
-/// The package's Luau: the menu as its entry, which first requires the cars' modules there are
-/// (`modules`, each by its path in the package), then runs the packs' own scripts when there are
-/// any.
-fn luau(menu: &str, modules: Vec<(&str, runtime::Script)>, packs: Carried) -> package::Luau {
+/// A pack's Luau: its entry requires the cars' modules there are (`modules`, each by its path in
+/// the package), then runs the pack's own scripts when it has any; `None` with none of them.
+fn pack_luau(modules: Vec<(&str, runtime::Script)>, own: Carried) -> Option<package::Luau> {
+    if modules.is_empty() && own.modules.is_empty() {
+        return None;
+    }
     let mut out = package::Luau::default();
     for (path, m) in modules {
         out.entry.push_str(&m.require);
         out.modules.push((path.to_owned(), m.text));
     }
-    out.entry.push_str(&packs.require);
-    out.modules.extend(packs.modules);
-    out.entry.push_str(menu);
-    out
+    out.entry.push_str(&own.require);
+    out.modules.extend(own.modules);
+    Some(out)
 }
 
 /// The game's vehicle catalogue, over `s21` (s21 cars' table) when given; `None`, with a log line,
@@ -331,7 +342,10 @@ impl Session {
         use autoport_write::write::ranges;
         let budget_mib = ranges::BUDGET >> text::MIB_SHIFT;
         let mut log = Vec::new();
+        // every package's, for vise-vfs's budget over them all, and each package's
         let mut entries = Vec::new();
+        let mut by_pack: std::collections::BTreeMap<Option<String>, Vec<ranges::Entry>> =
+            std::collections::BTreeMap::new();
         let mut served = Vec::new();
         let mut lines = Vec::new();
         for at in self.ranges() {
@@ -357,20 +371,23 @@ impl Session {
                 got.len(),
                 prepared.already_on_disk
             ));
-            entries.extend(got);
+            entries.extend(got.iter().cloned());
+            by_pack.entry(Some(id.clone())).or_default().extend(got);
             served.push(at);
         }
         match ranges::entries(host, game, &self.shared.serve) {
             Ok(got) if ranges::size(&entries) + ranges::size(&got) <= ranges::BUDGET => {
-                entries.extend(got);
+                by_pack.entry(None).or_default().extend(got);
             }
             Ok(_) => log.push(format!(
                 "shared tables: not as byte ranges: past vise-vfs's {budget_mib} MiB of them"
             )),
             Err(e) => log.push(format!("shared tables: not as byte ranges: {e}")),
         }
-        let (changes, staged) =
-            package::made(host, &ranges::files(&entries), &cache.join(ranges::DIR));
+        let made: package::Made = (by_pack.iter())
+            .flat_map(|(pack, e)| package::made_for(pack.as_deref(), ranges::files(e)))
+            .collect();
+        let (changes, staged) = package::made(host, &made, &cache.join(ranges::DIR));
         match host.apply(&changes) {
             Ok(_) => {
                 self.loaded.extend(served);
@@ -413,31 +430,42 @@ impl Session {
             &self.cache.join(package::NEEDS),
             &mut files,
         )?;
-        let shop = write::modshop::files(&cars);
-        stage_made(
-            host,
-            &shop,
-            &self.cache.join(write::modshop::CACHE),
-            &mut files,
-        )?;
         log.extend(write::overlay::merge(
             host,
             &cars,
             &mut files,
             &self.cache.join(write::overlay::MERGED),
         ));
-        let mut packs = pack_script::carry(host, &cars);
-        let taken: u64 = (packs.files.iter())
-            .map(|f| host.meta(&f.src).map_or(0, |m| m.len))
-            .chain(packs.modules.iter().map(|(_, t)| text::len_u64(t.len())))
-            .sum();
-        files.append(&mut packs.files);
-        log.append(&mut packs.log);
-        let engines =
-            engine_sound::engines(host, &cars, engine_sound::BUDGET.saturating_sub(taken));
-        log.extend(engines.log);
+        let mut shop = package::Made::new();
+        let mut engines = package::Made::new();
+        let mut scripts = std::collections::BTreeMap::new();
+        for (pack, own) in by_pack(&cars) {
+            shop.extend(package::made_for(Some(&pack), write::modshop::files(&own)));
+            let mut carried = pack_script::carry(host, &own);
+            let taken: u64 = (carried.files.iter())
+                .map(|f| package::size(host, f))
+                .chain((carried.modules.iter()).map(|(_, t)| text::len_u64(t.len())))
+                .sum();
+            files.append(&mut carried.files);
+            log.append(&mut carried.log);
+            let e = engine_sound::engines(host, &own, engine_sound::BUDGET.saturating_sub(taken));
+            log.extend(e.log);
+            engines.extend(package::made_for(Some(&pack), e.files));
+            let modules = [
+                (runtime::PATH, runtime::script(&own)),
+                (engine_sound::PATH, e.script),
+            ];
+            let modules = (modules.into_iter())
+                .filter_map(|(path, m)| Some((path, m?)))
+                .collect();
+            if let Some(luau) = pack_luau(modules, carried) {
+                scripts.insert(pack, luau);
+            }
+        }
+        let shop_cache = self.cache.join(write::modshop::CACHE);
+        stage_made(host, &shop, &shop_cache, &mut files)?;
         let cache = self.cache.join(engine_sound::CACHE);
-        stage_made(host, &engines.files, &cache, &mut files)?;
+        stage_made(host, &engines, &cache, &mut files)?;
         files.extend(self.shared.staged.iter().cloned());
         let own: BTreeSet<&str> = self.shared.staged.iter().map(|s| s.rel.as_str()).collect();
         let one = entries::one_each(files, &own);
@@ -448,8 +476,7 @@ impl Session {
             log,
             sounds,
             folded,
-            packs,
-            engine: engines.script,
+            scripts,
         })
     }
 
@@ -513,19 +540,24 @@ impl Session {
                 ));
             }
             files.retain(|f| f.rel != rel);
-            files.push(Staged { src, rel });
+            files.push(Staged {
+                src,
+                rel,
+                pack: None,
+            });
             log.extend(folded.laid);
             log.extend(folded.hidden);
         }
         log
     }
 
-    /// Writes the VISE package into `packages` (VISE's `packages` folder), or removes it when
-    /// nothing is left to stage. `None` when there was nothing to stage and no package to remove.
-    /// Models get `.needs` sidecars ([`package::needs`]).
+    /// Writes the VISE packages into `packages` (VISE's `packages` folder), one per pack and the
+    /// shared one, removing Autoport's packages of the start before ([`package::write`]). `None`
+    /// when there was nothing to stage and no package to remove. Models get `.needs` sidecars
+    /// ([`package::needs`]).
     ///
     /// # Errors
-    /// A disk error; the previous package then stays as it was.
+    /// A disk error.
     pub fn write_package(
         &mut self,
         host: &dyn Host,
@@ -537,10 +569,9 @@ impl Session {
             log: mut merged,
             sounds,
             folded,
-            packs,
-            engine,
+            scripts,
         } = self.stage_files(host)?;
-        if files.is_empty() && !host.exists(&packages.join(package::ID)) {
+        if files.is_empty() && package::found(host, packages).is_empty() {
             return Ok(None);
         }
         if let Some(stock) = &mut self.catalogue {
@@ -564,36 +595,54 @@ impl Session {
             addons: &self.addons(),
             replaced: &self.replaced(),
         });
-        let modules = [
-            (runtime::PATH, runtime::script(&cars)),
-            (engine_sound::PATH, engine),
-        ];
-        let modules = modules
-            .into_iter()
-            .filter_map(|(path, m)| Some((path, m?)))
-            .collect();
-        let script = luau(&menu, modules, packs);
-        match package::write(
-            host,
-            packages,
-            &files,
-            self.catalogue.as_ref(),
-            Some(&script),
-        ) {
-            // nothing of it loads: VISE Manager turned the package off
-            Ok(written) if written.disabled => {
-                self.loaded.truncate(before);
-                Ok(Some((0, written)))
+        let mut order: Vec<String> = Vec::new();
+        for at in &self.plan.kept {
+            let id = &self.packs[at.pack].id;
+            if !order.contains(id) {
+                order.push(id.clone());
             }
+        }
+        let packs = package::Packs {
+            order,
+            shared: Some(package::Luau {
+                entry: menu,
+                modules: Vec::new(),
+            }),
+            scripts,
+        };
+        match package::write(host, packages, &files, self.catalogue.as_ref(), &packs) {
             Ok(written) => {
+                self.unload_disabled(before, &packs.order, &written);
                 let left: usize = written.left_out.iter().map(|l| l.files).sum();
-                Ok(Some((files.len() - left, Written { merged, ..written })))
+                let files = files.len().saturating_sub(left);
+                Ok(Some((files, Written { merged, ..written })))
             }
             Err(e) => {
                 self.loaded.truncate(before);
                 Err(e)
             }
         }
+    }
+
+    /// Takes out of what loaded since `before` the components of the packs (`order`, their ids in
+    /// load order) whose package VISE Manager turned off ([`Written::disabled`]).
+    fn unload_disabled(&mut self, before: usize, order: &[String], written: &Written) {
+        let disabled = &written.disabled;
+        if disabled.is_empty() {
+            return;
+        }
+        let refs: Vec<&str> = order.iter().map(String::as_str).collect();
+        let off: Vec<&str> = (order.iter().zip(autoport_ir::vise::package_ids(&refs)))
+            .filter(|(_, id)| disabled.contains(id))
+            .map(|(pack, _)| pack.as_str())
+            .collect();
+        let packs = &self.packs;
+        let mut i = 0;
+        self.loaded.retain(|at| {
+            let keep = i < before || !off.contains(&packs[at.pack].id.as_str());
+            i += 1;
+            keep
+        });
     }
 
     /// The new models of what loaded, in load order, each once (`0x...` keys, whose name is not

@@ -8,15 +8,21 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 2 files in 1 packages; unchanged false, disabled false, linked 2, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-streetfighter; removed 0, disabled [], linked 2, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/834b00685a482f77.bin	70	0
-    ranges/ranges.json	259	0
-packages/autoport/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
-packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-streetfighter/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
+packages/autoport-streetfighter/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -29,13 +35,12 @@ packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport-streetfighter/vise.mod.json 202 f33146e58f69d4f63609d948a467684064548b20b65b53ff87b87821baf3e471
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack streetfighter, converted by Autoport",
+      "id": "autoport-streetfighter",
+      "load_order": 1,
+      "name": "streetfighter (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -47,6 +52,8 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-streetfighter: removed; Autoport writes its packages anew at every start
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 1 pack(s)
@@ -55,15 +62,21 @@ packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 2 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 2 files in autoport, autoport-streetfighter; removed 2, disabled [], linked 2, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"2 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    ranges/834b00685a482f77.bin	70	0
-    ranges/ranges.json	259	0
-packages/autoport/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
-packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-streetfighter/ranges/834b00685a482f77.bin 70 834b00685a482f77551f8ba624e0f69fa1efb7f377da4f039f37a48a8682e9f0
+packages/autoport-streetfighter/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975c8ff935b5e8536e419e1e5cbb
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -76,13 +89,12 @@ packages/autoport/ranges/ranges.json 259 0421d4821646ffef48fdeac20540d0d677d6975
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/vise.mod.json 192 4154cfbea7b8dd3dd75ed3da6bab355cfd0c45ad55d2db5a9a358beb66033b1f
+packages/autoport-streetfighter/vise.mod.json 202 f33146e58f69d4f63609d948a467684064548b20b65b53ff87b87821baf3e471
     {
-      "description": "2 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack streetfighter, converted by Autoport",
+      "id": "autoport-streetfighter",
+      "load_order": 1,
+      "name": "streetfighter (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

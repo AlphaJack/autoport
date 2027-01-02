@@ -9,21 +9,10 @@
 [info +0.00s]       adds: vnew
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
 [info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
-[info +0.00s] package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vcars-pack1; removed 0, disabled [], linked 8, copied 0
 [info +0.00s] stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
 [info +0.00s] add-on vnew shown None of vcars-pack1
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -41,16 +30,26 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3964 936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
+packages/autoport-vcars-pack1/vise.mod.json 196 5e1c7a6628490cb8c37e4ade336bdf3ca25ecb020d8531acfd23b429097814aa
+    {
+      "description": "4 files of the car pack vcars-pack1, converted by Autoport",
+      "id": "autoport-vcars-pack1",
+      "load_order": 1,
+      "name": "vcars-pack1 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -71,6 +70,8 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vcars-pack1: removed; Autoport writes its packages anew at every start
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
@@ -81,21 +82,10 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s]       adds: vnew
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
 [info +0.00s]       mods/gta5cars/0010-pack1/files: its plugin's copy of the pack's shared files, read in their place (of the kept packs' copies, the highest numbered)
-[info +0.00s] package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vcars-pack1; removed 2, disabled [], linked 8, copied 0
 [info +0.00s] stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
 [info +0.00s] add-on vnew shown None of vcars-pack1
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft	48	0
-    stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -113,16 +103,26 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3964 936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
-packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
+packages/autoport-vcars-pack1/stream/vcars_pack1_0207c296/gta5-pack1/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
+packages/autoport-vcars-pack1/vise.mod.json 196 5e1c7a6628490cb8c37e4ade336bdf3ca25ecb020d8531acfd23b429097814aa
+    {
+      "description": "4 files of the car pack vcars-pack1, converted by Autoport",
+      "id": "autoport-vcars-pack1",
+      "load_order": 1,
+      "name": "vcars-pack1 (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

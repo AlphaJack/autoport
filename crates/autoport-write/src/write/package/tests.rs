@@ -69,7 +69,7 @@ fn knows_the_supported_vise() {
 }
 
 #[test]
-fn writes_swaps_and_removes() {
+fn writes_each_pack_s_package_anew_and_removes_the_old() {
     let host = Memory::new();
     let car = Path::new("cars").join("celta");
     let stream = car.join("mods").join("stream");
@@ -84,20 +84,40 @@ fn writes_swaps_and_removes() {
     let files = stage(&cars(&host, &packs, &plan(&packs)));
     assert_eq!(files.len(), 2);
     assert!(files.iter().all(|f| f.rel.starts_with("stream/celta_zip_")));
+    assert!(files.iter().all(|f| f.pack.as_deref() == Some("celta.zip")));
     assert!(files.iter().any(|f| f.rel.ends_with("/addon/new.zft")));
 
     let packages = Path::new("vise").join("packages");
     host.put_dir(&packages.join("someone_else"));
-    let w = write(&host, &packages, &files, None, None).unwrap();
+    host.put_dir(&packages.join("autoportx"));
+    // a package of the start before: removed
+    host.put(
+        &packages.join("autoport-2").join("old.zft"),
+        b"o".as_slice(),
+    );
+    let w = write(&host, &packages, &files, None, &Packs::default()).unwrap();
     assert_eq!((w.linked, w.copied, w.link_error), (files.len(), 0, None));
-    let root = packages.join(ID);
+    assert_eq!(w.packages, ["autoport-celta"]);
+    assert_eq!(w.removed, [packages.join("autoport-2")]);
+    assert!(!host.exists(&packages.join("autoport-2")));
+    // nothing shared: no shared package
+    assert!(!host.exists(&packages.join(ID)));
+    let root = packages.join("autoport-celta");
     let json: serde_json::Value =
         serde_json::from_slice(&host.get(&root.join("vise.mod.json")).unwrap()).unwrap();
     assert_eq!(json["schema"], "vise.mod.v1");
-    assert_eq!(json["id"], ID);
+    assert_eq!(json["id"], "autoport-celta");
+    assert_eq!(json["load_order"], 1);
+    assert_eq!(json.get("entry"), None);
     assert_eq!(host.get(&root.join(&files[0].rel)).unwrap().len(), 1);
     // every file is a link to the pack's own file
-    let p = package(&host, Path::new("elsewhere"), &files, None, None);
+    let p = package(
+        &host,
+        Path::new("elsewhere"),
+        &files,
+        None,
+        &Packs::default(),
+    );
     assert!(
         p.changes
             .ops
@@ -105,43 +125,120 @@ fn writes_swaps_and_removes() {
             .any(|op| matches!(op, Op::Link { from, .. } if *from == files[0].src))
     );
 
-    // Nothing changed: nothing written. A file gone from the package: rebuilt.
-    assert!(
-        write(&host, &packages, &files, None, None)
-            .unwrap()
-            .unchanged
-    );
-    // a script: the package's entry and its module, and a change
-    let luau = Luau {
-        entry: "--".into(),
+    // the shared package's menu and the pack's own script, each its package's entry
+    let luau = |entry: &str| Luau {
+        entry: entry.into(),
         modules: vec![(crate::write::runtime::PATH.into(), "-- module".into())],
     };
-    assert!(
-        !write(&host, &packages, &files, None, Some(&luau))
-            .unwrap()
-            .unchanged
-    );
+    let packs = Packs {
+        order: vec!["celta.zip".into()],
+        shared: Some(Luau {
+            entry: "-- menu".into(),
+            modules: Vec::new(),
+        }),
+        scripts: BTreeMap::from([("celta.zip".to_owned(), luau("-- pack"))]),
+    };
+    let w = write(&host, &packages, &files, None, &packs).unwrap();
+    assert_eq!(w.packages, [ID, "autoport-celta"]);
+    assert_eq!(w.removed, [root.clone()]);
     assert_eq!(
         host.get(&root.join(crate::write::runtime::PATH)).unwrap(),
         b"-- module"
     );
+    assert_eq!(host.get(&root.join(spawn_menu::ENTRY)).unwrap(), b"-- pack");
+    let shared = packages.join(ID);
+    assert_eq!(
+        host.get(&shared.join(spawn_menu::ENTRY)).unwrap(),
+        b"-- menu"
+    );
     let json: serde_json::Value =
-        serde_json::from_slice(&host.get(&root.join("vise.mod.json")).unwrap()).unwrap();
-    assert_eq!(json["entry"], spawn_menu::ENTRY);
-    assert_eq!(host.get(&root.join(spawn_menu::ENTRY)).unwrap(), b"--");
-    host.apply(&Changes {
-        ops: vec![Op::Remove(root.join(&files[0].rel))],
-        undo: Vec::new(),
-    })
-    .unwrap();
-    let w = write(&host, &packages, &files, None, None).unwrap();
-    assert!(!w.unchanged && host.is_file(&root.join(&files[0].rel)));
+        serde_json::from_slice(&host.get(&shared.join("vise.mod.json")).unwrap()).unwrap();
+    assert_eq!(
+        (json["load_order"].as_u64(), json["entry"].as_str()),
+        (Some(0), Some(spawn_menu::ENTRY))
+    );
 
-    write(&host, &packages, &files[..1], None, None).unwrap();
-    assert!(!host.exists(&root.join(&files[1].rel)) || files[0].rel == files[1].rel);
-    write(&host, &packages, &[], None, None).unwrap();
+    // a file no longer staged is gone with the package of the start before
+    write(&host, &packages, &files[..1], None, &Packs::default()).unwrap();
+    assert!(!host.exists(&root.join(&files[1].rel)));
+    assert!(!host.exists(&shared));
+    write(&host, &packages, &[], None, &Packs::default()).unwrap();
     assert!(!host.exists(&root));
     assert!(host.is_dir(&packages.join("someone_else")));
+    assert!(host.is_dir(&packages.join("autoportx")));
+}
+
+/// Two packs, each in its package, in their load order; the same pack's package keeps its id.
+#[test]
+fn each_pack_in_its_package_in_load_order() {
+    let host = Memory::new();
+    let mut files = Vec::new();
+    for (pack, rel) in [
+        ("b.zip", "stream/b_1/x.zft"),
+        ("A Pack.7z", "stream/a_2/y.zft"),
+        ("b.zip", "stream/b_1/z.zft"),
+    ] {
+        let src = Path::new("src").join(rel);
+        host.put(&src, b"m".as_slice());
+        files.push(Staged {
+            src,
+            rel: rel.into(),
+            pack: Some(pack.into()),
+        });
+    }
+    let packages = Path::new("packages");
+    let packs = Packs {
+        order: vec!["A Pack.7z".into(), "b.zip".into()],
+        ..Packs::default()
+    };
+    let w = write(&host, packages, &files, None, &packs).unwrap();
+    assert_eq!(w.packages, ["autoport-a-pack", "autoport-b"]);
+    let order = |id: &str| {
+        let json: serde_json::Value =
+            serde_json::from_slice(&host.get(&packages.join(id).join("vise.mod.json")).unwrap())
+                .unwrap();
+        (
+            json["load_order"].as_u64(),
+            json["name"].as_str().map(str::to_owned),
+        )
+    };
+    assert_eq!(
+        order("autoport-a-pack"),
+        (Some(1), Some("A Pack.7z (Autoport)".into()))
+    );
+    assert_eq!(
+        order("autoport-b"),
+        (Some(2), Some("b.zip (Autoport)".into()))
+    );
+    assert!(
+        host.is_file(
+            &packages
+                .join("autoport-b")
+                .join("stream")
+                .join("b_1")
+                .join("z.zft")
+        )
+    );
+    assert!(
+        !host.exists(
+            &packages
+                .join("autoport-b")
+                .join("stream")
+                .join("a_2")
+                .join("y.zft")
+        )
+    );
+    // a pack's package VISE Manager turned off: not written, the other is
+    host.put_dir(&packages.join(DISABLED).join("autoport-b"));
+    let w = write(&host, packages, &files, None, &packs).unwrap();
+    assert_eq!(
+        (w.packages, w.disabled),
+        (
+            vec!["autoport-a-pack".to_owned()],
+            vec!["autoport-b".to_owned()]
+        )
+    );
+    assert!(!host.exists(&packages.join("autoport-b")));
 }
 
 #[test]
@@ -244,11 +341,12 @@ fn addon_sets_declared() {
         Staged {
             src: addon.join(n),
             rel: format!("stream/p_1/addon/{n}"),
+            pack: None,
         }
     })
     .collect();
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, None, None).unwrap();
+    let w = write(&host, packages, &files, None, &Packs::default()).unwrap();
     assert_eq!(w.linked, 8);
     let root = packages.join(ID);
     assert_eq!(
@@ -278,6 +376,7 @@ fn addon_catalogue_staged() {
             files.push(Staged {
                 src: addon.join(&n),
                 rel: format!("stream/p_1/addon/{n}"),
+                pack: None,
             });
         }
     }
@@ -287,10 +386,11 @@ fn addon_catalogue_staged() {
     files.push(Staged {
         src: s21.clone(),
         rel: CATALOGUE.to_owned(),
+        pack: None,
     });
     let stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    let w = write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     assert_eq!(host.get(&s21).unwrap(), b"s21");
     assert_eq!(w.addons, ["mycar"]);
     assert!(
@@ -317,11 +417,6 @@ fn addon_catalogue_staged() {
     let staged = root.join("stream").join("p_1").join("addon");
     assert!(!host.exists(&staged.join("lonely.zft")));
     assert!(host.exists(&staged.join("mycar.zft")));
-    assert!(
-        write(&host, packages, &files, Some(&stock), None)
-            .unwrap()
-            .unchanged
-    );
 }
 
 /// Without s21's table staged whole, an add-on's catalogue rows go in the register fragment
@@ -348,12 +443,14 @@ fn pack_with_catalogue(host: &Memory, catalogue: &[u8]) -> Vec<Staged> {
         files.push(Staged {
             src: src.join(&n),
             rel: format!("stream/p_1/addon/{n}"),
+            pack: None,
         });
     }
     host.put(&src.join(vise::REGISTER_FILE), catalogue);
     files.push(Staged {
         src: src.join(vise::REGISTER_FILE),
         rel: format!("stream/p_1/{}", vise::REGISTER_FILE),
+        pack: None,
     });
     files
 }
@@ -372,7 +469,7 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
     let mut game = crate::write::catalogue::Stock::synthetic(&[]);
     game.decoded = stock;
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&game), None).unwrap();
+    let w = write(&host, packages, &files, Some(&game), &Packs::default()).unwrap();
     assert_eq!(w.addons, ["mycar"]);
     assert_eq!(w.refused, Vec::<String>::new());
     let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
@@ -412,6 +509,7 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
     let mut files = vec![Staged {
         src: base.clone(),
         rel: at.clone(),
+        pack: None,
     }];
     let cars = made_up::fragment(0x44);
     let manifest =
@@ -425,6 +523,7 @@ fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
         files.push(Staged {
             src: src.join(name),
             rel: format!("tables/{name}"),
+            pack: None,
         });
     }
     let changing = |piece| Changing {
@@ -476,7 +575,7 @@ fn a_pack_s_catalogue_that_does_not_read_stays_whole() {
     let files = pack_with_catalogue(&host, b"not a resource");
     let game = crate::write::catalogue::Stock::synthetic(&[]);
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&game), None).unwrap();
+    let w = write(&host, packages, &files, Some(&game), &Packs::default()).unwrap();
     assert_eq!(w.addons, Vec::<String>::new());
     let at = format!("stream/p_1/{}", vise::REGISTER_FILE);
     assert!(
@@ -510,6 +609,7 @@ fn addon_rows_go_in_the_register_fragment() {
         files.push(Staged {
             src: src.join(&n),
             rel: format!("stream/p_1/addon/{n}"),
+            pack: None,
         });
     }
     // the cars' fragment (no blocks) and the manifest, as the shared tables stage them
@@ -520,6 +620,7 @@ fn addon_rows_go_in_the_register_fragment() {
         files.push(Staged {
             src: src.join(name),
             rel: format!("tables/{name}"),
+            pack: None,
         });
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
@@ -534,7 +635,7 @@ fn addon_rows_go_in_the_register_fragment() {
         .sets
         .insert("mycar".into(), vec![year; vise::CLONE_SETS + 1]);
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    let w = write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     assert_eq!(w.addons, ["mycar"]);
     let root = packages.join(ID);
     assert!(!host.exists(&root.join(CATALOGUE)));
@@ -565,6 +666,7 @@ fn addon_rows_are_clone_rows() {
         files.push(Staged {
             src: src.join(&n),
             rel: format!("stream/p_1/addon/{n}"),
+            pack: None,
         });
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
@@ -577,7 +679,7 @@ fn addon_rows_are_clone_rows() {
         }],
     );
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    let w = write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     assert_eq!(w.addons, ["mycar"]);
     assert!(w.catalogues.is_empty(), "{:?}", w.catalogues);
     let tables = packages.join(ID).join("tables");
@@ -603,10 +705,11 @@ fn addon_rows_are_clone_rows() {
         files.push(Staged {
             src: src.join(name),
             rel: format!("tables/{name}"),
+            pack: None,
         });
     }
     stock.staged = Some(Fragment::default());
-    write(&host, packages, &files, Some(&stock), None).unwrap();
+    write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     let fragment = host.get(&tables.join("register.s21reg")).unwrap();
     assert!(fragment.starts_with(b"S21REG01") && fragment.len() == cars.len());
     let manifest: serde_json::Value =
@@ -614,11 +717,6 @@ fn addon_rows_are_clone_rows() {
     assert_eq!(manifest["register"], "register.s21reg");
     assert_eq!(manifest["vehicles"], serde_json::json!(["s21car"]));
     assert_eq!(manifest["clone"], clone);
-    assert!(
-        write(&host, packages, &files, Some(&stock), None)
-            .unwrap()
-            .unchanged
-    );
 }
 
 #[test]
@@ -626,24 +724,32 @@ fn made_files_staged_from_the_cache() {
     let host = Memory::new();
     let dir = Path::new("cache").join("made");
     host.put(&dir.join("stale"), b"x".as_slice());
-    let files = BTreeMap::from([
-        ("ranges/ranges.json".to_owned(), b"{}".to_vec()),
-        ("stream/p_1/car.zft.needs".to_owned(), b"0a\n".to_vec()),
+    // one place in two packages: two files
+    let files = Made::from([
+        ((None, "ranges/ranges.json".to_owned()), b"{}".to_vec()),
+        (
+            (Some("p".to_owned()), "ranges/ranges.json".to_owned()),
+            b"{ }".to_vec(),
+        ),
+        (
+            (Some("p".to_owned()), "stream/p_1/car.zft.needs".to_owned()),
+            b"0a\n".to_vec(),
+        ),
     ]);
     let (changes, staged) = made(&host, &files, &dir);
     assert!(changes.ops.contains(&Op::Remove(dir.join("stale"))));
     host.apply(&changes).unwrap();
-    assert_eq!(staged.len(), 2);
+    assert_eq!(staged.len(), 3);
     assert!(
         staged
             .iter()
-            .all(|s| host.get(&s.src) == files.get(&s.rel).cloned())
+            .all(|s| host.get(&s.src) == files.get(&(s.pack.clone(), s.rel.clone())).cloned())
     );
     // the same files again: nothing to write
     assert!(made(&host, &files, &dir).0.is_empty());
     // none: every file goes
-    let (changes, staged) = made(&host, &BTreeMap::new(), &dir);
-    assert!(staged.is_empty() && changes.ops.len() == 2);
+    let (changes, staged) = made(&host, &Made::new(), &dir);
+    assert!(staged.is_empty() && changes.ops.len() == 3);
 }
 
 #[test]
@@ -660,34 +766,29 @@ fn needs_beside_each_model_of_the_pack() {
     let files = stage(&cars(&host, &packs, &p));
     let got = needs(&cars(&host, &packs, &p), &files);
     assert_eq!(got.len(), 1);
-    let (rel, text) = got.iter().next().unwrap();
+    let ((pack, rel), text) = got.iter().next().unwrap();
+    assert_eq!(pack.as_deref(), Some("comet.zip"));
     assert!(rel.ends_with("/comet7_hi.zft.needs"));
     assert_eq!(text, b"00000000000024f9\n0000000000000001\n");
 }
 
 #[test]
-fn a_failed_swap_keeps_the_old_package() {
+fn a_failed_write_is_an_error() {
     let host = Memory::new();
     let packages = Path::new("packages");
-    host.put(&Path::new("src").join("m.zft"), b"m".as_slice());
-    let files = [Staged {
-        src: Path::new("src").join("m.zft"),
-        rel: "stream/p_1/m.zft".into(),
-    }];
-    write(&host, packages, &files, None, None).unwrap();
     let gone = [Staged {
         src: Path::new("src").join("gone.zft"),
         rel: "stream/p_1/gone.zft".into(),
+        pack: None,
     }];
-    assert!(write(&host, packages, &gone, None, None).is_err());
-    assert!(host.is_file(&packages.join(ID).join(&files[0].rel)));
-    assert_eq!(host.list(packages).unwrap(), [packages.join(ID)]);
+    assert!(write(&host, packages, &gone, None, &Packs::default()).is_err());
 }
 
 fn staged(rel: &str) -> Staged {
     Staged {
         src: rel.into(),
         rel: rel.into(),
+        pack: None,
     }
 }
 
@@ -764,65 +865,78 @@ fn disabled_package_untouched() {
     let files = [Staged {
         src: "m.zft".into(),
         rel: "stream/p_1/m.zft".into(),
+        pack: None,
     }];
-    assert!(write(&host, packages, &files, None, None).unwrap().disabled);
+    let w = write(&host, packages, &files, None, &Packs::default()).unwrap();
+    assert_eq!(
+        (w.disabled, w.packages),
+        (vec![ID.to_owned()], Vec::<String>::new())
+    );
     assert!(!host.exists(&packages.join(ID)));
 }
 
+/// What would pass VISE's caps in a pack's package is left out of it; the other packs' packages
+/// are written whole.
 #[test]
-fn what_does_not_fit_goes_in_the_next_package() {
+fn what_does_not_fit_is_left_out_of_its_package_alone() {
     let host = Memory::new();
     let packages = Path::new("packages");
     let files: Vec<Staged> = [
-        "stream/a_1/x.zmt",
-        "stream/a_1/y.zmt",
-        "stream/b_2/x.zmt",
-        "stream/b_2/y.zmt",
-        "stream/c_3/z.zmt",
+        ("a", "stream/a_1/x.zmt"),
+        ("a", "stream/a_1/y.zmt"),
+        ("b", "stream/b_2/x.zft"),
+        ("b", "stream/b_2/y.zft"),
+        ("b", "stream/b_2/z.zft"),
     ]
-    .map(staged)
+    .map(|(pack, rel)| Staged {
+        pack: Some(pack.into()),
+        ..staged(rel)
+    })
     .to_vec();
     for f in &files {
         host.put(&f.src, b"m".as_slice());
     }
     let caps = Caps {
-        files: RESERVE_FILES + 3,
+        files: RESERVE_FILES + 2,
         bytes: VISE_CAPS.bytes,
         entries: 1000,
     };
-    let write_within = |files: &[Staged]| {
-        let p = packaged(&host, packages, files, None, None, caps);
-        host.apply(&p.changes).unwrap();
-        p.written
-    };
-    // b's two files would pass three in the first: in the second, the files after them still in
-    // the first
-    let w = write_within(&files);
-    assert_eq!((w.packages, w.left_out.len()), (2, 0));
-    let second = packages.join(id_of(1));
-    for (dir, rel) in [
-        (packages.join(ID), "stream/a_1/x.zmt"),
-        (packages.join(ID), "stream/c_3/z.zmt"),
-        (second.clone(), "stream/b_2/y.zmt"),
-    ] {
-        assert!(host.is_file(&dir.join(rel)), "{rel}");
-    }
-    let json: serde_json::Value =
-        serde_json::from_slice(&host.get(&second.join("vise.mod.json")).unwrap()).unwrap();
-    assert_eq!(
-        (json["id"].as_str(), json["name"].as_str()),
-        (Some("autoport-2"), Some("Autoport 2"))
+    let p = packaged(&host, packages, &files, None, &Packs::default(), caps);
+    host.apply(&p.changes).unwrap();
+    let w = p.written;
+    assert_eq!(w.packages, ["autoport-a", "autoport-b"]);
+    assert_eq!(w.left_out.len(), 1, "{:?}", w.left_out);
+    assert!(
+        host.is_file(
+            &packages
+                .join("autoport-a")
+                .join("stream")
+                .join("a_1")
+                .join("y.zmt")
+        )
     );
-    assert!(spread(w.packages).contains("autoport to autoport-2"));
-    assert!(write_within(&files).unchanged);
-    // all in one again: the second is removed
-    let w = write_within(&files[..2]);
-    assert_eq!((w.packages, host.exists(&second)), (1, false));
-    assert_eq!(spread(w.packages), "");
+    assert!(
+        host.is_file(
+            &packages
+                .join("autoport-b")
+                .join("stream")
+                .join("b_2")
+                .join("x.zft")
+        )
+    );
+    assert!(
+        !host.exists(
+            &packages
+                .join("autoport-b")
+                .join("stream")
+                .join("b_2")
+                .join("z.zft")
+        )
+    );
 }
 
-/// A pack of add-on cars spreads car by car: each car's files (models, tables, `.zbft`, `.needs`
-/// and `.like`) stay together, and the cars that do not fit go to the next package.
+/// A pack of add-on cars fits car by car: each car's files (models, tables, `.zbft`, `.needs` and
+/// `.like`) stay together, and the cars that do not fit are left out.
 #[test]
 fn a_pack_of_add_ons_splits_car_by_car() {
     let car = |stem: &str| {
@@ -848,10 +962,10 @@ fn a_pack_of_add_ons_splits_car_by_car() {
         bytes: VISE_CAPS.bytes,
         entries: 1000,
     };
-    let (bins, out) = bins(&files, caps, 0, |_| 1);
-    assert_eq!((bins.len(), out.len()), (2, 0));
-    assert!(bins[0].iter().all(|f| f.rel.contains("/aaa")));
-    assert!(bins[1].iter().all(|f| f.rel.contains("/bbb")));
+    let (kept, out) = fit(&files, caps, 0, |_| 1);
+    assert!(kept.iter().all(|f| f.rel.contains("/aaa")));
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].at, "stream/v_1/addon/bbb");
 }
 
 /// An s21 car's rows come with the shared tables: it goes in with no donor, its models staged
@@ -873,12 +987,13 @@ fn an_addon_the_shared_tables_cover_goes_in_without_a_donor() {
         files.push(Staged {
             src: addon.join(&n),
             rel: format!("stream/p_1/addon/{n}"),
+            pack: None,
         });
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[]);
     stock.covered.insert("s21car".to_owned());
     let packages = Path::new("packages");
-    let w = write(&host, packages, &files, Some(&stock), None).unwrap();
+    let w = write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     assert_eq!(
         (w.addons, w.refused),
         (vec!["s21car".to_owned()], Vec::<String>::new())
@@ -917,28 +1032,4 @@ fn a_pack_of_replacements_splits_model_by_model() {
     ] {
         assert_eq!(unit(rel), at, "{rel}");
     }
-}
-
-/// The tables go in the first package whatever their priority, so the rows written into them count
-/// against its reserve, not against a later package with none.
-#[test]
-fn tables_go_in_the_first_package() {
-    let files = [
-        staged("stream/a_1/x.zmt"),
-        staged("stream/b_2/x.zmt"),
-        staged("tables/tables.json"),
-    ];
-    let caps = Caps {
-        files: RESERVE_FILES + 2,
-        bytes: VISE_CAPS.bytes,
-        entries: 1000,
-    };
-    let (packed, out) = bins(&files, caps, 0, |_| 1);
-    assert_eq!(out, []);
-    assert!(packed[0].iter().any(|f| f.rel == "tables/tables.json"));
-    // and every package keeps a margin
-    let (margins, _) = bins(&files[..2], caps, 0, |_| {
-        VISE_CAPS.bytes - RESERVE_PATCH_BYTES
-    });
-    assert_eq!(margins.len(), 2);
 }
