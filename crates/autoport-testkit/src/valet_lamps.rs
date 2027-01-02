@@ -262,7 +262,7 @@ fn archetype_record(name: u64, extensions: &Extensions) -> Vec<u8> {
 }
 
 /// The light groups G1 (2 rows), G2 and G3 (1 row each).
-fn groups() -> Vec<u8> {
+fn preset_groups() -> Vec<u8> {
     [
         group_record(
             G1,
@@ -290,7 +290,7 @@ fn groups() -> Vec<u8> {
 }
 
 /// The lights record of presets A and B: their groups.
-fn lights() -> Vec<u8> {
+fn preset_lights() -> Vec<u8> {
     let mut lights = vec![0u8; 0x80];
     put(&mut lights, 0x20, &2u32.to_le_bytes());
     put(&mut lights, 0x24, &2u32.to_le_bytes());
@@ -302,7 +302,7 @@ fn lights() -> Vec<u8> {
 }
 
 /// The references of the root vector.
-fn refs() -> Vec<u8> {
+fn preset_refs() -> Vec<u8> {
     [
         r(Pool(6), 0),
         r(Pool(6), 0xB8),
@@ -316,7 +316,7 @@ fn refs() -> Vec<u8> {
 }
 
 /// Archetypes A (two extensions) and B (one).
-fn archetypes() -> Vec<u8> {
+fn preset_archetypes() -> Vec<u8> {
     [
         archetype_record(
             a(),
@@ -346,10 +346,10 @@ pub fn presets(light_size: usize) -> Vec<u8> {
         light_row(2.0),
     ]
     .concat();
-    let groups = groups();
-    let lights = lights();
-    let refs = refs();
-    let archetypes = archetypes();
+    let groups = preset_groups();
+    let lights = preset_lights();
+    let refs = preset_refs();
+    let archetypes = preset_archetypes();
     let mut root = vec![0u8; 0x50];
     put(&mut root, 0x18, &r(Pool(5), 0).to_le_bytes());
     put(&mut root, 0x20, &2u16.to_le_bytes());
