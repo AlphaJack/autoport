@@ -84,15 +84,17 @@ jobs:
           # one folder named as the mod's id, with what the PengVIn launcher shows: the icon, and the
           # README with its picture (pengvin-sdk docs/publish.md)
           d=autoport-$VERSION-linux-x64
-          mkdir -p autoport/assets
-          cp target/x86_64-unknown-linux-gnu/release/libautoport.so mod.toml README.md LICENSE THIRD-PARTY.txt autoport/
+          mkdir -p autoport/assets autoport/licenses
+          cp target/x86_64-unknown-linux-gnu/release/libautoport.so mod.toml README.md autoport/
+          cp LICENSE THIRD-PARTY.txt autoport/licenses/
           cp assets/icon.svg autoport/icon.svg
           cp assets/banner.webp autoport/assets/
           tar -czf "$d.tar.gz" autoport
           # the command line tool: dry runs and `autoport convert`
           c=autoport-cli-$VERSION-linux-x64
-          mkdir "$c"
-          cp cli/autoport LICENSE THIRD-PARTY.txt "$c"/
+          mkdir -p "$c/licenses"
+          cp cli/autoport "$c"/
+          cp LICENSE THIRD-PARTY.txt "$c/licenses/"
           tar -czf "$c.tar.gz" "$c"
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,13 +138,16 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           d=autoport-$VERSION-windows-x64
-          mkdir -p "$d/plugins" "$d/autoport/cars"
+          # the plugin, the cars folder with a note of what it is for, and the licences
+          mkdir -p "$d/plugins" "$d/autoport/cars" "$d/autoport/licenses"
           cp target/x86_64-pc-windows-msvc/release/autoport_vise.dll "$d/plugins/autoport.asi"
-          cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
+          touch "$d/autoport/cars/_PUT_YOUR_MOD_ARCHIVES_HERE"
+          cp LICENSE THIRD-PARTY.txt "$d/autoport/licenses/"
           (cd "$d" && 7z a -tzip "../$d.zip" plugins autoport)
           c=autoport-cli-$VERSION-windows-x64
-          mkdir "$c"
-          cp autoport.exe LICENSE THIRD-PARTY.txt "$c"/
+          mkdir -p "$c/licenses"
+          cp autoport.exe "$c"/
+          cp LICENSE THIRD-PARTY.txt "$c/licenses/"
           7z a -tzip "$c.zip" "$c"
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
