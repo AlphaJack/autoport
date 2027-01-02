@@ -52,7 +52,7 @@ pub fn script(cars: Cars<'_>) -> String {
         writeln!(out, "local {table} = {{").ok();
         for a in rows {
             // The row's description: the car's shown name, or else its pack.
-            let about = if a.shown.as_deref().is_some_and(|s| !s.trim().is_empty()) {
+            let about = if matches!(a.shown.as_deref().map(str::trim), Some(s) if !s.is_empty()) {
                 a.name()
             } else {
                 a.pack.clone()
