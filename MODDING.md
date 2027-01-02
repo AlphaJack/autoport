@@ -55,9 +55,7 @@ audi-rs6/entries/entries.json                        the donor's sheets under th
 ```
 
 The paint colours it takes from the donor need `allow_unsigned_archives = 1` in VISE's `vise-vfs.ini`
-(VISE rebuilds `common.rpf` for them). `--type s21-addon` writes the add-on as an
-[s21carloader](https://github.com/Parricidium/s21carloader) car instead (`mods/<name>/` and its
-`mods/<name>.dll`).
+(VISE rebuilds `common.rpf` for them).
 
 ## Test it
 

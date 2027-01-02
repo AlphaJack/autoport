@@ -1,29 +1,16 @@
-//! A whole s21carloader car: the folder `mods/<name>/` and its switch `mods/<name>.dll`. Ported
-//! from LCK Car Maker (`Maker.Make` in `CarCore.cs`, GPL-3.0); the files match its own.
+//! What the add-on's package takes from the game for its donor (`package`).
 //!
-//! Compared with the Bugatti Chiron Pur Sport (`bcps` over the Vitello, 1.0.2.1), made with
-//! another tool: the walk row, `handlinginfo`, `hullinfo`, `lights`, `vehicleinfostr` and the three
-//! reflection shapes are byte-identical, and so are the grafts but the models' `virt`. The rest
-//! is the pack's own work: its records are named from the donor's names (`BCPS_AMBIENT_STYLE_TUNER`
-//! for `VITELLO_AMBIENT_STYLE_TUNER`) where LCK Car Maker 0.2 writes `<name>_<old key>`, it takes
-//! another car's identity (the Thrax's name and handling; its register has the same 35 records,
-//! with 539 pointer fixes against 353), and its light list is 40 points of its own in place of
-//! the donor's 672. The switch differs only in its build stamps.
+//! The donor's class and sheets, its walk row, paint recipes and reflection shapes, and the diffs
+//! of them renamed. Ported from LCK Car Maker (`Maker.Make` in `CarCore.cs`, GPL-3.0).
 
 use std::collections::BTreeMap;
 
-use autoport_core::ir;
-use autoport_core::names::PartKind;
 use autoport_core::text::lower_alnum;
-use autoport_core::vise::valid;
-use autoport_core::write::catalogue;
 
 use super::donors::Donor;
-use super::model::Model;
-use super::register::{self, CAR, HandlingRow, Identity, Reg};
 use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
-use super::{Name, Refused, SUFFIXES, u64_at};
+use super::{Name, Refused, u64_at};
 use autoport_core::ir::Renaming;
 
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
@@ -53,16 +40,6 @@ pub(super) const fn sheet_entry(key: u64) -> Entry<'static> {
     }
 }
 
-/// The car's files, by their name in its folder.
-#[derive(Debug)]
-pub struct Car {
-    /// The short name, the folder's and the switch's.
-    pub name: String,
-    /// The class the donor was found in.
-    pub class: String,
-    pub files: BTreeMap<String, Vec<u8>>,
-}
-
 const LEVELS: &str = "levels.rpf";
 pub(super) const PACKS: &str = "packs.rpf";
 pub(super) const SHAPES: &str = "pack/core_bvh4/core_bvh4.rpf";
@@ -81,8 +58,6 @@ pub(super) const LOADED: [&str; 5] = [
     "hullinfo",
     "vehicleinfostr",
 ];
-/// `lights` may not name its car.
-const UNNAMED: &str = "lights";
 /// The walk list and its 16-byte rows (the name first).
 const WALK: (u64, u64) = (0xf657_f298_53e6_56af, 0x9cb6_b7b0_81fc_d2d2);
 const WALK_ROW: usize = 16;
@@ -91,10 +66,6 @@ const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 const PLAIN: &str = "blista2";
 /// The compact class, whose sheet s21build adds the cars to.
 pub(super) const COMPACT: &str = "vehicles_cars_compact";
-/// Graft types: model, sheet, reflection shape.
-const MODEL_TYPE: u32 = 3;
-const SHEET_TYPE: u32 = 11;
-const SHAPE_TYPE: u32 = 17;
 /// The reflection shapes' virtual bytes, the same for every four-wheeled car LCK Car Maker saw.
 pub(super) const SHAPE_VIRT: [usize; 3] = [352, 544, 208];
 const VIRTUAL: u64 = 0x5000_0000;
@@ -136,17 +107,6 @@ const CLASSES: [&str; 27] = [
     "wyman",
     "no_category",
 ];
-
-struct Graft {
-    file: &'static str,
-    archive: u64,
-    name: u64,
-    ty: u32,
-    like: u64,
-    h32: Option<u32>,
-    virt: usize,
-    path: String,
-}
 
 /// Where the game keeps the model `<donor><suffix>` of `donor`, for [`Game::get`].
 #[must_use]
@@ -432,206 +392,8 @@ pub(super) fn car_walk(g: &mut dyn Game, car: Renaming<'_>) -> Result<Option<Vec
     Ok(walk(&walk_list, car))
 }
 
-/// The add-on `car` in `class`, else the donor's class looked up.
-///
-/// The car is its name, its donor and its own s21 parts (`ir::s21::parts`), with the converted
-/// `models` by suffix (`_hi`, `_mid` and none), the light points to 1/`grain`. With a handling part of its own, its records name that row.
-///
-/// # Errors
-/// A game file can't be read, the car is no add-on over a donor, it has catalogue records of its
-/// own (written from the donor's here), or the donor or the name can't be used.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one pass of LCK Car Maker's, kept in its order"
-)]
-pub fn make(
-    g: &mut dyn Game,
-    car: &ir::Car,
-    models: &BTreeMap<String, Model>,
-    class: Option<&str>,
-    grain: u32,
-) -> Result<Car, Refused> {
-    let ir::Kind::AddOn { donor: Some(donor) } = &car.kind else {
-        return Err(Refused::NotAddOn(car.id.to_string()));
-    };
-    let (donor, name) = (donor.as_str(), car.id.as_str());
-    let renaming = Renaming { donor, name };
-    let own = ir::s21::parts(car);
-    if own.register.is_some() {
-        return Err(Refused::OwnRecords(name.to_owned()));
-    }
-    let handling = if own.parts.iter().any(|(k, _)| *k == PartKind::Handling) {
-        HandlingRow::Own
-    } else {
-        HandlingRow::Donor
-    };
-    if let Some(why) = check_name(renaming) {
-        return Err(Refused::Name(why));
-    }
-    let (class, sheet) = match class {
-        Some(c) => (c.to_owned(), class_sheet(g, c)?),
-        None => find_class(g, donor)?,
-    };
-    let folder = h64(&format!("{VEHICLES}{class}"));
-    let shapes = h64(&format!("{VEHICLES}{class}{SHAPE_FOLDER}"));
-    let mut files = BTreeMap::new();
-    let mut grafts = Vec::new();
-    let mut stock = Vec::new();
-    for k in LOADED {
-        let what = format!("{donor}/{k}");
-        stock.push((k, g.get(sheet_entry(h64(&what)), &what)?));
-    }
-    let merged = g.get(sheet_entry(MERGED), "the game's register of cars")?;
-    for s in SUFFIXES {
-        let m = models
-            .get(s)
-            .ok_or_else(|| Refused::NoModel(format!("{donor}{s}")))?;
-        let path = format!("{name}{s}.zft");
-        files.insert(path.clone(), m.renamed(renaming, s)?);
-        let own = format!("{name}{s}");
-        grafts.push(Graft {
-            file: LEVELS,
-            archive: folder,
-            name: h64(&own),
-            ty: MODEL_TYPE,
-            like: h64(&format!("{donor}{s}")),
-            h32: Some(h32(&own)),
-            virt: m.virt,
-            path,
-        });
-    }
-    let vehicleinfo = own_values(&stock[0].1, &car.catalogue.fields, &merged)?;
-    let register = Reg::new(merged)?;
-    let id = Identity::new(&vehicleinfo, &register, renaming, handling)?;
-    files.insert(format!("{name}.s21reg"), id.register.encode());
-    for (i, (k, old)) in stock.iter().enumerate() {
-        let d = if i == 0 {
-            id.info.clone()
-        } else {
-            let mut d = old.clone();
-            if swapped(&mut d, renaming) == 0 && *k != UNNAMED {
-                return Err(Refused::Unnamed(format!("{donor}/{k}")));
-            }
-            d
-        };
-        let path = format!("{k}.s21diff");
-        files.insert(path.clone(), diff(Change { old, now: &d })?);
-        let own = format!("{name}/{k}");
-        grafts.push(Graft {
-            file: PACKS,
-            archive: SHEETS,
-            name: h64(&own),
-            ty: SHEET_TYPE,
-            like: h64(&format!("{donor}/{k}")),
-            h32: Some(h32(&own)),
-            virt: d.len(),
-            path,
-        });
-    }
-    for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
-        let was = format!("{donor}{s}");
-        let rt = shape(g, donor, virt, s, shapes)?;
-        let own = h64(&format!("{name}{s}"));
-        let path = format!("rt_{own:016x}.s21diff");
-        files.insert(path.clone(), diff(Change { old: &rt, now: &rt })?);
-        grafts.push(Graft {
-            file: SHAPES,
-            archive: shapes,
-            name: own,
-            ty: SHAPE_TYPE,
-            like: h64(&was),
-            h32: None,
-            virt,
-            path,
-        });
-    }
-    let compact = class_sheet(g, COMPACT)?;
-    let into = Sheet::new(&compact)?;
-    files.insert(
-        format!("{name}.s21models"),
-        Sheet::new(&sheet)?.piece(&into, renaming, grain)?,
-    );
-    let walk = car_walk(g, renaming)?;
-    if let Some(w) = &walk {
-        files.insert(format!("{name}.s21walk"), w.clone());
-    }
-    files.insert(
-        format!("{name}.s21tints"),
-        car_tints(g, renaming, &id.renamed)?,
-    );
-    let mut kinds = vec![PartKind::Models];
-    kinds.extend(walk.is_some().then_some(PartKind::Walk));
-    kinds.push(PartKind::Tints);
-    for (kind, rows) in own.parts {
-        if let Some(bytes) = rows.s21_part() {
-            files.insert(format!("{name}.s21{kind}"), bytes);
-            kinds.push(kind);
-        }
-    }
-    files.insert(
-        "s21car.json".into(),
-        json(name, &grafts, &kinds, car.sound.as_deref()).into_bytes(),
-    );
-    Ok(Car {
-        name: name.to_owned(),
-        class,
-        files,
-    })
-}
-
-/// The donor's `vehicleinfo` `info` with the car's own catalogue values `sets` (its class from its V
-/// metadata) in its model record, by the names of the game's register `merged`.
-fn own_values(info: &[u8], sets: &[ir::CatalogueField], merged: &[u8]) -> Result<Vec<u8>, Refused> {
-    let mut out = info.to_vec();
-    if sets.is_empty() {
-        return Ok(out);
-    }
-    let at = Reg::new(info)?
-        .recs
-        .iter()
-        .find(|r| r.ty == CAR)
-        .map(|r| r.at)
-        .ok_or(register::Error::NoCar)?;
-    let row = out.get_mut(at..).ok_or(register::Error::NoCar)?;
-    catalogue::set_model(merged, sets, row).map_err(|e| Refused::Catalogue(e.into()))?;
-    Ok(out)
-}
-
-/// `s21car.json`, written as LCK Car Maker writes it, with the parts of `kinds` in their order
-/// (each in `<name>.s21<kind>`), and the stock car whose engine sound it takes, `sound` (the V
-/// mod's `audioNameHash`, `autoport_core::sound`), when it is a name.
-fn json(name: &str, grafts: &[Graft], kinds: &[PartKind], sound: Option<&str>) -> String {
-    let sound = sound
-        .filter(|s| valid(s))
-        .map_or_else(String::new, |s| format!("\n \"sound\": \"{s}\","));
-    let mut j = vec![format!("{{\n \"name\": \"{name}\",{sound}\n \"grafts\": [")];
-    for (i, x) in grafts.iter().enumerate() {
-        let comma = if i > 0 { "," } else { "" };
-        let h = x
-            .h32
-            .map_or_else(String::new, |h| format!("\"h32\": {h}, "));
-        j.push(format!(
-            "{comma}\n  {{\"file\": \"{}\", \"archive\": \"{:016x}\", \"name\": \"{:016x}\", \"ty\": {}, \"like\": \"{:016x}\", {h}\"virt\": {}, \"path\": \"{}\"}}",
-            x.file, x.archive, x.name, x.ty, x.like, x.virt, x.path
-        ));
-    }
-    j.push(format!(
-        "\n ],\n \"register\": \"{name}.s21reg\",\n \"parts\": ["
-    ));
-    for (i, kind) in kinds.iter().enumerate() {
-        let comma = if i > 0 { "," } else { "" };
-        j.push(format!(
-            "{comma}\n  {{\"kind\": \"{kind}\", \"path\": \"{name}.s21{kind}\"}}"
-        ));
-    }
-    j.push("\n ]\n}\n".to_owned());
-    j.concat()
-}
-
 #[cfg(test)]
 mod tests {
-    use autoport_core::read::formats::s21;
-
     use super::*;
 
     #[test]
@@ -725,51 +487,6 @@ mod tests {
             name: "x",
         };
         assert!(tints(list, x, &renamed).unwrap().is_none());
-    }
-
-    #[test]
-    fn json_is_lck_s() {
-        let g = [Graft {
-            file: LEVELS,
-            archive: 1,
-            name: 2,
-            ty: MODEL_TYPE,
-            like: 3,
-            h32: Some(4),
-            virt: 5,
-            path: "a.zft".into(),
-        }];
-        assert_eq!(
-            json("a", &g, &[PartKind::Models, PartKind::Tints], None),
-            "{\n \"name\": \"a\",\n \"grafts\": [\n  {\"file\": \"levels.rpf\", \"archive\": \"0000000000000001\", \"name\": \"0000000000000002\", \"ty\": 3, \"like\": \"0000000000000003\", \"h32\": 4, \"virt\": 5, \"path\": \"a.zft\"}\n ],\n \"register\": \"a.s21reg\",\n \"parts\": [\n  {\"kind\": \"models\", \"path\": \"a.s21models\"},\n  {\"kind\": \"tints\", \"path\": \"a.s21tints\"}\n ]\n}\n"
-        );
-    }
-
-    /// The V mod's sound, when it is a name; the JSON still reads.
-    #[test]
-    fn json_names_the_sound() {
-        let j = json("a", &[], &[], Some("jugular"));
-        assert!(
-            j.starts_with("{\n \"name\": \"a\",\n \"sound\": \"jugular\",\n"),
-            "{j}"
-        );
-        let car = s21::read(&j).unwrap();
-        assert_eq!(car.sound.as_deref(), Some("jugular"));
-        assert!(!json("a", &[], &[], Some("a\"b")).contains("sound"));
-    }
-
-    /// No values of its own: the donor's record as it is; values over a file that is no register
-    /// refuse the car.
-    #[test]
-    fn own_values_go_in_a_register_only() {
-        assert_eq!(own_values(b"info", &[], b"").unwrap(), b"info");
-        let class = ir::CatalogueField {
-            rows: catalogue::Rows::Model,
-            field: "vehicleClass".into(),
-            value: catalogue::Value::Enum("VC_SPORT".into()),
-        };
-        let e = own_values(b"info", &[class], b"").unwrap_err();
-        assert!(matches!(e, Refused::Register(_)), "{e}");
     }
 
     #[test]

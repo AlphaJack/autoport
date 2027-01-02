@@ -98,7 +98,7 @@ fn convert_refuses_what_it_can_t_make_before_reading_it() {
     assert_eq!(refused(&a), "an add-on needs --name or --model");
     a.name = Some("Elegy".into());
     assert_eq!(refused(&a), Refused::Name(Name::Start).to_string());
-    // a replacement and an add-on are VISE packages, named by their folder; an s21 car is not
+    // a replacement and an add-on are VISE packages, named by their folder
     for kind in [Kind::Replacement, Kind::Addon] {
         let mut a = args(&dir, kind);
         a.name = Some("myfu".into());
@@ -109,10 +109,6 @@ fn convert_refuses_what_it_can_t_make_before_reading_it() {
             refused(&a)
         );
     }
-    let mut a = args(&dir, Kind::S21Addon);
-    a.name = Some("myfu".into());
-    a.output_folder = dir.join("lib");
-    assert!(!refused(&a).starts_with("--output-folder "));
     let a = args(&dir, Kind::Replacement);
     let e = refused(&a);
     assert!(
@@ -173,7 +169,6 @@ fn the_class_is_written_for_an_add_on_only() {
     assert_eq!(left, Vec::<String>::new());
     assert_eq!(car.catalogue.fields.len(), 1);
     assert_eq!(unwritten(Kind::Addon, &car), Vec::<String>::new());
-    assert_eq!(unwritten(Kind::S21Addon, &car), Vec::<String>::new());
     let left = unwritten(Kind::Replacement, &car);
     assert!(left[0].contains("myfu: 1 catalogue fields set"), "{left:?}");
 }
