@@ -15,18 +15,22 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       in place of the Fast
 [info +0.00s]       needs data.rpf of 25024 bytes
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-fast-catalogue, autoport-fast-handling; removed 0, disabled [], linked 4, copied 0
 [info +0.00s] replaced fast by fast-catalogue
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
-    ranges/115256a1021d281f.bin	448	0
-    ranges/62da3aa184607585.bin	623	0
-    ranges/ranges.json	410	0
-packages/autoport/ranges/115256a1021d281f.bin 448 115256a1021d281f0d44d8c57b39a6e9d211d01e0680f9a44358d11fc762c4cf
-packages/autoport/ranges/62da3aa184607585.bin 623 62da3aa1846075852381b2b73e50a21967093beb933dac2fe6e43a25dc1e1088
-packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb0625b32347ad4ceebe7da5375
+packages/autoport/scripts/main.luau 3970 ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fast-catalogue/ranges/62da3aa184607585.bin 623 62da3aa1846075852381b2b73e50a21967093beb933dac2fe6e43a25dc1e1088
+packages/autoport-fast-catalogue/ranges/ranges.json 259 bcd473a0ff45496d711987b98a7b80701d4b616e2adcded4a5f0031b26691b8b
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -35,7 +39,24 @@ packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb
           "expect_sha256": "4730b6a6431bd43cf0aeade4e4c3fdc2f3e44ce8dd130f90daaf455a4a2a4b3c",
           "file": "packs.rpf",
           "offset": "0x3000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-fast-catalogue/vise.mod.json 205 511f90941546ec4117f3b53e8c941554d7180940652038846ed39b35cbe27748
+    {
+      "description": "2 files of the car pack fast-catalogue, converted by Autoport",
+      "id": "autoport-fast-catalogue",
+      "load_order": 1,
+      "name": "fast-catalogue (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fast-handling/ranges/115256a1021d281f.bin 448 115256a1021d281f0d44d8c57b39a6e9d211d01e0680f9a44358d11fc762c4cf
+packages/autoport-fast-handling/ranges/ranges.json 258 b5a1c1288971318131a110e7ecf58eccda420e61164f2329a0509c7251a97d21
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "115256a1021d281f.bin",
           "expect_sha256": "f5519051b16a2421b5a81097af72b67665c0f1040c2d36a2511adf96caacb54a",
@@ -45,13 +66,12 @@ packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3970 ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-fast-handling/vise.mod.json 202 b019ea52bb3cba97c227ca8ac505dbba4b0a159919dfbed17ff5ba341ab639eb
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack fast-handling, converted by Autoport",
+      "id": "autoport-fast-handling",
+      "load_order": 2,
+      "name": "fast-handling (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -63,6 +83,9 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-fast-catalogue: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-fast-handling: removed; Autoport writes its packages anew at every start
 [info +0.00s] tables shared by cars merged earlier
 [info +0.00s] fast-catalogue / Fast catalogue: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] fast-handling / Fast handling: 1 byte ranges in the VISE package (0 already on disk)
@@ -79,18 +102,22 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       in place of the Fast
 [info +0.00s]       needs data.rpf of 25024 bytes
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-fast-catalogue, autoport-fast-handling; removed 3, disabled [], linked 4, copied 0
 [info +0.00s] replaced fast by fast-catalogue
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
-    ranges/115256a1021d281f.bin	448	0
-    ranges/62da3aa184607585.bin	623	0
-    ranges/ranges.json	410	0
-packages/autoport/ranges/115256a1021d281f.bin 448 115256a1021d281f0d44d8c57b39a6e9d211d01e0680f9a44358d11fc762c4cf
-packages/autoport/ranges/62da3aa184607585.bin 623 62da3aa1846075852381b2b73e50a21967093beb933dac2fe6e43a25dc1e1088
-packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb0625b32347ad4ceebe7da5375
+packages/autoport/scripts/main.luau 3970 ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fast-catalogue/ranges/62da3aa184607585.bin 623 62da3aa1846075852381b2b73e50a21967093beb933dac2fe6e43a25dc1e1088
+packages/autoport-fast-catalogue/ranges/ranges.json 259 bcd473a0ff45496d711987b98a7b80701d4b616e2adcded4a5f0031b26691b8b
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -99,7 +126,24 @@ packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb
           "expect_sha256": "4730b6a6431bd43cf0aeade4e4c3fdc2f3e44ce8dd130f90daaf455a4a2a4b3c",
           "file": "packs.rpf",
           "offset": "0x3000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-fast-catalogue/vise.mod.json 205 511f90941546ec4117f3b53e8c941554d7180940652038846ed39b35cbe27748
+    {
+      "description": "2 files of the car pack fast-catalogue, converted by Autoport",
+      "id": "autoport-fast-catalogue",
+      "load_order": 1,
+      "name": "fast-catalogue (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-fast-handling/ranges/115256a1021d281f.bin 448 115256a1021d281f0d44d8c57b39a6e9d211d01e0680f9a44358d11fc762c4cf
+packages/autoport-fast-handling/ranges/ranges.json 258 b5a1c1288971318131a110e7ecf58eccda420e61164f2329a0509c7251a97d21
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "115256a1021d281f.bin",
           "expect_sha256": "f5519051b16a2421b5a81097af72b67665c0f1040c2d36a2511adf96caacb54a",
@@ -109,13 +153,12 @@ packages/autoport/ranges/ranges.json 410 c07fd5307607df3b4f10481ac62130f93d42cbb
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3970 ad8f2b0923732e0d74026ba90c38a2d3dbad89592eda59fc27cb8936ae31a2b6
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-fast-handling/vise.mod.json 202 b019ea52bb3cba97c227ca8ac505dbba4b0a159919dfbed17ff5ba341ab639eb
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack fast-handling, converted by Autoport",
+      "id": "autoport-fast-handling",
+      "load_order": 2,
+      "name": "fast-handling (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
