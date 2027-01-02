@@ -6,9 +6,10 @@
 //! independent install".
 
 use crate::files::Files;
+use crate::ir::catalogue::{Rows, Set, Value};
 use crate::ir::{Car, Format, RowSet, TableRows};
 use crate::model::{Component, Pack};
-use crate::read::independent::{self as read, Table};
+use crate::read::independent::{self as read, SEDAN, STORAGE_LAYOUT, Table};
 use crate::read::scan::independent::{ADDON, badges, boot_plugin, record_name};
 use crate::read::scan::scripts::name_of;
 use crate::write::carcopy::Game;
@@ -34,7 +35,7 @@ pub enum Error {
 
 /// The new car of OASIS's independent component `c`, with no donor: its rows of each table its
 /// folder ships whole, read against the game's tables of `game` (a table that does not read is
-/// left out, logged), and its layout when a plugin of its pack sets one ([`read::layout`]).
+/// left out, logged), and its layout when a plugin of its pack sets one ([`layout`]).
 fn car(game: &mut Game, c: &Component) -> Option<Car> {
     let id = c.adds.first()?;
     let mut car = Car::added(id, c);
@@ -63,10 +64,44 @@ fn car(game: &mut Game, c: &Component) -> Option<Car> {
             Err(e) => tracing::warn!(reason = %e, "{id}: {name}: left out"),
         }
     }
-    car.catalogue
-        .fields
-        .extend(read::layout(game.files(), c, id));
+    car.catalogue.fields.extend(layout(game.files(), c, id));
     Some(car)
+}
+
+/// The layout a boot plugin of `c`'s pack ([`boot_plugin`]) gives car `id` in the game, as a value
+/// of its own record.
+///
+/// [`SEDAN`] in [`STORAGE_LAYOUT`], when its record has none (0), as the plugin sets it. `None`
+/// when its pack ships no such plugin or the record has one.
+fn layout(fs: &dyn Files, c: &Component, id: &str) -> Option<Set> {
+    let plugin = name_of(&boot_plugin(fs, c)?);
+    let got = read::record(fs, c, id)
+        .map_err(Error::Read)
+        .and_then(|b| catalogue::own_hashes(&b, STORAGE_LAYOUT).map_err(Error::Record));
+    match got {
+        Ok(v) if !v.is_empty() && v.iter().all(|h| *h == 0) => {
+            tracing::info!(
+                "{id}: {}: its layout set to the sedans', as {plugin} sets it in the game",
+                record_name(id)
+            );
+            Some(Set {
+                rows: Rows::Model,
+                field: STORAGE_LAYOUT.to_owned(),
+                value: Value::Hash(SEDAN),
+            })
+        }
+        Ok(_) => {
+            tracing::info!(
+                "{id}: {}: its layout kept, as {plugin} keeps one the record has",
+                record_name(id)
+            );
+            None
+        }
+        Err(e) => {
+            tracing::warn!(reason = %e, "{id}: its layout of {plugin} left out");
+            None
+        }
+    }
 }
 
 /// Car `car` of `c`'s own record with the values set in it ([`Car::catalogue`]), by its file name;
