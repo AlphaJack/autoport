@@ -4,6 +4,7 @@ use std::io::Write as _;
 
 use sha2::{Digest as _, Sha256};
 
+use crate::dfx2::zlib;
 use crate::error::Fallible;
 use crate::words::len64;
 
@@ -20,12 +21,6 @@ fn put_num(out: &mut Vec<u8>, mut v: u64) {
         }
         out.push(b | 0x80);
     }
-}
-
-fn zlib(data: &[u8]) -> Fallible<Vec<u8>> {
-    let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-    e.write_all(data)?;
-    Ok(e.finish()?)
 }
 
 /// A recipe over two stock blocks at 0x1000 and 0x2000, each stored as zlib.

@@ -1,4 +1,4 @@
-use autoport_testkit::lncar::block;
+use autoport_testkit::lncar::{Textures, block};
 use autoport_testkit::unpack::zip as zip_of;
 
 use super::recipe::CAR_RECIPE;
@@ -652,7 +652,10 @@ fn lncar_models_name_textures_of_the_game() {
     let host = Memory::new();
     let dir = Path::new("ln");
     let car = dir.join("mods").join("mycar");
-    let block = block(7, 9);
+    let block = block(Textures {
+        own: 7,
+        external: 9,
+    });
     host.put(
         &car.join("lncar.json"),
         format!(

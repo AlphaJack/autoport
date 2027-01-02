@@ -1,5 +1,8 @@
 //! Numbers are named constants, enum discriminants or `match self` arms. The exceptions are -1, 0, 1, 2 and 100:
 //! identities, pairs and halves, percent and the error return of C. Code elsewhere passes values.
+//!
+//! This holds for the code that ships ([`super::support::shipped_crates`]). The numbers of the tests and of the
+//! crates only they are built with (the test kit's made-up files) are the test data itself.
 
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::{self, Visit};
@@ -133,10 +136,10 @@ impl<'ast> Visit<'ast> for Numbers {
 #[test]
 fn code_contains_no_magic_numbers() {
     let mut found = vec![];
-    for (file, source) in super::support::all_sources()
-        .into_iter()
-        .filter(|(f, _)| !super::support::is_test_file(f))
-    {
+    let shipped = super::support::shipped_crates();
+    for (file, source) in super::support::all_sources().into_iter().filter(|(f, _)| {
+        !super::support::is_test_file(f) && shipped.iter().any(|c| f.starts_with(c.as_str()))
+    }) {
         let mut numbers = Numbers::default();
         numbers.visit_file(&syn::parse_file(&source).unwrap());
         found.extend(numbers.0.into_iter().map(|n| format!("{file}: {n}")));
