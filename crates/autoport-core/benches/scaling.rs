@@ -4,9 +4,10 @@
 //! - `archive`: the read of a pack archive through the host's files, `unpack::unpack`, with
 //!   `unpack::sniff` and `unpack::entries`
 //! - `packs`: pack folders read (`load::load_packs`, with `scan::scan_with`, which `scan::scan`
-//!   calls), package updates paired with their packages (`forge_update::pair`), turned into the
-//!   car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet runtime nodes (`session::valet_runtimes`), the staging of the kept components (their cars'
-//!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), their
+//!   calls, and in it `recipe::car_recipe`, `walk::is_resource` and `walk::is_v_resource`), package
+//!   updates paired with their packages (`forge_update::pair`, with `package::check` of each base), turned into the
+//!   car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet runtime nodes (`session::valet_runtimes`, with `cars::valet_of`), the staging of the kept components (their cars'
+//!   files, `assets::cars`, with `files::files_under` for their packs' scripts, then `package::stage`), their runtime script (`runtime::script`), their
 //!   mod shop files (`modshop::files`), their
 //!   packs' own scripts (`pack_script::carry`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
