@@ -121,6 +121,7 @@ jobs:
               -timeout=10 -exact_artifact_path="artifacts/min-$name" "$f" > /dev/null 2>&1 || true
             [ -f "artifacts/min-$name" ] || cp "$f" "artifacts/min-$name"
             xxd "artifacts/min-$name" | head -n 40
+            grep -m1 -A2 "panicked at" <<< "$out" || true
             timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "artifacts/min-$name" 2>&1 | tail -n 60 || true
             echo "::endgroup::"
           done
