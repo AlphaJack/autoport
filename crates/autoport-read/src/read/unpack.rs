@@ -432,7 +432,7 @@ mod tests {
                 .collect();
             let json = Path::new("mod").join("vicerpf-mod.json");
             let zft = Path::new("mod").join("stream").join("akane_hi.zft");
-            assert_eq!(rel, [json.clone(), zft]);
+            assert_eq!(rel, [zft, json.clone()]);
             assert_eq!(host.get(&out.join(json)).unwrap(), br#"{"name": "car"}"#);
         }
     }
