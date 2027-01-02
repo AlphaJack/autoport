@@ -44,8 +44,8 @@ pub mod shared;
 mod source;
 pub mod valet;
 pub mod vise;
-pub mod vrv1;
 pub mod vise_package;
+pub mod vrv1;
 
 pub use name::{ModelName, Renaming};
 pub use source::{DataRef, FileStock, Format, Range};
