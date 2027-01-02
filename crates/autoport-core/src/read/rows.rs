@@ -62,7 +62,7 @@ pub fn s21<E>(
 }
 
 /// An s21 part file, decoded as the rows of its kind, merged `how`.
-fn part(how: Merge, file: Vec<u8>) -> Result<RowSet, s21::Error> {
+pub(crate) fn part(how: Merge, file: Vec<u8>) -> Result<RowSet, s21::Error> {
     Ok(match how {
         Merge::Psin => RowSet::PsinAppend(s21::append(&file)?),
         Merge::Walk => RowSet::Walk(s21::walk(&file)?),

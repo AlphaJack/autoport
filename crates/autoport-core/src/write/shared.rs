@@ -25,6 +25,7 @@ use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
 use crate::ir::s21::{Append, Fragment};
 use crate::ir::vise::{self, Located};
+use crate::ir::vise_package;
 use crate::ir::{Car, RowSet, TableId, TableRows};
 use crate::names::{PartKind, STREAM};
 pub use crate::vise::whole_file;
@@ -36,6 +37,9 @@ use crate::write::gameconfig;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, glow, lists, register};
 use crate::write::{catalogue, valet};
+
+mod nested;
+pub use nested::{Carried, Nested, nested};
 
 /// The vehicle metadata archive of `packs.rpf` (the cars' sheets), its register and car list
 /// (s21build `main.rs` `SHEETS`, `MERGED`, `CONTENT`).
@@ -419,18 +423,21 @@ pub struct Room {
 
 /// The shared files by their path in the package, and the game entries they change.
 ///
-/// `cars` (the s21 cars', a pack's staged handling rows, the car copies', in that order) merged
-/// into the game's tables, those vise-vfs merges handed to it, and the vehicle model pool raised
-/// for the `room` they need. Lines for the log.
+/// `cars` (the s21 cars', a pack's staged handling rows, the car copies', the VISE packages' in the
+/// packs, in that order) merged into the game's tables, those vise-vfs merges handed to it with
+/// the VISE packages' clones and stock entries (`carried`), and the vehicle model pool raised for
+/// the `room` they need. Lines for the log.
 ///
 /// # Errors
 /// The tables or the pool can't be changed.
 pub fn tables(
     game: &mut Game,
     cars: &[Car],
+    carried: Carried,
     room: Room,
     log: &mut Vec<String>,
 ) -> R<(Files, Vec<Changed>)> {
+    let Carried { clones, entries } = carried;
     let mut files = BTreeMap::new();
     let mut changed = if cars.is_empty() {
         Vec::new()
@@ -439,6 +446,16 @@ pub fn tables(
         let i = carcopy::install_merged(game, cars, merged)?;
         log.extend(i.left_out);
         let mut handed = to_vise(game, cars, log);
+        let offered = clones.len();
+        let taken = handed.carry_clones(clones);
+        log.append(&mut handed.left);
+        if offered > 0 {
+            log.push(format!(
+                "shared tables: {taken} of {offered} clone rows of the VISE packages in the packs handed to vise-vfs in {}/{}",
+                vise::DIR,
+                vise::MANIFEST
+            ));
+        }
         for (name, b) in i.tables {
             if !handed.serves(&name) {
                 files.insert(staged_path(&name), b);
@@ -448,6 +465,22 @@ pub fn tables(
         files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
+    if let Some(json) = vise_package::entries_manifest(&entries) {
+        log.push(format!(
+            "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
+            vise_package::ENTRIES_DIR,
+            vise_package::ENTRIES_MANIFEST,
+            entries.len()
+        ));
+        files.insert(
+            format!(
+                "{}/{}",
+                vise_package::ENTRIES_DIR,
+                vise_package::ENTRIES_MANIFEST
+            ),
+            json,
+        );
+    }
     let Room { added, roofs } = room;
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;

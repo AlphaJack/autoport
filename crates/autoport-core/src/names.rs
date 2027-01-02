@@ -389,6 +389,48 @@ names! {
         Version = "version",
         Description = "description",
         Entry = "entry",
+        LoadOrder = "load_order",
+    }
+}
+
+names! {
+    /// A key of a VISE package's `tables/tables.json` (`vise.table_merge.v1`), or of one of its
+    /// parts, diffs or clones (`table_merge.hpp` `parse_manifest`).
+    pub(crate) TableMergeKey {
+        Schema = "schema",
+        Description = "description",
+        Vehicles = "vehicles",
+        Register = "register",
+        Parts = "parts",
+        Diffs = "diffs",
+        Clone = "clone",
+        Table = "table",
+        Data = "data",
+        Note = "note",
+        Entry = "entry",
+        Ext = "ext",
+        File = "file",
+        Archive = "archive",
+        From = "from",
+        As = "as",
+        Set = "set",
+        Sheets = "sheets",
+    }
+}
+
+names! {
+    /// A key of a VISE package's `entries/entries.json` (`vise.stock_entries.v1`), or of one of its
+    /// entries (`stock_entries.hpp`).
+    pub(crate) StockEntriesKey {
+        Schema = "schema",
+        Description = "description",
+        Entries = "entries",
+        Key = "key",
+        Ext = "ext",
+        From = "from",
+        File = "file",
+        Archive = "archive",
+        Note = "note",
     }
 }
 

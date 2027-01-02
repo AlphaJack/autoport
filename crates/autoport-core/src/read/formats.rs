@@ -14,5 +14,6 @@ pub mod valet;
 pub mod valet_lights;
 pub mod vicemod;
 pub mod vicerpf;
+pub mod vise_rows;
 pub mod vrv1;
 pub mod xor_delta;

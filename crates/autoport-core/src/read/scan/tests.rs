@@ -926,7 +926,7 @@ fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
     let pkg = dir.join("packages").join("vp");
     host.put(
         &pkg.join("vise.mod.json"),
-        r#"{"schema":"vise.mod.v1","id":"vp"}"#,
+        r#"{"schema":"vise.mod.v1","id":"vp","load_order":3}"#,
     );
     host.put(&pkg.join("stream").join("furia_hi.zft"), b"RSC8b...");
     host.put(&pkg.join("textures").join("furia.dgtex"), b"DGTX");
@@ -944,7 +944,17 @@ fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
     host.put(&version, "1");
     host.put(&pkg.join("patches").join("a.vpatch.json"), "{}");
     let table = pkg.join("tables").join("tables.json");
-    host.put(&table, "{}");
+    host.put(
+        &table,
+        r#"{"schema":"vise.table_merge.v1","vehicles":["vp"],"parts":[{"table":"rig","data":"vp.rig"}],
+            "diffs":[{"entry":"handling","data":"h.s21diff"}],"clone":[{"table":"walk","from":"akane","as":"vp"}]}"#,
+    );
+    host.put(&pkg.join("tables").join("vp.rig"), b"rig items");
+    let entries = pkg.join("entries").join("entries.json");
+    host.put(
+        &entries,
+        r#"{"schema":"vise.stock_entries.v1","entries":[{"key":"0x0000000000000002","ext":"zmt","from":"0x0000000000000001","file":"levels.rpf"}],"x":1}"#,
+    );
     let icon = pkg.join("assets").join("icon.png");
     host.put(&icon, b"PNG");
     let script = pkg.join("scripts").join("main.luau");
@@ -970,8 +980,18 @@ fn vise_packages_in_a_pack_are_read_whole_but_their_rows() {
         (c.loose[0].path.as_path(), c.loose[0].at.join("/")),
         (version.as_path(), "common/data/version.txt".to_owned())
     );
+    // its rows: the names, the rig items and the clone; its diff of a table and its entries, whose
+    // manifest vise-vfs rejects, left out and noted
+    let rows = c.vise.as_deref().unwrap();
+    assert_eq!((rows.id.as_str(), rows.load_order), ("vp", 3));
+    assert_eq!(rows.car.shared.len(), 2);
+    assert_eq!(rows.clones.len(), 1);
+    assert!(rows.diffs.is_empty() && rows.entries.is_empty());
+    let noted = |what: &str| c.notes.iter().any(|n| n.contains(what));
+    assert!(noted("a diff of a shared table left out"), "{:?}", c.notes);
+    assert!(noted("unknown key 'x'; left out whole"), "{:?}", c.notes);
     let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
-    assert_eq!(why(&table), Some(&Skipped::PackageRows));
+    assert_eq!(why(&table), None);
     assert_eq!(why(&icon), Some(&Skipped::PackageAssets));
     assert_eq!(why(&script), Some(&Skipped::Luau));
     assert_eq!(why(&plugin), Some(&Skipped::WindowsPlugin));
