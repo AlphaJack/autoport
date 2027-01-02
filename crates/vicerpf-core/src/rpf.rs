@@ -589,6 +589,9 @@ pub(crate) fn parse_toc(h: &Header, buf: &[u8], keep_raw: bool) -> Result<(Vec<E
     let nmain = ncol - ntr;
     let end = h.toc_end() as usize;
     ensure!(tdata <= buf.len() && data <= end, "TOC sections out of range");
+    // Autoport: each entry has an index of at least a byte per column, so no more entries than
+    // the TOC has bytes (a damaged count would reserve terabytes below)
+    ensure!(count <= buf.len(), "more entries than the TOC holds");
     let cols: Vec<(u64, u32, u32, u16)> =
         (0..ncol).map(|j| { let o = desc + j * 24; (rd64(buf, o), rd32(buf, o + 8), rd32(buf, o + 12), rd16(buf, o + 16)) }).collect();
     let find = |hash: u64| cols.iter().position(|c| c.0 == hash);

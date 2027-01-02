@@ -64,6 +64,12 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fuzz-build
+      # Stacks with file and line: the runner's LLVM symbolizer.
+      - name: Symbolizer
+        run: |
+          s=$(command -v llvm-symbolizer || find /usr/bin /usr/lib/llvm-* -name 'llvm-symbolizer*' -type f 2>/dev/null | sort -V | tail -n 1)
+          echo "ASAN_SYMBOLIZER_PATH=$s" >> "$GITHUB_ENV"
+          echo "symbolizer: $s"
       # Four workers; a crash, timeout or OOM is saved and the run goes on.
       - name: Fuzz
         env:
@@ -99,8 +105,9 @@ jobs:
           for f in artifacts/crash-* artifacts/oom-* artifacts/timeout-* artifacts/slow-unit-*; do
             found=1
             out=$(timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "$f" 2>&1 || true)
-            key=$(grep -m1 -E "panicked at|ERROR: AddressSanitizer|ERROR: libFuzzer|out-of-memory|timeout after" <<< "$out" | sed -E 's/0x[0-9a-f]+//g; s/==[0-9]+==//g' || true)
-            key=${key:-$(basename "$f" | cut -d- -f1)}
+            # the panic's place, else the first frame in the workspace's crates
+            key=$(grep -m1 -oE "panicked at [^ ]+" <<< "$out" || grep -m1 -oE "crates/[^ ]+:[0-9]+" <<< "$out" || true)
+            key="$(basename "$f" | cut -d- -f1) ${key:-unknown}"
             [ -n "${seen[$key]:-}" ] && continue
             seen[$key]=1
             kinds=$((kinds + 1))
