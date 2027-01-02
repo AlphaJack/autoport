@@ -5,6 +5,7 @@ Usage: python3 -I fuzz/seeds.py <repo root> <out dir>
 Writes <out>/all/<sha1> seeds, each a family's seed behind its selector byte, and <out>/fuzz.dict.
 """
 
+import gzip
 import hashlib
 import io
 import re
@@ -25,13 +26,14 @@ NAMES = [
     "valet_glow.txt", "tables/tables.json", "tables/entries.json", "vise.mod.json", "readme.txt",
     "a.delta", "a.vmpatch", "a.bikepack", "pack.json", "rpm.txt", "sound.json", "a.vehicle",
     "a.oasis", "a.s21reg", "a.s21diff", "a.s21psin", "a.s21patch", "a.ctex", "a.ttpf",
-    "stream/a.yft", "register.s21reg",
+    "stream/a.yft", "register.s21reg", "mod.json", "vcs/cars.txt", "a.rpf/a.zmt.vcsadd",
+    "rpf/data.rpf", "files/data/a.ttpf", "index.json", "a.glb",
 ]
 MAGICS = [
     b"S21REG01", b"S21PSIN1", b"S21DIFF1", b"S21PTCH1", b"DFX2", b"CZTX", b"RDS5", b"ETPF",
     b"MVP1", b"VRV1", b"AUTOPAK1", b"RIFF", b"WAVE", b"fmt ", b"data", b"PSIN", b"PSO ",
     b"PSCH", b"PMAP", b"STRE", b"CHKS", b"9FPR", b"RSC8", b"RSC7", b"PK\x03\x04", b"MZ",
-    b"PE\0\0",
+    b"PE\0\0", b"VCSDLL01", b"VCSCAR01", b"vcs1", b"VCSVIRT\0",
 ]
 
 
@@ -103,6 +105,17 @@ def is_ini(x):
     return b"\n" in x and (b"=" in x or x.lstrip()[:1] == b"[")
 
 
+def one_file(name, body):
+    """VI Car Studio's one-file mod (`ModExport.cs`) of one entry: a loader stand-in, the gzipped
+    `vcs1` entries, the `.so` trailer."""
+    entries = b"vcs1" + len(name).to_bytes(4, "little") + name + bytes(8)
+    entries += len(body).to_bytes(8, "little") + body + bytes(4)
+    stream = gzip.compress(entries, mtime=0)
+    head = b"\x7fELF"
+    tail = b"VCSCAR01" + len(head).to_bytes(8, "little") + len(stream).to_bytes(8, "little")
+    return head + stream + tail
+
+
 def main():
     root, out = Path(sys.argv[1]), Path(sys.argv[2])
     lits = literals(root)
@@ -158,6 +171,7 @@ def main():
             with zipfile.ZipFile(buf, "w", method) as z:
                 z.writestr("car/" + name.decode(), body)
             seeds["archive"].add(buf.getvalue())
+        seeds["archive"].add(one_file(b"mod/" + name, body))
     d = out / "all"
     d.mkdir(parents=True, exist_ok=True)
     for family, items in seeds.items():

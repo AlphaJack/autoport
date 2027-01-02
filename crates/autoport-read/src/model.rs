@@ -245,6 +245,9 @@ pub enum Skipped {
     MountedFile,
     /// A file of a VISE package's `assets/`, which only its own scripts load.
     PackageAssets,
+    /// A mod in a file of its own, read as a pack of its own: VI Car Studio's one-file mod
+    /// (`.dll`, `.so`) or a Keystone data mod's zipped vicerpf package.
+    Wrapped,
     /// A file a Vehicle Forge package's installer prepared for the game's `mods/` folder
     /// (`registry/<variant>/mods/`): the catalogue and handling with the car's rows, which Autoport
     /// builds itself, or another variant's copy.

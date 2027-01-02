@@ -1,5 +1,6 @@
 //! Layouts written by car generators that are not loaders of their own: Vehicle Forge's projects
-//! (`.vehicle`, `.vadd`) and installed add-ons (`package.json`), PROJECT OASIS's `.viCAR` and `.oasis`, and VI-VehicleMods' `.vmpatch`.
+//! (`.vehicle`, `.vadd`) and installed add-ons (`package.json`), PROJECT OASIS's `.viCAR` and `.oasis`,
+//! VI-VehicleMods' `.vmpatch` and `CarsVIMod`'s showroom cars (`index.json`).
 
 use std::io::Read;
 use std::path::Path;
@@ -12,7 +13,7 @@ use crate::read::forge::Manifest;
 use crate::read::forge::json::field;
 use autoport_ir::files::Files;
 use autoport_ir::ir::Format;
-use autoport_ir::names::{ForgeKey, ProjectKey};
+use autoport_ir::names::{ForgeKey, ProjectKey, ShowroomKey};
 use autoport_ir::text;
 use autoport_ir::vise;
 
@@ -71,7 +72,7 @@ pub(super) fn read_forge_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
 
 /// The JSON of `f`, or of its zip entry `entry` (at most [`MAX_PROJECT`] bytes). `None` when it
 /// does not read: a zip that does not open is no project either.
-fn json_of(fs: &dyn Files, f: &Path, entry: Option<&str>) -> Option<serde_json::Value> {
+pub(super) fn json_of(fs: &dyn Files, f: &Path, entry: Option<&str>) -> Option<serde_json::Value> {
     let text = if let Some(want) = entry {
         let mut text = None;
         let _unreadable = crate::read::unpack::zip_entries(fs, f, |name, is_dir, r| {
@@ -128,6 +129,54 @@ pub(super) fn read_oasis_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     c.adds.extend(id);
     c.support = Support::Planned("a 3D source: PROJECT OASIS has to build it");
     pack.components.push(c);
+}
+
+/// `CarsVIMod`'s showroom list (`Lqpv/CarsVIMod-Showroom`).
+pub(super) const SHOWROOM: &str = "index.json";
+/// The only showroom list version.
+const SHOWROOM_VERSION: u64 = 1;
+/// The extension of a showroom car's model.
+const GLB: &str = "glb";
+
+/// `CarsVIMod`'s showroom list, `index.json` (`"version": 1`, `cars`): each car a 3D source, a `.glb`
+/// (`file`), and the settings `CarsVIMod`'s workshop builds it with on the player's game (`made`: the
+/// stock car it is built on, its size, its name). Not game files: each car is refused. An
+/// `index.json` of anything else is left alone.
+pub(super) fn read_showroom(fs: &dyn Files, pack: &mut Pack, f: &Path) {
+    let Some(doc) = json_of(fs, f, None)
+        .filter(|d| field(d, ShowroomKey::Version).as_u64() == Some(SHOWROOM_VERSION))
+    else {
+        return;
+    };
+    for car in field(&doc, ShowroomKey::Cars)
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        let text = |k: ShowroomKey| field(car, k).as_str().filter(|s| !s.is_empty());
+        let made = field(car, ShowroomKey::Made);
+        let (Some(model), true) = (
+            text(ShowroomKey::File).filter(|m| {
+                Path::new(m)
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case(GLB))
+            }),
+            made.is_object(),
+        ) else {
+            continue;
+        };
+        let id = text(ShowroomKey::Id).map(str::to_ascii_lowercase);
+        let label = text(ShowroomKey::Shown).or(id.as_deref()).unwrap_or(model);
+        let mut c = Component::new(Format::Showroom, f.to_path_buf(), label);
+        c.adds.extend(id);
+        let on = field(made, ShowroomKey::Car)
+            .as_str()
+            .unwrap_or("a stock car");
+        c.notes
+            .push(format!("{model}, built on {on} by CarsVIMod's workshop"));
+        c.support = Support::Refused(Refusal::Showroom);
+        pack.components.push(c);
+    }
 }
 
 /// Largest `workshop.json` read (OASIS refuses one over 64 KiB).

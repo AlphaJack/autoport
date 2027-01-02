@@ -9,7 +9,9 @@ mod deltas;
 mod generators;
 mod hazey_sound;
 pub mod independent;
+mod keystone;
 mod lncar;
+mod loader_ext;
 mod names;
 mod opensix_packs;
 pub mod recipe;
@@ -18,6 +20,7 @@ pub mod scripts;
 pub mod staged;
 mod stream;
 mod update;
+mod vice_city;
 mod vicehook;
 mod vicerpf_mods;
 mod vise_package;
@@ -31,6 +34,7 @@ use crate::read::formats::opensix_pack::Place;
 use crate::read::formats::{
     car_json, dfx2, opensix, patches_txt, ranges, s21, vicemod, vicerpf, vrv1,
 };
+use crate::read::unpack::Kind::OneFile;
 use autoport_ir::files::{Files, files_under};
 use autoport_ir::ir::Format;
 use autoport_ir::ir::lncar::FILE as LNCAR_FILE;
@@ -90,7 +94,7 @@ const S21_PORT_LOADER: &str = "libs21carloader.so";
 const S21_PORT_BUILDER: &str = "s21build";
 /// Loaders packs bundle: never loaded. VISE's own files too, which some packs ship (the Golf R's
 /// `ZoomStream`): the player's VISE loads Autoport's package.
-const LOADERS: [&str; 12] = [
+const LOADERS: [&str; 13] = [
     VODKA_LOADER,
     "lncarloader.dll",
     "hazeyloader.dll",
@@ -98,6 +102,7 @@ const LOADERS: [&str; 12] = [
     S21_LOADER,
     CZFT_LOADER,
     "xinput1_4.dll",
+    loader_ext::LOADER,
     "vise_core.dll",
     "vise-vfs.asi",
     "vise-textures.asi",
@@ -145,13 +150,17 @@ pub fn scan_with(
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
-    let vicerpf_dirs: BTreeSet<PathBuf> = files
+    // folders a mod reader takes whole
+    let mut vicerpf_dirs: BTreeSet<PathBuf> = files
         .iter()
-        .filter(|f| lower_name(f) == "vicerpf-mod.json")
+        .filter(|f| lower_name(f) == vicerpf::MANIFEST)
         .filter_map(|f| f.parent())
         .map(Path::to_path_buf)
         .collect();
     let packages = vise_package::dirs(&files);
+    let (studio, loader_mods) =
+        own_roots(fs, (root, &files), [&s21_dirs, &vicerpf_dirs, &packages]);
+    vicerpf_dirs.extend(studio.iter().chain(&loader_mods).cloned());
     // The `patches.txt` of a car recipe list files it builds: read once they are built.
     let recipe_lists: BTreeSet<PathBuf> = files
         .iter()
@@ -229,7 +238,9 @@ pub fn scan_with(
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
             ("recipe.bin", _) if sniff_magic(fs, f, b"VRV1") => read_recipe(fs, &mut pack, f),
-            ("vicerpf-mod.json", _) => read_vicerpf(fs, &mut pack, f),
+            (vicerpf::MANIFEST, _) => read_vicerpf(fs, &mut pack, f),
+            (keystone::MANIFEST, _) => keystone::read(fs, &mut pack, f),
+            (generators::SHOWROOM, _) => generators::read_showroom(fs, &mut pack, f),
             (vicehook::MANIFEST, _) => vicehook::read_package(fs, &mut pack, f),
             ("modifs.zip", _) => read_vicerpf_installer(fs, &mut pack, f, &scripts),
             ("car.txt", _) => read_czft_car_txt(fs, &mut pack, f),
@@ -255,6 +266,9 @@ pub fn scan_with(
             (_, "o6mod") => opensix_packs::read_package(fs, &mut pack, f),
             (_, "o6veh") => opensix_packs::read_vehicle(fs, &mut pack, Place::file(f)),
             (_, "delta" | "pmdelta") => read_xor_delta(fs, &mut pack, f, &scripts),
+            (_, "dll" | "so") if crate::read::unpack::sniff(fs, f) == Some(OneFile) => {
+                skip(&mut pack, f, Skipped::Wrapped);
+            }
             (_, "dll") if !bundled_loader(fs, f) && read_s21_dll(fs, &mut pack, f) => {}
             (_, "dll" | "asi") => {
                 let why = if bundled_loader(fs, f) {
@@ -285,6 +299,8 @@ pub fn scan_with(
             _ => {}
         }
     }
+    vice_city::read(fs, &mut pack, &studio);
+    loader_ext::read(fs, &mut pack, &loader_mods);
     for s in stream_roots {
         if independent::read(fs, &mut pack, &s) {
             continue;
@@ -307,10 +323,25 @@ pub fn scan_with(
     vicehook::read_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
     hazey_sound::attach(fs, &mut pack, &files);
+    keystone::switch_off(fs, &mut pack);
     if pack.components.is_empty() && pack.errors.is_empty() {
         pack.errors.push(PackError::NoLayout);
     }
     pack
+}
+
+/// Folders read whole as mods of a layout with no file the scan finds them by: Vice City Studio
+/// mods with no `vicerpf-mod.json` ([`vice_city::roots`], leaving out the folders of `taken`) and
+/// mod-loader-ext mods ([`loader_ext::roots`]), in that order.
+fn own_roots(
+    fs: &dyn Files,
+    (root, files): (&Path, &[PathBuf]),
+    taken: [&BTreeSet<PathBuf>; 3],
+) -> (BTreeSet<PathBuf>, BTreeSet<PathBuf>) {
+    let loader_mods = loader_ext::roots(fs, files);
+    let mut read: BTreeSet<PathBuf> = taken.into_iter().flatten().cloned().collect();
+    read.extend(loader_mods.iter().cloned());
+    (vice_city::roots(root, files, &read), loader_mods)
 }
 
 /// `stream` folders of one pack that hold the same files (one car for two editions, side by

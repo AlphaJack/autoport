@@ -47,6 +47,32 @@ pub struct Car {
     pub shown: String,
 }
 
+/// A vicerpf mod folder's manifest.
+pub const MANIFEST: &str = "vicerpf-mod.json";
+
+/// The top folders of a Vice City Studio mod that are the studio's own, not the game's.
+///
+/// `ModActions.IsProjectDirectory`: `vcs/` (its Lua scripts, buttons and `cars.txt`, which its
+/// mod loader reads) and the sources its editors keep (`FaceSkins.Folder`, `AnimationEdits.Folder`).
+/// vicerpf installs none of them.
+pub const STUDIO_FOLDERS: [&str; 7] = [
+    "vcs",
+    "tuning",
+    "liveries",
+    "pictures",
+    "vcs-sources",
+    "skins",
+    "animations",
+];
+
+/// Whether `rel`, a file of a mod folder with `/` between its parts, lies in one of
+/// [`STUDIO_FOLDERS`].
+#[must_use]
+pub fn studio_own(rel: &str) -> bool {
+    rel.split_once('/')
+        .is_some_and(|(top, _)| STUDIO_FOLDERS.iter().any(|f| top.eq_ignore_ascii_case(f)))
+}
+
 /// `vicerpf-mod.json`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {

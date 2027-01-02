@@ -1,0 +1,121 @@
+# start 1
+## log
+[info +0.00s] keystone / ks-e46: car copy of a vicerpf mod: 0 add-on files
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == keystone
+[info +0.00s]   [VISE package] ks-off -> skipped: switched off: it lies in Keystone's .disabled folder
+[info +0.00s]       replaces: akane
+[info +0.00s]       vicerpf mod `ks-off`: its stream/ files handed to VISE by name (needs VISE)
+[info +0.00s]   [vicerpf mod] ks-e46 -> loads
+[info +0.00s]       shared lists: vehiclehandling
+[info +0.00s]       vicerpf mod `ks-e46` for an unnamed build: 1 entries of the game's archives
+[info +0.00s]   mods in a file of their own, each read as a pack of its own: m2.zip
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] == keystone/mods/me.m2/m2.zip
+[info +0.00s]   [VISE package] ks-m2 -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       vicerpf mod `ks-m2`: its stream/ files handed to VISE by name (needs VISE)
+[info +0.00s] package: 3 files in autoport, autoport-keystone-mods-me-m2-m2; removed 0, disabled [], linked 3, copied 0
+[info +0.00s] replaced akane by keystone/mods/me.m2/m2.zip
+## package
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/scripts/main.luau 3995 64ef16f15cafa1a0f665036101e5d42c4dfed41938d0de0570f37cc9783fb05e
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
+    {
+      "description": "2 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-keystone-mods-me-m2-m2/stream/keystone_mods_me_5b9891b0/akane_hi.zft 48 62dd6b9bc247681187f2efe5eb601fab3fe10bee8146a07c1f6bd47bc3b4e26b
+packages/autoport-keystone-mods-me-m2-m2/vise.mod.json 237 94cc16f0a39e8be78acedda6d52b50e5f27a3c418f2c1eaee9fef06ee04c5f7e
+    {
+      "description": "1 files of the car pack keystone/mods/me.m2/m2.zip, converted by Autoport",
+      "id": "autoport-keystone-mods-me-m2-m2",
+      "load_order": 2,
+      "name": "keystone/mods/me.m2/m2.zip (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "VISE package",
+      "kind": "replacement",
+      "label": "ks-m2",
+      "model": "akane",
+      "pack": "keystone/mods/me.m2/m2.zip",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-keystone-mods-me-m2-m2: removed; Autoport writes its packages anew at every start
+[info +0.00s] keystone / ks-e46: car copy made earlier
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] Autoport: 2 pack(s)
+[info +0.00s] == keystone
+[info +0.00s]   [VISE package] ks-off -> skipped: switched off: it lies in Keystone's .disabled folder
+[info +0.00s]       replaces: akane
+[info +0.00s]       vicerpf mod `ks-off`: its stream/ files handed to VISE by name (needs VISE)
+[info +0.00s]   [vicerpf mod] ks-e46 -> loads
+[info +0.00s]       shared lists: vehiclehandling
+[info +0.00s]       vicerpf mod `ks-e46` for an unnamed build: 1 entries of the game's archives
+[info +0.00s]   mods in a file of their own, each read as a pack of its own: m2.zip
+[info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
+[info +0.00s] == keystone/mods/me.m2/m2.zip
+[info +0.00s]   [VISE package] ks-m2 -> loads
+[info +0.00s]       replaces: akane
+[info +0.00s]       vicerpf mod `ks-m2`: its stream/ files handed to VISE by name (needs VISE)
+[info +0.00s] package: 3 files in autoport, autoport-keystone-mods-me-m2-m2; removed 2, disabled [], linked 3, copied 0
+[info +0.00s] replaced akane by keystone/mods/me.m2/m2.zip
+## package
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/scripts/main.luau 3995 64ef16f15cafa1a0f665036101e5d42c4dfed41938d0de0570f37cc9783fb05e
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
+    {
+      "description": "2 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-keystone-mods-me-m2-m2/stream/keystone_mods_me_5b9891b0/akane_hi.zft 48 62dd6b9bc247681187f2efe5eb601fab3fe10bee8146a07c1f6bd47bc3b4e26b
+packages/autoport-keystone-mods-me-m2-m2/vise.mod.json 237 94cc16f0a39e8be78acedda6d52b50e5f27a3c418f2c1eaee9fef06ee04c5f7e
+    {
+      "description": "1 files of the car pack keystone/mods/me.m2/m2.zip, converted by Autoport",
+      "id": "autoport-keystone-mods-me-m2-m2",
+      "load_order": 2,
+      "name": "keystone/mods/me.m2/m2.zip (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "VISE package",
+      "kind": "replacement",
+      "label": "ks-m2",
+      "model": "akane",
+      "pack": "keystone/mods/me.m2/m2.zip",
+      "stock_name": "Declasse Akane"
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}

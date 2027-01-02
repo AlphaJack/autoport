@@ -95,6 +95,18 @@ pub enum Refusal {
     Updates(String),
     /// A Vehicle Forge package update with no package it updates among the packs: what it needs.
     NoUpdateBase(String),
+    /// A vicerpf mod made for Vice City Studio's own vicerpf: its first such file, in the mod.
+    StudioAdditions(String),
+    /// A mod folder with no manifest inside or around another such folder: that one, in the pack.
+    NestedMods(PathBuf),
+    /// A Vice City Studio mod of nothing but the studio's own folders.
+    StudioOnly,
+    /// A Keystone mod in its `.disabled` folder.
+    KeystoneOff,
+    /// A mod-loader-ext mod whose folder holds a `.disabled` file.
+    MarkedOff,
+    /// A car of `CarsVIMod`'s showroom: a 3D source.
+    Showroom,
 }
 
 impl fmt::Display for Refusal {
@@ -146,6 +158,23 @@ impl fmt::Display for Refusal {
             Self::NoUpdateBase(base) => write!(
                 f,
                 "an update: it needs {base} in cars/, with the files its manifest.json names"
+            ),
+            Self::StudioAdditions(file) => write!(
+                f,
+                "{file}: made for Vice City Studio's own vicerpf (a .vcsadd change, or a file ending in its VCSVIRT, VCSLIKE or VCSDEP tag), which only the studio's installer applies"
+            ),
+            Self::NestedMods(other) => write!(
+                f,
+                "another mod's folder, {}, lies inside or around its own, and neither has a vicerpf-mod.json: which files are whose is unclear",
+                other.display()
+            ),
+            Self::StudioOnly => f.write_str(
+                "only Vice City Studio's own files (vcs/: its scripts and buttons), no file of the game",
+            ),
+            Self::KeystoneOff => f.write_str("switched off: it lies in Keystone's .disabled folder"),
+            Self::MarkedOff => f.write_str("switched off: its folder holds a .disabled file"),
+            Self::Showroom => f.write_str(
+                "a 3D source (a .glb and its settings): CarsVIMod's workshop builds the car on the game; open it there",
             ),
         }
     }

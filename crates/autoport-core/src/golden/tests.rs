@@ -22,6 +22,7 @@ use autoport_write::write::package::Written;
 mod packs;
 mod ranges;
 mod s21;
+mod wrappers;
 
 /// Where the packs go, the cache and VISE's `packages` folder, in the host.
 pub(super) const CARS: &str = "cars";
@@ -109,6 +110,10 @@ golden! {
     oasis_replace: Cars, packs::oasis_replace;
     oasis_addon: Cars, packs::oasis_addon;
     vicehook: Cars, packs::vicehook;
+    vics_one_file: Cars, wrappers::one_file_mods;
+    keystone: Cars, wrappers::keystone;
+    vice_city_studio: Cars, wrappers::vice_city_studio;
+    mod_loader_ext: Cars, wrappers::mod_loader_ext;
     multivia: Cars, packs::multivia;
     recognised_not_loaded: Cars, packs::recognised;
     kagasaki: Cars, ranges::kagasaki;

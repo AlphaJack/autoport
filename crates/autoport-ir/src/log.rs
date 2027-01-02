@@ -118,6 +118,8 @@ pub const fn format_name(format: Format) -> &'static str {
         Format::OpenSixVehicle => "OpenSix package",
         Format::Lncar => "LNcarLoader",
         Format::MountedFiles => "ViceHook package",
+        Format::LoaderExt => "mod-loader-ext",
+        Format::Showroom => "CarsVIMod showroom car",
     }
 }
 
@@ -463,6 +465,8 @@ mod tests {
             Format::OpenSixVehicle,
             Format::Lncar,
             Format::MountedFiles,
+            Format::LoaderExt,
+            Format::Showroom,
             Format::VisePackage,
         ];
         for f in all {

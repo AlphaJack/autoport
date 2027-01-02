@@ -17,6 +17,7 @@
 - [ ] Valet lamps ([details](FORMATS.md#lamps-valet_lightstxt)): if the in-game check below shows a lamp losing its kind (brake, turn) on the car's own preset, add the preset's key under its stock preset's kind in `platform:/data/lighting/vehiclelightdata`
 - [ ] Valet ([details](FORMATS.md#valet-valetini)): ask [VISE](https://github.com/letilav0/VISE/issues) for what its scripts lack, then use it in `write/runtime.luau` and `write/modshop.rs`: turning a vehicle joint with the speed (`[spoiler]`, left out), dent scales per area (`[dents]` `ends`, `middle`; one scale for the car today), keeping only the named joints (`[keep]`; every piece today), and the game's index of internal names for a new mod shop item
 - [ ] s21carloader Linux port's F1 pack ([details](FORMATS.md#s21carloader-linux-port)): play `f1-sound/libf1_sound.so`'s recordings through VISE as hazey's own engine sound is ([`write/engine_sound.rs`](crates/autoport-write/src/write/engine_sound.rs)), once the layout of its PCM (where each loop starts, its rate, the rpm it is for) is read from the library's code, which is never run; its `mod.toml` says its recordings are for private use only
+- [ ] Vice City Studio's additions to vicerpf ([details](FORMATS.md#vice-city-studio-mod-vicerpf-modjson-vcs), `third_party/vicerpf/VCS-CHANGES.md` of [DVS-code/Vice-City-Studio](https://github.com/DVS-code/Vice-City-Studio)), which every car mod of [vicecitymodz.com](https://vicecitymodz.com) has and which refuse it today: a file's `VCSVIRT` tag as its virtual block's size (as a `VRES` file's), `VCSLIKE` as its `.like`, `VCSDEP` as a texture it needs, and `.vcsadd` changes as table rows (`root_files`, `models`, `handling` and `records` for a new car, `copies`, `lists`, `values`, `words`)
 
 ## Pending on dependency updates
 
@@ -80,6 +81,7 @@ Packs:
 - Vehicle Forge on its own body, on the Phoenix and on another donor: no donor part drawn over it, in its `paintRGB` colour, the donors unchanged ([#204](https://github.com/AlphaJack/autoport/pull/204)); the [Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) C41 the same, with the vitello's engine sound; with the C69 update, C69's models ([#191](https://github.com/AlphaJack/autoport/pull/191))
 - `lncar.json`: the car spawns, its models load with and without an `RSC8` head, its sound follows `audio`, its `.s21patch` liveries show ([#100](https://github.com/AlphaJack/autoport/pull/100))
 - Bikes: read the stock bikes' rows into `bikes.txt`, then convert the [CBR1000RR](https://gta6-mods.fr/en/2024-honda-cbr1000rr-r-fireblade-cbr1000rr-rr-and-rr-r-liveries/) over one
+- mod-loader-ext's whole files ([details](FORMATS.md#mod-loader-ext-rpf-files)): the [DualSense input mod](https://github.com/mexht/dualsense-input-mod)'s rebuilt `data.rpf` and loose `platform.ttpf` served from `overrides/g/` show its button prompts
 - Whole files into VISE's merges ([#132](https://github.com/AlphaJack/autoport/pull/132), [#133](https://github.com/AlphaJack/autoport/pull/133)): a car copy's `common.rpf` change as byte ranges, a handed-over car's handling from VISE's merge, a new car's name in American and one other language
 
 s21 cars:

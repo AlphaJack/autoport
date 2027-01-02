@@ -1,6 +1,6 @@
 # start 1
 ## log
-[info +0.00s] Autoport: 5 pack(s)
+[info +0.00s] Autoport: 6 pack(s)
 [info +0.00s] == forge-project
 [info +0.00s]   [Vehicle Forge project] car -> not yet: needs Vehicle Forge's compiler
 [info +0.00s] == forge-share
@@ -12,6 +12,10 @@
 [info +0.00s] == ps5
 [info +0.00s]   [VI-VehicleMods car patch] ps5car -> skipped: made for the PS5 game (PPSA 1.0): byte ranges of its archives, not the PC game's
 [info +0.00s]       replaces: akane
+[info +0.00s] == showroom
+[info +0.00s]   [CarsVIMod showroom car] Datsun 240K GT 1972 -> skipped: a 3D source (a .glb and its settings): CarsVIMod's workshop builds the car on the game; open it there
+[info +0.00s]       adds: datsun240k
+[info +0.00s]       datsun_240k_gt_rims.glb, built on sentinelclassic2 by CarsVIMod's workshop
 [info +0.00s] == v-car
 [info +0.00s]   [VISE package] v-car -> skipped: V resources (RSC7: .yft, .ytd); convert them for VI first
 [info +0.00s] package: nothing to stage
@@ -24,7 +28,7 @@
 }
 # start 2
 ## log
-[info +0.00s] Autoport: 5 pack(s)
+[info +0.00s] Autoport: 6 pack(s)
 [info +0.00s] == forge-project
 [info +0.00s]   [Vehicle Forge project] car -> not yet: needs Vehicle Forge's compiler
 [info +0.00s] == forge-share
@@ -36,6 +40,10 @@
 [info +0.00s] == ps5
 [info +0.00s]   [VI-VehicleMods car patch] ps5car -> skipped: made for the PS5 game (PPSA 1.0): byte ranges of its archives, not the PC game's
 [info +0.00s]       replaces: akane
+[info +0.00s] == showroom
+[info +0.00s]   [CarsVIMod showroom car] Datsun 240K GT 1972 -> skipped: a 3D source (a .glb and its settings): CarsVIMod's workshop builds the car on the game; open it there
+[info +0.00s]       adds: datsun240k
+[info +0.00s]       datsun_240k_gt_rims.glb, built on sentinelclassic2 by CarsVIMod's workshop
 [info +0.00s] == v-car
 [info +0.00s]   [VISE package] v-car -> skipped: V resources (RSC7: .yft, .ytd); convert them for VI first
 [info +0.00s] package: nothing to stage

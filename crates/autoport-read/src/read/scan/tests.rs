@@ -668,3 +668,206 @@ fn lncar_models_name_textures_of_the_game() {
     let pack = scan(&host, "ln", dir);
     assert_eq!(pack.components[0].requests, [9]);
 }
+
+/// The support of `pack`'s component at `path`.
+fn support_at<'a>(pack: &'a Pack, path: &Path) -> &'a Support {
+    let c = pack.components.iter().find(|c| c.path == path);
+    &c.unwrap_or_else(|| panic!("no component at {}: {:?}", path.display(), pack.components))
+        .support
+}
+
+/// Keystone's `mod.json`: a vicerpf data mod's folder entry is read as a vicerpf mod, its zipped
+/// entry is set aside to be read as a pack of its own, one in `.disabled/` is refused, an entry
+/// that leaves the folder is an error, and a mod of another kind is left alone.
+#[test]
+fn keystone_data_mods_hand_their_entry_to_vicerpf() {
+    let host = Memory::new();
+    let mods = Path::new("ks").join("mods");
+    let data = r#"{"spec": 1, "id": "me.car", "kind": "data",
+        "framework": {"id": "vicerpf", "version": ">=0.8"}, "entry": "ENTRY"}"#;
+    let put =
+        |dir: &Path, entry: &str| host.put(&dir.join("mod.json"), data.replace("ENTRY", entry));
+    let folder = mods.join("me.car");
+    put(&folder, "package");
+    host.put(
+        &folder.join("package").join("vicerpf-mod.json"),
+        r#"{"name": "car"}"#,
+    );
+    host.put(&folder.join("package").join("data.rpf").join("a.zmt"), b"x");
+    let zipped = mods.join("me.zip");
+    put(&zipped, "package.zip");
+    host.put(
+        &zipped.join("package.zip"),
+        zip_of(&[(b"vicerpf-mod.json", b"{}")]).unwrap(),
+    );
+    let off = mods.join(".disabled").join("me.off");
+    put(&off, "./package");
+    host.put(
+        &off.join("package").join("vicerpf-mod.json"),
+        r#"{"name": "off"}"#,
+    );
+    host.put(&off.join("package").join("data.rpf").join("a.zmt"), b"x");
+    let script = mods.join("me.horn");
+    host.put(
+        &script.join("mod.json"),
+        r#"{"spec": 1, "kind": "script", "framework": {"id": "vise"}, "entry": "main.luau"}"#,
+    );
+    let pack = scan(&host, "ks", Path::new("ks"));
+    assert!(pack.errors.is_empty(), "{:?}", pack.errors);
+    assert!(matches!(
+        support_at(&pack, &folder.join("package")),
+        Support::Planned(_)
+    ));
+    assert_eq!(
+        support_at(&pack, &off.join("package")),
+        &Support::Refused(Refusal::KeystoneOff)
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    assert_eq!(why(&zipped.join("package.zip")), Some(&Skipped::Wrapped));
+
+    let host = Memory::new();
+    host.put(
+        &folder.join("mod.json"),
+        data.replace("ENTRY", "..\\\\outside"),
+    );
+    let errors = scan(&host, "ks", &folder).errors;
+    assert!(
+        errors.iter().any(|e| e.to_string().contains("outside")),
+        "{errors:?}"
+    );
+}
+
+/// A Vice City Studio mod: its `vcs/` folder is no entry; with a `.vcsadd` or a file ending in
+/// the studio's tags it is refused. One with no manifest is found by the studio's rule, and
+/// refused when another lies inside it or it holds only `vcs/`.
+#[test]
+fn vice_city_studio_mods() {
+    let host = Memory::new();
+    let dir = Path::new("vcs").join("tmax");
+    let rpf = dir.join("data.rpf").join("data");
+    host.put(
+        &dir.join("vicerpf-mod.json"),
+        r#"{"name": "tmax", "build": "1.0.2.1"}"#,
+    );
+    host.put(&rpf.join("gameconfig.zmt"), b"plain");
+    host.put(&dir.join("vcs").join("cars.txt"), "tmax\tsovereign107\n");
+    let pack = scan(&host, "vcs", Path::new("vcs"));
+    let c = &pack.components[0];
+    assert_eq!(c.support, Support::Planned(GAME_ENTRIES_NOTE));
+    assert!(
+        c.notes.iter().any(|n| n.contains("1 entries")),
+        "{:?}",
+        c.notes
+    );
+    host.put(&rpf.join("vehiclehandling.zmt.vcsadd"), "{}");
+    let pack = scan(&host, "vcs", Path::new("vcs"));
+    assert_eq!(
+        pack.components[0].support,
+        Support::Refused(Refusal::StudioAdditions(
+            "data.rpf/data/vehiclehandling.zmt.vcsadd".into()
+        ))
+    );
+
+    let host = Memory::new();
+    let mut tagged = b"RSC8 model".to_vec();
+    tagged.extend(b"VCSVIRT\0");
+    tagged.extend(4u64.to_le_bytes());
+    let bare = Path::new("vcs").join("fit");
+    host.put(&bare.join("levels.rpf").join("fit.zft"), b"RSC8 model");
+    host.put(&bare.join("vcs").join("cars.txt"), "fit\tsugoi\n");
+    let only = Path::new("vcs").join("scripts");
+    host.put(&only.join("vcs").join("scripts").join("a.lua"), "--");
+    let outer = Path::new("vcs").join("outer");
+    host.put(&outer.join("packs.rpf").join("a.zmt"), b"x");
+    host.put(&outer.join("inner").join("data.rpf").join("b.zft"), tagged);
+    let pack = scan(&host, "vcs", Path::new("vcs"));
+    assert!(matches!(support_at(&pack, &bare), Support::Planned(_)));
+    assert_eq!(
+        support_at(&pack, &only),
+        &Support::Refused(Refusal::StudioOnly)
+    );
+    assert_eq!(
+        support_at(&pack, &outer),
+        &Support::Refused(Refusal::NestedMods(Path::new("outer").join("inner")))
+    );
+    assert!(matches!(
+        support_at(&pack, &outer.join("inner")),
+        Support::Refused(Refusal::NestedMods(_))
+    ));
+}
+
+/// Why a vicerpf mod with no new car waits, as its reader says.
+const GAME_ENTRIES_NOTE: &str = "its entries put in the game's tables at start";
+
+/// mod-loader-ext: `rpf/` archives and `files/` loose files of a mod beside the loader or with its
+/// `mod.json` are whole files of the game folder (`g`); one with `.disabled` is refused.
+#[test]
+fn mod_loader_ext_mods_are_whole_game_files() {
+    let host = Memory::new();
+    let mods = Path::new("mle").join("mods");
+    host.put(&mods.join("mod_loader_ext.dll"), b"MZ");
+    let dual = mods.join("dualsense");
+    host.put(
+        &dual.join("mod.json"),
+        r#"{"name": "dualsense-input", "version": "0.1.0", "requires": {"mod_loader_ext": ">=0.1.0"}}"#,
+    );
+    host.put(&dual.join("rpf").join("data.rpf"), b"RPF9");
+    let ttpf = ["data", "ttdb", "ui", "platform.ttpf"];
+    host.put(
+        &ttpf.iter().fold(dual.join("files"), |d, p| d.join(p)),
+        b"ttpf",
+    );
+    let off = mods.join("off");
+    host.put(&off.join("files").join("common").join("a.txt"), b"x");
+    host.put(&off.join(".disabled"), b"");
+    let pack = scan(&host, "mle", Path::new("mle"));
+    let c = pack.components.iter().find(|c| c.path == dual).unwrap();
+    assert_eq!(
+        (c.format, c.label.as_str()),
+        (Format::LoaderExt, "dualsense-input")
+    );
+    let at: Vec<Vec<String>> = c.loose.iter().map(|l| l.at.clone()).collect();
+    let game = |parts: &[&str]| -> Vec<String> {
+        std::iter::once("g")
+            .chain(parts.iter().copied())
+            .map(str::to_owned)
+            .collect()
+    };
+    // in path order: `files/` before `rpf/`
+    assert_eq!(at, [game(&ttpf), game(&["data.rpf"])]);
+    assert_eq!(
+        support_at(&pack, &off),
+        &Support::Refused(Refusal::MarkedOff)
+    );
+    let why = |p: &Path| pack.skipped.iter().find(|s| s.path == p).map(|s| &s.why);
+    assert_eq!(
+        why(&mods.join("mod_loader_ext.dll")),
+        Some(&Skipped::BundledLoader)
+    );
+}
+
+/// `CarsVIMod`'s showroom list: each car a refused 3D source; another `index.json` is left alone.
+#[test]
+fn showroom_cars_are_refused_3d_sources() {
+    let host = Memory::new();
+    let dir = Path::new("showroom");
+    host.put(
+        &dir.join("index.json"),
+        r#"{"version": 1, "cars": [{"id": "datsun240k", "title": "Datsun 240K GT 1972",
+            "file": "datsun_240k_gt_rims.glb", "made": {"car": "sentinelclassic2", "size": "100"}},
+            {"id": "no-model", "made": {}}]}"#,
+    );
+    host.put(&dir.join("other").join("index.json"), r#"{"pages": 2}"#);
+    let pack = scan(&host, "showroom", dir);
+    assert_eq!(pack.components.len(), 1, "{:?}", pack.components);
+    let c = &pack.components[0];
+    assert_eq!(
+        (c.format, c.label.as_str(), &c.support),
+        (
+            Format::Showroom,
+            "Datsun 240K GT 1972",
+            &Support::Refused(Refusal::Showroom)
+        )
+    );
+    assert_eq!(c.adds, ["datsun240k"]);
+}
