@@ -223,6 +223,11 @@ impl Words<'_> {
             *a = self.word()?;
         }
         let len = usize::try_from(size).map_err(|_| Error::Append("an S21PSIN1 item too large"))?;
+        // each item has at least its reference count still to read: a count past that is a damaged
+        // file, not items of no bytes to make billions of
+        if n > (self.f.len() - self.at) / U32 {
+            return Err(Error::Append("S21PSIN1 cut short"));
+        }
         let mut items = Vec::new();
         for _ in 0..n {
             let bytes = self.bytes(len)?.to_vec();
@@ -853,6 +858,15 @@ mod tests {
         let grown = 28 + path.len() + 16;
         b[grown] = 4;
         assert!(read_patch(&b).is_err());
+    }
+
+    #[test]
+    fn an_append_of_more_empty_items_than_bytes_is_cut_short() {
+        let mut f = APPEND_MAGIC.to_vec();
+        for w in [0u32, 0, 1, 0, 0, 0, 0, u32::MAX] {
+            f.extend(w.to_le_bytes());
+        }
+        assert!(matches!(append(&f), Err(Error::Append(_))));
     }
 
     #[test]
