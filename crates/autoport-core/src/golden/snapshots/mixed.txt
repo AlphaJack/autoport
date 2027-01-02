@@ -21,7 +21,7 @@
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == e46
-[info +0.00s]   [vicerpf mod] nocar -> skipped: both replace `akane`, kept celta / celta
+[info +0.00s]   [vicerpf mod] nocar -> skipped: both change `akane` (models), kept celta / celta
 [info +0.00s]       replaces: akane
 [info +0.00s]       shared lists: vehiclehandling
 [info +0.00s]       vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files
@@ -252,7 +252,7 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == e46
-[info +0.00s]   [vicerpf mod] nocar -> skipped: both replace `akane`, kept celta / celta
+[info +0.00s]   [vicerpf mod] nocar -> skipped: both change `akane` (models), kept celta / celta
 [info +0.00s]       replaces: akane
 [info +0.00s]       shared lists: vehiclehandling
 [info +0.00s]       vicerpf mod `nocar` for an unnamed build: 2 entries of the game's archives, plus stream/ files

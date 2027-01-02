@@ -18,7 +18,7 @@ use super::names::{lower_name, named_in};
 use crate::files::Files;
 use crate::hash::name_hash;
 use crate::ir::engine::{Clip, EFFECTS, EngineSound, LOOPS, SHIFTS};
-use crate::ir::{Asset, Format};
+use crate::ir::{Aspect, Asset, Format};
 use crate::model::{Component, Pack, Skipped};
 use crate::names::{HazeyClip, S21Key};
 use crate::read::formats::hazey_sound::{
@@ -108,7 +108,8 @@ pub(super) fn attach(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf]) {
     }
 }
 
-/// Puts what was found on `c`, or a note of why it is left out.
+/// Puts what was found on `c` (its car's sound among what it changes), or a note of why it is
+/// left out.
 fn note(c: &mut Component, found: Result<Option<EngineSound>, Error>) {
     match found {
         Ok(Some(e)) => {
@@ -120,6 +121,7 @@ fn note(c: &mut Component, found: Result<Option<EngineSound>, Error>) {
                 e.model
             ));
             c.engine = Some(e);
+            c.changes = c.changes.with(Aspect::Sound);
         }
         Ok(None) => {}
         Err(e) => c.notes.push(format!("engine sound: its own left out; {e}")),

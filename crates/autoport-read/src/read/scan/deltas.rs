@@ -137,6 +137,7 @@ fn read_dat_bytes(
                         .iter()
                         .map(|(p, s)| format!("needs {p} of {s} bytes")),
                 );
+                c.changes = ranges::changes(&a.ranges);
                 c.ranges = a.ranges;
                 pack.components.push(c);
             }
@@ -157,6 +158,7 @@ fn read_dat_bytes(
                 if let Some(first) = crate::text::filled_lines(&d.trailer).next() {
                     c.notes.push(first.trim().to_owned());
                 }
+                c.changes = ranges::changes(&d.ranges);
                 c.ranges = d.ranges;
                 pack.components.push(c);
             }
@@ -172,6 +174,7 @@ fn read_dat_bytes(
                     ranges.len(),
                     ranges[0].file
                 ));
+                c.changes = ranges::changes(&ranges);
                 c.ranges = ranges;
                 pack.components.push(c);
             }

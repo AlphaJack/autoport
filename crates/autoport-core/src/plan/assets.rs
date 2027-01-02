@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::files::{Files, files_under};
 use crate::ir::script::PackScript;
-use crate::ir::{Asset, Car, Format, Named};
+use crate::ir::{Aspect, Asset, Car, Format, Named};
 use crate::model::{Component, Pack, Skipped, StagedCopy, Support};
 use crate::plan::Plan;
 use crate::read::scan::{self, scripts, staged};
@@ -37,11 +37,11 @@ pub fn cars(fs: &dyn Files, packs: &[Pack], plan: &Plan) -> Vec<Car> {
         } else {
             Vec::new()
         };
-        // the models of its cars another pack replaces first ([`Plan::dropped`])
+        // the models of its cars another pack changes first ([`Plan::dropped`])
         let dropped: Vec<&str> = plan
             .dropped
             .iter()
-            .filter(|d| d.at == at)
+            .filter(|d| d.at == at && d.aspects.is_none_or(|a| a.has(Aspect::Models)))
             .map(|d| d.stock.as_str())
             .collect();
         if !dropped.is_empty() {

@@ -10,8 +10,9 @@ use super::names::{
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
 use crate::files::{Files, files_under};
-use crate::ir::Format;
+use crate::ir::{Aspect, Aspects, Format};
 use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
+use crate::vise::model_len;
 
 /// Why a `stream` folder's new cars wait: no catalogue rows of its own, and no stock car to copy.
 pub(super) const NO_DONOR: &str =
@@ -40,6 +41,21 @@ pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     });
     c.support = Support::Planned(COPY);
     pack.components.push(c);
+}
+
+/// What of the stock cars they replace files by name change: their models when each file is of a
+/// model ([`model_len`]: models, their textures and sidecars); everything when one is of another
+/// kind (a table, a sound bank) or there are none.
+pub(super) fn changes_of(files: &[PathBuf]) -> Aspects {
+    let models = files.iter().all(|f| {
+        f.file_name()
+            .is_some_and(|n| model_len(&n.to_string_lossy()).is_some())
+    });
+    if models && !files.is_empty() {
+        Aspects::of(Aspect::Models)
+    } else {
+        Aspects::ALL
+    }
 }
 
 /// Files no other component took: `.dgtex` textures by folder, and folders of resources named after
@@ -82,6 +98,8 @@ pub(super) fn read_loose(
             folder_label(pack, &dir.join("x")),
         );
         c.replaces = names.into_iter().collect();
+        // only its models are staged (`plan::assets`)
+        c.changes = Aspects::of(Aspect::Models);
         c.notes
             .push("handed to VISE as files by name (needs VISE)".into());
         pack.components.push(c);
@@ -156,6 +174,12 @@ pub(super) fn read_stream(
     let mut c = Component::new(Format::ViseStream, stream.to_path_buf(), label);
     c.replaces = replaces.into_iter().collect();
     c.adds = new_cars(&adds);
+    // what its plugin puts in place at start is not told apart
+    c.changes = if staged.is_some() {
+        Aspects::ALL
+    } else {
+        changes_of(&files)
+    };
     // Replacements by name need nothing but vise-vfs; new cars also need catalogue entries: from
     // the catalogue the pack ships (`package.rs`). Else nothing here names a stock car to copy
     // them from (no package file, no complete set with its `vehicleinfostr`: `read_forge`,
@@ -420,6 +444,9 @@ pub(super) fn read_carloader(fs: &dyn Files, pack: &mut Pack, dir: &Path) {
     }
     let mut c = Component::new(Format::CzftReplace, dir.to_path_buf(), "carloader");
     c.replaces = replaces.into_iter().collect();
+    if others_note.is_none() {
+        c.changes = Aspects::of(Aspect::Models);
+    }
     c.notes.extend(others_note);
     // The models are loose files by name, as vise-vfs takes them. A `.ctex` holds texture pieces by
     // their place in the game's texture pools; vise-textures wants the pool's path and record, which

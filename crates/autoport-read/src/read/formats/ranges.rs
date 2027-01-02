@@ -7,7 +7,8 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::ir::{DataRef, Range};
+use crate::audio::ARCHIVE as AUDIO;
+use crate::ir::{Aspect, Aspects, DataRef, Range};
 use crate::text::{self, SHA_LEN};
 
 /// Largest record the installers accept.
@@ -280,6 +281,24 @@ fn autopak(path: &Path, bytes: &[u8], hashes: Hashes) -> Result<AutoPak, Error> 
         spawn,
         files,
         ranges,
+    })
+}
+
+/// What of the cars it names a component of byte ranges `ranges` changes.
+///
+/// By the game file each falls in: `audio.rpf` holds only sounds, any other file may hold anything
+/// but them. Everything when it has none.
+#[must_use]
+pub fn changes(ranges: &[Range]) -> Aspects {
+    if ranges.is_empty() {
+        return Aspects::ALL;
+    }
+    ranges.iter().fold(Aspects::NONE, |a, r| {
+        a.or(if r.file.eq_ignore_ascii_case(AUDIO) {
+            Aspects::of(Aspect::Sound)
+        } else {
+            Aspects::NOT_SOUND
+        })
     })
 }
 

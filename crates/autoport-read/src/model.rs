@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::ir::engine::EngineSound;
 use crate::ir::forge_update::ForgeUpdate;
 use crate::ir::vise_package::Package;
-use crate::ir::{ForgeEdits, Format, Range, installer, lncar, recipe};
+use crate::ir::{Aspects, ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
 
@@ -52,6 +52,9 @@ pub struct Component {
     /// The 32-bit names of the records this adds to the game's vehicle register (an s21 car's own
     /// kits, texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
+    /// What of each car it names it changes, as its reader tells: [`Aspects::ALL`] when it does
+    /// not. Two replacements of one stock car clash only on what both change (`plan.rs`).
+    pub changes: Aspects,
     /// Other folders its data may lie in, in turn: its pack's top (the archive's unpacked copy
     /// for an archive), the pack folder holding that archive when it was inside one, then the cars
     /// folder (data dropped loose there).
@@ -195,6 +198,7 @@ impl Component {
             copy: None,
             requests: Vec::new(),
             records: Vec::new(),
+            changes: Aspects::ALL,
             outer: Vec::new(),
             sound: None,
             like: None,

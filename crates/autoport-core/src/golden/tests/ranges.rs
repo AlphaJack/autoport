@@ -424,6 +424,22 @@ pub(super) fn sound_bank_and_addon(host: &Memory, game: &Path) {
     super::s21::valet(host, game);
 }
 
+/// Two packs changing one car, each a part of it the other does not: Kagasaki's models of `fast`,
+/// and a sound pack in the Ducati pack's format (ranges of `audio.rpf`) changing the engine sounds
+/// of `fast` and the Akane, its installer script naming the first as Kagasaki's do. The test game
+/// has one engine object, `fast`'s: the pack's ranges change it for both cars.
+pub(super) fn sound_and_models(host: &Memory, game: &Path) {
+    kagasaki(host, game);
+    let runs = patches(host, game, ("audio.rpf", fixture::REL), &[ENGINE_BYTE]);
+    let dat = kagasaki_dat(&runs, "");
+    let pack = cars().join("streetfighter");
+    host.put(&pack.join("engine.dat"), dat[12..].to_vec());
+    host.put(
+        &pack.join("install.ps1"),
+        "# engine sounds of the Fast (spawn name: fast) and the Akane\nWrite-Patch engine.dat audio\n",
+    );
+}
+
 /// A sound bank pack whose ranges flip the byte `flip.0` of [`fixture::REL`] by `flip.1`.
 fn sound_bank(host: &Memory, game: &Path, flip: (usize, u8)) {
     let runs = patches(host, game, ("audio.rpf", fixture::REL), &[flip]);

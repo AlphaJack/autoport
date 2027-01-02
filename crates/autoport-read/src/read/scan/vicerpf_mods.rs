@@ -141,6 +141,7 @@ pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     if let (Some(s), true, true) = (&stream, adds.is_empty(), entries.is_empty()) {
         let mut c = Component::new(Format::ViseStream, s.clone(), label);
         c.replaces = replaces.into_iter().collect();
+        c.changes = super::stream::changes_of(&files_under(fs, s));
         c.notes.push(format!(
             "vicerpf mod `{}`: its stream/ files handed to VISE by name (needs VISE)",
             m.name
