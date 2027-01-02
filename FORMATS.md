@@ -15,7 +15,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 | Format | Vehicle Type | Installation Type | Example | Status |
 |---|---|---|---|---|
-| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
+| [VISE package (`vise.mod.json`, `tables/`, `entries/`)](#vise-packages-in-a-pack-packagesid) (recommended) | Add-on | Declarative | what `autoport convert --type addon` writes ([MODDING.md](MODDING.md)) | 🟢 |
+| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
 | [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
@@ -517,8 +518,8 @@ A car is `mods/<car>/s21car.json`:
 
 #### s21 DLL (`.dll`)
 
-- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert` writes
-  is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
+- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert --type
+  s21-addon` writes is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
 - A car packed in a DLL: its data section holds each file's name followed by its
   bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
   length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
@@ -870,8 +871,12 @@ A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its co
 A folder with a `vise.mod.json` (VISE `docs/modding-guide.md`), as car packs ship for
 [Hazey Car Loader 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0), which copies the
 files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for its `scripts/` and
-`plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest). Its folders:
-- `stream/`: vise-vfs files, read as any `stream/` folder (above); `textures/`: its `.dgtex`, as
+`plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest).
+`autoport convert --type addon` writes one ([MODDING.md](MODDING.md)), which loads from `cars/` as
+it is. Its folders:
+- `stream/`: vise-vfs files, read as any `stream/` folder (above), but its new cars, when the
+  package's register `clone` rows name each of them (`as`), are ready: vise-vfs builds their
+  catalogue rows from their donors' (each model's `.like` staged beside it); `textures/`: its `.dgtex`, as
   [loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
 - `scripts/` and `plugins/`: set aside, as Hazey's loader leaves them and as any VISE package's
   are (only flat `scripts/*.luau` of no package run from Autoport's package); `assets/`, which only
@@ -885,7 +890,7 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
 - `patches/` (`.vpatch.json`, `preset.json`): staged whole in `patches/<pack>/`, where vise-vfs reads
   them (to four folders deep) as from the pack's own package; their `priority` and `id` order them.
 - `tables/tables.json` (`vise.table_merge.v1`) and `entries/entries.json` (`vise.stock_entries.v1`),
-  read as VISE 1.2.6's vise-vfs reads them (`read/formats/vise_rows.rs`, `src/table_merge.hpp`,
+  read as VISE 1.3.0's vise-vfs reads them (`read/formats/vise_rows.rs`, `src/table_merge.hpp`,
   `src/stock_entries.hpp`): a manifest that does not parse, is past 1 MiB, has a key it does not
   know, a path it does not take (empty, absolute, `.` or `..` segment, past 250 bytes, `:*?"<>|`),
   a list past 256 items or a value out of its limits is left out whole; a data file missing, past
@@ -908,10 +913,12 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
     earlier package's is kept; a clone of the register into the name of one of Autoport's add-ons
     (cloned first) is left out, as is one past 256 clones. A clone of a table Autoport stages whole
     (the register patched or built over a pack's catalogue, the walk list patched) is left out:
-    vise-vfs's merge of that table would replace Autoport's copy. A `set` number past 32 bits
-    leaves its clone out.
-  - `entries`: joined into Autoport's `entries/entries.json`; of one key the earlier package's is
-    kept, and those past 256 are left out.
+    vise-vfs's merge of that table would replace Autoport's copy. A register `set` number past 32
+    bits leaves its clone out. A `handling` clone (VISE 1.3.0) keeps its `set` numbers as given.
+  - `entries`: joined into Autoport's `entries/entries.json`, each by its `key` or its `name` (VISE
+    1.3.0; the name's hash counts as its key), with its `diff` (an `S21DIFF1` below `entries/`,
+    staged in `entries/diffs/`; one missing or that does not decode leaves its entry out); of one
+    key the earlier package's is kept, and those past 256 are left out.
 
 ### Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)
 
@@ -1103,7 +1110,7 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   released.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
-  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
+  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert --type s21-addon` writes `"sound"` from the V mod's
   `vehicles.meta` `audioNameHash`), Valet's `[sound] like`, the stock car it is made from or like
   (a car copy's donor, an s21 car's model grafts' `like`), its catalogue rows' donor. Each is logged
   (`<car>: engine sound of <donor> (...)`). The sound id is the donor's name's `joaat`.

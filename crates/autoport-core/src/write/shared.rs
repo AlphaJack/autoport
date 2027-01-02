@@ -401,6 +401,10 @@ const FOLDER: &str = "_shared";
 // lines and `Shared::catalogue`.
 pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
 
+/// What Autoport's `entries/entries.json` says of itself.
+const PACKS_ENTRIES: &str =
+    "Autoport: the stock entries the VISE packages in its car packs serve under new keys";
+
 /// A game entry changed: (archive, entry, new decoded bytes).
 pub type Changed = (usize, Entry, Vec<u8>);
 
@@ -463,21 +467,15 @@ pub fn tables(
         files.append(&mut by_path(&handed, i.overrides, log));
         i.changed
     };
-    if let Some(json) = vise_package::entries_manifest(&entries) {
+    let entry_files = vise_package::entries_files(&entries, PACKS_ENTRIES);
+    if !entry_files.is_empty() {
         log.push(format!(
             "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
             vise_package::ENTRIES_DIR,
             vise_package::ENTRIES_MANIFEST,
             entries.len()
         ));
-        files.insert(
-            format!(
-                "{}/{}",
-                vise_package::ENTRIES_DIR,
-                vise_package::ENTRIES_MANIFEST
-            ),
-            json,
-        );
+        files.extend(entry_files);
     }
     let Room { added, roofs } = room;
     if added > 0 || roofs {

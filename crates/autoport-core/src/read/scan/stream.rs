@@ -14,7 +14,7 @@ use crate::ir::Format;
 use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
 
 /// Why a `stream` folder's new cars wait: no catalogue rows of its own, and no stock car to copy.
-const NO_DONOR: &str =
+pub(super) const NO_DONOR: &str =
     "new cars with no catalogue rows, and nothing names a stock car to copy them from";
 
 pub(super) fn read_czft_car_txt(fs: &dyn Files, pack: &mut Pack, f: &Path) {

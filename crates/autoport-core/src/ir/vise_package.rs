@@ -15,6 +15,8 @@
 //! - of two clones of one name into one table, the earlier package's is kept
 //! - of two stock entries under one key, the earlier package's is kept
 
+use std::collections::BTreeMap;
+
 use super::s21::Diff;
 use super::vise::{MAX_ITEMS, PackageClone};
 use super::{Car, RowSet, TableId, TableRows};
@@ -45,16 +47,25 @@ impl StockDiff {
     }
 }
 
-/// A stock entry served under a new key: the entry `from` of `file`'s nested archive `archive` (0:
-/// the file's own), of the type `ext`, as the new asset `key`.
+/// A stock entry served under a new key or name.
+///
+/// The entry `from` of `file`'s nested archive `archive` (0: the file's own), of the type `ext`,
+/// with the changes of `diff` when it has one (VISE 1.3.0), as the new asset `key`, or `name`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StockEntry {
+    /// The new key; with a `name`, the name's hash, which vise-vfs counts as its key.
     pub key: u64,
+    /// The new name (`addon/<name>.<ext>`), in place of the key (VISE 1.3.0).
+    pub name: Option<String>,
     pub ext: String,
     pub from: u64,
     pub file: String,
     pub archive: u64,
+    pub diff: Option<Diff>,
 }
+
+/// The folder of the entries' diffs under [`ENTRIES_DIR`].
+const DIFFS: &str = "diffs";
 
 /// What a VISE package in a pack gives Autoport's package.
 #[derive(Debug, Clone, PartialEq)]
@@ -186,37 +197,44 @@ fn settle_diff(
     }
 }
 
-/// The `entries/entries.json` of `entries`; none when there are none (vise-vfs rejects an empty
-/// list).
+/// The files of `entries` under [`ENTRIES_DIR`], by their path in the package: the manifest,
+/// described as `description`, and each entry's diff; none when there are no entries (vise-vfs
+/// rejects an empty list).
 #[must_use]
-pub fn entries_manifest(entries: &[StockEntry]) -> Option<Vec<u8>> {
+pub fn entries_files(entries: &[StockEntry], description: &str) -> BTreeMap<String, Vec<u8>> {
+    let mut out = BTreeMap::new();
     if entries.is_empty() {
-        return None;
+        return out;
     }
-    let hex = |n: u64| format!("0x{n:016x}");
-    let list: Vec<serde_json::Value> = entries
-        .iter()
-        .map(|e| {
-            let mut row = serde_json::Map::new();
-            row.insert("key".to_owned(), hex(e.key).into());
-            row.insert("ext".to_owned(), e.ext.clone().into());
-            row.insert("from".to_owned(), hex(e.from).into());
-            row.insert("file".to_owned(), e.file.clone().into());
-            if e.archive != 0 {
-                row.insert("archive".to_owned(), hex(e.archive).into());
-            }
-            serde_json::Value::Object(row)
-        })
-        .collect();
+    let mut list: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
+    for (n, e) in entries.iter().enumerate() {
+        let mut row = serde_json::Map::new();
+        match &e.name {
+            Some(name) => row.insert("name".to_owned(), name.clone().into()),
+            None => row.insert("key".to_owned(), format!("0x{:016x}", e.key).into()),
+        };
+        row.insert("ext".to_owned(), e.ext.clone().into());
+        row.insert("from".to_owned(), format!("0x{:016x}", e.from).into());
+        row.insert("file".to_owned(), e.file.clone().into());
+        if e.archive != 0 {
+            row.insert("archive".to_owned(), format!("0x{:016x}", e.archive).into());
+        }
+        if let Some(d) = &e.diff {
+            let rel = format!("{DIFFS}/{n}-{:016x}.s21diff", e.key);
+            out.insert(format!("{ENTRIES_DIR}/{rel}"), d.encode());
+            row.insert("diff".to_owned(), rel.into());
+        }
+        list.push(serde_json::Value::Object(row));
+    }
     let mut json = serde_json::Map::new();
     json.insert("schema".to_owned(), ENTRIES_SCHEMA.into());
-    json.insert(
-        "description".to_owned(),
-        "Autoport: the stock entries the VISE packages in its car packs serve under new keys"
-            .into(),
-    );
+    json.insert("description".to_owned(), description.into());
     json.insert("entries".to_owned(), list.into());
-    Some(serde_json::Value::Object(json).to_string().into_bytes())
+    out.insert(
+        format!("{ENTRIES_DIR}/{ENTRIES_MANIFEST}"),
+        serde_json::Value::Object(json).to_string().into_bytes(),
+    );
+    out
 }
 
 #[cfg(test)]
@@ -249,10 +267,12 @@ mod tests {
     fn entry(key: u64) -> StockEntry {
         StockEntry {
             key,
+            name: None,
             ext: "zmt".into(),
             from: 1,
             file: "levels.rpf".into(),
             archive: 0,
+            diff: None,
         }
     }
 
@@ -339,19 +359,27 @@ mod tests {
 
     #[test]
     fn stock_entries_manifest() {
-        assert_eq!(entries_manifest(&[]), None);
+        assert!(entries_files(&[], "d").is_empty());
         let mut nested = entry(0xab);
         nested.archive = 0xcd;
+        let mut named = entry(0xef);
+        named.name = Some("mine_vehicleinfostr".into());
+        named.diff = Some(diff("packs.rpf", 1, 8, (0, 1)).diff);
+        let files = entries_files(&[entry(2), nested, named], "d");
         let json: serde_json::Value =
-            serde_json::from_slice(&entries_manifest(&[entry(2), nested]).unwrap()).unwrap();
+            serde_json::from_slice(&files["entries/entries.json"]).unwrap();
         assert_eq!(json["schema"], ENTRIES_SCHEMA);
+        assert_eq!(json["description"], "d");
         assert_eq!(
             json["entries"],
             serde_json::json!([
                 {"key": "0x0000000000000002", "ext": "zmt", "from": "0x0000000000000001", "file": "levels.rpf"},
                 {"key": "0x00000000000000ab", "ext": "zmt", "from": "0x0000000000000001", "file": "levels.rpf",
                  "archive": "0x00000000000000cd"},
+                {"name": "mine_vehicleinfostr", "ext": "zmt", "from": "0x0000000000000001", "file": "levels.rpf",
+                 "diff": "diffs/2-00000000000000ef.s21diff"},
             ])
         );
+        assert!(files["entries/diffs/2-00000000000000ef.s21diff"].starts_with(b"S21DIFF1"));
     }
 }

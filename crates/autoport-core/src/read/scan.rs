@@ -281,6 +281,7 @@ pub fn scan_with(
     }
     read_loose(fs, &mut pack, &unowned, &s21_dirs);
     vise_package::read(fs, &mut pack, &packages);
+    vise_package::adopt_streams(&mut pack);
     read_before_after(fs, &mut pack, &files, &scripts);
     vicehook::read_mounted(fs, &mut pack, &files);
     prefer_raw(&mut pack);
