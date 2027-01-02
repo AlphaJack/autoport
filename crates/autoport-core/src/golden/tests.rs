@@ -27,14 +27,10 @@ mod s21;
 pub(super) const CARS: &str = "cars";
 const CACHE: &str = "cache";
 const PACKAGES: &str = "packages";
-/// Starts of Autoport per test: the second one reads its caches and finds the package unchanged.
+/// Starts of Autoport per test: the second one reads its caches and writes the packages anew.
 const STARTS: usize = 2;
 /// Package files shown whole, by extension: they are small and say why a hash changed.
 const SHOWN: [&str; 5] = ["json", "needs", "like", "tsv", "xml"];
-/// The package's record of what it was built from (`write/package.rs`).
-const STAMP: &str = ".autoport-stamp";
-/// The column of a staged file's source in [`STAMP`]'s lines.
-const STAMP_SOURCE: usize = 1;
 /// Largest file shown whole.
 const SHOWN_MAX: usize = 16 << 10;
 /// The lines around one snapshot in the output of a blessing run.
@@ -250,8 +246,12 @@ fn written(w: io::Result<Option<(usize, Written)>>) -> Vec<String> {
     };
     let (files, w) = w;
     let mut lines = vec![format!(
-        "package: {files} files in {} packages; unchanged {}, disabled {}, linked {}, copied {}",
-        w.packages, w.unchanged, w.disabled, w.linked, w.copied
+        "package: {files} files in {}; removed {}, disabled {:?}, linked {}, copied {}",
+        w.packages.join(", "),
+        w.removed.len(),
+        w.disabled,
+        w.linked,
+        w.copied
     )];
     lines.extend(w.merged);
     lines.extend(w.catalogues);
@@ -280,19 +280,6 @@ fn walk(host: &Memory, dir: &Path, out: &mut Vec<PathBuf>) {
 fn file(host: &Memory, f: &Path, out: &mut String) {
     let bytes = unversioned(&host.get(f).unwrap_or_default());
     let rel = slashes(&f.display().to_string());
-    // what the package was built from: each file's place, size and date, without its source,
-    // whose cache folder is named by a hash of the host's path (another on Windows)
-    if f.file_name().is_some_and(|n| n == STAMP) {
-        writeln!(out, "{rel}").unwrap();
-        for line in String::from_utf8_lossy(&bytes).lines() {
-            let mut fields: Vec<&str> = line.split('\t').collect();
-            if fields.len() > STAMP_SOURCE + 1 {
-                fields.remove(STAMP_SOURCE);
-            }
-            writeln!(out, "    {}", fields.join("\t")).unwrap();
-        }
-        return;
-    }
     let sum = text::hex_text(&Sha256::digest(&bytes));
     writeln!(out, "{rel} {} {sum}", bytes.len()).unwrap();
     let ext = f

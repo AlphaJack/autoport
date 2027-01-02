@@ -151,7 +151,9 @@ fn apply(op: &Op, applied: &mut Applied) -> io::Result<()> {
             Ok(())
         }
         Op::Remove(p) => {
+            // a link, or a junction on Windows, goes alone: what it leads to stays
             let gone = match fs::symlink_metadata(p) {
+                Ok(m) if m.is_symlink() => fs::remove_file(p).or_else(|_| fs::remove_dir(p)),
                 Ok(m) if m.is_dir() => fs::remove_dir_all(p),
                 Ok(_) => fs::remove_file(p),
                 Err(e) => Err(e),

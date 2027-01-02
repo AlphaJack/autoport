@@ -233,6 +233,7 @@ pub fn declare(files: &[Staged], mod_id: &str) -> Declared {
                     out.links.push(Staged {
                         src: f[0].src.clone(),
                         rel: format!("{SDK_DIR}/{stem}{suffix}"),
+                        pack: f[0].pack.clone(),
                     });
                 }
                 out.vehicles.push(stem.clone());
@@ -429,6 +430,7 @@ mod tests {
         Staged {
             src: PathBuf::from("/src").join(rel),
             rel: rel.into(),
+            pack: None,
         }
     }
 

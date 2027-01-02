@@ -11,30 +11,41 @@
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [vise-textures] textures -> loads
 [info +0.00s]       1 .dgtex texture file(s), handed to vise-textures (needs VISE)
-[info +0.00s] package: 5 files in 1 packages; unchanged false, disabled false, linked 5, copied 0
+[info +0.00s] package: 5 files in autoport, autoport-celta, autoport-laferrari; removed 0, disabled [], linked 5, copied 0
 [info +0.00s] replaced akane by celta
 [info +0.00s] replaced akane_wing by laferrari
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
-    stream/celta_72359553/akane.zft	48	0
-    stream/celta_72359553/akane_hi.zft	48	0
-    stream/celta_72359553/akane_mid.zft	48	0
-    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
-    textures/laferrari_c34b180b/laferrari.dgtex	64	0
 packages/autoport/scripts/main.luau 4021 4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
-packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
-packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805bef2856710a0c403f271
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "5 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-celta/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-celta/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-celta/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-celta/vise.mod.json 178 6f62769c26eb682dba4fb73f790c8460302a022cdd240264bc21c6bc4d404bfb
+    {
+      "description": "3 files of the car pack celta, converted by Autoport",
+      "id": "autoport-celta",
+      "load_order": 1,
+      "name": "celta (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-laferrari/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport-laferrari/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport-laferrari/vise.mod.json 190 33dfd583012b17ff9110214a486f2f2f710a7d4dad2f040444ca19f6bbe5bd43
+    {
+      "description": "2 files of the car pack laferrari, converted by Autoport",
+      "id": "autoport-laferrari",
+      "load_order": 2,
+      "name": "laferrari (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -55,6 +66,9 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-celta: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-laferrari: removed; Autoport writes its packages anew at every start
 [info +0.00s] Autoport: 2 pack(s)
 [info +0.00s] == celta
 [info +0.00s]   [VISE package] celta -> loads
@@ -66,30 +80,41 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [vise-textures] textures -> loads
 [info +0.00s]       1 .dgtex texture file(s), handed to vise-textures (needs VISE)
-[info +0.00s] package: 5 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 5 files in autoport, autoport-celta, autoport-laferrari; removed 3, disabled [], linked 5, copied 0
 [info +0.00s] replaced akane by celta
 [info +0.00s] replaced akane_wing by laferrari
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
-    stream/celta_72359553/akane.zft	48	0
-    stream/celta_72359553/akane_hi.zft	48	0
-    stream/celta_72359553/akane_mid.zft	48	0
-    stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
-    textures/laferrari_c34b180b/laferrari.dgtex	64	0
 packages/autoport/scripts/main.luau 4021 4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
-packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
-packages/autoport/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
-packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805bef2856710a0c403f271
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "5 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-celta/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-celta/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-celta/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-celta/vise.mod.json 178 6f62769c26eb682dba4fb73f790c8460302a022cdd240264bc21c6bc4d404bfb
+    {
+      "description": "3 files of the car pack celta, converted by Autoport",
+      "id": "autoport-celta",
+      "load_order": 1,
+      "name": "celta (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-laferrari/stream/laferrari_c34b180b/akane_wing_hi.zft 48 f09a5d88f1c42e739bb507a559fc219c6b037f8f42c1c328bf64cff8082e9ca6
+packages/autoport-laferrari/textures/laferrari_c34b180b/laferrari.dgtex 64 aa725e51a9d8e9a8abe3cefa68561d19a4b06c6f1526e46e3a55a23aef753c73
+packages/autoport-laferrari/vise.mod.json 190 33dfd583012b17ff9110214a486f2f2f710a7d4dad2f040444ca19f6bbe5bd43
+    {
+      "description": "2 files of the car pack laferrari, converted by Autoport",
+      "id": "autoport-laferrari",
+      "load_order": 2,
+      "name": "laferrari (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

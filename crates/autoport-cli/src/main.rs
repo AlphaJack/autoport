@@ -218,7 +218,7 @@ fn run(args: RunArgs) -> ExitCode {
             println!("{line}");
         }
         files.extend(shared.staged);
-        let written = package::write(&Disk, &packages, &files, None, None);
+        let written = package::write(&Disk, &packages, &files, None, &package::Packs::default());
         lap(clock.as_mut(), "package");
         let w = match written {
             Ok(w) => w,
@@ -230,27 +230,20 @@ fn run(args: RunArgs) -> ExitCode {
         for l in &w.left_out {
             println!("{l}");
         }
-        if w.disabled {
+        for id in &w.disabled {
             println!(
                 "\nVISE package: turned off in VISE Manager ({}), not written",
-                packages.join(package::DISABLED).join(package::ID).display()
-            );
-        } else if w.unchanged {
-            println!(
-                "\nVISE package: {} files in {} (unchanged)",
-                files.len(),
-                packages.join(package::ID).display()
-            );
-        } else {
-            println!(
-                "\nVISE package: {} files in {} ({} hard links, {} copies){}",
-                files.len(),
-                packages.join(package::ID).display(),
-                w.linked,
-                w.copied,
-                package::spread(w.packages)
+                packages.join(package::DISABLED).join(id).display()
             );
         }
+        println!(
+            "\nVISE packages: {} files in {} ({}) ({} hard links, {} copies)",
+            files.len(),
+            packages.display(),
+            w.packages.join(", "),
+            w.linked,
+            w.copied,
+        );
         if let Some(why) = &w.link_error {
             eprintln!(
                 "VISE package: {} files copied ({} MiB); hard-linking failed: {why}",

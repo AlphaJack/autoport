@@ -215,7 +215,11 @@ fn note_adds(fs: &dyn Files, stream: &Path, c: &mut Component, catalogue: bool) 
             .into_iter()
             .filter_map(|f| {
                 let rel = f.strip_prefix(stream).ok()?.to_string_lossy().into_owned();
-                Some(vise::Staged { src: f, rel })
+                Some(vise::Staged {
+                    src: f,
+                    rel,
+                    pack: None,
+                })
             })
             .collect();
         let d = vise::changeset::declare(&files, "");

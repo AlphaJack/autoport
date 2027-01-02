@@ -10,25 +10,29 @@
 [info +0.00s]   Windows plugins, not loaded: plugin.asi
 [info +0.00s]   loose files of a ViceHook package, not loaded: readme.txt; vise-vfs serves no file at the top of data/, in data/textures/ or data/.vise_cache/, or in a patches or .disabled folder
 [info +0.00s]   1 Lua script(s) for another runtime (FiveM, AmericasM): VISE runs only .luau
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 3 files in autoport, autoport-vicehook-car; removed 0, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by vicehook-car
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
-    stream/vicehook_car_d179594c/akane_hi.zft	48	0
-    overrides/common/data/version.txt	1	0
-    overrides/g/common/loose.txt	17	0
-packages/autoport/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
-packages/autoport/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
 packages/autoport/scripts/main.luau 3967 7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
-packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vicehook-car/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
+packages/autoport-vicehook-car/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
+packages/autoport-vicehook-car/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
+packages/autoport-vicehook-car/vise.mod.json 199 87dfa90a392c12910eb81221f4da8e37dec9bc1c77e86a734a74282c5d6bd9b9
+    {
+      "description": "3 files of the car pack vicehook-car, converted by Autoport",
+      "id": "autoport-vicehook-car",
+      "load_order": 1,
+      "name": "vicehook-car (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -49,6 +53,8 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vicehook-car: removed; Autoport writes its packages anew at every start
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vicehook-car
 [info +0.00s]   [VISE package] vicehook-car -> loads
@@ -59,25 +65,29 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]   Windows plugins, not loaded: plugin.asi
 [info +0.00s]   loose files of a ViceHook package, not loaded: readme.txt; vise-vfs serves no file at the top of data/, in data/textures/ or data/.vise_cache/, or in a patches or .disabled folder
 [info +0.00s]   1 Lua script(s) for another runtime (FiveM, AmericasM): VISE runs only .luau
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 3 files in autoport, autoport-vicehook-car; removed 2, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by vicehook-car
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
-    stream/vicehook_car_d179594c/akane_hi.zft	48	0
-    overrides/common/data/version.txt	1	0
-    overrides/g/common/loose.txt	17	0
-packages/autoport/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
-packages/autoport/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
 packages/autoport/scripts/main.luau 3967 7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
-packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vicehook-car/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
+packages/autoport-vicehook-car/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
+packages/autoport-vicehook-car/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
+packages/autoport-vicehook-car/vise.mod.json 199 87dfa90a392c12910eb81221f4da8e37dec9bc1c77e86a734a74282c5d6bd9b9
+    {
+      "description": "3 files of the car pack vicehook-car, converted by Autoport",
+      "id": "autoport-vicehook-car",
+      "load_order": 1,
+      "name": "vicehook-car (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

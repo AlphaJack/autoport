@@ -10,20 +10,11 @@
 [info +0.00s]       adds: multivia
 [info +0.00s]       1 files of a vicerpf mod, built from vicerpf's `car copy` of fast and the recipe
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-multivia; removed 0, disabled [], linked 6, copied 0
 [info +0.00s] multivia: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on multivia shown Some("Principe Multivia 1200") of multivia
 [info +0.00s] multivia [Multivia recipe] multivia: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/multivia_00ee53d6/addon/multivia.zft	48	0
-    stream/multivia_00ee53d6/addon/multivia.zft.like	5	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -41,15 +32,25 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3976 4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
-packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-multivia/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
+packages/autoport-multivia/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-multivia/vise.mod.json 187 7ad42c7463e436523ffbcbd31d197ebeaa292179c3df3d71ca953bab2a108c61
+    {
+      "description": "2 files of the car pack multivia, converted by Autoport",
+      "id": "autoport-multivia",
+      "load_order": 1,
+      "name": "multivia (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -70,6 +71,8 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-multivia: removed; Autoport writes its packages anew at every start
 [info +0.00s] multivia / multivia: car copy made earlier
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
@@ -81,20 +84,11 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 [info +0.00s]       adds: multivia
 [info +0.00s]       1 files of a vicerpf mod, built from vicerpf's `car copy` of fast and the recipe
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-multivia; removed 2, disabled [], linked 6, copied 0
 [info +0.00s] multivia: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on multivia shown Some("Principe Multivia 1200") of multivia
 [info +0.00s] multivia [Multivia recipe] multivia: engine sound of fast (its donor's)
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/multivia_00ee53d6/addon/multivia.zft	48	0
-    stream/multivia_00ee53d6/addon/multivia.zft.like	5	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -112,15 +106,25 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3976 4ef3d7cef6ca556e3aafaa78516fe6462249077a23c9b0c1c1ced0d9b35d4f44
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
-packages/autoport/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
-    fast
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-multivia/stream/multivia_00ee53d6/addon/multivia.zft 48 db7a5584bc15a9f8973baffd43767a75a1a2788cc5bd2e01016690b2c077647b
+packages/autoport-multivia/stream/multivia_00ee53d6/addon/multivia.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport-multivia/vise.mod.json 187 7ad42c7463e436523ffbcbd31d197ebeaa292179c3df3d71ca953bab2a108c61
+    {
+      "description": "2 files of the car pack multivia, converted by Autoport",
+      "id": "autoport-multivia",
+      "load_order": 1,
+      "name": "multivia (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

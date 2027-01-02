@@ -9,22 +9,11 @@
 [info +0.00s]       adds: vnew
 [info +0.00s]       vnew: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
-[info +0.00s] package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vcars; removed 0, disabled [], linked 8, copied 0
 [info +0.00s] stream/vcars_586674c9/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
 [info +0.00s] vnew: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on vnew shown None of vcars
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	13f035e917eb04bcf1825bee8bad44ffdaaa3300e97e3786464f3f2e14c1feb1
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vcars_586674c9/addon/vnew.zft	48	0
-    stream/vcars_586674c9/addon/vnew_hi.zft	48	0
-    stream/vcars_586674c9/addon/vnew_mid.zft	48	0
-    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -42,16 +31,26 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3952 13f035e917eb04bcf1825bee8bad44ffdaaa3300e97e3786464f3f2e14c1feb1
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/vcars_586674c9/addon/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
-packages/autoport/stream/vcars_586674c9/addon/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
-packages/autoport/stream/vcars_586674c9/addon/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
-packages/autoport/stream/vcars_586674c9/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
+packages/autoport-vcars/stream/vcars_586674c9/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
+packages/autoport-vcars/vise.mod.json 178 63b0d9162cdad2f2cb158b881e9125e0f7ea97fc7de67660667e9a5de7c587ee
+    {
+      "description": "4 files of the car pack vcars, converted by Autoport",
+      "id": "autoport-vcars",
+      "load_order": 1,
+      "name": "vcars (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -72,6 +71,8 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vcars: removed; Autoport writes its packages anew at every start
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
@@ -82,22 +83,11 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s]       adds: vnew
 [info +0.00s]       vnew: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s]       new cars: their rows from the lights_and_vehicleinfo.zmt it ships, merged by vise-vfs at its start
-[info +0.00s] package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vcars; removed 2, disabled [], linked 8, copied 0
 [info +0.00s] stream/vcars_586674c9/lights_and_vehicleinfo.zmt: staged whole; not a loose resource: no RSC8 header
 [info +0.00s] vnew: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on vnew shown None of vcars
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	13f035e917eb04bcf1825bee8bad44ffdaaa3300e97e3786464f3f2e14c1feb1
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vcars_586674c9/addon/vnew.zft	48	0
-    stream/vcars_586674c9/addon/vnew_hi.zft	48	0
-    stream/vcars_586674c9/addon/vnew_mid.zft	48	0
-    stream/vcars_586674c9/lights_and_vehicleinfo.zmt	13456	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
@@ -115,16 +105,26 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/main.luau 3952 13f035e917eb04bcf1825bee8bad44ffdaaa3300e97e3786464f3f2e14c1feb1
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
-packages/autoport/stream/vcars_586674c9/addon/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
-packages/autoport/stream/vcars_586674c9/addon/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
-packages/autoport/stream/vcars_586674c9/addon/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
-packages/autoport/stream/vcars_586674c9/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 75ccc1c75c63ba55fcba9171d7a5aada811504813a5d08b5fa632ee4b1448bd4
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "4 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew_hi.zft 48 f6904a764731d08cbf677e96a79afd9b1ecd17f29fb08d97e5e50a6c058f4847
+packages/autoport-vcars/stream/vcars_586674c9/addon/vnew_mid.zft 48 720357c841e57c825c76ac1381a9016e80ea6fd5248dae6f362ecd31fce79321
+packages/autoport-vcars/stream/vcars_586674c9/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
+packages/autoport-vcars/vise.mod.json 178 63b0d9162cdad2f2cb158b881e9125e0f7ea97fc7de67660667e9a5de7c587ee
+    {
+      "description": "4 files of the car pack vcars, converted by Autoport",
+      "id": "autoport-vcars",
+      "load_order": 1,
+      "name": "vcars (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

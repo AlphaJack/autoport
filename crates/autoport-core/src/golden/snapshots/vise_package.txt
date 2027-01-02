@@ -14,20 +14,9 @@
 [info +0.00s]   Windows plugins, not loaded: vp.asi
 [info +0.00s]   1 file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run
 [info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
-[info +0.00s] package: 8 files in 1 packages; unchanged false, disabled false, linked 8, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vise-package; removed 0, disabled [], linked 8, copied 0
 [info +0.00s] replaced akane by vise-package
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
-    tables/tables.json	158	0
-    ranges/8941bdd3c0f6558d.bin	22	0
-    ranges/ranges.json	260	0
-    stream/vise_package_4f7687f2/akane_hi.zft	48	0
-    patches/vise_package_4f7687f2/tune/handling.vpatch.json	88	0
-    patches/vise_package_4f7687f2/tune/preset.json	31	0
-    overrides/common/data/version.txt	2	0
-    entries/entries.json	235	0
 packages/autoport/entries/entries.json 235 7bd63a08909fa0885fe51202db2212f11643412245f011dc6270c873aa5b1627
     {
       "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
@@ -41,34 +30,7 @@ packages/autoport/entries/entries.json 235 7bd63a08909fa0885fe51202db2212f116434
       ],
       "schema": "vise.stock_entries.v1"
     }
-packages/autoport/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
-packages/autoport/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
-    {
-      "mod": "vp",
-      "ops": [],
-      "schema": "vise.xml_patch.v1",
-      "target": "common:/data/handling.meta"
-    }
-packages/autoport/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
-    {
-      "schema": "vise.xml_preset.v1"
-    }
-packages/autoport/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
-packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
-    {
-      "description": "Autoport: byte ranges of the car packs it loads",
-      "ranges": [
-        {
-          "data": "8941bdd3c0f6558d.bin",
-          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
-          "file": "levels.rpf",
-          "offset": "0x2000"
-        }
-      ],
-      "schema": "vise.byte_ranges.v1"
-    }
 packages/autoport/scripts/main.luau 3967 88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
-packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
 packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59fb6b4de7029f4874ef9642ba55
     {
       "clone": [
@@ -81,12 +43,49 @@ packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59f
       "description": "Autoport: the shared-table rows of the car packs it loads",
       "schema": "vise.table_merge.v1"
     }
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "2 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vise-package/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
+packages/autoport-vise-package/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
+    {
+      "mod": "vp",
+      "ops": [],
+      "schema": "vise.xml_patch.v1",
+      "target": "common:/data/handling.meta"
+    }
+packages/autoport-vise-package/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
+    {
+      "schema": "vise.xml_preset.v1"
+    }
+packages/autoport-vise-package/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
+packages/autoport-vise-package/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8941bdd3c0f6558d.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-vise-package/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
+packages/autoport-vise-package/vise.mod.json 199 83d910b5524eeea5b885a14a2645ce7e77774d78b7b32c20678994366be154e2
+    {
+      "description": "6 files of the car pack vise-package, converted by Autoport",
+      "id": "autoport-vise-package",
+      "load_order": 1,
+      "name": "vise-package (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -107,6 +106,8 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vise-package: removed; Autoport writes its packages anew at every start
 [info +0.00s] shared tables: 1 of 1 clone rows of the VISE packages in the packs handed to vise-vfs in tables/tables.json
 [info +0.00s] entries/entries.json: 1 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
 [info +0.00s] new cars' shared tables made earlier
@@ -122,20 +123,9 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s]   Windows plugins, not loaded: vp.asi
 [info +0.00s]   1 file(s) of a VISE package's assets/, not loaded; only its own scripts load them, and those do not run
 [info +0.00s]   1 Luau script(s): copy them to VISE's user-scripts to use them
-[info +0.00s] package: 8 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 8 files in autoport, autoport-vise-package; removed 2, disabled [], linked 8, copied 0
 [info +0.00s] replaced akane by vise-package
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
-    tables/tables.json	158	0
-    ranges/8941bdd3c0f6558d.bin	22	0
-    ranges/ranges.json	260	0
-    stream/vise_package_4f7687f2/akane_hi.zft	48	0
-    patches/vise_package_4f7687f2/tune/handling.vpatch.json	88	0
-    patches/vise_package_4f7687f2/tune/preset.json	31	0
-    overrides/common/data/version.txt	2	0
-    entries/entries.json	235	0
 packages/autoport/entries/entries.json 235 7bd63a08909fa0885fe51202db2212f11643412245f011dc6270c873aa5b1627
     {
       "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
@@ -149,34 +139,7 @@ packages/autoport/entries/entries.json 235 7bd63a08909fa0885fe51202db2212f116434
       ],
       "schema": "vise.stock_entries.v1"
     }
-packages/autoport/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
-packages/autoport/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
-    {
-      "mod": "vp",
-      "ops": [],
-      "schema": "vise.xml_patch.v1",
-      "target": "common:/data/handling.meta"
-    }
-packages/autoport/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
-    {
-      "schema": "vise.xml_preset.v1"
-    }
-packages/autoport/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
-packages/autoport/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
-    {
-      "description": "Autoport: byte ranges of the car packs it loads",
-      "ranges": [
-        {
-          "data": "8941bdd3c0f6558d.bin",
-          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
-          "file": "levels.rpf",
-          "offset": "0x2000"
-        }
-      ],
-      "schema": "vise.byte_ranges.v1"
-    }
 packages/autoport/scripts/main.luau 3967 88156916ffc0f94bb1872b7041e2305e18daad95d8f926e492f7684938e18461
-packages/autoport/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
 packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59fb6b4de7029f4874ef9642ba55
     {
       "clone": [
@@ -189,12 +152,49 @@ packages/autoport/tables/tables.json 158 e691b032660b3aa5de8fb01e2740650a652c59f
       "description": "Autoport: the shared-table rows of the car packs it loads",
       "schema": "vise.table_merge.v1"
     }
-packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8b604286b4acdb9ba1707
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
     {
-      "description": "8 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "2 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vise-package/overrides/common/data/version.txt 2 87cfd62083178f54058cfc41af5730a52eeb0d1c1f0c6081e782bb56ccbb9e48
+packages/autoport-vise-package/patches/vise_package_4f7687f2/tune/handling.vpatch.json 88 a5875786e91cdf117f29dfa9c48fc339ad35da3d71543d70f60d3202a4bf76df
+    {
+      "mod": "vp",
+      "ops": [],
+      "schema": "vise.xml_patch.v1",
+      "target": "common:/data/handling.meta"
+    }
+packages/autoport-vise-package/patches/vise_package_4f7687f2/tune/preset.json 31 cf6da9c2832b0378277aee6c9df4950970eb22f39ca35a76a78b8b6595d23a7a
+    {
+      "schema": "vise.xml_preset.v1"
+    }
+packages/autoport-vise-package/ranges/8941bdd3c0f6558d.bin 22 8941bdd3c0f6558def7606bbf23fbed0a0d4f499fa2864e97cfae5a4ba2c365c
+packages/autoport-vise-package/ranges/ranges.json 260 be706186921c03d0020ebde2775b63b95b8b9499950b17d38e912cb76440e519
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "8941bdd3c0f6558d.bin",
+          "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
+          "file": "levels.rpf",
+          "offset": "0x2000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-vise-package/stream/vise_package_4f7687f2/akane_hi.zft 48 82a3667684bd605363508309ff8fde2ddf8d46013720221ee77617c0f1c4739c
+packages/autoport-vise-package/vise.mod.json 199 83d910b5524eeea5b885a14a2645ce7e77774d78b7b32c20678994366be154e2
+    {
+      "description": "6 files of the car pack vise-package, converted by Autoport",
+      "id": "autoport-vise-package",
+      "load_order": 1,
+      "name": "vise-package (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

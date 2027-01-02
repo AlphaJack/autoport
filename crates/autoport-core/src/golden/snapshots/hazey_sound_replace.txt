@@ -10,26 +10,27 @@
 [info +0.00s]       needs levels.rpf of 20944 bytes
 [info +0.00s]       engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-autopak; removed 0, disabled [], linked 6, copied 0
 [info +0.00s] fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
 [info +0.00s] replaced fast by autopak
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
-    ranges/765c715def3d85d1.bin	22	0
-    ranges/ranges.json	260	0
-    assets/engine/8FBA3A05FB2E622E/high.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/low.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
-    scripts/lib/autoport_engine.luau	e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
-packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
-packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -42,14 +43,15 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
-packages/autoport/scripts/main.luau 3985 62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport-autopak/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport-autopak/scripts/main.luau 29 a88ff9a6f51fd21d51ab42463326135d2f62f8494e9cdbf32a5fe3b05ad9d08c
+packages/autoport-autopak/vise.mod.json 212 55bb37075cd143b94375c2ba3e8b0a342fabbf4caf02b882f5a8c1918aaa12fa
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "6 files of the car pack autopak, converted by Autoport",
       "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "id": "autoport-autopak",
+      "load_order": 1,
+      "name": "autopak (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -61,6 +63,8 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-autopak: removed; Autoport writes its packages anew at every start
 [info +0.00s] autopak / Fast GT: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == autopak
@@ -71,26 +75,27 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 [info +0.00s]       needs levels.rpf of 20944 bytes
 [info +0.00s]       engine sound: its own, 4 loops, 0 gear shift and 0 effect sound(s), for model 8fba3a05fb2e622e
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-autopak; removed 2, disabled [], linked 6, copied 0
 [info +0.00s] fast: engine sound: its own, 4 loops and 0 effect(s), from assets/engine/8FBA3A05FB2E622E/
 [info +0.00s] replaced fast by autopak
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
-    ranges/765c715def3d85d1.bin	22	0
-    ranges/ranges.json	260	0
-    assets/engine/8FBA3A05FB2E622E/high.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/low.wav	108	0
-    assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
-    scripts/lib/autoport_engine.luau	e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
-packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
-packages/autoport/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
-packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
+packages/autoport/scripts/main.luau 3956 3c964c3bd9ffa5ceb4b4e7e862c26ea5b1f57b9e3a05853290c2694335524366
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/assets/engine/8FBA3A05FB2E622E/mid.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
+packages/autoport-autopak/ranges/765c715def3d85d1.bin 22 765c715def3d85d1fdef19013b69840303d46ac3dcc7536dc6f5ab4a8aa1b402
+packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4bf07b04ec766195eb60322c198
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -103,14 +108,15 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
-packages/autoport/scripts/main.luau 3985 62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport-autopak/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport-autopak/scripts/main.luau 29 a88ff9a6f51fd21d51ab42463326135d2f62f8494e9cdbf32a5fe3b05ad9d08c
+packages/autoport-autopak/vise.mod.json 212 55bb37075cd143b94375c2ba3e8b0a342fabbf4caf02b882f5a8c1918aaa12fa
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "6 files of the car pack autopak, converted by Autoport",
       "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "id": "autoport-autopak",
+      "load_order": 1,
+      "name": "autopak (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

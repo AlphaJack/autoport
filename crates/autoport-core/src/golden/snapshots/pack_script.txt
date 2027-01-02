@@ -7,36 +7,37 @@
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   Windows plugins, not loaded: dash.asi
 [info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-dash; removed 0, disabled [], linked 6, copied 0
 [info +0.00s] dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
 [info +0.00s] replaced akane by dash
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
-    stream/dash_59a54494/addon/dash.ztyp	48	0
-    stream/dash_59a54494/addon/dash_needle.zdr	48	0
-    stream/dash_59a54494/akane.zft	48	0
-    stream/dash_59a54494/akane_hi.zft	48	0
-    stream/dash_59a54494/akane_mid.zft	48	0
-    assets/dash_59a54494/sounds/dash/idle.wav	12	0
-    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-    scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
-packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-packages/autoport/scripts/main.luau 4020 8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
-packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
-packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
-packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/scripts/main.luau 3951 eb6c50c56712434b1b969442737cf78203ef8561fe82fd538126e6eeb38b2728
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-dash/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
+packages/autoport-dash/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport-dash/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport-dash/scripts/main.luau 69 425c6108f4bdc9fa7032f7e448b3fe277d021e47cb16b14a36b7f925791a35c6
+packages/autoport-dash/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
+packages/autoport-dash/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
+packages/autoport-dash/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-dash/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-dash/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-dash/vise.mod.json 203 bd7abb2005cdf2aba4853311fa3f4df601af3f6b85479feeeeec056cb83ea9f3
+    {
+      "description": "6 files of the car pack dash, converted by Autoport",
+      "entry": "scripts/main.luau",
+      "id": "autoport-dash",
+      "load_order": 1,
+      "name": "dash (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -57,6 +58,8 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-dash: removed; Autoport writes its packages anew at every start
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == dash
 [info +0.00s]   [VISE package] dash -> loads
@@ -64,36 +67,37 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   Windows plugins, not loaded: dash.asi
 [info +0.00s]   1 VISE script(s) in its scripts/ folder: run from the VISE package with the pack's car
-[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 6 files in autoport, autoport-dash; removed 2, disabled [], linked 6, copied 0
 [info +0.00s] dash: 1 VISE script(s) run from the package (dash.luau), with 1 file(s) they load in assets/dash_59a54494/ and 0 prop(s) in stream/dash_59a54494/addon/
 [info +0.00s] replaced akane by dash
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
-    stream/dash_59a54494/addon/dash.ztyp	48	0
-    stream/dash_59a54494/addon/dash_needle.zdr	48	0
-    stream/dash_59a54494/akane.zft	48	0
-    stream/dash_59a54494/akane_hi.zft	48	0
-    stream/dash_59a54494/akane_mid.zft	48	0
-    assets/dash_59a54494/sounds/dash/idle.wav	12	0
-    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-    scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
-packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
-packages/autoport/scripts/main.luau 4020 8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
-packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
-packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
-packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
-packages/autoport/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
-packages/autoport/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/scripts/main.luau 3951 eb6c50c56712434b1b969442737cf78203ef8561fe82fd538126e6eeb38b2728
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "0 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-dash/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
+packages/autoport-dash/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
+packages/autoport-dash/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport-dash/scripts/main.luau 69 425c6108f4bdc9fa7032f7e448b3fe277d021e47cb16b14a36b7f925791a35c6
+packages/autoport-dash/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
+packages/autoport-dash/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
+packages/autoport-dash/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
+packages/autoport-dash/stream/dash_59a54494/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
+packages/autoport-dash/stream/dash_59a54494/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
+packages/autoport-dash/vise.mod.json 203 bd7abb2005cdf2aba4853311fa3f4df601af3f6b85479feeeeec056cb83ea9f3
+    {
+      "description": "6 files of the car pack dash, converted by Autoport",
+      "entry": "scripts/main.luau",
+      "id": "autoport-dash",
+      "load_order": 1,
+      "name": "dash (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

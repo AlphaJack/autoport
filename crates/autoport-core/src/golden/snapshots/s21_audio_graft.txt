@@ -15,18 +15,9 @@
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: game
 [info +0.00s]       1 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 6 files in 1 packages; unchanged false, disabled false, linked 6, copied 0
+[info +0.00s] package: 6 files in autoport; removed 0, disabled [], linked 6, copied 0
 [info +0.00s] add-on bcps shown None of constellation
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ee6b787b84bc867c8710c7d77d75982c5987d5c36a19f0df01e37cf75005ce39
-    tables/tables.json	126	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    overrides/audio/config/game_common.dat581.rel	120	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/audio/config/game_common.dat581.rel 120 ce54593e5b138f941de79aff20d7cd9138d0ccd4b0ec7147d7034e5304195608
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
@@ -53,11 +44,12 @@ packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/vise.mod.json 192 7a080472682e1f66beb9076a72ecb7c859a8cea763bb52bd03e5b5b16def0ee5
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "6 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"
@@ -79,6 +71,7 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
 [info +0.00s] constellation / bcps: s21 car built earlier (0 files)
 [info +0.00s] shared tables: audio.rpf/0x1f59393d72ae05bb not merged by vise-vfs; its type is not known
 [info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
@@ -95,18 +88,9 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: game
 [info +0.00s]       1 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 6 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 6 files in autoport; removed 1, disabled [], linked 6, copied 0
 [info +0.00s] add-on bcps shown None of constellation
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	ee6b787b84bc867c8710c7d77d75982c5987d5c36a19f0df01e37cf75005ce39
-    tables/tables.json	126	0
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    overrides/audio/config/game_common.dat581.rel	120	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    stream/_shared/gameconfig.zmt	44	0
 packages/autoport/overrides/audio/config/game_common.dat581.rel 120 ce54593e5b138f941de79aff20d7cd9138d0ccd4b0ec7147d7034e5304195608
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
@@ -133,11 +117,12 @@ packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
+packages/autoport/vise.mod.json 192 7a080472682e1f66beb9076a72ecb7c859a8cea763bb52bd03e5b5b16def0ee5
     {
-      "description": "6 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "6 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"

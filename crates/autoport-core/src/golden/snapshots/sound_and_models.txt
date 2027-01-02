@@ -16,18 +16,22 @@
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-kagasaki, autoport-streetfighter; removed 0, disabled [], linked 4, copied 0
 [info +0.00s] replaced fast by kagasaki
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
-    ranges/bed1504244bdab78.bin	80	0
-    ranges/e9f4fb40e4de184a.bin	22	0
-    ranges/ranges.json	412	0
-packages/autoport/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
-packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
-packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57e0fdefa65b2a83bc649e6ef91
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-kagasaki/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport-kagasaki/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -36,7 +40,24 @@ packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57
           "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
           "file": "levels.rpf",
           "offset": "0x2000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-kagasaki/vise.mod.json 187 0198ba0cedc190bbe37d6c589c94ebfbe5ad47cedbaf2024f87d630ea591c60d
+    {
+      "description": "2 files of the car pack kagasaki, converted by Autoport",
+      "id": "autoport-kagasaki",
+      "load_order": 1,
+      "name": "kagasaki (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-streetfighter/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
+packages/autoport-streetfighter/ranges/ranges.json 259 4c5b4a91925b9804c71bffe6c45ab13a2ae0fb7c95e03487b894f0334e8caf29
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "bed1504244bdab78.bin",
           "expect_sha256": "6bdb6283e0fc19bd8a485e1ad2613628c20a6508d252589113299913c56db62c",
@@ -46,13 +67,12 @@ packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-streetfighter/vise.mod.json 202 6522e5a2c89e6e3cd48074c4ff185e9ac58eb6518167e9bda17e3d9b2c6f4b25
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack streetfighter, converted by Autoport",
+      "id": "autoport-streetfighter",
+      "load_order": 2,
+      "name": "streetfighter (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -64,6 +84,9 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-kagasaki: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-streetfighter: removed; Autoport writes its packages anew at every start
 [info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
 [info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] streetfighter / engine.dat: 1 byte ranges in the VISE package (0 already on disk)
@@ -80,18 +103,22 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]       1 ranges, 0.0 MiB
 [info +0.00s]       1 ranges of audio.rpf (file named by the installer script)
 [info +0.00s]   1 installer file(s), never run
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-kagasaki, autoport-streetfighter; removed 3, disabled [], linked 4, copied 0
 [info +0.00s] replaced fast by kagasaki
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
-    ranges/bed1504244bdab78.bin	80	0
-    ranges/e9f4fb40e4de184a.bin	22	0
-    ranges/ranges.json	412	0
-packages/autoport/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
-packages/autoport/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
-packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57e0fdefa65b2a83bc649e6ef91
+packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
+packages/autoport/vise.mod.json 192 5276b4cdf47fa65cd19aba09f53ad9efd897de0f186260052ff0d0fd7a59f89c
+    {
+      "description": "0 files Autoport shares among the car packs it loads",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "load_order": 0,
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-kagasaki/ranges/e9f4fb40e4de184a.bin 22 e9f4fb40e4de184ad3573dd98ab283567d576b1c841abebe90c168706dd100fa
+packages/autoport-kagasaki/ranges/ranges.json 260 ab52068416a2f85e295033b7d26e7f895f3c1ff99afac2033918ec0b875e9b7a
     {
       "description": "Autoport: byte ranges of the car packs it loads",
       "ranges": [
@@ -100,7 +127,24 @@ packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57
           "expect_sha256": "94fdff74b2ad16a43676710cf25d3bb0f895915e371aad611f7b84783463c417",
           "file": "levels.rpf",
           "offset": "0x2000"
-        },
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport-kagasaki/vise.mod.json 187 0198ba0cedc190bbe37d6c589c94ebfbe5ad47cedbaf2024f87d630ea591c60d
+    {
+      "description": "2 files of the car pack kagasaki, converted by Autoport",
+      "id": "autoport-kagasaki",
+      "load_order": 1,
+      "name": "kagasaki (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-streetfighter/ranges/bed1504244bdab78.bin 80 bed1504244bdab7815fd943a52679a1679db62e426012fb8ac84b9e856592905
+packages/autoport-streetfighter/ranges/ranges.json 259 4c5b4a91925b9804c71bffe6c45ab13a2ae0fb7c95e03487b894f0334e8caf29
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
         {
           "data": "bed1504244bdab78.bin",
           "expect_sha256": "6bdb6283e0fc19bd8a485e1ad2613628c20a6508d252589113299913c56db62c",
@@ -110,13 +154,12 @@ packages/autoport/ranges/ranges.json 412 e01859b478e871064590b4dac842b9ef4d5fd57
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3958 3c66135d77cfc41b5848e7f8b394755e9f7b70606c6e12bc8724ec27b09b8bcd
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport-streetfighter/vise.mod.json 202 6522e5a2c89e6e3cd48074c4ff185e9ac58eb6518167e9bda17e3d9b2c6f4b25
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
-      "entry": "scripts/main.luau",
-      "id": "autoport",
-      "name": "Autoport",
+      "description": "2 files of the car pack streetfighter, converted by Autoport",
+      "id": "autoport-streetfighter",
+      "load_order": 2,
+      "name": "streetfighter (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }

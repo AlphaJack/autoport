@@ -776,6 +776,7 @@ pub fn staged_in(dir: &Path, files: &Files) -> Vec<Staged> {
         .map(|rel| Staged {
             src: dir.join(rel),
             rel: rel.clone(),
+            pack: None,
         })
         .collect()
 }
