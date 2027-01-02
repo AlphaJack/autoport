@@ -51,7 +51,4 @@ pub enum Error {
     /// A resource's data is not the size its index gives.
     #[error("resource {key:016x} is {len} bytes, its index says {size}")]
     LooseSize { key: u64, len: usize, size: u64 },
-    /// A nested archive is not rebuilt as a file of its own.
-    #[error("{0} is a nested archive, not rebuilt whole")]
-    Nested(String),
 }

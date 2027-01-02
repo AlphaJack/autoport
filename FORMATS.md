@@ -57,8 +57,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 [^s21]: The car loads. Wheels that the pack adds as brand-new game entries load by key (VISE
     [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1), not yet checked in the game; the
-    tint list needs the game's signature check off, which the plugin does at start until VISE
-    [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
+    tints load only when the player sets `allow_unsigned_archives = 1` in `vise-vfs.ini`
+    ([details](#built-at-start-s21build)).
 [^carcopy]: The car loads, built on a stock car it copies, with its own class items, handling row, lamps,
     box and catalogue records. Left out, each logged when a pack has them (the Fusion has none): records
     of the game's catalogue it changes or of a kind the game's register has none of, stock handling
@@ -694,15 +694,16 @@ THIRD-PARTY.txt): `S21DIFF1`, the register merge (`reg.rs`) and the car list and
   staged as for car copies (`stream/_shared/`, `overrides/platform/data/`). A pack of shared lists
   (`.s21diff`, no `s21car.json`) wins over a car's own copy of the same table. The register is the
   vehicle catalogue (`lights_and_vehicleinfo`), so the cars' records are its rows. The tints list
-  has no name or type to stage it by, and does not fit its room in `common.rpf` (6.6 MB), so
-  `common.rpf` is rebuilt whole with it (vicerpf `rebuild`, its table written anew in the clear) and
-  staged as `overrides/g/common.rpf`. The game loads it
-  only with its signature check off: at start the plugin finds `8A 42 08 A8 01 0F 94 C2 E9` once in
-  the game image's executable sections and writes `30 D2 90` at +5 (s21carloader's loader,
-  `signature_check_off`; `crates/autoport-core/src/signature.rs`); found other than once, or not
-  written, the rebuilt file and the tints are left out (logged). This is one of Autoport's two
-  patches of the game's code, kept until VISE [#675](https://github.com/letilav0/VISE/pull/675)
-  (tints in a `common.rpf` VISE rebuilds, its own signature handling) is released. A whole graft into an archive with no type column (the
+  (an untyped XML entry of `common.rpf`) has no name or type to stage it by and does not fit its
+  room, so the cars' tint items go to vise-vfs as `tints` parts of `tables/tables.json` (VISE
+  [#675](https://github.com/letilav0/VISE/pull/675), 1.3.0): vise-vfs puts every package's items
+  after the stock list's last, rebuilds `common.rpf` with them and has `vise_core.dll` switch the
+  game's archive signature check off in memory, so packages keep each other's tints. It does so only
+  when `vise-vfs.ini` sets `allow_unsigned_archives = 1` (off by default: the tints are then left
+  out, one line in `vise.log`), so whenever Autoport writes tints it logs a line asking for that
+  setting. When vise-vfs cannot take them (a graft replaces the list itself), the tints are left
+  out: a `common.rpf` rebuilt by Autoport would load only with the check off, which Autoport does not
+  switch off. A whole graft into an archive with no type column (the
   Constellation's `game_common` audio metadata) is staged at the path the game opens it by
   (`overrides/audio/config/game_common.dat581.rel`, as for sound banks);
 - the texture names a new entry's list would hold (its donor's list in the game's index, plus
@@ -1094,7 +1095,7 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   model in the file, no hook is put on. The log's line for a model in the file ends `, from
   audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
   objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
-  longer stands in for those models. The hook is Autoport's other patch of the game's code, kept
+  longer stands in for those models. The hook is Autoport's only patch of the game's code, kept
   until VISE [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model)
   is released.
 
@@ -1221,10 +1222,11 @@ folder whole: their `stream/`, `textures/` and add-on second links, with a `vise
 own. The patch, the tables, the scripts and `assets/` stay in `autoport/`. A pack too big for any of them is
 left out and logged.
 
-Autoport needs VISE 1.2.6 or later (its `vise-bundle.json` version; on Linux PengVIn's port
-`1.2.6-pengvin.1` or later, the `version` of its `mod.toml`), the first whose vise-vfs builds
-`clone` rows of `tables.json` from the stock register (VISE #673; 1.2.5 was the first to serve the
-merged register to the game by name, VISE #686), with `vise_table_merge.dll` beside
+Autoport needs VISE 1.3.0 or later (its `vise-bundle.json` version; on Linux PengVIn's port of it,
+the `version` of its `mod.toml`), the first whose vise-vfs serves `tints` parts of `tables.json`
+(VISE #675, with `allow_unsigned_archives = 1`) and the merged models list by its name (VISE #785;
+1.2.6 was the first to build `clone` rows from the stock register, VISE #673, and 1.2.5 the first to
+serve the merged register to the game by name, VISE #686), with `vise_table_merge.dll` beside
 `vise-vfs.asi` in VISE's plugins folder (`plugins_dir` of `vise.ini`, default `plugins`, where the
 Runner Bundle ships it): without that helper vise-vfs skips the table merge (`plugin_entry.cpp`,
 `resolve_table_merge_helper`), so Autoport then writes nothing, as for an older VISE. It also writes:
@@ -1632,10 +1634,10 @@ entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs s
 
 ViceHook's installer installs such a folder with vicerpf, which rebuilds the archives into
 `rpf\` of ViceHook's mods folder, and adds vicerpf's loader `vicerpf_mods.dll`, which serves them
-(ViceHook `src/rpfmods.cpp`). That loader turns the game's signature check off with the same bytes at
-the same place as Autoport (`vicerpf_mods.cpp`, `patchSignatureCheck`). Whichever comes second finds
-the check off and leaves it, and Autoport logs it as done by another mod. Both write the same 3 bytes,
-so either order works. A rebuilt archive and Autoport's package are two copies of game files:
+(ViceHook `src/rpfmods.cpp`). That loader turns the game's signature check off
+(`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes at the same place as `vise_core.dll`
+does for the tints, which takes a check found off already as done; Autoport leaves it alone. A
+rebuilt archive and Autoport's package are two copies of game files:
 Autoport reads the game's own archives, not the rebuilt ones, so one car in both loaders is two mods.
 
 ### New cars (vicerpf's `car copy`)
@@ -1692,8 +1694,8 @@ Delivery, all in the package:
   vise-vfs `a5728c0d` and `53b3ba98` require of raw `.zmt` files.
 - `tables/tables.json` (`vise.table_merge.v1`; `crates/autoport-core/src/ir/vise.rs`) and its data
   files: the shared tables vise-vfs merges at its start, as rows instead of whole (the cars' names
-  for `vehiclecontent`, s21 parts of the models, walk, rig, rims and handling lists, `S21DIFF1` diffs
-  of other stock entries), so another package's rows of the same table join them. vise-vfs serves
+  for `vehiclecontent`, s21 parts of the models, walk, rig, rims and handling lists, tint items
+  ([above](#built-at-start-s21build)), `S21DIFF1` diffs of other stock entries), so another package's rows of the same table join them. vise-vfs serves
   its merged table over a package's whole copy, so a table goes there only when vise-vfs takes every
   row Autoport puts in it, and it is then left out of `stream/_shared/`. The register goes there as
   one `S21REG01` fragment (`register.s21reg`): the s21 cars' fragments, then the add-ons' and car
@@ -1701,8 +1703,7 @@ Delivery, all in the package:
   those vise-vfs clones from the stock register itself, which are `clone` rows of the manifest
   (VISE 1.2.6; [clones](#the-vehicle-catalogue-lights_and_vehicleinfo-packsrpf)). Staged
   whole as before: the register when a graft or a patch by path changes it (the add-ons' rows are
-  then built over that copy, in its room), the tints (vise-vfs does not
-  serve them), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
+  then built over that copy, in its room), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
   patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
   game does not tell. The log names each.
 - `overrides/platform/data/`: `vehiclehandling` and `gameconfig` again, since the game may open
@@ -1728,8 +1729,9 @@ size plus their number (never lowered; `gameconfig.rs`).
 
 ### Whole tables as byte ranges
 
-For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them under
-`overrides/g/`; only `common.rpf` rebuilt with the tints, above). An entry's chunks keep
+For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them: an
+entry that does not fit its room is left out, with one line per game file; the tints go to vise-vfs,
+above). An entry's chunks keep
 their stock stored + pad bytes: each changed chunk is recompressed (zlib best, else zopfli 15
 passes), padded to exactly its stored size, else to stored + pad, with empty non-final deflate
 blocks after the zlib header (5 bytes stored, 6 bytes fixed + stored; Vehicle Forge

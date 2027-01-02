@@ -6,14 +6,12 @@
 use std::ffi::{c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::sync::Mutex;
 
-use autoport_core::signature;
 use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;
+use crate::image::{Image, module_at, module_file};
 use crate::read::{runner, vicehook};
-use crate::signature::{Image, module_at, module_file};
 use crate::write::run::{self, Done, Local, Process, Started};
 
 #[link(name = "kernel32")]
@@ -21,9 +19,6 @@ unsafe extern "system" {
     fn GetModuleHandleW(name: *const u16) -> *mut c_void;
     fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
 }
-
-/// The signature check turned off in it, from the early call ([`crate::signature::off`]).
-static SIGNATURE: Mutex<Option<Result<String, signature::Error>>> = Mutex::new(None);
 
 /// This plugin's own file (VISE may load a copy under `plugins\.vise-hot\`).
 fn own_file() -> Option<PathBuf> {
@@ -82,7 +77,6 @@ fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> D
         image,
         exe: module_file(std::ptr::null_mut()),
         cwd: std::env::current_dir().ok(),
-        signature: SIGNATURE.lock().ok().and_then(|s| s.clone()),
         build,
     };
     let mut done = catch_unwind(AssertUnwindSafe(|| run::run(&runner, &process, &clock)))
@@ -120,10 +114,6 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
                 .filter(|&(b, _)| b != 0)
                 .map(|(base, size)| Image { base, size })
         });
-        // before the game reads its archives: rebuilt ones load only with it off
-        if let (Some(image), Ok(mut slot)) = (image, SIGNATURE.lock()) {
-            *slot = Some(crate::signature::off(image));
-        }
         // The image's file, when Windows maps the game as a module (a manually mapped image has
         // none and the call fails).
         let file = usize::try_from(base)

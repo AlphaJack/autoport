@@ -118,13 +118,16 @@ impl SharedList {
     }
 }
 
+/// The tint list's entry of `common.rpf`.
+pub const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
+
 /// The lists built from s21 parts, in the order they are edited.
 pub static SHARED: [SharedList; 6] = [
     list_of(PartKind::Models, "levels.rpf", 0x9276_9c31_50ab_96c9).inside(0x3a60_648d_1ead_df1e),
     list_of(PartKind::Walk, "navmeshes.rpf", 0x9cb6_b7b0_81fc_d2d2)
         .inside(0xf657_f298_53e6_56af)
         .resource(),
-    list_of(PartKind::Tints, "common.rpf", 0x2479_39e0_c7e0_3c72),
+    list_of(PartKind::Tints, "common.rpf", TINTS),
     list_of(PartKind::Rig, "anim.rpf", 0x27b4_0c11_f3f0_4259),
     list_of(PartKind::Rims, "levels.rpf", 0xa95e_3468_b8ac_9fca).inside(0xa823_0400_7614_c489),
     list_of(PartKind::Handling, "data.rpf", 0xffa8_4d3f_6db6_3be3)

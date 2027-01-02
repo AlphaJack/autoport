@@ -352,34 +352,6 @@ impl Session {
         log
     }
 
-    /// The game files rebuilt whole ([`crate::load::copies::Shared::unsigned`]: `common.rpf` with
-    /// the s21 cars' tints) staged in place of their stock file's byte ranges when `check` is the
-    /// host turning the game's signature check off (`signature.rs`); else left out. A line for the
-    /// log when there are any.
-    pub fn unsigned(&mut self, check: &Result<String, crate::signature::Error>) -> Option<String> {
-        let files = std::mem::take(&mut self.shared.unsigned);
-        if files.is_empty() {
-            return None;
-        }
-        let names: Vec<&str> = files.iter().map(|u| u.file.as_str()).collect();
-        let names = names.join(", ");
-        let off = match check {
-            Ok(off) => off,
-            Err(why) => {
-                return Some(format!(
-                    "{names} rebuilt whole left out (s21 tints with it): signature check: {why}"
-                ));
-            }
-        };
-        let shared = &mut self.shared;
-        for u in files {
-            shared.staged.retain(|s| s.rel != u.staged.rel);
-            shared.serve.retain(|s| s.file != u.file);
-            shared.staged.push(u.staged);
-        }
-        Some(format!("{names} rebuilt whole loaded: {off}"))
-    }
-
     /// The files the package stages, the kept components' cars and the log's lines of merged
     /// files. The game's sound objects are read when the game is known and a car changes them or
     /// is new; a car's whole `game_common.dat581.rel` then goes on it as changes

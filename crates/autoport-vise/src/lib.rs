@@ -4,12 +4,12 @@
 //! VISE sorts `plugins\*.asi` by path before loading them (`core/src/offline_plugin_manager.cpp`),
 //! so this plugin writes the package before `vise-vfs.asi` reads `packages\` in its own init; a
 //! package changed after that applies at the next launch. Loose `mods\` files win over packages.
-//! VISE 1.2.6 or later is needed (`autoport_core::write::package::MIN_VISE`).
+//! VISE 1.3.0 or later is needed (`autoport_core::write::package::MIN_VISE`).
 //! Everything but the entry points (`entry.rs`) is plain Rust and tested on any system.
 
-pub mod read;
 #[cfg(windows)]
-pub mod signature;
+pub mod image;
+pub mod read;
 #[cfg(windows)]
 pub mod sound;
 pub mod write;

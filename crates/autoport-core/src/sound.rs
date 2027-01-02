@@ -92,7 +92,7 @@ pub enum Error {
 }
 
 /// The RVA of the call: the one place of [`PATTERN`] in `sections`, plus [`CALL_AT`]. `read` as
-/// for [`signature::find`].
+/// for [`signature::find_once`].
 ///
 /// # Errors
 /// The pattern is there other than once, or a section can't be read.
