@@ -22,7 +22,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"7 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
+    scripts/main.luau	04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
     tables/tables.json	126	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/b37a6061b9cd07a8.bin	191	0
@@ -53,7 +53,7 @@ packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3307 11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
+packages/autoport/scripts/main.luau 4015 04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649fafdf45112d5594e11c96415a
     {
@@ -112,7 +112,7 @@ packages/autoport/vise.mod.json 192 e95bd88a02bebb564a524cce75af53420d60c92ed5ae
 ## package
 packages/autoport/.autoport-stamp
     {"description":"7 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
+    scripts/main.luau	04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
     tables/tables.json	126	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/b37a6061b9cd07a8.bin	191	0
@@ -143,7 +143,7 @@ packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3307 11e38f2280f719e6199f29a7fe24bb1067e799c5d58cd64d84a4532ab5d4e53e
+packages/autoport/scripts/main.luau 4015 04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649fafdf45112d5594e11c96415a
     {
