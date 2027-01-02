@@ -23,7 +23,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"10 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+    scripts/main.luau	8b1dcf4615f9e26c1b06d21ca79c6126977aada7b474c16a812faa5cf3ad4bb4
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/wrx_0b2318c6/addon/vi_wrx.zft	11	0
@@ -53,7 +53,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/lib/autoport_pack_wrx_0b2318c6_1.luau 97 581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
 packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
-packages/autoport/scripts/main.luau 3369 700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+packages/autoport/scripts/main.luau 4065 8b1dcf4615f9e26c1b06d21ca79c6126977aada7b474c16a812faa5cf3ad4bb4
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
 packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx.zft 11 607a727b879cdbb3e4a23d7bf81b07fb6d0dd477f72b9fdb9b55315448eb7a32
@@ -108,7 +108,7 @@ packages/autoport/vise.mod.json 193 cc78666b7f4c3948373e6587d0a7a9b9889161c921c4
 ## package
 packages/autoport/.autoport-stamp
     {"description":"10 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+    scripts/main.luau	8b1dcf4615f9e26c1b06d21ca79c6126977aada7b474c16a812faa5cf3ad4bb4
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/wrx_0b2318c6/addon/vi_wrx.zft	11	0
@@ -138,7 +138,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
     }
 packages/autoport/scripts/lib/autoport_pack_wrx_0b2318c6_1.luau 97 581e8f4784ca32a6f9b17b7bbf1d0a8addcdded752ab9759ccb05688ceb89d24
 packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
-packages/autoport/scripts/main.luau 3369 700f04a037473a3d56b3fee6e9f68b2b72e9c7d37c31a1c1c6774c813da63e75
+packages/autoport/scripts/main.luau 4065 8b1dcf4615f9e26c1b06d21ca79c6126977aada7b474c16a812faa5cf3ad4bb4
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 372 9c41aa73329e58859a9b1025ea84659559b7bd06ddceafa2d701bb60293e3828
 packages/autoport/stream/wrx_0b2318c6/addon/vi_wrx.zft 11 607a727b879cdbb3e4a23d7bf81b07fb6d0dd477f72b9fdb9b55315448eb7a32
