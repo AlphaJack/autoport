@@ -265,7 +265,7 @@ fn stock_entries(
     let mut out = Vec::with_capacity(items.len());
     for (mut entry, diff) in items {
         if let Some(rel) = diff {
-            match data_file(fs, dir, &rel).and_then(|b| s21::diff(&b).map_err(|e| e.to_string())) {
+            match diff_file(fs, dir, &rel) {
                 Ok(d) => entry.diff = Some(d),
                 Err(e) => {
                     c.notes.push(format!(
@@ -282,8 +282,21 @@ fn stock_entries(
     out
 }
 
+/// Why vise-vfs skips what names a data file of a package.
+#[derive(Debug, thiserror::Error)]
+enum DataFile {
+    #[error("{0} is missing")]
+    Missing(String),
+    #[error("{0} is past 64 MiB")]
+    Large(String),
+    #[error("{0}")]
+    Read(#[source] std::io::Error),
+    #[error("{0}")]
+    Decode(#[source] s21::Error),
+}
+
 /// The data file `rel` below `dir`, or why vise-vfs skips what names it.
-fn data_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<Vec<u8>, String> {
+fn data_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<Vec<u8>, DataFile> {
     let path = rel
         .split('/')
         .fold(dir.to_path_buf(), |path, part| path.join(part));
@@ -291,10 +304,16 @@ fn data_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<Vec<u8>, String> {
         Ok(meta) if meta.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
             .read(&path)
             .map(|bytes| bytes.to_vec())
-            .map_err(|e| e.to_string()),
-        Ok(_) => Err(format!("{rel} is past 64 MiB")),
-        Err(_) => Err(format!("{rel} is missing")),
+            .map_err(DataFile::Read),
+        Ok(_) => Err(DataFile::Large(rel.to_owned())),
+        Err(_) => Err(DataFile::Missing(rel.to_owned())),
     }
+}
+
+/// The `S21DIFF1` file `rel` below `dir`, decoded, or why vise-vfs skips what names it.
+fn diff_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<crate::ir::s21::Diff, DataFile> {
+    let bytes = data_file(fs, dir, rel)?;
+    s21::diff(&bytes).map_err(DataFile::Decode)
 }
 
 /// The line of a manifest vise-vfs rejects whole.
@@ -319,7 +338,7 @@ fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &P
     c.notes
         .extend(manifest.left.iter().map(|line| format!("{show}: {line}")));
     // a data file, or why vise-vfs skips what names it
-    let data = |rel: &str| data_file(fs, dir, rel);
+    let data = |rel: &str| data_file(fs, dir, rel).map_err(|e| e.to_string());
     let skip =
         |what: &str, why: &str| format!("{show}: {what}: {why}; left out, as vise-vfs skips it");
     if !manifest.vehicles.is_empty() {
@@ -348,9 +367,9 @@ fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &P
             ));
             continue;
         };
-        match data(&item.data).and_then(|bytes| s21::diff(&bytes).map_err(|e| e.to_string())) {
+        match diff_file(fs, dir, &item.data) {
             Ok(diff) => p.diffs.push(stock_diff(item, archive_file, archive, diff)),
-            Err(e) => c.notes.push(skip(&what, &e)),
+            Err(e) => c.notes.push(skip(&what, &e.to_string())),
         }
     }
     p.clones.clone_from(&manifest.clones);

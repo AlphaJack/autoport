@@ -14,6 +14,7 @@
 
 use std::collections::BTreeMap;
 
+use autoport_core::hash::name_hash;
 use autoport_core::ir::vise::{self, CloneRow, PackageClone};
 use autoport_core::ir::vise_package::{StockEntry, entries_files};
 use autoport_core::ir::{self, RowSet, TableId, TableRows};
@@ -133,13 +134,13 @@ pub fn package(
         })?;
         let own = format!("{name}_{k}");
         entries.push(StockEntry {
-            key: autoport_core::hash::name_hash(&own),
+            key: name_hash(&own),
             name: Some(own),
             ext: SHEET_EXT.to_owned(),
             from,
             file: PACKS.to_owned(),
             archive: SHEETS,
-            diff: Some(files::diff(&changes).map_err(read_back)?),
+            diff: Some(read_back(files::diff(&changes))?),
         });
     }
     let shapes = h64(&format!("{VEHICLES}{class}{SHAPE_FOLDER}"));
@@ -157,7 +158,7 @@ pub fn package(
     }
     out.append(&mut entries_files(&entries, DESCRIPTION));
     // the styles the paint recipes name, under the names the register clone gives them
-    let info = g.get(
+    let donor_info = g.get(
         sheet_entry(h64(&format!("{donor}/{}", LOADED[0]))),
         "vehicleinfo",
     )?;
@@ -168,7 +169,7 @@ pub fn package(
         HandlingRow::Donor
     };
     let register = Reg::new(merged)?;
-    let id = Identity::new(&info, &register, renaming, handling)?;
+    let id = Identity::new(&donor_info, &register, renaming, handling)?;
     let mut rows = car.clone();
     rows.catalogue.fields.clear();
     rows.handling.fields.clear();
@@ -176,19 +177,18 @@ pub fn package(
         table: TableId::Content,
         rows: RowSet::Names(vec![name.to_owned()]),
     });
-    let compact = class_sheet(g, COMPACT)?;
-    let into = Sheet::new(&compact)?;
-    let piece = Sheet::new(&sheet)?.piece(&into, renaming, grain)?;
-    rows.shared.push(PartKind::Models.rows(RowSet::PsinAppend(
-        files::append(&piece).map_err(read_back)?,
-    )));
+    let compact_bytes = class_sheet(g, COMPACT)?;
+    let compact = Sheet::new(&compact_bytes)?;
+    let piece = Sheet::new(&sheet)?.piece(&compact, renaming, grain)?;
+    rows.shared
+        .push(PartKind::Models.rows(RowSet::PsinAppend(read_back(files::append(&piece))?)));
     if let Some(w) = car_walk(g, renaming)? {
         rows.shared
-            .push(PartKind::Walk.rows(RowSet::Walk(files::walk(&w).map_err(read_back)?)));
+            .push(PartKind::Walk.rows(RowSet::Walk(read_back(files::walk(&w))?)));
     }
     let tints = car_tints(g, renaming, &id.renamed)?;
     rows.shared
-        .push(PartKind::Tints.rows(RowSet::Tints(files::tints(tints).map_err(read_back)?)));
+        .push(PartKind::Tints.rows(RowSet::Tints(read_back(files::tints(tints))?)));
     let mut t = vise::tables(std::slice::from_ref(&rows), &mut |_| None);
     // the register goes to vise-vfs as the clone, with no fragment
     t.hand_register(None);
@@ -216,11 +216,13 @@ pub fn package(
     })
 }
 
-/// A file the car's rows were written as does not read back.
-fn read_back(e: files::Error) -> Refused {
-    Refused::Package(format!(
-        "a part written for the car does not read back: {e}"
-    ))
+/// `r`, the reading back of a file the car's rows were written as, refused when it fails.
+fn read_back<T>(r: Result<T, files::Error>) -> Result<T, Refused> {
+    r.map_err(|e| {
+        Refused::Package(format!(
+            "a part written for the car does not read back: {e}"
+        ))
+    })
 }
 
 /// The register clone of `car` from the donor in the game's register `stock`, with its own

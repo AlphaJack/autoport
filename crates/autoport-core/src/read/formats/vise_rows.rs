@@ -286,7 +286,7 @@ fn entry_name(name: &str) -> bool {
     (1..=MAX_ENTRY_NAME).contains(&name.len())
         && name
             .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+            .all(|b| b == b'_' || b.is_ascii_digit() || b.is_ascii_lowercase())
         && entry_number(name).is_none()
         && !device
 }
