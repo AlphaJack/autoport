@@ -490,12 +490,9 @@ impl Source for Overlay {
         for (at, bytes) in &self.patches {
             let (from, to) = ((*at).max(off), (at + bytes.len() as u64).min(end));
             if from < to {
-                #[expect(
-                    clippy::expect_used,
-                    reason = "all within `len` / `bytes.len()`, so they fit usize"
-                )]
-                let fit = |v: u64| usize::try_from(v).expect("within a buffer");
-                let (dst, src, n) = (fit(from - off), fit(from - at), fit(to - from));
+                let dst = usize::try_from(from - off)?;
+                let src = usize::try_from(from - at)?;
+                let n = usize::try_from(to - from)?;
                 b[dst..dst + n].copy_from_slice(&bytes[src..src + n]);
             }
         }
