@@ -1,6 +1,6 @@
 use super::*;
-use crate::ir::s21::APPEND_MAGIC;
-use crate::read::formats::s21::append;
+use autoport_ir::ir::s21::APPEND_MAGIC;
+use autoport_read::read::formats::s21::append;
 
 const MODEL: u64 = 0xfdd5_73ab_679c_0cc6;
 pub(crate) const HEAD: u32 = 0x6b56_6513;

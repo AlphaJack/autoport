@@ -11,10 +11,14 @@ use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
 use super::cars;
-use crate::files::Memory;
-use crate::fixture::{self, TestGame as _};
-use crate::ir::Renaming;
-use crate::write::carcopy;
+use autoport_ir::files::Memory;
+use autoport_ir::hash;
+use autoport_ir::ir::Renaming;
+use autoport_ir::text;
+use autoport_read::read;
+use autoport_testkit::fixture::{self, TestGame as _};
+use autoport_write::write;
+use autoport_write::write::carcopy;
 
 /// A stock model of the real game, which packs replace by name.
 const STOCK: &str = "akane";
@@ -40,8 +44,8 @@ pub(super) fn resource(body: &[u8]) -> Vec<u8> {
 /// (`vehshare_badge`): its virtual block as `LNbuild` walks it.
 fn textured(own: &[u8]) -> Vec<u8> {
     let block = block(
-        crate::hash::name_hash(&String::from_utf8_lossy(own)),
-        crate::hash::name_hash("vehshare_badge"),
+        hash::name_hash(&String::from_utf8_lossy(own)),
+        hash::name_hash("vehshare_badge"),
     );
     let virt = u32::try_from(block.len()).unwrap() | (SYS & 0xF);
     let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
@@ -260,7 +264,7 @@ const PATCHED: &str = "data";
 /// `stock`, writing `new` at `at`: one part, no starts.
 fn s21_patch(file: &str, stock: &[u8], at: usize, new: &[u8]) -> Vec<u8> {
     let old = &stock[at..at + new.len()];
-    let mut b = crate::read::formats::s21::PATCH_MAGIC.to_vec();
+    let mut b = read::formats::s21::PATCH_MAGIC.to_vec();
     b.extend(0u32.to_le_bytes());
     b.extend(1u32.to_le_bytes());
     b.extend(u64::try_from(stock.len()).unwrap().to_le_bytes());
@@ -271,7 +275,7 @@ fn s21_patch(file: &str, stock: &[u8], at: usize, new: &[u8]) -> Vec<u8> {
     }
     b.extend(0u32.to_le_bytes());
     b.extend(0u32.to_le_bytes());
-    b.extend(crate::hash::fnv(old).to_le_bytes());
+    b.extend(hash::fnv(old).to_le_bytes());
     b.extend(new);
     b
 }
@@ -339,7 +343,7 @@ pub(super) fn vicerpf_addon(host: &Memory, game: &Path) {
 /// A vicerpf mod with no new car: a table patch, an entry the game lacks, stream files.
 pub(super) fn vicerpf_replace(host: &Memory, game: &Path) {
     let made = car_copy(host, game, ("nocarx", None));
-    let patch = crate::write::bikepack::patch_path();
+    let patch = write::bikepack::patch_path();
     let dir = cars().join("e46");
     put_all(
         host,
@@ -378,11 +382,11 @@ pub(super) fn forge_installed(host: &Memory, _game: &Path) {
     set.push(("vfcar_vehicleinfostr.zmt".into(), resource(b"info")));
     for (name, bytes) in &set {
         host.put(&dir.join(name), bytes.clone());
-        let sum = crate::text::hex_text(&sha2::Sha256::digest(bytes));
+        let sum = text::hex_text(&sha2::Sha256::digest(bytes));
         files.insert(name.clone(), sum.into());
     }
     let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "vfcar",
-        "modelHash": format!("{:016x}", crate::hash::name_hash("vfcar")),
+        "modelHash": format!("{:016x}", hash::name_hash("vfcar")),
         "infoKey": format!("{:08x}", vicerpf_core::hash::joaat("vfcar_vehicleinfostr")),
         "donor": "phoenix",
         "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
@@ -493,13 +497,13 @@ pub(super) fn multivia(host: &Memory, game: &Path) {
     int(&mut body, 1);
     body.push(0);
     text(&mut body, "stream/multivia.zft");
-    body.extend(crate::write::multivia::sha(&data));
+    body.extend(write::multivia::sha(&data));
     int(&mut body, data.len());
     int(&mut body, 1);
     let made = car_copy(host, game, ("multivia", Some(SHOWN)));
     let source = &made.files["stream/multivia.zft"];
     text(&mut body, "fast/stream/multivia.zft");
-    body.extend(crate::write::multivia::sha(source));
+    body.extend(write::multivia::sha(source));
     int(&mut body, 1);
     body.push(0xFF);
     int(&mut body, 0);
@@ -563,8 +567,8 @@ const CONVERTED: (&str, &str) = ("myfa", fixture::CAR);
 /// [`convert_addon`]'s `tables/` files: the car's name and its clones of the donor's register
 /// and handling rows.
 fn convert_tables() -> std::collections::BTreeMap<String, Vec<u8>> {
-    use crate::ir::vise::{self, CloneRow, CloneValue, PackageClone};
-    use crate::ir::{Car, Kind, Origin, RowSet, TableId, TableRows};
+    use autoport_ir::ir::vise::{self, CloneRow, CloneValue, PackageClone};
+    use autoport_ir::ir::{Car, Kind, Origin, RowSet, TableId, TableRows};
     let (car, donor) = CONVERTED;
     let mut named = Car::new(
         car,
@@ -609,9 +613,9 @@ fn convert_tables() -> std::collections::BTreeMap<String, Vec<u8>> {
 /// [`convert_addon`]'s `entries/` files: the donor's sheets under the car's names with a diff,
 /// and its ray-tracing tree under the car's key.
 fn convert_entries() -> std::collections::BTreeMap<String, Vec<u8>> {
-    use crate::hash::name_hash;
-    use crate::ir::s21::{Change, Diff};
-    use crate::ir::vise_package::{StockEntry, entries_files};
+    use autoport_ir::hash::name_hash;
+    use autoport_ir::ir::s21::{Change, Diff};
+    use autoport_ir::ir::vise_package::{StockEntry, entries_files};
     let (car, donor) = CONVERTED;
     let sheets = 0x323d_f7ea_46ec_4c21;
     // a diff naming the car over 8 stock bytes: the format, not the game's bytes

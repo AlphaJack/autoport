@@ -3,10 +3,12 @@
 
 use std::path::Path;
 
-use crate::files::Memory;
-use crate::ir::Format;
-use crate::model::{LooseFile, Pack, Refusal, Skipped, Support};
-use crate::read::scan::scan;
+use autoport_ir::files::Memory;
+use autoport_ir::ir::Format;
+use autoport_ir::vise;
+use autoport_read::model::{LooseFile, Pack, Refusal, Skipped, Support};
+use autoport_read::read::scan::scan;
+use autoport_write::write;
 
 /// A V Cars 1.3 pack at `dir`: the car `<dir>car` in its stream folder, and the pack's shared
 /// files in a copy for its plugin, numbered `order` (`mods/gta5cars/<order>-<name>/files/`): the
@@ -66,7 +68,7 @@ fn loose_models_textures_and_blocks() {
     );
     assert_eq!(r[0].old_sha256, Some(sha2::Sha256::digest(b"old!").into()));
     let packs = vec![pack];
-    let staged = crate::write::package::stage(&crate::plan::assets::cars(
+    let staged = write::package::stage(&crate::plan::assets::cars(
         &host,
         &packs,
         &crate::plan::plan(&packs),
@@ -101,7 +103,7 @@ fn v_stream_folder_is_refused() {
     let packs = vec![pack];
     let plan = crate::plan::plan(&packs);
     assert_eq!(
-        crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan)),
+        write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan)),
         Vec::new()
     );
 }
@@ -130,7 +132,7 @@ fn same_files_in_two_stream_folders() {
     );
     let packs = vec![pack];
     let plan = crate::plan::plan(&packs);
-    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
+    let staged = write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
     assert_eq!(staged.len(), 1);
     assert!(staged[0].src.starts_with(dir.join("A")));
 }
@@ -203,8 +205,8 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
         })
         .collect();
     let plan = crate::plan::plan(&packs);
-    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
-    let of = |end: &str| -> Vec<&crate::vise::Staged> {
+    let staged = write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
+    let of = |end: &str| -> Vec<&vise::Staged> {
         staged.iter().filter(|s| s.rel.ends_with(end)).collect()
     };
     let catalogues = of("/pack1/lights_and_vehicleinfo.zmt");
@@ -218,7 +220,7 @@ fn the_highest_numbered_copy_of_the_kept_packs_is_staged() {
     );
     assert!(audio[0].src.starts_with("b"));
     assert_eq!(of("vehiclehandling.zmt").len(), 0);
-    let bin = |s: &&crate::vise::Staged| {
+    let bin = |s: &&vise::Staged| {
         Path::new(&s.rel)
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("bin"))
@@ -248,7 +250,7 @@ fn of_equally_numbered_copies_the_greatest_folder_name_is_staged() {
     })
     .collect();
     let plan = crate::plan::plan(&packs);
-    let staged = crate::write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
+    let staged = write::package::stage(&crate::plan::assets::cars(&host, &packs, &plan));
     let catalogues: Vec<_> = (staged.iter())
         .filter(|s| s.rel.ends_with("/pack1/lights_and_vehicleinfo.zmt"))
         .collect();
@@ -330,7 +332,7 @@ fn a_forge_package_with_its_prepared_audio() {
     // built, the car stages the file by the path the game opens it by
     pack.components[0].support = Support::Ready;
     let packs = vec![pack];
-    let staged = crate::write::package::stage(&crate::plan::assets::cars(
+    let staged = write::package::stage(&crate::plan::assets::cars(
         &host,
         &packs,
         &crate::plan::plan(&packs),

@@ -79,7 +79,7 @@ pub fn plugins(runner: &Path) -> PathBuf {
     runner.join(dir)
 }
 
-autoport_core::names! {
+autoport_ir::names! {
     /// A folder key of `vise.ini`'s `[vise]`.
     CoreKey {
         ScriptsDir = "scripts_dir",

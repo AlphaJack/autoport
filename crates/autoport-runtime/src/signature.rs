@@ -7,7 +7,7 @@
 use memchr::memmem;
 
 use crate::foreign;
-use crate::le;
+use autoport_ir::le;
 
 /// Bytes read at once while scanning.
 const STEP: usize = 1 << 20;

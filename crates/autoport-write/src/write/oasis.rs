@@ -12,9 +12,9 @@
 use std::fmt;
 use std::path::Path;
 
-use crate::error::{self, FileError};
-use crate::le::{u16_at, u32_at};
 use crate::write::carcopy::{self, Game};
+use autoport_ir::error::{self, FileError};
+use autoport_ir::le::{u16_at, u32_at};
 
 /// The loose file's head (`RSC8`, version, flags, size words).
 const HEAD: usize = 16;
@@ -98,7 +98,7 @@ pub fn cleared(file: &[u8]) -> Option<Vec<u8>> {
     Some(body)
 }
 
-pub use crate::names::OASIS_RESOURCES as RESOURCES;
+pub use autoport_ir::names::OASIS_RESOURCES as RESOURCES;
 
 /// The stock car whose `vehicleinfostr` is the car's in `resources` (`<id>_vehicleinfostr.zmt`)
 /// with the owner slot cleared.

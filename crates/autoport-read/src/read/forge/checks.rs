@@ -14,7 +14,8 @@ use vicerpf_core::hash::joaat;
 use super::json::field;
 use super::{DONOR_WHEELS, Manifest, ROLLING, WHEEL_FAMILIES};
 use crate::model::ForgeCheck;
-use crate::names::{ForgeKey, HandlingName, Name as _};
+use autoport_ir::hash;
+use autoport_ir::names::{ForgeKey, HandlingName, Name as _};
 
 /// The donors Vehicle Forge builds from, and the seat layouts each takes (`LAYOUT_OPTIONS`).
 const DONORS: [(&str, &[&str]); 4] = [
@@ -164,9 +165,7 @@ impl Check<'_> {
         if !id_ok(id) {
             self.no(ForgeCheck::ModelId);
         }
-        if m.get(ForgeKey::ModelHash).as_str()
-            != Some(&format!("{:016x}", crate::hash::name_hash(id)))
-        {
+        if m.get(ForgeKey::ModelHash).as_str() != Some(&format!("{:016x}", hash::name_hash(id))) {
             self.no(ForgeCheck::ModelHash);
         }
         let info = format!("{:08x}", joaat(&format!("{id}_vehicleinfostr")));
@@ -344,6 +343,7 @@ pub fn package(m: &Manifest) -> Vec<ForgeCheck> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::hash;
 
     fn check(m: &Value) -> Vec<ForgeCheck> {
         package(&Manifest::from(m.clone()))
@@ -360,7 +360,7 @@ mod tests {
             serde_json::json!({"hood": [], "trunk": [], "door_left": [], "door_right": []});
         let mut m = serde_json::json!({
             "version": 1, "build": "1.0.2.1", "modelId": id, "donor": donor,
-            "modelHash": format!("{:016x}", crate::hash::name_hash(id)),
+            "modelHash": format!("{:016x}", hash::name_hash(id)),
             "infoKey": format!("{:08x}", joaat("mycar_vehicleinfostr")),
             "files": files, "privateHandlingInfo": true, "handlingRevision": 2,
             "componentCatalog": {"binding": "startup", "profile": donor, "variants": 1},

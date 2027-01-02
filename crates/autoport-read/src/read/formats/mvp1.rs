@@ -1,11 +1,11 @@
-//! A Principe Multivia `MVP1` build recipe decoded into the IR ([`crate::ir::recipe`]): its body
+//! A Principe Multivia `MVP1` build recipe decoded into the IR ([`autoport_ir::ir::recipe`]): its body
 //! inflated, and each file's ops read in order. Layout: FORMATS.md -> "Multivia recipe".
 
-use crate::ir::recipe::{
+use crate::read::formats::vicerpf::{self, Error};
+use autoport_ir::ir::recipe::{
     Box3, DIMS, Data, Engine, File, HEAD, Make, Model, Origin, Piece, Recipe, Set, Slot, Source,
     Span, TRI, Triangle, Value,
 };
-use crate::read::formats::vicerpf::{self, Error};
 
 type R<T> = Result<T, Error>;
 

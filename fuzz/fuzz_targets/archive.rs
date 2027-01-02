@@ -3,8 +3,8 @@
 
 use std::path::Path;
 
-use autoport_core::cache::Cache;
-use autoport_core::files::Memory;
+use autoport_ir::cache::Cache;
+use autoport_ir::files::Memory;
 
 pub fn run(data: &[u8]) {
     let host = Memory::new();

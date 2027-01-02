@@ -4,23 +4,23 @@ use std::path::PathBuf;
 use autoport_testkit::unpack::zip as zip_of;
 
 use super::*;
-use crate::files::{Files as _, Memory};
-use crate::fixture::TestGame as _;
-use crate::game;
-use crate::hash;
-use crate::ir::vise::{self, Located};
-use crate::ir::{RowSet, TableRows};
-use crate::read::copies::{
+use autoport_ir::files::{Files as _, Memory};
+use autoport_ir::game;
+use autoport_ir::hash;
+use autoport_ir::ir::vise::{self, Located};
+use autoport_ir::ir::{RowSet, TableRows};
+use autoport_ir::vise::{Staged, changeset::CarFile};
+use autoport_read::read::copies::{
     Error as ReadError, cached, cached_log, folder_files, own_names, set_sheet,
 };
-use crate::read::formats::{s21, vicerpf};
-use crate::read::{rows, scan};
-use crate::vise::{Staged, changeset::CarFile};
-use crate::write::apply::Serve;
-use crate::write::copies::{ADDON, Files, MOD, STAMP, own_model};
-use crate::write::s21cars::handling_rows;
-use crate::write::shared::{CATALOGUE, LOG, SERVE, by_path};
-use crate::write::{bikepack, gameconfig, multivia};
+use autoport_read::read::formats::{s21, vicerpf};
+use autoport_read::read::{rows, scan};
+use autoport_testkit::fixture::TestGame as _;
+use autoport_write::write::apply::Serve;
+use autoport_write::write::copies::{ADDON, Files, MOD, STAMP, own_model};
+use autoport_write::write::s21cars::handling_rows;
+use autoport_write::write::shared::{CATALOGUE, LOG, SERVE, by_path};
+use autoport_write::write::{bikepack, gameconfig, multivia};
 use std::sync::Arc;
 use vicerpf_cars::newcar;
 
@@ -45,8 +45,11 @@ fn own_files_are_the_models_and_the_texture_dictionary() {
         );
     }
 }
-use crate::ir::Format;
-use crate::read::cars::CarOf;
+use autoport_ir::ir::Format;
+use autoport_read::read;
+use autoport_read::read::cars::CarOf;
+use autoport_testkit::fixture;
+use autoport_write::write;
 use vicerpf_cars::texttable;
 use vicerpf_core::hash::joaat;
 
@@ -79,10 +82,10 @@ fn copies_give_the_catalogue_donors_and_handling() {
         .join(ADDON)
         .join("withrow_handlinginfo.zmt");
     host.put(&info, *b"h");
-    let manifest = dir.join("withrow").join(crate::read::forge::MANIFEST);
+    let manifest = dir.join("withrow").join(read::forge::MANIFEST);
     host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
     let kept = [&with, &without, &own];
-    let game_dir = crate::fixture::game_with_exe(&host, "catalogue_inputs").unwrap();
+    let game_dir = fixture::game_with_exe(&host, "catalogue_inputs").unwrap();
     let mut stock = catalogue::Stock::from_game(&host, &game_dir).unwrap();
     catalogue_inputs(&host, &kept, &mut stock);
     assert_eq!(stock.donors["withrow"], "donor1");
@@ -99,7 +102,7 @@ fn copies_give_the_catalogue_donors_and_handling() {
 fn a_bikepack_s_models_over_the_copy() {
     use vicerpf_cars::newcar::tests::MASS;
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "bikepack_models").unwrap();
+    let dir = fixture::game(&host, "bikepack_models").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let zip = dir.join("bike.bikepack");
     let mass = format!(
@@ -123,7 +126,7 @@ fn a_bikepack_s_models_over_the_copy() {
     let copy = CarCopy {
         name: "mybike".into(),
         shown: "My Bike".into(),
-        donor: Some(crate::fixture::CAR.into()),
+        donor: Some(fixture::CAR.into()),
         source: CopySource::ZipModels,
     };
     c.copy = Some(copy.clone());
@@ -153,14 +156,14 @@ fn a_bikepack_s_models_over_the_copy() {
 #[test]
 fn an_opensix_vehicle_s_models_over_the_copy() {
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "opensix_models").unwrap();
+    let dir = fixture::game(&host, "opensix_models").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let body: Vec<u8> = (0..32).collect();
     let manifest = format!(
         r#"{{"name": "mine", "donor": "{car}", "entries": [
             {{"entry": "{car}", "file": "a.bin", "flags": 77309411350, "kind": 3}},
             {{"entry": "{car}_hi", "file": "b.bin", "flags": 77309411350, "kind": 3}}]}}"#,
-        car = crate::fixture::CAR
+        car = fixture::CAR
     );
     let veh = zip_of(&[
         (b"manifest.json", manifest.as_bytes()),
@@ -184,7 +187,7 @@ fn an_opensix_vehicle_s_models_over_the_copy() {
     let copy = CarCopy {
         name: "mine".into(),
         shown: "Mine".into(),
-        donor: Some(crate::fixture::CAR.into()),
+        donor: Some(fixture::CAR.into()),
         source: CopySource::OpenSix(Some("content/mine.o6veh".into())),
     };
     c.copy = Some(copy.clone());
@@ -206,12 +209,12 @@ fn an_opensix_vehicle_s_models_over_the_copy() {
 #[test]
 fn a_vicerpf_mod_with_no_car_changes_the_game_s_tables() {
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "nocar_mod").unwrap();
+    let dir = fixture::game(&host, "nocar_mod").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let made = carcopy::copy(
         &mut game,
         Renaming {
-            donor: crate::fixture::CAR,
+            donor: fixture::CAR,
             name: "nocarx",
         },
         None,
@@ -249,7 +252,7 @@ fn a_vicerpf_mod_with_no_car_changes_the_game_s_tables() {
 fn a_czft_add_on_s_own_handling_row() {
     use vicerpf_cars::newcar::tests::{MASS, handled};
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "czft_handling").unwrap();
+    let dir = fixture::game(&host, "czft_handling").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let car = dir.join("car").join("czcar");
     host.put_dir(&car);
@@ -266,7 +269,7 @@ fn a_czft_add_on_s_own_handling_row() {
     let copy = CarCopy {
         name: "czcar".into(),
         shown: "czcar".into(),
-        donor: Some(crate::fixture::CAR.into()),
+        donor: Some(fixture::CAR.into()),
         source: CopySource::Models,
     };
     c.copy = Some(copy.clone());
@@ -288,7 +291,7 @@ fn a_czft_add_on_s_own_handling_row() {
 #[test]
 fn a_forge_add_on_s_handling_overrides() {
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "forge_overrides").unwrap();
+    let dir = fixture::game(&host, "forge_overrides").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let car = dir.join("forgecar");
     host.put_dir(&car);
@@ -297,18 +300,15 @@ fn a_forge_add_on_s_handling_overrides() {
         "handlingOverrides": {"fMass": 1234.5}, "labelVersion": 1,
         "identity": {"name": "Forge Car", "manufacturer": ""},
         "localization": {key("vsdk_name_forgecar"): "Forge Car", key("vsdk_make_forgecar"): ""}});
-    host.put(
-        &car.join(crate::read::forge::MANIFEST),
-        manifest.to_string(),
-    );
+    host.put(&car.join(read::forge::MANIFEST), manifest.to_string());
     let mut c = Component::new(Format::ViseStream, car, "forgecar");
     // decoded when scanned
-    let manifest = crate::read::forge::Manifest::from(manifest);
-    c.forge = Some(crate::read::forge::edits(&manifest).unwrap());
+    let manifest = read::forge::Manifest::from(manifest);
+    c.forge = Some(read::forge::edits(&manifest).unwrap());
     let copy = CarCopy {
         name: "forgecar".into(),
         shown: "forgecar".into(),
-        donor: Some(crate::fixture::CAR.into()),
+        donor: Some(fixture::CAR.into()),
         source: CopySource::Models,
     };
     c.copy = Some(copy.clone());
@@ -359,10 +359,10 @@ fn rels(staged: &[Staged]) -> Vec<&str> {
 #[test]
 fn a_car_copy_is_built_once_and_refused_without_a_donor() {
     let host = Memory::new();
-    let dir = crate::fixture::game_with_exe(&host, "copies_build").unwrap();
+    let dir = fixture::game_with_exe(&host, "copies_build").unwrap();
     let cache = dir.join("cache");
     let mut packs = vec![pack(vec![
-        waiting_copy(&host, &dir, "mine", Some(crate::fixture::CAR)),
+        waiting_copy(&host, &dir, "mine", Some(fixture::CAR)),
         waiting_copy(&host, &dir, "nodonor", None),
         // not waiting: left alone
         Component::new(Format::Vicerpf, dir.join("packs").join("ready"), "ready"),
@@ -405,13 +405,13 @@ fn a_car_copy_is_built_once_and_refused_without_a_donor() {
 #[test]
 fn no_game_no_car_copy_and_no_shared_tables() {
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "copies_noexe").unwrap();
+    let dir = fixture::game(&host, "copies_noexe").unwrap();
     let cache = dir.join("cache");
     let mut packs = vec![pack(vec![waiting_copy(
         &host,
         &dir,
         "mine",
-        Some(crate::fixture::CAR),
+        Some(fixture::CAR),
     )])];
     let log = build(&host, &mut packs, &dir, Cache(&cache));
     assert!(
@@ -445,19 +445,19 @@ fn no_game_no_car_copy_and_no_shared_tables() {
 #[test]
 fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     let host = Memory::new();
-    let dir = crate::fixture::game_with_exe(&host, "copies_shared").unwrap();
+    let dir = fixture::game_with_exe(&host, "copies_shared").unwrap();
     let cache = dir.join("cache");
     let mut packs = vec![pack(vec![waiting_copy(
         &host,
         &dir,
         "mine",
-        Some(crate::fixture::CAR),
+        Some(fixture::CAR),
     )])];
     let log = build(&host, &mut packs, &dir, Cache(&cache));
     assert!(packs[0].components[0].built.is_some(), "{log:?}");
     let kept = [&packs[0].components[0]];
     let out = shared(&host, &kept, &dir, Cache(&cache));
-    let models = crate::fixture::VEHICLE_MODELS;
+    let models = fixture::VEHICLE_MODELS;
     let pool = format!(
         "{}: {} pool {models} -> {}, for 1 added models",
         gameconfig::NAME,
@@ -514,7 +514,7 @@ fn the_shared_tables_cache_reads_back() {
     assert_eq!(cached_log(&host, &dir).unwrap(), ["one", "two"]);
     assert_eq!(out.catalogue, None);
     // the s21 cars' catalogue staged: its decoded copy is wanted too
-    host.put(&dir.join(crate::write::package::CATALOGUE), *b"c");
+    host.put(&dir.join(write::package::CATALOGUE), *b"c");
     assert!(matches!(cached(&host, &dir), Err(ReadError::Io(_))));
     host.put(&dir.join(CATALOGUE), *b"decoded");
     assert_eq!(
@@ -546,7 +546,7 @@ fn ranged_pool(host: &Memory, dir: &Path, serve: &[Serve]) -> u32 {
         let at = usize::try_from(range.offset).unwrap();
         data[at..at + range.bytes.len()].copy_from_slice(&range.bytes);
     }
-    let ranged = crate::fixture::game_with_exe(host, "copies_ranged").unwrap();
+    let ranged = fixture::game_with_exe(host, "copies_ranged").unwrap();
     host.put(&ranged.join(gameconfig::ARCHIVE), data);
     let mut game = Game::fixture(host, &ranged);
     let archives = game.archives_mut();
@@ -563,7 +563,7 @@ fn ranged_pool(host: &Memory, dir: &Path, serve: &[Serve]) -> u32 {
 #[test]
 fn a_set_s_donor_comes_from_its_own_sheet() {
     let host = Memory::new();
-    let game_dir = crate::fixture::game(&host, "copies_sheet").unwrap();
+    let game_dir = fixture::game(&host, "copies_sheet").unwrap();
     let mut game = Game::fixture(&host, &game_dir);
     let set = PathBuf::from("set");
     let sheet = set.join("MINE_VehicleInfoStr.zmt");
@@ -617,7 +617,7 @@ fn installed(host: &Memory, dir: &Path, liste: &str, entries: &[(&str, &[u8])]) 
     let copy = CarCopy {
         name: "mine".into(),
         shown: "mine".into(),
-        donor: Some(crate::fixture::CAR.into()),
+        donor: Some(fixture::CAR.into()),
         source: CopySource::Liste(Arc::new(installer)),
     };
     mod_files(&mut game, &c, &copy, &mut Vec::new())
@@ -627,7 +627,7 @@ fn installed(host: &Memory, dir: &Path, liste: &str, entries: &[(&str, &[u8])]) 
 fn copy_of_mine(host: &Memory, dir: &Path) -> Files {
     let mut game = Game::fixture(host, dir);
     let mine = Renaming {
-        donor: crate::fixture::CAR,
+        donor: fixture::CAR,
         name: "mine",
     };
     carcopy::copy(&mut game, mine, Some("mine")).unwrap().files
@@ -639,7 +639,7 @@ fn copy_of_mine(host: &Memory, dir: &Path) -> Files {
 fn an_installer_s_list_is_made_over_the_copy() {
     use vicerpf_cars::newcar::HANDLING;
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "copies_liste").unwrap();
+    let dir = fixture::game(&host, "copies_liste").unwrap();
     let made = copy_of_mine(&host, &dir);
     let record = carcopy::record_path(CarFile {
         car: "mine",
@@ -690,7 +690,7 @@ fn an_installer_s_list_is_made_over_the_copy() {
 fn an_installer_s_list_that_does_not_match_is_refused() {
     use vicerpf_cars::newcar::HANDLING;
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "copies_liste_refused").unwrap();
+    let dir = fixture::game(&host, "copies_liste_refused").unwrap();
     let record = carcopy::record_path(CarFile {
         car: "mine",
         file: "vehicleinfo",
@@ -722,12 +722,9 @@ fn an_installer_s_list_that_does_not_match_is_refused() {
 #[test]
 fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
     let host = Memory::new();
-    let mut game = Game::fixture(
-        &host,
-        &crate::fixture::game(&host, "copies_by_path").unwrap(),
-    );
+    let mut game = Game::fixture(&host, &fixture::game(&host, "copies_by_path").unwrap());
     let renaming = Renaming {
-        donor: crate::fixture::CAR,
+        donor: fixture::CAR,
         name: "ownrow",
     };
     let rows = handling_rows(&mut game, renaming, &[]).unwrap();
@@ -751,7 +748,7 @@ fn a_table_vise_vfs_serves_by_path_is_not_staged_whole() {
     let (archive, entry) = archives
         .find("data.rpf", hash::name_hash("data/vehiclehandling"))
         .unwrap();
-    let merged = crate::write::s21build::lists::psin_append(
+    let merged = write::s21build::lists::psin_append(
         &archives.read_entry(archive, &entry).unwrap(),
         &[s21::append(&part).unwrap()],
     );
@@ -794,15 +791,15 @@ fn language_tables_stay_whole_and_logged() {
 /// not the game's with rows appended is left out, logged.
 #[test]
 fn a_staged_copy_s_handling_rows_join_the_shared_tables() {
-    use crate::model::StagedCopy;
-    use crate::write::s21build::lists::psin_append;
+    use autoport_read::model::StagedCopy;
+    use autoport_write::write::s21build::lists::psin_append;
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "copies_staged_handling").unwrap();
+    let dir = fixture::game(&host, "copies_staged_handling").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let own = handling_rows(
         &mut game,
         Renaming {
-            donor: crate::fixture::CAR,
+            donor: fixture::CAR,
             name: "staged",
         },
         &[],

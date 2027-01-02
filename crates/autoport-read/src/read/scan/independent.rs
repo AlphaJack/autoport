@@ -14,9 +14,10 @@
 use std::path::{Path, PathBuf};
 
 use super::names::{ext, lower_name, model_stem};
-use crate::files::{Files, files_under};
-use crate::ir::Format;
 use crate::model::{Component, LooseFile, Pack};
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir::Format;
+use autoport_ir::vise;
 
 /// The folder of `mods/stream/` OASIS installs its independent cars in.
 pub const FOLDER: &str = "vi-workshop-independent";
@@ -39,7 +40,7 @@ const MODELS: [&str; 3] = ["", "_hi", "_mid"];
 /// The car `id`'s own `vehicleinfo` record in `addon/`: `vm` and the 32-bit name of `id`.
 #[must_use]
 pub fn record_name(id: &str) -> String {
-    crate::vise::changeset::startup_record(id)
+    vise::changeset::startup_record(id)
 }
 
 /// The cars of `addon` among `files`: each `<id>.zft` with its `_hi`, `_mid` and its record.
@@ -174,8 +175,8 @@ const MODS_UP: usize = 3;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
     use crate::model::Skipped;
+    use autoport_ir::files::Memory;
 
     /// The files of an independent install of `car` below `root`, as OASIS lays it out.
     fn install(host: &Memory, root: &Path, car: &str) {

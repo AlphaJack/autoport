@@ -3,7 +3,10 @@ use vicerpf_core::hash::joaat;
 
 use super::words::{pointer, put32, put64, section};
 use super::*;
-use crate::ir::s21::Place;
+use autoport_ir::files;
+use autoport_ir::game;
+use autoport_ir::ir::s21::Place;
+use autoport_testkit::fixture;
 
 impl Stock {
     /// A made-up table (a donor `donor1`) as the game's, for other modules' tests.
@@ -288,21 +291,16 @@ fn other_layouts_refused() {
     );
 }
 
-/// The test game's table (`crate::fixture`), read from its archive by name: round trip, an
+/// The test game's table (`autoport_testkit::fixture`), read from its archive by name: round trip, an
 /// add-on of its donor, a vehicle without one refused. The fixture stores the table as a plain
 /// file (vicerpf's writer adds no resources), so the loose file is the table itself.
 #[test]
 fn game_table() {
-    let host = crate::files::Memory::new();
-    let dir = crate::fixture::game(&host, "catalogue").unwrap();
-    let mut stock = Stock::read(crate::game::Archives::with_exe(
-        &host,
-        &dir,
-        crate::fixture::exe(),
-    ))
-    .unwrap();
+    let host = files::Memory::new();
+    let dir = fixture::game(&host, "catalogue").unwrap();
+    let mut stock = Stock::read(game::Archives::with_exe(&host, &dir, fixture::exe())).unwrap();
     let t = stock.decoded.clone();
-    assert_eq!(t, synthetic(crate::fixture::CATALOGUE_ROOM));
+    assert_eq!(t, synthetic(fixture::CATALOGUE_ROOM));
     assert_eq!(extend(&t, &[]).unwrap(), t);
     stock.donors.insert("alphatest".into(), "donor1".into());
     let built = stock.build(&["alphatest".into(), "nodonor".into()]);
@@ -332,7 +330,7 @@ fn build_links_handling_of_add_ons_that_have_a_row() {
 /// bytes, each inside its block.
 #[test]
 fn many_add_ons_past_the_room_make_a_fragment() {
-    let t = synthetic(crate::fixture::CATALOGUE_ROOM);
+    let t = synthetic(fixture::CATALOGUE_ROOM);
     let many: Vec<AddOn> = (0..40).map(|k| add(&format!("addon{k}"), false)).collect();
     assert!(matches!(extend(&t, &many), Err(Error::NoFit)));
     let frag = fragment(&t, &many).unwrap();
@@ -490,7 +488,7 @@ fn a_field_by_its_hash_in_a_car_s_own_record() {
 /// with why, keep their rows in the fragment.
 #[test]
 fn clone_rows_of_the_add_ons_a_clone_gives_their_rows() {
-    use crate::ir::vise::{CloneRow, CloneValue};
+    use autoport_ir::ir::vise::{CloneRow, CloneValue};
     let names = [
         "mycar",
         "plain",

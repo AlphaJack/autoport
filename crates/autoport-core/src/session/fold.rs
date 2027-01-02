@@ -1,5 +1,5 @@
 //! A sound pack's byte ranges of `audio.rpf` that fall in the game's [`ENTRY`], read as changes in
-//! place to it ([`Sounds`]), so the merged file served whole ([`crate::write::audio`]) keeps them.
+//! place to it ([`Sounds`]), so the merged file served whole ([`autoport_write::write::audio`]) keeps them.
 //!
 //! vise-vfs serves ranges of the archive, but the game opens the file by its path, which the
 //! merged file takes over: ranges in the entry's stored bytes would no longer be read. So each
@@ -14,15 +14,15 @@ use std::path::Path;
 
 use vicerpf_core::rpf::Entry;
 
-use crate::audio::{self, ARCHIVE, ENTRY, FILE, Settings};
-use crate::cache::Cache;
-use crate::files::Host;
-use crate::game::{self, Archives, Hit, OpenError, Patches};
-use crate::hash::name_hash;
-use crate::ir::audio::Sounds;
-use crate::ir::{Car, Range};
-use crate::read::audio::{Pair, Unread, diff};
-use crate::write::apply;
+use autoport_ir::audio::{self, ARCHIVE, ENTRY, FILE, Settings};
+use autoport_ir::cache::Cache;
+use autoport_ir::files::Host;
+use autoport_ir::game::{self, Archives, Hit, OpenError, Patches};
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::audio::Sounds;
+use autoport_ir::ir::{Car, Range};
+use autoport_read::read::audio::{Pair, Unread, diff};
+use autoport_write::write::apply;
 
 /// The game folder and the cache, for the ranges' checks against the game's bytes.
 #[derive(Debug, Clone, Copy)]

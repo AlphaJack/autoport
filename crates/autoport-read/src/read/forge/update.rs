@@ -17,10 +17,10 @@ use std::path::Path;
 use flate2::read::ZlibDecoder;
 use serde_json::{Map, Value as Json};
 
-use crate::hash::sha256;
-use crate::ir::forge_update::{Asset, ForgeUpdate, Patched, Sha, Variant};
-use crate::names::UpdateKey as Key;
-use crate::text::{hex32, len_u64};
+use autoport_ir::hash::sha256;
+use autoport_ir::ir::forge_update::{Asset, ForgeUpdate, Patched, Sha, Variant};
+use autoport_ir::names::UpdateKey as Key;
+use autoport_ir::text::{hex32, len_u64};
 
 /// The update's manifest, beside its `payload/` folder.
 pub const FILE: &str = "manifest.json";

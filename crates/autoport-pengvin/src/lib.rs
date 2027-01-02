@@ -33,7 +33,7 @@ const READY: &str = "vise:ready";
 /// The plugin's name for the port (it takes one plugin per name).
 const NAME: &str = "Autoport";
 
-autoport_core::names! {
+autoport_ir::names! {
     /// A key of the `vise:register_plugin` payload (`vise-bridge`'s fields).
     RegisterKey {
         Name = "name",
@@ -72,7 +72,7 @@ unsafe extern "C" fn on_ready(_user: usize, _name: Utf8, _payload: Utf8) {
     std::panic::catch_unwind(emit_registration).ok();
 }
 
-autoport_core::names! {
+autoport_ir::names! {
     /// A key of VISE's `mod.toml`.
     ModTomlKey {
         Version = "version",

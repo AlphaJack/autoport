@@ -8,12 +8,12 @@ use std::path::{Path, PathBuf};
 use bytes::Bytes;
 use sha2::{Digest, Sha256};
 
-use crate::cache::Cache;
-use crate::error::{self, FileError};
-use crate::files::{Files, Host};
-use crate::ir::{DataRef, Range};
-use crate::span::Span;
-use crate::text::hex_text;
+use autoport_ir::cache::Cache;
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files::{Files, Host};
+use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::span::Span;
+use autoport_ir::text::hex_text;
 
 /// Why a range can't be served: the game or the pack can't be read, or their bytes don't match.
 #[derive(Debug)]
@@ -106,7 +106,10 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-pub use crate::ir::shared::Serve;
+use autoport_ir::files;
+use autoport_ir::game;
+use autoport_ir::hash;
+pub use autoport_ir::ir::shared::Serve;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Prepared {
@@ -149,7 +152,7 @@ pub fn load(fs: &dyn Files, data: &DataRef) -> Result<Bytes, Error> {
     Ok(out.into())
 }
 
-/// All of `raw` (a component's cars' ranges, [`crate::ir::Car::raw`]), checked against
+/// All of `raw` (a component's cars' ranges, [`autoport_ir::ir::Car::raw`]), checked against
 /// `game_dir`, or why they can't load.
 ///
 /// A car is all or nothing: one range that doesn't match stops the whole component. `cache` keeps
@@ -186,7 +189,7 @@ pub fn new_hash(fs: &dyn Files, r: &Range) -> Option<[u8; 32]> {
         (!r.data.xor)
             .then(|| load(fs, &r.data).ok())
             .flatten()
-            .map(|b| crate::hash::sha256(&b))
+            .map(|b| hash::sha256(&b))
     })
 }
 
@@ -200,7 +203,7 @@ fn check(
     if !r.raw {
         return Err(Error::Decoded);
     }
-    let path = crate::game::find_game_file(host, game_dir, &r.file)
+    let path = game::find_game_file(host, game_dir, &r.file)
         .ok_or_else(|| Error::NotFound(r.file.clone()))?;
     if let Some(stock) = r.file_stock {
         let meta = host
@@ -228,7 +231,7 @@ fn check(
             len: r.len,
         },
     )?;
-    let sha = crate::hash::sha256;
+    let sha = hash::sha256;
     let stored = load(host, &r.data)?;
     if stored.len() as u64 != r.len {
         return Err(Error::DataSize {
@@ -321,17 +324,18 @@ fn whole_file_check(
     passed.push_str(&line);
     passed.push('\n');
     // a cache: not kept, the file is hashed again next time
-    crate::files::write(host, &file, passed).ok();
+    files::write(host, &file, passed).ok();
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::files::Memory;
-    use crate::ir::Format;
-    use crate::model::{Component, Pack};
-    use crate::report::made_over;
+    use autoport_core::report::made_over;
+    use autoport_ir::files::Memory;
+    use autoport_ir::ir;
+    use autoport_ir::ir::Format;
+    use autoport_read::model::{Component, Pack};
 
     #[test]
     fn checks_against_game() {
@@ -417,7 +421,7 @@ mod tests {
             raw: true,
             old_sha256: None,
             new_sha256: None,
-            file_stock: Some(crate::ir::FileStock {
+            file_stock: Some(ir::FileStock {
                 size: 10,
                 sha256: Some(sha),
             }),

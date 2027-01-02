@@ -2,10 +2,10 @@
 //! with the same section of the pack it fixes, whose data its DFX2 edits change. That one is set
 //! aside; the fix is built over its data (`read::from_game::inputs`) and loads in its place.
 
-use crate::files::Files;
-use crate::ir::Format;
-use crate::model::{Pack, Refusal, Support};
-use crate::read::from_game::{Bases, Error, base_of, fixed_stems};
+use autoport_ir::files::Files;
+use autoport_ir::ir::Format;
+use autoport_read::model::{Pack, Refusal, Support};
+use autoport_read::read::from_game::{Bases, Error, base_of, fixed_stems};
 
 /// Pairs each waiting fix of `packs` with the pack it fixes, which is set aside. A fix with none is
 /// refused. Lines for the log.
@@ -50,10 +50,10 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
-    use crate::files::Memory;
-    use crate::model::Component;
-    use crate::read::formats::opensix;
-    use crate::read::from_game::inputs;
+    use autoport_ir::files::Memory;
+    use autoport_read::model::Component;
+    use autoport_read::read::formats::opensix;
+    use autoport_read::read::from_game::inputs;
 
     /// A list of one section, `one`, redirecting the record at `record_at` of archive `AB`.
     fn list(record_at: &str, record: u8) -> String {

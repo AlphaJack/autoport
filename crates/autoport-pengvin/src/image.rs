@@ -1,10 +1,10 @@
 //! The game image's own bytes through `PengVIn`'s mod ABI, for finding code in it.
 //!
-//! For `autoport_core::signature`: its executable sections, read as its executable holds them
+//! For `autoport_runtime::signature`: its executable sections, read as its executable holds them
 //! (`detours_more.original_bytes`) where the regions query says they are committed.
 
-use autoport_core::signature::{self, Error, Section};
-use autoport_core::span::Span;
+use autoport_ir::span::Span;
+use autoport_runtime::signature::{self, Error, Section};
 use pengvin_mod::Host;
 use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
 

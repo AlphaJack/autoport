@@ -5,7 +5,7 @@
 //! The bikes are Autoport's own `bikes.txt`, read from the game's bike models: the same line
 //! without the doors, after its `#` lines saying so.
 
-use autoport_core::ir::Body;
+use autoport_ir::ir::Body;
 
 const CARS: &str = include_str!("donors.txt");
 const BIKES: &str = include_str!("bikes.txt");

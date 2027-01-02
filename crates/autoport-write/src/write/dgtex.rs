@@ -1,11 +1,13 @@
-//! vise-textures' `.dgtex` (DGTX v2) of a texture of a game pool ([`crate::ir::ctex`]).
+//! vise-textures' `.dgtex` (DGTX v2) of a texture of a game pool ([`autoport_ir::ir::ctex`]).
 //!
 //! A `.dgtex` that replaces the stock texture needs the pool's path and the texture's 16-byte
 //! record; the pieces are checked against the pool's chunks: same offsets, same sizes, one after
 //! the other from the texture's address. `FORMATS.md`, "`.ctex`".
 
-use crate::ir::ctex::{Error, PAGE, PAGE_BITS, Pool, RECORD, RECORD_PAGE_AT, Texture, base_of};
-use crate::le::u32_at;
+use autoport_ir::ir::ctex::{
+    Error, PAGE, PAGE_BITS, Pool, RECORD, RECORD_PAGE_AT, Texture, base_of,
+};
+use autoport_ir::le::u32_at;
 
 const U32: usize = size_of::<u32>();
 const U64: usize = size_of::<u64>();
@@ -123,10 +125,10 @@ fn dgtex(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::le::u64_at;
+    use autoport_ir::le::u64_at;
     use autoport_testkit::textures::{ctex, pool};
 
-    use crate::read::formats::ctex::{read, read_pool};
+    use autoport_read::read::formats::ctex::{read, read_pool};
 
     #[test]
     fn converts() {

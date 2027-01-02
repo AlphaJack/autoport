@@ -5,17 +5,18 @@
 //! (`read/independent.rs`) set in their own record (`write/catalogue/`). FORMATS.md -> "OASIS
 //! independent install".
 
-use crate::files::Files;
-use crate::ir::catalogue::{Rows, Set, Value};
-use crate::ir::{Car, Format, RowSet, TableRows};
-use crate::model::{Component, Pack};
-use crate::read::cars::CarOf;
-use crate::read::independent::{self as read, SEDAN, STORAGE_LAYOUT, Table};
-use crate::read::scan::independent::{ADDON, badges, boot_plugin, record_name};
-use crate::read::scan::scripts::name_of;
-use crate::write::carcopy::Game;
-use crate::write::catalogue;
-use crate::write::shared::{self, Files as Staged};
+use autoport_ir::files::Files;
+use autoport_ir::ir::catalogue::{Rows, Set, Value};
+use autoport_ir::ir::{Car, Format, RowSet, TableRows};
+use autoport_ir::log;
+use autoport_read::model::{Component, Pack};
+use autoport_read::read::cars::CarOf;
+use autoport_read::read::independent::{self as read, SEDAN, STORAGE_LAYOUT, Table};
+use autoport_read::read::scan::independent::{ADDON, badges, boot_plugin, record_name};
+use autoport_read::read::scan::scripts::name_of;
+use autoport_write::write::carcopy::Game;
+use autoport_write::write::catalogue;
+use autoport_write::write::shared::{self, Files as Staged};
 
 /// Why the boot storage is left out.
 const STORAGE_WHY: &str = "needs a VISE call that turns on a vehicle's boot storage (its loadout and storage bits, which the plugin sets in the game's memory); the script's events to it go unanswered";
@@ -144,13 +145,13 @@ pub(crate) fn cars(game: &mut Game, oasis: &[&Component], files: &mut Staged) ->
 /// the boot storage a plugin of their pack turns on ([`boot_plugin`]) and OASIS's badges.
 pub(crate) fn left_out(fs: &dyn Files, packs: &[Pack]) {
     for pack in packs {
-        let _pack = crate::log::pack(&pack.id).entered();
+        let _pack = log::pack(&pack.id).entered();
         let cars = (pack.components.iter()).filter(|c| c.format == Format::OasisIndependent);
         for c in cars {
             let Some(id) = c.adds.first() else {
                 continue;
             };
-            let _car = crate::log::car(c.format, id).entered();
+            let _car = log::car(c.format, id).entered();
             if let Some(p) = boot_plugin(fs, c) {
                 let file = name_of(&p);
                 tracing::warn!(

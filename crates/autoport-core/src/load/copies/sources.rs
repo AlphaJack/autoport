@@ -5,14 +5,16 @@
 use std::path::Path;
 
 use super::{Error, R};
-use crate::ir::Format;
-use crate::ir::Renaming;
-use crate::model::{CarCopy, Component, CopySource};
-use crate::read::copies as read;
-use crate::read::formats::opensix_pack::Place;
-use crate::write::carcopy::Game;
-use crate::write::copies::{self as write, Files, NewCar, Records};
-use crate::write::{lncar, oasis};
+use autoport_ir::ir::Format;
+use autoport_ir::ir::Renaming;
+use autoport_read::model::{CarCopy, Component, CopySource};
+use autoport_read::read::copies as read;
+use autoport_read::read::czft;
+use autoport_read::read::formats::opensix_pack::Place;
+use autoport_write::write::carcopy::Game;
+use autoport_write::write::copies::{self as write, Files, NewCar, Records};
+use autoport_write::write::forge;
+use autoport_write::write::{lncar, oasis};
 
 /// A vicerpf mod with no new car but entries of the game's archives: put in the game's tables
 /// with the car copies.
@@ -58,7 +60,7 @@ pub(super) fn mod_files(
             if records == Records::Own
                 && let Some(edits) = &c.forge
             {
-                crate::write::forge::apply(&mut files, edits).map_err(Error::ForgeEdits)?;
+                forge::apply(&mut files, edits).map_err(Error::ForgeEdits)?;
             }
             if c.format == Format::CzftAddon {
                 log.extend(czft_rows(game, &mut files, &c.path, copy)?);
@@ -99,7 +101,7 @@ pub(super) fn mod_files(
 fn czft_rows(game: &mut Game, files: &mut Files, dir: &Path, copy: &CarCopy) -> R<Vec<String>> {
     let car = copy.name.as_str();
     let mut said = Vec::new();
-    let tables = crate::read::czft::tables(game.files(), dir);
+    let tables = czft::tables(game.files(), dir);
     if let Some(t) = &tables.catalogue {
         let pack = read::file(game.files(), t)?;
         said.extend(write::czft_records(game, files, &pack)?);

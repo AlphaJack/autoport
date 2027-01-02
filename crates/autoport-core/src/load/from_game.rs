@@ -9,19 +9,20 @@ use std::collections::BTreeSet;
 use std::io;
 use std::path::Path;
 
-use crate::cache::{Cache, Kept};
-use crate::error::FileError;
-use crate::files::{Files, Host, Op};
-use crate::ir::Format;
-use crate::ir::ctex;
-use crate::model::{Component, Pack, Support};
-use crate::read::formats::car_json::{self, Pair};
-use crate::read::formats::{opensix, patches_txt};
-use crate::read::from_game::{self as read, Archives, Bases, Built, PARTS_OUT};
-use crate::read::scan;
-use crate::write::apply::Serve;
-use crate::write::from_game as write;
-use crate::write::rebuild::{self, RebuildError, Rebuilt};
+use autoport_ir::cache::{Cache, Kept};
+use autoport_ir::error::FileError;
+use autoport_ir::files;
+use autoport_ir::files::{Files, Host, Op};
+use autoport_ir::ir::Format;
+use autoport_ir::ir::ctex;
+use autoport_read::model::{Component, Pack, Support};
+use autoport_read::read::formats::car_json::{self, Pair};
+use autoport_read::read::formats::{opensix, patches_txt};
+use autoport_read::read::from_game::{self as read, Archives, Bases, Built, PARTS_OUT};
+use autoport_read::read::scan;
+use autoport_write::write::apply::Serve;
+use autoport_write::write::from_game as write;
+use autoport_write::write::rebuild::{self, RebuildError, Rebuilt};
 
 /// Why what a pack only describes is not built: it does not read, or does not build.
 #[derive(Debug, thiserror::Error)]
@@ -248,7 +249,7 @@ fn recipe(
     let chunks = cache.keyed(Kept::Recipes, &c.path.to_string_lossy());
     let inputs = read::stamp(host, &[c.path.clone(), stock.clone()]);
     if !read::fresh(host, &chunks, &inputs) {
-        host.apply(&crate::files::Changes {
+        host.apply(&files::Changes {
             ops: vec![Op::Remove(chunks.clone())],
             undo: Vec::new(),
         })?;
@@ -257,7 +258,7 @@ fn recipe(
         write::chunks(&mut *host.sink(&chunks), (&table, &src), |b| {
             read::recipe_ops(&mut body, b).map_err(Error::from)
         })?;
-        host.apply(&crate::files::Changes {
+        host.apply(&files::Changes {
             ops: vec![write::stamp(&chunks, inputs)],
             undo: Vec::new(),
         })?;
@@ -303,7 +304,7 @@ fn redirects(
 
 /// The byte ranges of the redirected tables of every `kept` `OpenSix` Lite component (each with
 /// its pack's name)
-/// ([`crate::write::rebuild::SERVE`]), but those over a range of `taken` (the shared tables'),
+/// ([`autoport_write::write::rebuild::SERVE`]), but those over a range of `taken` (the shared tables'),
 /// with a line for the log for each component that loses some.
 pub(crate) fn redirect_ranges(
     fs: &dyn Files,
@@ -393,7 +394,10 @@ mod tests {
     use autoport_testkit::vrv1::sample as vrv1_sample;
 
     use super::*;
-    use crate::files::{Changes, Memory};
+    use autoport_ir::files;
+    use autoport_ir::files::{Changes, Memory};
+    use autoport_read::model;
+    use autoport_write::write;
 
     /// A pack with a recipe and a Czft folder with a `.ctex`, and a game with their stock blocks
     /// in `levels.rpf` and the texture pool. The `.ctex` texture's bytes.
@@ -460,7 +464,7 @@ mod tests {
         let c = of(&packs, Format::CzftReplace);
         assert_eq!(c.support, Support::Ready, "{log:?}");
         let t = of(&packs, Format::ViseTextures);
-        let staged: Vec<PathBuf> = crate::files::files_under(&host, &t.path)
+        let staged: Vec<PathBuf> = files::files_under(&host, &t.path)
             .into_iter()
             .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
             .collect();
@@ -471,7 +475,7 @@ mod tests {
         build(&host, &mut again, game_dir, cache);
         assert_eq!(of(&again, Format::CzftReplace).support, Support::Ready);
         let plan = crate::plan::plan(&again);
-        let files = crate::write::package::stage(&crate::plan::assets::cars(&host, &again, &plan));
+        let files = write::package::stage(&crate::plan::assets::cars(&host, &again, &plan));
         assert!(files.iter().any(|s| s.rel.starts_with("textures/")
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));
@@ -515,7 +519,7 @@ mod tests {
             let mut car = Component::new(Format::S21, packs_dir.join("pack"), "car");
             car.adds.push("car".into());
             if !ready {
-                car.support = Support::Refused(crate::model::Refusal::SwitchedOff);
+                car.support = Support::Refused(model::Refusal::SwitchedOff);
             }
             p.components.push(car);
             vec![p]

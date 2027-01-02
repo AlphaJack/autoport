@@ -16,9 +16,10 @@ use super::{
     PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR, Readback, Rows, Table, U32, U64,
     Value,
 };
-use crate::hash::name_hash;
-use crate::ir::catalogue::Body;
-use crate::ir::s21::{Block, Fragment, Place};
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::catalogue::Body;
+use autoport_ir::ir::s21::{Block, Fragment, Place};
+use autoport_ir::vise;
 
 /// The pools the writer appends to; those of an own body only when an add-on has one.
 struct Targets {
@@ -122,7 +123,7 @@ fn clone_model(
 
 /// Fails unless `name` is a valid name whose hashes no row of the table has yet.
 fn check_name(t: &Table<'_>, name: &str) -> R<()> {
-    if !crate::vise::changeset::valid_name(name) {
+    if !vise::changeset::valid_name(name) {
         return Err(Error::InvalidName(name.to_owned()));
     }
     let key = name_hash(name).to_le_bytes();

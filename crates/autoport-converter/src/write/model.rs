@@ -10,8 +10,8 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use autoport_core::ir::Body;
-use autoport_core::span::Span;
+use autoport_ir::ir::Body;
+use autoport_ir::span::Span;
 use or_io::container::rpf::{Rpf9Form, Rpf9Role, Rpf9Sections};
 use or_io::gta6::headerless::{
     Geometry, GeometryAt, GeometryEdit, GeometryReplaceError, GeometryWriteError, Model,

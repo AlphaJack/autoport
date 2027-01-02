@@ -7,9 +7,9 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 
-use autoport_core::signature::Error as ScanError;
-use autoport_core::sound::{self, Error, Lookup};
-use autoport_core::span::Span;
+use autoport_ir::span::Span;
+use autoport_runtime::signature::Error as ScanError;
+use autoport_runtime::sound::{self, Error, Lookup};
 use vise_plugin::{Host, HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;

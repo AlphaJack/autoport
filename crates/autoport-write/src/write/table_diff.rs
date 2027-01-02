@@ -8,9 +8,9 @@
 
 use std::ops::Range;
 
-use crate::xml::{self, Node, element, elements};
+use autoport_ir::xml::{self, Node, element, elements};
 
-use crate::names::MetaTag;
+use autoport_ir::names::MetaTag;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

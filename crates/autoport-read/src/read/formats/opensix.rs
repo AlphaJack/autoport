@@ -5,11 +5,11 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub use crate::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
+pub use autoport_ir::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
 
-use crate::files::Files;
-use crate::le;
-use crate::text::{HEX, hex_bytes};
+use autoport_ir::files::Files;
+use autoport_ir::le;
+use autoport_ir::text::{HEX, hex_bytes};
 
 /// The second form of a pack's list, beside its [`PACK`].
 ///
@@ -383,10 +383,11 @@ fn appended(fs: &dyn Files, dir: &Path, outer: &[PathBuf]) -> Result<Vec<Appende
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::files;
 
     #[test]
     fn reads_redirects_and_descriptions() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let (dir, outer) = (Path::new("list"), Path::new("outer"));
         host.put_dir(dir);
         let record = "00".repeat(MIN_RECORD);
@@ -463,7 +464,7 @@ mod tests {
     /// alone, under the name its pack shows.
     #[test]
     fn reads_the_lines_that_count_for_the_mod_alone() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let dir = Path::new("data");
         let record = "00".repeat(MIN_RECORD);
         let redirect_at = |at: &str| format!("redirect 00000000000000AB {at} - {record} 00 -");

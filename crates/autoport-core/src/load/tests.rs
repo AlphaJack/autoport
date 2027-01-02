@@ -1,6 +1,6 @@
 use super::*;
-use crate::files::Memory;
-use crate::read::formats::opensix;
+use autoport_ir::files::Memory;
+use autoport_read::read::formats::opensix;
 
 /// An `OpenSix` Lite pack whose `.o6tail` parts lie loose in the cars folder, beside the pack, reads
 /// them from there.

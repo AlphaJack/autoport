@@ -4,7 +4,7 @@ use std::io::Write as _;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 
 use super::*;
-use crate::write::from_game::{RecipeError, build_part, build_table};
+use autoport_write::write::from_game::{RecipeError, build_part, build_table};
 
 fn sha_hex(b: &[u8]) -> String {
     digest(b).iter().fold(String::new(), |mut s, x| {

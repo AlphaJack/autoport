@@ -8,11 +8,12 @@
 
 use serde_json::{Map, Value};
 
-use crate::names::LncarKey as Key;
+use autoport_ir::names::LncarKey as Key;
 
-use crate::ir::catalogue::{Rows, Set, Value as SetValue};
-pub use crate::ir::lncar::FILE;
-use crate::ir::lncar::{AUDIO_FIELD, Lncar, Model, Tier};
+use autoport_ir::ir::catalogue::{Rows, Set, Value as SetValue};
+pub use autoport_ir::ir::lncar::FILE;
+use autoport_ir::ir::lncar::{AUDIO_FIELD, Lncar, Model, Tier};
+use autoport_ir::le;
 
 /// The switch list's file name, in [`LOADER_DIR`].
 pub const SWITCHES: &str = "cars.json";
@@ -230,7 +231,7 @@ const REF_END: usize = 16;
 #[must_use]
 pub fn external_textures(block: &[u8]) -> Vec<u64> {
     let ptr = |at: usize| -> Option<usize> {
-        let v = crate::le::u64_at(block, at).ok()?;
+        let v = le::u64_at(block, at).ok()?;
         if v >> SECTION_SHIFT != VIRTUAL {
             return None;
         }
@@ -238,7 +239,7 @@ pub fn external_textures(block: &[u8]) -> Vec<u64> {
             .ok()
             .filter(|&off| off < block.len())
     };
-    let count = |at: usize| crate::le::u16_at(block, at).map_or(0, usize::from);
+    let count = |at: usize| le::u16_at(block, at).map_or(0, usize::from);
     let mut keys = std::collections::BTreeSet::new();
     let Some(group) = ptr(DRAWABLE).and_then(|d| ptr(d + GROUP)) else {
         return Vec::new();
@@ -266,7 +267,7 @@ pub fn external_textures(block: &[u8]) -> Vec<u64> {
                 continue;
             };
             if let Some(r) = ptr(texture + TEXTURE_REF).filter(|r| r + REF_END <= block.len())
-                && let Ok(key) = crate::le::u64_at(block, r + REF_KEY)
+                && let Ok(key) = le::u64_at(block, r + REF_KEY)
             {
                 keys.insert(key);
             }

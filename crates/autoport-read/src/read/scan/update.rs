@@ -6,9 +6,9 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::files::Files;
 use crate::model::Component;
 use crate::read::forge::update;
+use autoport_ir::files::Files;
 
 /// Marks the car read from each of `packages` among `components` whose folder has an update's
 /// manifest beside it, for the same car. A `manifest.json` that is no update's (C41's own, another

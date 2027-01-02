@@ -19,9 +19,9 @@ bytes = "1.9"
 # The error enums' `Display`, `source` and `From` impls, derived.
 thiserror = { version = "2.0.30", default-features = false }
 # What a start says: the core emits events (a facade, no I/O), the hosts and the tests render them
-# (`autoport_core::log`). No `attributes`: spans are made by hand, no proc macro.
+# (`autoport_ir::log`). No `attributes`: spans are made by hand, no proc macro.
 tracing = { version = "0.1.45", default-features = false, features = ["std"] }
-# The registry that keeps spans' fields for `autoport_core::log`'s layer; no `fmt` or `ansi`.
+# The registry that keeps spans' fields for `autoport_ir::log`'s layer; no `fmt` or `ansi`.
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["registry", "std"] }
 
 [workspace.lints.rust]

@@ -13,23 +13,23 @@ use vicerpf_cars::newcar;
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::rpf::Entry;
 
-use crate::error::HandlingError;
-use crate::files::Op;
-use crate::game;
-use crate::hash::name_hash;
-use crate::ir::Renaming;
-use crate::ir::s21::{Diff, Fragment};
-use crate::ir::s21car::{self as s21, Graft, GraftFile, Over, Whole};
-use crate::ir::valet::LIGHTS;
-use crate::ir::{HandlingField, RowSet, TableId, TableRows};
-use crate::names::PartKind;
-use crate::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, register};
 use crate::write::shared::{PACKS, REGISTER, SHARED, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
+use autoport_ir::error::HandlingError;
+use autoport_ir::files::Op;
+use autoport_ir::game;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::Renaming;
+use autoport_ir::ir::s21::{Diff, Fragment};
+use autoport_ir::ir::s21car::{self as s21, Graft, GraftFile, Over, Whole};
+use autoport_ir::ir::valet::LIGHTS;
+use autoport_ir::ir::{HandlingField, RowSet, TableId, TableRows};
+use autoport_ir::names::PartKind;
+use autoport_ir::vise::changeset::{CAR_FILES, CarFile, rename_paths};
 
 type R<T> = Result<T, Error>;
 
@@ -63,7 +63,9 @@ pub enum Error {
 
 // What a build leaves in a car's folder: `Addons::requests` and its register records' names
 // with the stamp of its inputs.
-pub use crate::cache::s21::{RECORDS, REQUESTS, STAMP};
+pub use autoport_ir::cache::s21::{RECORDS, REQUESTS, STAMP};
+use autoport_ir::text;
+use autoport_ir::vise;
 /// Where built add-on files go in a car's folder (staged under the pack's `stream/` folder).
 const ADDON: &str = "addon";
 
@@ -75,7 +77,7 @@ const SYS_KEEP: u32 = 0x8000_000F;
 const GFX_KEEP: u32 = 0xF;
 
 fn hex(v: &str) -> R<u64> {
-    u64::from_str_radix(v, crate::text::HEX).map_err(|_| Error::Hex(v.to_owned()))
+    u64::from_str_radix(v, text::HEX).map_err(|_| Error::Hex(v.to_owned()))
 }
 
 fn opt_hex(v: Option<&String>) -> R<Option<u64>> {
@@ -202,7 +204,7 @@ impl Like {
     #[must_use]
     pub fn of(key: u64, ext: &str) -> Option<Self> {
         let model = |kinds: &[&str]| kinds.iter().any(|k| ext.eq_ignore_ascii_case(k));
-        if !model(&crate::vise::SIDECAR_MODELS) {
+        if !model(&vise::SIDECAR_MODELS) {
             return None;
         }
         game::stock::resource_name(key, [])
@@ -321,7 +323,7 @@ pub fn addons(
         });
         if let Some(l) = sidecar {
             out.files
-                .insert(format!("{stem}.{ext}.{}", crate::vise::LIKE), l.text());
+                .insert(format!("{stem}.{ext}.{}", vise::LIKE), l.text());
         }
         out.files.insert(
             format!("{stem}.{ext}"),

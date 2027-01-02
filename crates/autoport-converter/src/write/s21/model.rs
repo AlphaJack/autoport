@@ -4,7 +4,7 @@
 
 use super::{Refused, u16_at, u32_at, u64_at};
 use crate::rsc8::Loose;
-use autoport_core::ir::Renaming;
+use autoport_ir::ir::Renaming;
 
 /// Where the virtual and the physical section are mapped.
 const VIRTUAL: u64 = 0x5000_0000;

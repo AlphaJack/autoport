@@ -4,8 +4,11 @@ use autoport_testkit::unpack::zip as zip_of;
 use super::recipe::CAR_RECIPE;
 use super::stream::forge_package;
 use super::*;
-use crate::files::Memory;
 use crate::model::ForgeFault;
+use autoport_ir::files::Memory;
+use autoport_ir::hash;
+use autoport_ir::text;
+use autoport_testkit::fixture;
 
 #[test]
 fn forge_package_and_bikepack_donors() {
@@ -16,7 +19,7 @@ fn forge_package_and_bikepack_donors() {
     );
     assert_eq!(forge_package("[package]\nname = mycar\n"), None);
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "bikepack_scan").unwrap();
+    let dir = fixture::game(&host, "bikepack_scan").unwrap();
     let zip = dir.join("bike.bikepack");
     host.put(
         &zip,
@@ -181,11 +184,11 @@ fn forge_installed_package() {
     ] {
         let b = format!("RSC8 {f}");
         host.put(&car.join(f), b.as_str());
-        let sum = crate::text::hex_text(&sha2::Sha256::digest(b.as_bytes()));
+        let sum = text::hex_text(&sha2::Sha256::digest(b.as_bytes()));
         files.insert(f.into(), sum.into());
     }
     let doc = serde_json::json!({"version": 1, "build": "1.0.2.1", "modelId": "mycar",
-        "modelHash": format!("{:016x}", crate::hash::name_hash("mycar")),
+        "modelHash": format!("{:016x}", hash::name_hash("mycar")),
         "infoKey": format!("{:08x}", vicerpf_core::hash::joaat("mycar_vehicleinfostr")),
         "donor": "phoenix", "componentCatalog": {"binding": "startup", "profile": "phoenix", "variants": 1},
         "files": files, "startupBody": "00", "vehicleClass": "SPORT", "omitVisuals": ["aerial_lr_mnt_02"]});

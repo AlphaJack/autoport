@@ -1,7 +1,7 @@
 use autoport_testkit::unpack::zip;
 
 use super::*;
-use crate::files::Memory;
+use autoport_ir::files::Memory;
 
 /// Size words of a resource of 16 system and 16 graphics bytes (versions 6 and 2), as a pack's
 /// `flags` give them.

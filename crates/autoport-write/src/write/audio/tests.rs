@@ -4,15 +4,16 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::audio::{GAME_OBJECTS, ITEMS, LIST_HEAD, read};
-use crate::files::Memory;
-use crate::ir::Format;
-use crate::ir::Kind;
-use crate::ir::{Asset, Car};
-use crate::model::Component;
-use crate::read::audio::{Pair, Unread, diff, fill};
-use crate::read::cars::OriginOf;
 use crate::write::package::OVERRIDES;
+use autoport_ir::audio::{GAME_OBJECTS, ITEMS, LIST_HEAD, read};
+use autoport_ir::files::Memory;
+use autoport_ir::ir;
+use autoport_ir::ir::Format;
+use autoport_ir::ir::Kind;
+use autoport_ir::ir::{Asset, Car};
+use autoport_read::model::Component;
+use autoport_read::read::audio::{Pair, Unread, diff, fill};
+use autoport_read::read::cars::OriginOf;
 
 const FILL: u8 = 0x11;
 const SOUND: Name = Name {
@@ -423,12 +424,8 @@ fn a_car_s_whole_file_goes_on_it_as_changes() {
     host.put(&garbled, b"not audio settings".to_vec());
     let car = |id: &str, path: &PathBuf| {
         let from = Component::new(Format::RangeDat, PathBuf::from("pack"), id);
-        let mut c = Car::new(
-            id,
-            Kind::AddOn { donor: None },
-            crate::ir::Origin::of(&from),
-        );
-        c.assets.push(crate::ir::Named {
+        let mut c = Car::new(id, Kind::AddOn { donor: None }, ir::Origin::of(&from));
+        c.assets.push(ir::Named {
             name: format!("{OVERRIDES}/{FILE}"),
             asset: Asset::File {
                 path: path.clone(),

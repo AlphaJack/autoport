@@ -6,7 +6,7 @@
 //! - `[gauges]`: the donor's row of the live displays' table (`data.rpf`, entry `aa7997c3187b98b9`),
 //!   copied under the car's 64-bit name code, as a patch of that table;
 //! - `[roof]`: the convertible roofs' pool of `data/gameconfig` raised to 64 (`copies.rs`);
-//! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`crate::sound`);
+//! - `[sound] like`: the engine sound, which the hosts set in the game's memory (`autoport_runtime::sound`);
 //! - `[dents]` and `[keep]`: the car's [`Runtime`] node, which a Luau script of the package applies
 //!   with VISE alone (`write/runtime.rs`), approximately: one dent scale for the whole car, and all
 //!   its pieces kept on rather than the joints named ([`put_runtime`]);
@@ -29,19 +29,19 @@
 
 use vicerpf_cars::newcar;
 
-use crate::game;
-use crate::hash::name_hash;
-use crate::ir::glow::Glow;
-use crate::ir::runtime::{Keep, Runtime};
-use crate::ir::s21car::{self as s21, MODEL_TYPE};
-use crate::ir::valet::{self, Ask, FILE, Found, GLOW, Item, Shares, Valet};
-use crate::ir::{Base, Car, RowSet, TableId, TableRows};
-use crate::names::PatchKey;
-use crate::text::hex64;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::gameconfig::{self, Pool};
 use crate::write::table_diff::{self, List};
-use crate::xml::{self, element};
+use autoport_ir::game;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::glow::Glow;
+use autoport_ir::ir::runtime::{Keep, Runtime};
+use autoport_ir::ir::s21car::{self as s21, MODEL_TYPE};
+use autoport_ir::ir::valet::{self, Ask, FILE, Found, GLOW, Item, Shares, Valet};
+use autoport_ir::ir::{Base, Car, RowSet, TableId, TableRows};
+use autoport_ir::names::PatchKey;
+use autoport_ir::text::hex64;
+use autoport_ir::xml::{self, element};
 
 /// The live displays' table: an entry of `data.rpf` known by key, its root's list of rows, and
 /// the field that keys each row, a model's 64-bit name code as its bytes are stored.
@@ -440,11 +440,14 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::*;
-    use crate::ir::Format;
-    use crate::ir::s21::{Block, Fragment};
-    use crate::model::{Component, Pack};
-    use crate::read::cars::CarOf;
-    use crate::read::formats::{s21 as s21_json, valet as valet_ini};
+    use autoport_core::plan;
+    use autoport_core::session;
+    use autoport_ir::files;
+    use autoport_ir::ir::Format;
+    use autoport_ir::ir::s21::{Block, Fragment};
+    use autoport_read::model::{Component, Pack};
+    use autoport_read::read::cars::CarOf;
+    use autoport_read::read::formats::{s21 as s21_json, valet as valet_ini};
 
     /// A live displays' table as vicerpf shows it, with a row of the model `0x1122334455667788`.
     const TABLE: &str = r#"<Root><_0x311423E5><Item type="_0x69D5BF05"><_0x0B939623 hex="1">8877665544332211</_0x0B939623><_0x784A4453>28</_0x784A4453></Item></_0x311423E5></Root>"#;
@@ -601,7 +604,7 @@ mod tests {
 
     #[test]
     fn the_s21_car_in_the_plan_gets_its_node() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let dir = Path::new("mods").join("sl63");
         host.put(
             &dir.join(FILE),
@@ -616,8 +619,8 @@ mod tests {
             skipped: Vec::new(),
             errors: Vec::new(),
         }];
-        let mut plan = crate::plan::plan(&packs);
-        let log = crate::session::valet_runtimes(&host, &packs, &mut plan);
+        let mut plan = plan::plan(&packs);
+        let log = session::valet_runtimes(&host, &packs, &mut plan);
         let node = plan.cars(plan.kept[0])[0].runtime.unwrap();
         assert_eq!((node.model, node.dents, node.keep), (1, None, Keep::All));
         assert_eq!(log.len(), 2, "{log:?}");

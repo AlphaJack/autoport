@@ -2,12 +2,12 @@
 //!
 //! Two cars can change the same table (hazey's S65 and M5 E39 both change one in `levels.rpf`, the
 //! one his loader calls the light dots). Their raw ranges overlap, but each only changes some of
-//! the table's decoded bytes, so the plan keeps both ([`crate::ir::Range::table`]). Here each
+//! the table's decoded bytes, so the plan keeps both ([`autoport_ir::ir::Range::table`]). Here each
 //! car's table is decoded, and the stock table gets every car's changed bytes, lowest priority
 //! first, so the higher priority car's win where two change the same byte. The merged table is
 //! served once, through the shared tables: as byte ranges recompressed in its stock room, and as a
 //! loose file for vise-vfs. The cars' own ranges of that table are taken out of their
-//! [`crate::ir::Car::raw`], so hosts serve, and rebuild, the rest.
+//! [`autoport_ir::ir::Car::raw`], so hosts serve, and rebuild, the rest.
 //!
 //! When a table can't be merged (a car's table is another size, or the merged one doesn't fit its
 //! stock room), only the highest priority car's ranges of it are kept, as hazey's loader keeps a car
@@ -18,17 +18,19 @@ use std::path::{Path, PathBuf};
 
 use vicerpf_core::rpf::Entry;
 
-use crate::cache::Cache;
-use crate::error::FileError;
-use crate::files::{Files, Host, Op};
-use crate::game::Error as GameError;
-use crate::game::{Archives, Hit, Patches, TABLE, loose};
-use crate::ir::{Car, Range};
-use crate::vise::Staged;
 use crate::write::apply::Serve;
 use crate::write::overlay::{Change, Owners, changed};
 use crate::write::rebuild::Rebuild as _;
 use crate::write::rebuild::RewriteError;
+use autoport_ir::cache::Cache;
+use autoport_ir::error::FileError;
+use autoport_ir::files;
+use autoport_ir::files::{Files, Host, Op};
+use autoport_ir::game;
+use autoport_ir::game::Error as GameError;
+use autoport_ir::game::{Archives, Hit, Patches, TABLE, loose};
+use autoport_ir::ir::{Car, Range};
+use autoport_ir::vise::Staged;
 
 /// The cache folder the merged tables are written to, and their package folder under `stream/`.
 pub const FOLDER: &str = "_tables";
@@ -151,8 +153,8 @@ struct Taken {
 
 /// Merges the tables the kept components `sharing` change.
 ///
-/// They come in load order, each with a range of a table ([`crate::ir::Range::table`]); their
-/// ranges of them are taken out of their cars ([`crate::ir::Car::raw`]), and the merged tables
+/// They come in load order, each with a range of a table ([`autoport_ir::ir::Range::table`]); their
+/// ranges of them are taken out of their cars ([`autoport_ir::ir::Car::raw`]), and the merged tables
 /// are in the result.
 ///
 /// Made again only when a car sharing a table, its files or the game's change (`cache/_tables`).
@@ -174,7 +176,7 @@ pub fn merge(
         return out;
     }
     // what is left of it is made again below
-    crate::files::apply(host, &dir, vec![Op::Remove(dir.clone())]).ok();
+    files::apply(host, &dir, vec![Op::Remove(dir.clone())]).ok();
     let (mut out, taken) = fresh(host, sharing, (game_dir, cache), &dir);
     take(sharing, &taken);
     if let Err(e) = save(host, &dir, &inputs, &out, &taken) {
@@ -189,7 +191,7 @@ pub fn merge(
 /// times of their files and the game's.
 fn stamp(fs: &dyn Files, sharing: &[Sharer<'_>], game_dir: &Path) -> String {
     let mut text = String::new();
-    let mut paths = vec![game_dir.join(crate::game::EXE)];
+    let mut paths = vec![game_dir.join(game::EXE)];
     for s in sharing {
         text.push_str(&s.label);
         text.push('\n');
@@ -197,12 +199,12 @@ fn stamp(fs: &dyn Files, sharing: &[Sharer<'_>], game_dir: &Path) -> String {
         paths.extend(s.raw().map(|r| r.data.path.clone()));
         paths.extend(
             s.raw()
-                .filter_map(|r| crate::game::find_game_file(fs, game_dir, &r.file)),
+                .filter_map(|r| game::find_game_file(fs, game_dir, &r.file)),
         );
     }
     paths.sort();
     paths.dedup();
-    text + &crate::files::file_stamps(fs, paths)
+    text + &files::file_stamps(fs, paths)
 }
 
 /// The tables merged now, written into `dir`, and the ranges to take out of the cars.
@@ -291,7 +293,7 @@ fn save(
     out: &Merged,
     taken: &[Taken],
 ) -> Result<(), FileError> {
-    let write = |name: &str, bytes: &[u8]| crate::files::write(host, &dir.join(name), bytes);
+    let write = |name: &str, bytes: &[u8]| files::write(host, &dir.join(name), bytes);
     write(LOG, out.log.join("\n").as_bytes())?;
     let taken = taken.iter().fold(String::new(), |mut s, t| {
         writeln!(s, "{}\t{}\t{}\t{}", t.file, t.start, t.end, t.writer).ok();
@@ -454,13 +456,13 @@ fn merged(
         })
         .collect();
     let ext = game.ext(TABLE).unwrap_or("zmt");
-    let name = crate::game::stock::resource_name(g.entry.name, [])
+    let name = game::stock::resource_name(g.entry.name, [])
         .unwrap_or_else(|| format!("0x{:016x}", g.entry.name));
     let rel = format!("{name}.{ext}");
     let path = dir.join(&rel);
     let data = loose(&g.entry, &bytes).map_err(MergeError::Archives)?;
     if host.read(&path).ok().as_deref() != Some(&data[..]) {
-        crate::files::write(host, &path, data).map_err(MergeError::File)?;
+        files::write(host, &path, data).map_err(MergeError::File)?;
     }
     let staged = Staged {
         src: path,
@@ -472,12 +474,15 @@ fn merged(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Pack;
-    use crate::session::table_sharers;
+    use autoport_core::plan::{self, Plan};
+    use autoport_core::session::table_sharers;
+    use autoport_ir::files;
+    use autoport_read::model::Pack;
+    use autoport_testkit::fixture;
 
     /// [`table_sharers`] as this crate's `Sharer`s: the core that makes them links its own build of
     /// the writers.
-    fn sharers<'p>(packs: &[Pack], plan: &'p mut crate::plan::Plan) -> Vec<Sharer<'p>> {
+    fn sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> {
         (table_sharers(packs, plan).into_iter())
             .map(|s| Sharer {
                 label: s.label,
@@ -511,9 +516,8 @@ mod tests {
 
     #[test]
     fn takes_a_merged_table_s_ranges_out_of_the_cars_not_the_component() {
-        use crate::ir::{DataRef, Format};
-        use crate::model::{Component, Support};
-        use crate::plan::plan;
+        use autoport_ir::ir::{DataRef, Format};
+        use autoport_read::model::{Component, Support};
         let range = |offset| Range {
             file: "levels.rpf".into(),
             offset,
@@ -541,7 +545,7 @@ mod tests {
             skipped: Vec::new(),
             errors: Vec::new(),
         }];
-        let mut plan = plan(&packs);
+        let mut plan = plan::plan(&packs);
         let at = plan.kept[0];
         let taken = [Taken {
             file: "levels.rpf".into(),
@@ -556,7 +560,7 @@ mod tests {
 
     #[test]
     fn keeps_a_merge_for_the_next_start() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let dir = PathBuf::from("tables");
         host.put(&dir.join("0x1.zmt"), *b"table");
         let out = Merged {
@@ -587,10 +591,10 @@ mod tests {
     }
     /// A pack of two cars each changing the handling table of the test game in `dir` as byte
     /// ranges of `data.rpf`: `high` byte 2, `low` bytes 2 and 5, each to other values.
-    fn two_cars(host: &crate::files::Memory, dir: &Path) -> Vec<Pack> {
-        use crate::fixture::table_ranges;
-        use crate::ir::Format;
-        use crate::model::{Component, Support};
+    fn two_cars(host: &files::Memory, dir: &Path) -> Vec<Pack> {
+        use autoport_ir::ir::Format;
+        use autoport_read::model::{Component, Support};
+        use autoport_testkit::fixture::table_ranges;
         let car = |name: &str, changes: &[(usize, u8)]| {
             let mut c = Component::new(Format::RangeDat, dir.join("packs").join(name), name);
             c.support = Support::Ready;
@@ -612,11 +616,11 @@ mod tests {
     /// same merge comes from the cache.
     #[test]
     fn two_cars_changing_one_table_are_merged_then_cached() {
-        let host = crate::files::Memory::new();
-        let dir = crate::fixture::game_with_exe(&host, "tables_merge").unwrap();
+        let host = files::Memory::new();
+        let dir = fixture::game_with_exe(&host, "tables_merge").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
-        let mut plan = crate::plan::plan(&packs);
+        let mut plan = plan::plan(&packs);
         assert_eq!(plan.kept.len(), 2);
         let out = merge(&host, &mut sharers(&packs, &mut plan), &dir, Cache(&cache));
         assert!(
@@ -641,7 +645,7 @@ mod tests {
             "{}",
             staged.rel
         );
-        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
+        let (game, a, e) = fixture::handling(&host, &dir).unwrap();
         let stock = game.read_entry(a, &e).unwrap();
         let table = host.get(&staged.src).unwrap();
         // both cars' bytes, one of them at the byte both change
@@ -651,7 +655,7 @@ mod tests {
         for &at in &plan.kept {
             assert_eq!(plan.raw(at).count(), 0);
         }
-        let mut again = crate::plan::plan(&packs);
+        let mut again = plan::plan(&packs);
         let cached = merge(&host, &mut sharers(&packs, &mut again), &dir, Cache(&cache));
         assert_eq!(
             cached.log.last().map(String::as_str),
@@ -668,11 +672,11 @@ mod tests {
     /// with one car changing a table, nothing is merged at all.
     #[test]
     fn no_game_or_one_car_merges_nothing() {
-        let host = crate::files::Memory::new();
-        let dir = crate::fixture::game(&host, "tables_noexe").unwrap();
+        let host = files::Memory::new();
+        let dir = fixture::game(&host, "tables_noexe").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
-        let mut plan = crate::plan::plan(&packs);
+        let mut plan = plan::plan(&packs);
         let out = merge(&host, &mut sharers(&packs, &mut plan), &dir, Cache(&cache));
         assert_eq!(out.log.len(), 1, "{:?}", out.log);
         assert!(
@@ -682,7 +686,7 @@ mod tests {
         );
         assert_eq!(out.staged, Vec::new());
         assert_ne!(plan.raw(plan.kept[0]).count(), 0);
-        let mut alone = crate::plan::plan(&packs);
+        let mut alone = plan::plan(&packs);
         alone.kept.truncate(1);
         let out = merge(&host, &mut sharers(&packs, &mut alone), &dir, Cache(&cache));
         assert_eq!(out.log, Vec::<String>::new());

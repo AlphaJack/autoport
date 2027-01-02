@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use super::names::{ext, lower_name};
 use super::walk::part_names;
-use crate::files::{Files, files_under};
 use crate::model::{Pack, Skipped, SkippedFile, StagedCopy};
+use autoport_ir::files::{Files, files_under};
 
 /// The folder of the copies, and each copy's folder of files.
 const COPIES: &str = "gta5cars";

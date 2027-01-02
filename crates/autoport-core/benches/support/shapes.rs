@@ -4,10 +4,10 @@
 use std::io::Write as _;
 use std::path::Path;
 
-use autoport_core::files::Memory;
-use autoport_core::game::stock;
-use autoport_core::ir::{DataRef, Format, Range};
-use autoport_core::model::{Component, Pack};
+use autoport_ir::files::Memory;
+use autoport_ir::game::stock;
+use autoport_ir::ir::{DataRef, Format, Range};
+use autoport_read::model::{Component, Pack};
 
 /// The packs folder the inputs are in.
 pub(crate) const PACKS: &str = "packs";

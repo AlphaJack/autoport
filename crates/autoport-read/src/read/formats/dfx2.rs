@@ -8,10 +8,10 @@ use std::collections::BTreeMap;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
-use crate::files::Files;
-use crate::ir::dfx2::{Block, Damage, Edits, Mode, Patch};
-use crate::le::{self, u32_at, u64_at};
-use crate::span::Span;
+use autoport_ir::files::Files;
+use autoport_ir::ir::dfx2::{Block, Damage, Edits, Mode, Patch};
+use autoport_ir::le::{self, u32_at, u64_at};
+use autoport_ir::span::Span;
 
 /// The decoded edits start so.
 const MAGIC: &[u8; 4] = b"DFX2";

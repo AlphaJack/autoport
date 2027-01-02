@@ -1,8 +1,8 @@
 //! The game's audio settings files (`.dat<n>.rel`): a stock one and a pack's, read and compared as
 //! a pack's sounds are. The first two bytes are the stock file's length.
 
-use autoport_core::audio;
-use autoport_core::read::audio::{Pair, diff};
+use autoport_ir::audio;
+use autoport_read::read::audio::{Pair, diff};
 
 pub fn run(data: &[u8]) {
     if data.len() < 2 {

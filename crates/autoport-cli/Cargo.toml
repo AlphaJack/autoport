@@ -19,6 +19,9 @@ workspace = true
 autoport-converter = { path = "../autoport-converter", features = ["clap"] }
 autoport-core = { path = "../autoport-core" }
 autoport-io = { path = "../autoport-io" }
+autoport-ir = { path = "../autoport-ir" }
+autoport-read = { path = "../autoport-read" }
+autoport-write = { path = "../autoport-write" }
 # Asset bytes taken from archives and files without copies.
 bytes.workspace = true
 clap = { version = "4.6.10", features = ["derive", "string"] }

@@ -14,17 +14,22 @@ use vicerpf_cars::{patch, texttable};
 use vicerpf_core::hash::joaat;
 use vicerpf_core::rpf::Entry;
 
-use crate::error::{self, FileError};
-use crate::files::Files;
-use crate::game::{self, Archives, OpenError};
-use crate::hash::name_hash;
-use crate::ir::Renaming;
-use crate::ir::{Patch, RowSet, TableId, TableRows};
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files::Files;
+use autoport_ir::game::{self, Archives, OpenError};
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::Renaming;
+use autoport_ir::ir::{Patch, RowSet, TableId, TableRows};
 
 pub mod labels;
 mod staging;
 
-pub use crate::ir::copy::record_path;
+pub use autoport_ir::ir::copy::record_path;
+use autoport_ir::names;
+use autoport_ir::text;
+use autoport_ir::vise;
+#[cfg(test)]
+use autoport_testkit::fixture;
 pub use staging::{Apply, Edit, Keyed, Target, Virt, addons, install, install_merged};
 
 type R<T> = Result<T, Error>;
@@ -160,7 +165,7 @@ fn find<'a>(
     // a vicerpf mod names an entry whose name is not known by its key, 16 hex digits
     let key = Some(name)
         .filter(|n| n.len() == KEY_DIGITS)
-        .and_then(crate::text::hex64)
+        .and_then(text::hex64)
         .unwrap_or_else(|| name_hash(name));
     entries
         .iter()
@@ -267,11 +272,11 @@ impl Game {
         }
     }
 
-    /// The test game in `dir` (`crate::fixture`), as [`Game::open`] would open it with the test executable.
+    /// The test game in `dir` (`autoport_testkit::fixture`), as [`Game::open`] would open it with the test executable.
     #[cfg(test)]
     #[must_use]
     pub fn fixture(fs: &dyn Files, dir: &std::path::Path) -> Self {
-        Self::with_archives(Archives::with_exe(fs, dir, crate::fixture::exe()), dir)
+        Self::with_archives(Archives::with_exe(fs, dir, fixture::exe()), dir)
     }
 
     #[must_use]
@@ -527,7 +532,7 @@ const MODEL_PARTS: [&str; 3] = ["", "_mid", "_hi"];
 /// A `.like` sidecar beside each of the copy's models among `addons` (`<name><part>.zft.like`).
 ///
 /// Each names the donor's model it was copied from: vise-vfs gives the new model that model's
-/// texture list (`crate::vise::LIKE`).
+/// texture list (`autoport_ir::vise::LIKE`).
 #[must_use]
 pub fn likes(car: Renaming<'_>, addons: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
     let Renaming { donor, name } = car;
@@ -536,7 +541,7 @@ pub fn likes(car: Renaming<'_>, addons: &BTreeMap<String, Vec<u8>>) -> BTreeMap<
         .iter()
         .map(|part| (format!("{name}{part}.zft"), format!("{donor}{part}\n")))
         .filter(|(model, _)| addons.contains_key(model))
-        .map(|(model, line)| (format!("{model}.{}", crate::vise::LIKE), line.into_bytes()))
+        .map(|(model, line)| (format!("{model}.{}", vise::LIKE), line.into_bytes()))
         .collect()
 }
 
@@ -619,7 +624,7 @@ impl Game {
     /// The stock entry a vicerpf mod path names (`data.rpf/data/vehiclehandling.zmt`,
     /// `packs.rpf/.../vehicle_metadata.rpf/vehiclecontent.zmt`).
     fn stock(&mut self, path: &str) -> R<Stock> {
-        if let Some(name) = path.strip_prefix(crate::names::STREAM) {
+        if let Some(name) = path.strip_prefix(names::STREAM) {
             return self.streamed(name);
         }
         let (top, rest) = path
@@ -709,10 +714,12 @@ mod tests {
 
     use super::staging::{Place, StripExt as _, headless, refused, stock_model};
     use super::*;
-    use crate::files::Memory;
-    use crate::ir::{Asset, Named};
-    use crate::read::rows::vicerpf_rows;
-    use crate::vise::changeset::rename_paths;
+    use autoport_ir::files::Memory;
+    use autoport_ir::ir;
+    use autoport_ir::ir::{Asset, Named};
+    use autoport_ir::vise::changeset::rename_paths;
+    use autoport_read::read::rows::vicerpf_rows;
+    use autoport_testkit::fixture;
 
     /// Each model the copy has names the donor's it was copied from.
     #[test]
@@ -764,7 +771,7 @@ mod tests {
                 },
             ),
         ];
-        let files = crate::ir::asset_files(&host, &assets).unwrap();
+        let files = ir::asset_files(&host, &assets).unwrap();
         assert_eq!(
             files.into_iter().collect::<Vec<_>>(),
             [("part".to_owned(), b"cde".to_vec())]
@@ -789,11 +796,11 @@ mod tests {
     #[test]
     fn shown_names_merge_per_language() {
         let host = Memory::new();
-        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "names_merge").unwrap());
+        let mut game = Game::fixture(&host, &fixture::game(&host, "names_merge").unwrap());
         let a = copy(
             &mut game,
             Renaming {
-                donor: crate::fixture::CAR,
+                donor: fixture::CAR,
                 name: "alpha",
             },
             Some("Alpha"),
@@ -802,7 +809,7 @@ mod tests {
         let mut b = copy(
             &mut game,
             Renaming {
-                donor: crate::fixture::CAR,
+                donor: fixture::CAR,
                 name: "beta",
             },
             Some("Beta"),
@@ -969,20 +976,17 @@ mod tests {
         assert!(headless(stock(0x20, 0x30), &[7; 0x50], "a.zft").is_ok());
     }
 
-    /// A copy of the test game's car put in its tables (`crate::fixture`): its files under loose
+    /// A copy of the test game's car put in its tables (`autoport_testkit::fixture`): its files under loose
     /// names, the content list naming them, a handling record of its own.
     #[test]
     fn game_copy_installs() {
         use vicerpf_cars::{psin::Dict, pso};
         let host = Memory::new();
-        let mut game = Game::fixture(
-            &host,
-            &crate::fixture::game(&host, "copy_installs").unwrap(),
-        );
+        let mut game = Game::fixture(&host, &fixture::game(&host, "copy_installs").unwrap());
         let p = copy(
             &mut game,
             Renaming {
-                donor: crate::fixture::CAR,
+                donor: fixture::CAR,
                 name: "alphatest",
             },
             Some("Alpha Test"),
@@ -1033,6 +1037,6 @@ mod tests {
             "{:?}",
             i.left_out
         );
-        assert!(game.check_new(crate::fixture::CAR).is_err());
+        assert!(game.check_new(fixture::CAR).is_err());
     }
 }

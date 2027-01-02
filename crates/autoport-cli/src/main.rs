@@ -17,18 +17,19 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use autoport_core::{
-    CACHE_DIR,
-    cache::Cache,
     load::{self, copies},
     load_packs,
-    model::{Pack, Support},
     plan::{self, assets},
     rebuild_decoded, report, session,
+};
+use autoport_io::Disk;
+use autoport_ir::{CACHE_DIR, cache::Cache};
+use autoport_read::model::{Pack, Support};
+use autoport_write::{
     write::apply,
     write::package,
     write::{overlay, tables},
 };
-use autoport_io::Disk;
 use clap::{Args, Parser, Subcommand};
 use mimalloc::MiMalloc;
 
@@ -254,7 +255,7 @@ fn run(args: RunArgs) -> ExitCode {
             eprintln!(
                 "VISE package: {} files copied ({} MiB); hard-linking failed: {why}",
                 w.copied,
-                w.copied_bytes >> autoport_core::text::MIB_SHIFT
+                w.copied_bytes >> autoport_ir::text::MIB_SHIFT
             );
         }
     }
@@ -301,7 +302,7 @@ fn lap(since: Option<&mut Instant>, stage: &str) {
 }
 
 fn map_ranges(packs: &[Pack], plan: &plan::Plan, game: &Path) -> ExitCode {
-    use autoport_core::game::{Archives, Hit};
+    use autoport_ir::game::{Archives, Hit};
     let mut archives = match Archives::open(&Disk, game) {
         Ok(t) => t,
         Err(e) => {

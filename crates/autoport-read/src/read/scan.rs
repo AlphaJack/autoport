@@ -23,17 +23,18 @@ mod vicerpf_mods;
 mod vise_package;
 pub mod walk;
 
-use crate::files::{Files, files_under};
-use crate::ir::Format;
 use crate::model::{
     CarCopy, Component, CopySource, LooseFile, Pack, PackError, Refusal, Skipped, SkippedFile,
     Support,
 };
-use crate::names::BikePackKey;
 use crate::read::formats::opensix_pack::Place;
 use crate::read::formats::{
     car_json, dfx2, opensix, patches_txt, ranges, s21, vicemod, vicerpf, vrv1,
 };
+use autoport_ir::files::{Files, files_under};
+use autoport_ir::ir::Format;
+use autoport_ir::names::BikePackKey;
+use autoport_ir::text;
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
 use names::{ext, folder_label, lower_name, model_stem, stock_or_part};
 #[doc(hidden)]
@@ -569,7 +570,7 @@ fn read_recipe(fs: &dyn Files, pack: &mut Pack, f: &Path) {
                 "{} chunks of {}, built at start from the game's own ({} MB of stock data read)",
                 r.blocks.len(),
                 r.archive,
-                r.total() >> crate::text::MIB_SHIFT
+                r.total() >> text::MIB_SHIFT
             ));
             c.support = Support::Planned("rebuilt from the game's levels.rpf at start");
             pack.components.push(c);

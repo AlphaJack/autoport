@@ -4,7 +4,7 @@ use autoport_testkit::forge_update::{AUDIO, KEPT, NEW_LAMP, VARIANT, rel, sample
 use serde_json::json;
 
 use super::*;
-use crate::text::hex_text as hex;
+use autoport_ir::text::hex_text as hex;
 
 fn bytes<'a>(files: &'a [(PathBuf, Vec<u8>)], at: &str) -> &'a [u8] {
     let at = rel(at);

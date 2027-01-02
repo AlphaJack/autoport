@@ -8,10 +8,12 @@ use autoport_testkit::s21build::diff;
 use autoport_testkit::shared::one_more_bytes;
 
 use super::cars;
-use crate::files::{Files as _, Memory};
-use crate::fixture;
-use crate::hash::name_hash;
 use crate::load::s21cars::tests::write_car;
+use autoport_ir::files::{Files as _, Memory};
+use autoport_ir::game;
+use autoport_ir::hash::name_hash;
+use autoport_read::read;
+use autoport_testkit::fixture;
 
 /// The car `bcps` of `write_car` in `dir`, without its texture patch (which needs the game's
 /// texture pools).
@@ -181,7 +183,7 @@ pub(super) fn audio_graft(host: &Memory, game: &Path) {
         "parts": []
     });
     host.put(&dir.join("s21car.json"), json.to_string());
-    let mut g = crate::game::Archives::with_exe(host, game, fixture::exe());
+    let mut g = game::Archives::with_exe(host, game, fixture::exe());
     let (a, e) = g.find("audio.rpf", name_hash(fixture::REL)).unwrap();
     let stock = g.read_entry(a, &e).unwrap();
     let at = u32::try_from(stock.len() - 2).unwrap();
@@ -247,9 +249,11 @@ pub(super) fn hazey_sound(host: &Memory, _game: &Path) {
 /// record in `addon/`, the game's car list with a row appended as OASIS appends its startup
 /// records' names, a class sheet the test game has not, its badges, its boot plugin and its script.
 pub(super) fn independent(host: &Memory, _game: &Path) {
-    use crate::read::scan::independent::{ADDON, BADGE_TABLE, BOOT_PLUGINS, FOLDER, record_name};
-    use crate::write::s21build::lists::psin_append;
+    use autoport_read::read::scan::independent::{
+        ADDON, BADGE_TABLE, BOOT_PLUGINS, FOLDER, record_name,
+    };
     use autoport_testkit::lists::car_list;
+    use autoport_write::write::s21build::lists::psin_append;
     let root = cars().join("wrx").join("files");
     let mods = root.join("mods");
     let dir = mods.join("stream").join(FOLDER);
@@ -267,7 +271,7 @@ pub(super) fn independent(host: &Memory, _game: &Path) {
     );
     let content = psin_append(
         &car_list(),
-        &[crate::read::formats::s21::append(&one_more_bytes()).unwrap()],
+        &[read::formats::s21::append(&one_more_bytes()).unwrap()],
     )
     .unwrap();
     host.put(&dir.join("vehiclecontent.zmt"), content);

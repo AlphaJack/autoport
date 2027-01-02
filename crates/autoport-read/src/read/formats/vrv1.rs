@@ -11,8 +11,8 @@ use std::path::Path;
 use flate2::read::DeflateDecoder;
 use sha2::{Digest, Sha256};
 
-use crate::files::{Files, ReadSeek};
-pub use crate::ir::vrv1::{Block, Op, Recipe};
+use autoport_ir::files::{Files, ReadSeek};
+pub use autoport_ir::ir::vrv1::{Block, Op, Recipe};
 
 /// The list of the built blocks, in the output.
 pub const LIST: &str = super::patches_txt::LIST;
@@ -227,10 +227,12 @@ mod tests {
     use autoport_testkit::vrv1::sample;
 
     use super::*;
+    use autoport_ir::files;
+    use autoport_write::write;
 
     /// The chunks of the recipe at `path` into `out`, over the stored blocks `give` gives.
     fn build(
-        files: &crate::files::Memory,
+        files: &files::Memory,
         (path, out): (&Path, &Path),
         give: impl Fn(&Block) -> Vec<u8>,
     ) -> Result<(), Box<dyn std::error::Error>> {
@@ -239,18 +241,18 @@ mod tests {
         for b in &table.blocks {
             stock.extend(decode_stock(b, &give(b))?);
         }
-        let mut sink = crate::files::MemorySink {
+        let mut sink = files::MemorySink {
             files,
             root: out.to_path_buf(),
         };
-        crate::write::from_game::chunks(&mut sink, (&table, &stock), |b| {
+        write::from_game::chunks(&mut sink, (&table, &stock), |b| {
             body.block(b).map_err(Box::from)
         })
     }
 
     #[test]
     fn builds_from_stock_blocks() {
-        let files = crate::files::Memory::new();
+        let files = files::Memory::new();
         let (recipe, stored, made) = sample().unwrap();
         let path = Path::new("recipe.bin");
         files.put(path, recipe.clone());

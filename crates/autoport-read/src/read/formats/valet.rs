@@ -11,10 +11,10 @@
 
 use vicerpf_core::hash::joaat;
 
-use crate::ir::glow::{Bar, Glow, Point};
-pub use crate::ir::valet::{Ask, Error, FILE, GLOW, Item, LIGHTS, Shares, Valet};
-use crate::ir::valet::{BAR, CAR, CODE, WHOLE};
-use crate::text::{CHex, c_hex};
+use autoport_ir::ir::glow::{Bar, Glow, Point};
+pub use autoport_ir::ir::valet::{Ask, Error, FILE, GLOW, Item, LIGHTS, Shares, Valet};
+use autoport_ir::ir::valet::{BAR, CAR, CODE, WHOLE};
+use autoport_ir::text::{CHex, c_hex};
 
 const DONOR: &str = "donor";
 const SOUND: &str = "sound";

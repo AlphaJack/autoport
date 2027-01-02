@@ -10,8 +10,8 @@ use std::fs;
 use std::io::Write as _;
 use std::path::PathBuf;
 
-use autoport_core::files::{Changes, Files as _, Host as _, Op};
 use autoport_io::Disk;
+use autoport_ir::files::{Changes, Files as _, Host as _, Op};
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!(

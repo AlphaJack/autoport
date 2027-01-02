@@ -83,6 +83,9 @@ dependencies = [
  "autoport-converter",
  "autoport-core",
  "autoport-io",
+ "autoport-ir",
+ "autoport-read",
+ "autoport-write",
  "bytes",
  "clap",
  "mimalloc",
@@ -101,7 +104,9 @@ dependencies = [
 name = "autoport-converter"
 version = "0.0.2"
 dependencies = [
- "autoport-core",
+ "autoport-ir",
+ "autoport-read",
+ "autoport-write",
  "bytes",
  "clap",
  "or-io",
@@ -133,6 +138,10 @@ name = "autoport-io"
 version = "0.0.2"
 dependencies = [
  "autoport-core",
+ "autoport-ir",
+ "autoport-read",
+ "autoport-runtime",
+ "autoport-write",
  "bytes",
  "flate2",
  "memmap2",
@@ -162,7 +171,8 @@ dependencies = [
 name = "autoport-pengvin"
 version = "0.0.2"
 dependencies = [
- "autoport-core",
+ "autoport-ir",
+ "autoport-runtime",
  "autoport-vise",
  "pengvin-mod",
  "serde_json",
@@ -221,6 +231,10 @@ version = "0.0.2"
 dependencies = [
  "autoport-core",
  "autoport-io",
+ "autoport-ir",
+ "autoport-read",
+ "autoport-runtime",
+ "autoport-write",
  "jiff",
  "serde_json",
  "tracing",

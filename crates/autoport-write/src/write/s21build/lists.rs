@@ -17,7 +17,7 @@
 
 use vicerpf_core::hash::joaat;
 
-use crate::ir::s21::{self, Append, Place};
+use autoport_ir::ir::s21::{self, Append, Place};
 
 use super::bytes::{
     ALIGN, Error, R, U32, U64, bytes_at, list_check, pad, put, rdn, span, u32_at, u32_of, u64_at,

@@ -18,17 +18,6 @@ use std::path::Path;
 use vicerpf_cars::newcar;
 use vicerpf_core::rpf::Entry;
 
-use crate::files::Op;
-use crate::game;
-use crate::hash::name_hash;
-use crate::ir::glow::Glow;
-use crate::ir::parts::Merge;
-use crate::ir::s21::{Append, Fragment};
-use crate::ir::vise::{self, Located};
-use crate::ir::vise_package::{self, StockEntry};
-use crate::ir::{Car, RowSet, TableId, TableRows};
-use crate::names::{PartKind, STREAM};
-use crate::vise::Staged;
 use crate::write::apply::Serve;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
@@ -37,6 +26,17 @@ use crate::write::rebuild::Rebuild as _;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, glow, lists, register};
 use crate::write::{catalogue, valet};
+use autoport_ir::files::Op;
+use autoport_ir::game;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::glow::Glow;
+use autoport_ir::ir::parts::Merge;
+use autoport_ir::ir::s21::{Append, Fragment};
+use autoport_ir::ir::vise::{self, Located};
+use autoport_ir::ir::vise_package::{self, StockEntry};
+use autoport_ir::ir::{Car, RowSet, TableId, TableRows};
+use autoport_ir::names::{PartKind, STREAM};
+use autoport_ir::vise::Staged;
 
 mod nested;
 pub use nested::{Carried, Models, Nested, nested};
@@ -49,8 +49,8 @@ pub(crate) const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
 const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
 const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
 
-use crate::ir::parts::TINTS;
-pub use crate::ir::parts::{SHARED, SharedList};
+use autoport_ir::ir::parts::TINTS;
+pub use autoport_ir::ir::parts::{SHARED, SharedList};
 
 /// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
 /// the stock one), the car.
@@ -79,7 +79,7 @@ fn once<T: PartialEq + Clone>(l: &mut Vec<T>, x: &T) {
 impl Given {
     fn add(&mut self, car: &Car, log: &mut Vec<String>) {
         // the rows s21 has an encoding for: its register and parts
-        let mut own = crate::ir::s21::parts(car);
+        let mut own = ir::s21::parts(car);
         if let Some(g) = &car.glow {
             log.push(format!("{}: {}", car.id, with_glow(g, &mut own.parts)));
         }
@@ -400,7 +400,9 @@ pub type Files = BTreeMap<String, Vec<u8>>;
 const FOLDER: &str = "_shared";
 // What the shared tables' cache keeps: the stamp of their inputs, the byte ranges, the log
 // lines and `Shared::catalogue`.
-pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
+pub use autoport_ir::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
+use autoport_ir::ir;
+use autoport_ir::text;
 
 /// What Autoport's `entries/entries.json` says of itself.
 const PACKS_ENTRIES: &str =
@@ -721,7 +723,7 @@ pub fn ranges(game: &Game, changes: Changes, out: &mut Shared) {
     if !merged.is_empty() {
         out.log.push(format!(
             "{}: not as byte ranges; vise-vfs serves its merge from {}/{} in their place",
-            crate::text::short_list(&merged),
+            text::short_list(&merged),
             vise::DIR,
             vise::MANIFEST
         ));
@@ -785,7 +787,8 @@ mod tests {
     use autoport_testkit::shared::one_more_bytes;
 
     use super::*;
-    use crate::read::formats::s21::diff as s21_diff;
+    use autoport_read::read;
+    use autoport_read::read::formats::s21::diff as s21_diff;
 
     #[test]
     fn a_diff_changes_the_stock_entry_and_a_whole_entry_takes_its_place() {
@@ -826,7 +829,7 @@ mod tests {
     #[test]
     fn points_of_light_go_in_the_car_s_models_part() {
         use crate::write::s21build::glow::tests::{ADDED, HEAD, OWN, bar, fragment, glow};
-        let stock = crate::read::formats::s21::append(&fragment(&OWN, &[(HEAD, 0, 1)], 0)).unwrap();
+        let stock = read::formats::s21::append(&fragment(&OWN, &[(HEAD, 0, 1)], 0)).unwrap();
         let g = glow(ADDED.to_vec(), vec![bar(HEAD, 1, 2)]);
         let mut parts = vec![
             (PartKind::Handling, RowSet::PsinAppend(stock.clone())),
@@ -848,14 +851,14 @@ mod tests {
 
     /// [`one_more_bytes`], read.
     fn one_more() -> Append {
-        crate::read::formats::s21::append(&one_more_bytes()).unwrap()
+        read::formats::s21::append(&one_more_bytes()).unwrap()
     }
 
     /// Rows a car appends to the car list go in before the cars' names; those of a class sheet in
     /// that sheet, found by its name.
     #[test]
     fn appended_rows_of_the_car_list_and_a_class_sheet() {
-        use crate::ir::{Kind, Origin, TableRows};
+        use autoport_ir::ir::{Kind, Origin, TableRows};
         let stock = car_list();
         let edit = content_edit(vec!["zed".to_owned()], vec![one_more()]);
         let out = (edit.apply)(&stock).unwrap();

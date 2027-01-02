@@ -5,8 +5,8 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use autoport_core::read::formats::{ctex, dfx2, lncar, mvp1, ranges, vicerpf};
-use autoport_core::wav;
+use autoport_ir::wav;
+use autoport_read::read::formats::{ctex, dfx2, lncar, mvp1, ranges, vicerpf};
 
 pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {

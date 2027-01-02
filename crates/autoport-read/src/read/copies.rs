@@ -11,22 +11,26 @@ use std::io::{self, Read as _};
 use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 
-use crate::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
-use crate::cache::shared::{CATALOGUE, LOG, SERVE};
-use crate::error::{self, FileError};
-use crate::files::{Files, file_stamps};
-use crate::ir::class_shape::ClassShape;
-use crate::ir::copy::{Files as Placed, Records, own_at};
-use crate::ir::parts::SHARED;
-use crate::ir::shared::{Cached, Serve};
-use crate::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource};
-use crate::names::{BIKEPACK_MANIFEST, OASIS_RESOURCES};
 use crate::read::cars::CarOf;
 use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::{lncar, s21};
 use crate::read::{rows, scan, unpack};
-use crate::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile};
+use autoport_ir::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
+use autoport_ir::cache::shared::{CATALOGUE, LOG, SERVE};
+use autoport_ir::error::{self, FileError};
+use autoport_ir::files;
+use autoport_ir::files::{Files, file_stamps};
+use autoport_ir::ir;
+use autoport_ir::ir::class_shape::ClassShape;
+use autoport_ir::ir::copy::{Files as Placed, Records, own_at};
+use autoport_ir::ir::parts::SHARED;
+use autoport_ir::ir::shared::{Cached, Serve};
+use autoport_ir::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
+use autoport_ir::names;
+use autoport_ir::names::{BIKEPACK_MANIFEST, OASIS_RESOURCES};
+use autoport_ir::text;
+use autoport_ir::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile};
 
 pub type R<T> = Result<T, Error>;
 
@@ -83,7 +87,7 @@ pub fn inputs(fs: &dyn Files, c: &Component, game_dir: &Path) -> String {
 /// The files of its pack that `c`'s copy is made from.
 fn own_inputs(fs: &dyn Files, c: &Component) -> Vec<PathBuf> {
     let mut paths = if fs.is_dir(&c.path) {
-        crate::files::files_under(fs, &c.path)
+        files::files_under(fs, &c.path)
     } else {
         vec![c.path.clone()]
     };
@@ -91,7 +95,7 @@ fn own_inputs(fs: &dyn Files, c: &Component) -> Vec<PathBuf> {
         paths.extend(crate::read::czft::tables(fs, &c.path).paths());
     }
     if let Some(over) = &c.updated {
-        paths.extend(crate::files::files_under(fs, over));
+        paths.extend(files::files_under(fs, over));
     }
     paths
 }
@@ -99,7 +103,7 @@ fn own_inputs(fs: &dyn Files, c: &Component) -> Vec<PathBuf> {
 /// The files under `root`, by their path in it.
 fn read_files(fs: &dyn Files, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     let mut out = BTreeMap::new();
-    for f in crate::files::files_under(fs, root) {
+    for f in files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };
@@ -144,7 +148,7 @@ pub fn own_files(
     files: &Placed,
 ) -> R<Vec<(String, Vec<u8>)>> {
     let mut out = Vec::new();
-    for f in crate::files::files_under(fs, dir) {
+    for f in files::files_under(fs, dir) {
         let name = f
             .file_name()
             .map_or_else(Default::default, |n| n.to_string_lossy());
@@ -224,7 +228,7 @@ pub fn opensix_models(fs: &dyn Files, place: Place<'_>) -> R<(Models, ClassShape
 #[doc(hidden)]
 pub fn set_sheet(fs: &dyn Files, dir: &Path, car: &str) -> Option<PathBuf> {
     let want = format!("{car}{}", scan::SET_SHEET);
-    crate::files::files_under(fs, dir).into_iter().find(|f| {
+    files::files_under(fs, dir).into_iter().find(|f| {
         f.parent() == Some(dir)
             && f.file_name()
                 .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case(&want))
@@ -320,10 +324,10 @@ pub fn copy_car(fs: &dyn Files, c: &Component, built: &Path) -> R<Car> {
     let wanted: Vec<Named> = car
         .assets
         .iter()
-        .filter(|n| !n.name.starts_with(crate::names::STREAM))
+        .filter(|n| !n.name.starts_with(names::STREAM))
         .cloned()
         .collect();
-    let files = crate::ir::asset_files(fs, &wanted)?;
+    let files = ir::asset_files(fs, &wanted)?;
     rows::vicerpf(&mut car, &files).map_err(Error::Rows)?;
     Ok(car)
 }
@@ -331,7 +335,7 @@ pub fn copy_car(fs: &dyn Files, c: &Component, built: &Path) -> R<Car> {
 /// The files under `root` (a vicerpf mod folder) as assets, by their path in it.
 fn mod_assets(fs: &dyn Files, root: &Path) -> R<Vec<Named>> {
     let mut out = Vec::new();
-    for f in crate::files::files_under(fs, root) {
+    for f in files::files_under(fs, root) {
         let Ok(rel) = f.strip_prefix(root) else {
             continue;
         };
@@ -413,13 +417,13 @@ pub fn shared_inputs(
     inputs.push_str(&file_stamps(fs, handling));
     // an independent car's tables and record, and the plugin that gives it its layout
     let own = (independent.iter()).flat_map(|c| {
-        let mut paths = crate::files::files_under(fs, &c.path);
+        let mut paths = files::files_under(fs, &c.path);
         paths.extend(scan::independent::boot_plugin(fs, c));
         paths
     });
     inputs.push_str(&file_stamps(fs, own));
     for c in nested {
-        inputs.push_str(&file_stamps(fs, crate::files::files_under(fs, &c.path)));
+        inputs.push_str(&file_stamps(fs, files::files_under(fs, &c.path)));
     }
     inputs
 }
@@ -431,7 +435,7 @@ pub fn shared_inputs(
 #[doc(hidden)]
 pub fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
     let mut out = Cached::default();
-    for f in crate::files::files_under(fs, dir) {
+    for f in files::files_under(fs, dir) {
         let Ok(rel) = f.strip_prefix(dir) else {
             continue;
         };
@@ -442,7 +446,7 @@ pub fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
     }
     for (name, bytes) in read_files(fs, &dir.join(SERVE))? {
         let (file, offset) = name.rsplit_once('@').ok_or(Error::RangeName)?;
-        let offset = u64::from_str_radix(offset, crate::text::HEX).map_err(Error::RangeOffset)?;
+        let offset = u64::from_str_radix(offset, text::HEX).map_err(Error::RangeOffset)?;
         out.serve.push(Serve {
             file: file.to_owned(),
             offset,

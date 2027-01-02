@@ -11,15 +11,14 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# The foundation and the car IR, the readers, the writers and the hosts' game patches, re-exported at the paths
-# the hosts use (`autoport_core::ir`).
+# The foundation and the car IR, the readers, the writers and the hosts' game patches.
 autoport-ir = { path = "../autoport-ir" }
 autoport-read = { path = "../autoport-read" }
 autoport-runtime = { path = "../autoport-runtime" }
 autoport-write = { path = "../autoport-write" }
 # Error enums: `Display` from each variant's message, `source` from its cause.
 thiserror.workspace = true
-# What a start says, as events (`autoport_core::log`).
+# What a start says, as events (`autoport_ir::log`).
 tracing.workspace = true
 # The game's archives and the keys in its executable.
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }

@@ -1,7 +1,7 @@
 use autoport_testkit::dfx2::{B, sample, stored, var, zlib};
 
 use super::*;
-use crate::files::Memory;
+use autoport_ir::files::Memory;
 
 #[test]
 fn blocks_decode_with_their_ops() {

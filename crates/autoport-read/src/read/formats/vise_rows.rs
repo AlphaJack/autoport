@@ -7,13 +7,15 @@
 //!
 //! The data files the manifest names are read by the caller (`read/scan/vise_package.rs`).
 
-use crate::ir::vise::{
+use autoport_ir::hash;
+use autoport_ir::ir::vise::{
     CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_ITEMS, MAX_PATH, PackageClone, SCHEMA,
     archive_path, car_name, clone_name, entry_type, is_table, table_key,
 };
-use crate::ir::vise_package::{ENTRIES_SCHEMA, StockEntry};
-use crate::names::{Name as _, PartKind, StockEntriesKey, TableMergeKey as Key};
-use crate::text::{HEX, MIB_SHIFT};
+use autoport_ir::ir::vise_package::{ENTRIES_SCHEMA, StockEntry};
+use autoport_ir::names::{Name as _, PartKind, StockEntriesKey, TableMergeKey as Key};
+use autoport_ir::text;
+use autoport_ir::text::{HEX, MIB_SHIFT};
 
 /// vise-vfs's largest manifest.
 const MAX_MANIFEST: usize = 1 << MIB_SHIFT;
@@ -242,7 +244,7 @@ pub fn entries(text: &str) -> Result<Vec<EntryItem>, Error> {
                         )
                     })?
                     .to_owned();
-                (crate::hash::name_hash(&name), Some(name))
+                (hash::name_hash(&name), Some(name))
             }
             _ => return Err(At(&at).fail("key, name: one of them")),
         };
@@ -384,7 +386,7 @@ fn path(v: &serde_json::Value, at: &str) -> Result<String, Error> {
         Some("path longer than 250 bytes")
     } else if p.starts_with(['/', '\\']) {
         Some("absolute path")
-    } else if p.split(['/', '\\']).any(crate::text::dot_or_empty) {
+    } else if p.split(['/', '\\']).any(text::dot_or_empty) {
         Some("empty, '.' or '..' path segment")
     } else if p
         .chars()
@@ -628,6 +630,7 @@ fn sheets_of(s: &serde_json::Value, at: &str) -> Result<Vec<&'static str>, Error
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::hash;
 
     const HEAD: &str = r#""schema":"vise.table_merge.v1""#;
 
@@ -788,10 +791,7 @@ mod tests {
         let named = entries(r#"{"schema":"vise.stock_entries.v1","entries":[
             {"name":"mine_vehicleinfostr","ext":"zmt","from":"0x0000000000000001","file":"packs.rpf","diff":"d/mine.s21diff"}]}"#).unwrap();
         assert_eq!(named[0].0.name.as_deref(), Some("mine_vehicleinfostr"));
-        assert_eq!(
-            named[0].0.key,
-            crate::hash::name_hash("mine_vehicleinfostr")
-        );
+        assert_eq!(named[0].0.key, hash::name_hash("mine_vehicleinfostr"));
         assert_eq!(named[0].1.as_deref(), Some("d/mine.s21diff"));
         let rejected = |body: &str| {
             entries(&format!(

@@ -23,10 +23,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use crate::ir::Range;
-use crate::ir::{Aspect, Aspects, Car, Kind, ModelName};
-use crate::model::{Pack, Support};
-use crate::read::cars::CarOf;
+use autoport_ir::ir::Range;
+use autoport_ir::ir::{Aspect, Aspects, Car, Kind, ModelName};
+use autoport_read::model::{Pack, Support};
+use autoport_read::read::cars::CarOf;
 
 pub mod assets;
 #[cfg(test)]
@@ -128,7 +128,7 @@ pub struct Plan {
     pub waiting: Vec<At>,
     /// Every component's cars ([`Car::in_pack`]), by pack and component. The write side reads
     /// their byte ranges ([`Car::raw`]) here; merging tables takes ranges out of them
-    /// ([`crate::write::tables::merge`]).
+    /// ([`autoport_write::write::tables::merge`]).
     pub cars: Vec<Vec<Vec<Car>>>,
 }
 
@@ -191,7 +191,7 @@ impl Plan {
 trait Overlap {
     /// Raw ranges clash when their bytes overlap; a decoded range is served to the read that
     /// starts at its offset, so it clashes with any range covering that offset. Two ranges in a
-    /// table don't: both cars load and the table is merged ([`crate::write::tables`]).
+    /// table don't: both cars load and the table is merged ([`autoport_write::write::tables`]).
     fn clashes(&self, b: &Self) -> bool;
 }
 
@@ -572,8 +572,10 @@ impl Claims {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{DataRef, Format};
-    use crate::model::Component;
+    use autoport_ir::ir::{DataRef, Format};
+    use autoport_read::model;
+    use autoport_read::model::Component;
+    use autoport_read::read;
     use std::path::PathBuf;
     use vicerpf_core::hash::joaat;
 
@@ -699,7 +701,7 @@ mod tests {
         let mut sounds = comp(&["fast", "akane"], vec![audio]);
         // as their readers tell
         for c in [&mut models, &mut sounds] {
-            c.changes = crate::read::formats::ranges::changes(&c.ranges);
+            c.changes = read::formats::ranges::changes(&c.ranges);
         }
         let packs = vec![pack("a-models", models.clone()), pack("b-sounds", sounds)];
         let p = plan(&packs);
@@ -840,11 +842,11 @@ mod tests {
             c
         };
         let mut copy = comp(&[], vec![]);
-        copy.copy = Some(crate::model::CarCopy {
+        copy.copy = Some(model::CarCopy {
             name: "leon".into(),
             shown: String::new(),
             donor: None,
-            source: crate::model::CopySource::ModFolder,
+            source: model::CopySource::ModFolder,
         });
         let kit = joaat("leon_kit");
         let packs = vec![

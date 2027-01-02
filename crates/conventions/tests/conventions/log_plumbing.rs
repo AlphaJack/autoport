@@ -148,7 +148,7 @@ fn the_core_logs_with_events() {
     }
     assert!(
         new.is_empty(),
-        "lines handed back as `Vec<String>`: emit `tracing` events (`autoport_core::log`):\n{}",
+        "lines handed back as `Vec<String>`: emit `tracing` events (`autoport_ir::log`):\n{}",
         new.join("\n")
     );
     assert!(

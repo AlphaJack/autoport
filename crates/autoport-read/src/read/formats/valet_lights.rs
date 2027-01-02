@@ -14,9 +14,9 @@
 use std::path::{Path, PathBuf};
 
 use super::valet::{Ini, Key, LIGHTS};
-use crate::files::Files;
-use crate::ir::lamps::{Lamp, Lamps, Size, Smoke};
-use crate::text::{CHex, c_hex};
+use autoport_ir::files::Files;
+use autoport_ir::ir::lamps::{Lamp, Lamps, Size, Smoke};
+use autoport_ir::text::{CHex, c_hex};
 
 /// Most groups and lamps Valet reads (features.c `F_GROUPS`, `F_LAMPS`), and the longest group
 /// name it keeps (`%31s`).
@@ -234,6 +234,7 @@ pub fn read(text: &str, players: Option<&str>) -> Lamps {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::files;
 
     /// Valet's sample lines, with lines it passes by: a lamp line of 8 numbers, one whose group is
     /// named after it, one that does not start with its word.
@@ -295,7 +296,7 @@ mod tests {
 
     #[test]
     fn finds_the_file_in_any_case_with_the_player_s_beside_it() {
-        let host = crate::files::Memory::new();
+        let host = files::Memory::new();
         let dir = Path::new("mods").join("golf");
         host.put(
             &dir.join("Valet_Lights.TXT"),

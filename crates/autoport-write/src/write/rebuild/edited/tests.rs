@@ -1,7 +1,7 @@
 use autoport_testkit::dfx2::{B, old, sample, stored, var, zlib};
 
 use super::*;
-use crate::read::formats::dfx2::parse;
+use autoport_read::read::formats::dfx2::parse;
 
 #[test]
 fn blocks_change_as_carfix_changes_them() {

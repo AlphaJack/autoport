@@ -5,13 +5,13 @@
 
 use std::collections::BTreeMap;
 
-use autoport_core::text::lower_alnum;
+use autoport_ir::text::lower_alnum;
 
 use super::donors::Donor;
 use super::sheet::Sheet;
 use super::words::{h32, h64, le32};
 use super::{Name, Refused, u64_at};
-use autoport_core::ir::Renaming;
+use autoport_ir::ir::Renaming;
 
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
 /// game's `file`.

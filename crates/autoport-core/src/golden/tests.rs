@@ -8,15 +8,16 @@ use std::sync::Arc;
 
 use sha2::{Digest as _, Sha256};
 
-use crate::cache::Cache;
-use crate::files::{Files as _, Memory};
-use crate::fixture;
-use crate::game::EXE;
-use crate::log::{self, Row, Still};
-use crate::names::ViseModKey;
 use crate::session::{self, Session};
-use crate::text::filled_lines;
-use crate::write::package::Written;
+use autoport_ir::cache::Cache;
+use autoport_ir::files::{Files as _, Memory};
+use autoport_ir::game::EXE;
+use autoport_ir::log::{self, Row, Still};
+use autoport_ir::names::ViseModKey;
+use autoport_ir::text;
+use autoport_ir::text::filled_lines;
+use autoport_testkit::fixture;
+use autoport_write::write::package::Written;
 
 mod packs;
 mod ranges;
@@ -202,7 +203,7 @@ fn snapshot(kind: Game, packs: Packs) -> String {
 }
 
 /// One start, as the hosts make it, its output appended to `out`: the log as the hosts' rows
-/// (`crate::log`), at a clock that stays at the start.
+/// (`autoport_ir::log`), at a clock that stays at the start.
 fn start(host: &Memory, game: &Path, out: &mut String) {
     let rows = log::capture(Arc::new(Still));
     let mut s = session::open(host, &cars(), Cache(Path::new(CACHE)), Some(game));
@@ -291,7 +292,7 @@ fn file(host: &Memory, f: &Path, out: &mut String) {
         }
         return;
     }
-    let sum = crate::text::hex_text(&Sha256::digest(&bytes));
+    let sum = text::hex_text(&Sha256::digest(&bytes));
     writeln!(out, "{rel} {} {sum}", bytes.len()).unwrap();
     let ext = f
         .extension()

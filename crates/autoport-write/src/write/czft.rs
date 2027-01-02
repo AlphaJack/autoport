@@ -17,15 +17,16 @@ use vicerpf_cars::newcar::{self, HandlingValue};
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::{joaat, name64};
 
-use crate::ir::Renaming;
-use crate::ir::s21::Fragment;
-use crate::ir::{RowSet, TableId, TableRows};
-pub use crate::names::CZFT_CATALOGUE as CATALOGUE;
-use crate::names::{CZFT_HANDLING as HANDLING, MetaTag, PatchKey};
 use crate::write::bikepack;
 use crate::write::register::{self, Reg};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::table_diff::{self, Change, List, Step, Versions};
+use autoport_ir::ir::Renaming;
+use autoport_ir::ir::s21::Fragment;
+use autoport_ir::ir::{RowSet, TableId, TableRows};
+pub use autoport_ir::names::CZFT_CATALOGUE as CATALOGUE;
+use autoport_ir::names::{CZFT_HANDLING as HANDLING, MetaTag, PatchKey};
+use autoport_ir::text;
 
 /// The class file, for messages.
 const CLASS: &str = "the class file";
@@ -373,7 +374,7 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
         };
         let record =
             r.ty.strip_prefix(TYPE)
-                .and_then(crate::text::hex_u32)
+                .and_then(text::hex_u32)
                 .ok_or_else(|| Error::Type(r.ty.clone()))?;
         let record_row = Versions {
             from: theirs[k].xml,
@@ -494,8 +495,8 @@ mod tests {
 
     #[test]
     fn handling_rows_as_the_fragment_that_appends_them() {
-        use crate::ir::s21::{Append, Part};
         use crate::write::s21build::lists::psin_append;
+        use autoport_ir::ir::s21::{Append, Part};
         use autoport_testkit::lists::car_list;
         let stock = car_list();
         let f = Append {

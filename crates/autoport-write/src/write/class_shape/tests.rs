@@ -1,7 +1,7 @@
 use vicerpf_core::hash::joaat;
 
 use super::*;
-use crate::ir::class_shape::{Bone, LampMove, WheelSize};
+use autoport_ir::ir::class_shape::{Bone, LampMove, WheelSize};
 
 /// A class file as vicerpf shows one: two lamps of two points each (`headlight_l`, `taillight_l`),
 /// a point at the origin, and two wheels.

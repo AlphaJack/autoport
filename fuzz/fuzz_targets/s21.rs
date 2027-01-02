@@ -2,7 +2,7 @@
 //! record table and `s21car.json`/`shared.json`. The first byte picks the reader; what decodes is
 //! encoded again.
 
-use autoport_core::read::formats::s21;
+use autoport_read::read::formats::s21;
 
 pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {

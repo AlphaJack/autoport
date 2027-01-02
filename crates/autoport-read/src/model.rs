@@ -3,10 +3,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use crate::ir::engine::EngineSound;
-use crate::ir::forge_update::ForgeUpdate;
-use crate::ir::vise_package::Package;
-use crate::ir::{Aspects, ForgeEdits, Format, Range, installer, lncar, recipe};
+use autoport_ir::ir::engine::EngineSound;
+use autoport_ir::ir::forge_update::ForgeUpdate;
+use autoport_ir::ir::vise_package::Package;
+use autoport_ir::ir::{Aspects, ForgeEdits, Format, Range, installer, lncar, recipe};
 
 mod refusal;
 
@@ -60,7 +60,7 @@ pub struct Component {
     /// folder (data dropped loose there).
     pub outer: Vec<PathBuf>,
     /// The stock car whose engine sound its new car takes, when the pack names one (an s21 car's
-    /// `sound` or `audio`): `crate::sound`.
+    /// `sound` or `audio`): `autoport_runtime::sound`.
     pub sound: Option<String>,
     /// The stock car its new car is made like, when its files say (an s21 car's model grafts).
     pub like: Option<String>,

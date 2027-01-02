@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
-use autoport_core::cache::Cache;
-use autoport_core::files::Memory;
+use autoport_ir::cache::Cache;
+use autoport_ir::files::Memory;
 
 const MAX_FILES: usize = 64;
 

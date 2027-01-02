@@ -18,7 +18,8 @@ workspace = true
 
 # PengVIn is Linux-only: on other targets this crate builds empty, and nothing else links PengVIn.
 [target.'cfg(target_os = "linux")'.dependencies]
-autoport-core = { path = "../autoport-core" }
+autoport-ir = { path = "../autoport-ir" }
+autoport-runtime = { path = "../autoport-runtime" }
 autoport-vise = { path = "../autoport-vise" }
 pengvin-mod = { path = "../pengvin-mod" }
 serde_json = "1.0.157"

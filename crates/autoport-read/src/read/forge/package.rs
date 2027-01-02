@@ -8,11 +8,11 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::files::Files;
-use crate::hash::sha256;
-use crate::ir::forge_update::{Asset, ForgeUpdate, Sha, Variant};
 use crate::model::Component;
 use crate::read::forge::update::{self, Zipped};
+use autoport_ir::files::Files;
+use autoport_ir::hash::sha256;
+use autoport_ir::ir::forge_update::{Asset, ForgeUpdate, Sha, Variant};
 
 /// The folder of a package's models, beside its `rvr-package.ini`.
 const ADDON: &str = "addon";

@@ -11,10 +11,10 @@ use std::path::{Path, PathBuf};
 
 use sha2::{Digest as _, Sha256};
 
-use crate::ir::{DataRef, Range};
-use crate::names::{ByteRangesKey as Key, Name as _};
-use crate::text::{HEX, hex_bytes, hex32, len_u64};
-use crate::vise::ranges::{MAX_DATA, SCHEMA, check};
+use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::names::{ByteRangesKey as Key, Name as _};
+use autoport_ir::text::{HEX, hex_bytes, hex32, len_u64};
+use autoport_ir::vise::ranges::{MAX_DATA, SCHEMA, check};
 
 /// The longest `expect`, in bytes.
 const MAX_EXPECT: usize = 4096;

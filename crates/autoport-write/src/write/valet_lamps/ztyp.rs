@@ -14,8 +14,8 @@ use super::pso::{
 use super::{Error, R};
 use vicerpf_core::hash::joaat;
 
-use crate::hash::name_hash;
-use crate::ir::lamps::Lamp;
+use autoport_ir::hash::name_hash;
+use autoport_ir::ir::lamps::Lamp;
 
 /// Where a structure starts: a multiple of this.
 const ALIGN: usize = 16;

@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::files::Files;
-use crate::names::{CZFT_CATALOGUE as CATALOGUE, CZFT_HANDLING as HANDLING};
 use crate::read::scan::CarTxt;
+use autoport_ir::files::Files;
+use autoport_ir::names::{CZFT_CATALOGUE as CATALOGUE, CZFT_HANDLING as HANDLING};
 
 /// The car's settings in its folder, and the one naming its group.
 const CAR_TXT: &str = "car.txt";

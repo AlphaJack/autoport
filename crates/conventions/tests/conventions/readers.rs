@@ -1,5 +1,5 @@
 //! XML text, such as a V mod's `.meta` files and the tables as vicerpf shows them, is parsed only through
-//! `autoport_core::xml`. That picks the one parser, `roxmltree`, and the helpers that walk what it read. Code elsewhere
+//! `autoport_ir::xml`. That picks the one parser, `roxmltree`, and the helpers that walk what it read. Code elsewhere
 //! that names the parser parses with its own reading of the document.
 
 use syn::{
@@ -71,7 +71,7 @@ fn xml_is_parsed_through_one_module() {
         .collect();
     assert!(
         found.is_empty(),
-        "XML parsed outside `autoport_core::xml`, call it instead:\n{}",
+        "XML parsed outside `autoport_ir::xml`, call it instead:\n{}",
         found.join("\n")
     );
 }

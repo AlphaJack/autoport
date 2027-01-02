@@ -8,7 +8,7 @@ disallowed-types = [
 ]
 disallowed-methods = [
   { path = "std::thread::sleep", reason = "use condition-based waits" },
-  # The core and the converter take files through `autoport_core::files::Files` and return `Changes`;
+  # The core and the converter take files through `autoport_ir::files::Files` and return `Changes`;
   # only the edge (`autoport-io`, the host crates) touches files, the environment and processes,
   # each function there saying why with an `expect`.
   { path = "std::fs::read", reason = "only the edge touches files" },

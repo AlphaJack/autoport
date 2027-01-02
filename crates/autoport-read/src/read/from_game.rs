@@ -11,21 +11,23 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::cache::from_game::{LEFT_OUT, NAMES, STAMP};
-use crate::error::FileError;
-use crate::files::{Files, file_stamps};
-use crate::game::{find_game_file, stock};
-use crate::ir::car_recipe::Inputs;
-use crate::ir::ctex;
-use crate::ir::dfx2::FileEdits;
-use crate::ir::{Format, Range};
 use crate::model::{Component, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
 use crate::read::formats::{ctex as read_ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::{self, Below as _};
-use crate::span::Span;
+use autoport_ir::cache::from_game::{LEFT_OUT, NAMES, STAMP};
+use autoport_ir::error::FileError;
+use autoport_ir::files;
+use autoport_ir::files::{Files, file_stamps};
+use autoport_ir::game::{find_game_file, stock};
+use autoport_ir::ir::car_recipe::Inputs;
+use autoport_ir::ir::ctex;
+use autoport_ir::ir::dfx2::FileEdits;
+use autoport_ir::ir::{Format, Range};
+use autoport_ir::span::Span;
+use autoport_ir::text;
 #[doc(hidden)]
-pub use crate::text::last_part;
+pub use autoport_ir::text::last_part;
 
 #[derive(Debug)]
 pub enum Error {
@@ -379,7 +381,7 @@ pub fn chunk_ranges(fs: &dyn Files, chunks: &Path) -> R<Vec<Range>> {
 /// Stock models whose resources (`<model>.zft`, `_hi`, `_mid`, `_lo`) are in `dir`.
 #[doc(hidden)]
 pub fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
-    let mut out: Vec<String> = crate::files::files_under(fs, dir)
+    let mut out: Vec<String> = files::files_under(fs, dir)
         .iter()
         .filter_map(|f| f.file_stem()?.to_str().map(str::to_owned))
         .filter_map(|stem| {
@@ -397,7 +399,7 @@ pub fn stock_models_in(fs: &dyn Files, dir: &Path) -> Vec<String> {
 /// The `.ctex` files of a Czft folder (not its add-ons in `new/`).
 #[doc(hidden)]
 pub fn ctex_files(fs: &dyn Files, dir: &Path) -> Vec<PathBuf> {
-    crate::files::files_under(fs, dir)
+    files::files_under(fs, dir)
         .into_iter()
         .filter(|f| {
             f.extension()
@@ -415,7 +417,7 @@ pub fn read_pools(fs: &dyn Files, game_dir: &Path) -> Vec<(String, ctex::Pool)> 
         return Vec::new();
     };
     let mut out = Vec::new();
-    for f in crate::files::files_under(fs, &dir) {
+    for f in files::files_under(fs, &dir) {
         let is_pool = f
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("ttpf"));
@@ -447,7 +449,7 @@ pub fn texture_inputs(
     }
     let mut inputs = files.to_vec();
     if let Some(d) = find_game_file(fs, game_dir, POOLS) {
-        inputs.extend(crate::files::files_under(fs, &d));
+        inputs.extend(files::files_under(fs, &d));
     }
     Ok(stamp(fs, &inputs))
 }
@@ -456,7 +458,7 @@ pub fn texture_inputs(
 /// textures.
 #[doc(hidden)]
 pub fn converted(fs: &dyn Files, out: &Path) -> (usize, Vec<u64>) {
-    let converted = crate::files::files_under(fs, out)
+    let converted = files::files_under(fs, out)
         .iter()
         .filter(|f| f.extension().is_some_and(|e| e == "dgtex"))
         .count();
@@ -464,7 +466,7 @@ pub fn converted(fs: &dyn Files, out: &Path) -> (usize, Vec<u64>) {
         |_| Vec::new(),
         |s| {
             s.lines()
-                .filter_map(|l| u64::from_str_radix(l.trim(), crate::text::HEX).ok())
+                .filter_map(|l| u64::from_str_radix(l.trim(), text::HEX).ok())
                 .collect()
         },
     );

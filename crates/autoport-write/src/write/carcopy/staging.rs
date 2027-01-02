@@ -10,10 +10,12 @@ use vicerpf_cars::{newcar, patch};
 use vicerpf_core::rpf::Entry;
 
 use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, labels};
-use crate::ir::{Car, Patch, TableRows};
-use crate::names;
-use crate::text::short_list;
-use crate::vise::changeset::{CarFile, rename_paths};
+use autoport_ir::game;
+use autoport_ir::ir;
+use autoport_ir::ir::{Car, Patch, TableRows};
+use autoport_ir::names;
+use autoport_ir::text::short_list;
+use autoport_ir::vise::changeset::{CarFile, rename_paths};
 
 /// A stock entry to change by other means than a vicerpf patch: s21 cars' shared tables
 /// (`s21cars.rs`).
@@ -95,7 +97,7 @@ pub fn install(
 pub fn install_merged(game: &mut Game, cars: &[Car], merged: Merged) -> R<Install> {
     let files = cars
         .iter()
-        .map(|c| crate::ir::asset_files(game.files(), &c.assets).map_err(Error::Dir))
+        .map(|c| ir::asset_files(game.files(), &c.assets).map_err(Error::Dir))
         .collect::<R<Vec<_>>>()?;
     installed(
         game,
@@ -626,7 +628,7 @@ pub(super) fn stock_model(file: &str) -> bool {
         .strip_suffix("_hi")
         .or_else(|| stem.strip_suffix("_mid"))
         .unwrap_or(stem);
-    crate::game::stock::is_stock(car)
+    game::stock::is_stock(car)
 }
 
 #[cfg(test)]

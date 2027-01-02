@@ -9,10 +9,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use autoport_core::ir::Format;
-use autoport_core::model::Component;
-use autoport_core::read::scan::{CZFT_LOADER, S21_LOADER, VODKA_LOADER};
 use autoport_core::session::Session;
+use autoport_ir::ir::Format;
+use autoport_read::model::Component;
+use autoport_read::read::scan::{CZFT_LOADER, S21_LOADER, VODKA_LOADER};
 
 /// The kept components another loader in `runner` also loads: a warning for each.
 #[must_use]
@@ -111,8 +111,8 @@ mod tests {
         reason = "tests write their fixtures to the disk"
     )]
     use super::*;
-    use autoport_core::cache::Cache;
     use autoport_core::session::open;
+    use autoport_ir::cache::Cache;
 
     #[test]
     fn finds_the_same_car_in_another_loader_s_folder() {

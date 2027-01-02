@@ -11,17 +11,17 @@ use std::collections::BTreeSet;
 
 use vicerpf_core::hash::joaat;
 
-use crate::ir::s21::Fragment;
-use crate::ir::vise::PackageClone;
-use crate::ir::vise_package::{self, Package, Settled, StockDiff, StockEntry};
-use crate::ir::{Base, Car, RowSet, TableId};
 use crate::write::carcopy::{Game, Keyed};
 use crate::write::s21build::{self, register};
+use autoport_ir::ir::s21::Fragment;
+use autoport_ir::ir::vise::PackageClone;
+use autoport_ir::ir::vise_package::{self, Package, Settled, StockDiff, StockEntry};
+use autoport_ir::ir::{Base, Car, RowSet, TableId};
 
 /// What of the VISE packages goes to vise-vfs as Autoport's package's rows, past the cars.
 #[derive(Debug, Default)]
 pub struct Carried {
-    /// Their `clone` rows, by package id ([`crate::ir::vise::Tables::carry_clones`]).
+    /// Their `clone` rows, by package id ([`autoport_ir::ir::vise::Tables::carry_clones`]).
     pub clones: Vec<(String, PackageClone)>,
     /// Their stock entries under new keys (`entries/entries.json`).
     pub entries: Vec<StockEntry>,

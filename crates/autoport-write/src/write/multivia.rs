@@ -12,11 +12,12 @@ use std::collections::BTreeMap;
 
 use sha2::Digest as _;
 
-use crate::ir::recipe::{
+use autoport_ir::ir::recipe::{
     Box3, DIMS, Data, Engine, HEAD, Make, Model, Origin, Piece, Recipe, Set, Source, TRI, Triangle,
 };
-use crate::le::{self, f32_at, put, u16_at, u32_at};
-use crate::text::SHA_LEN;
+use autoport_ir::le::{self, f32_at, put, u16_at, u32_at};
+use autoport_ir::text;
+use autoport_ir::text::SHA_LEN;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -90,7 +91,7 @@ pub fn sha(b: &[u8]) -> [u8; SHA_LEN] {
 }
 
 fn index(v: u32) -> usize {
-    crate::text::usize_of(v)
+    text::usize_of(v)
 }
 
 /// Builds every file of `recipe` from `sources` (the copies' files as `<donor>/<path in the
@@ -391,7 +392,7 @@ fn relist(geo: &mut [u8], tri_index: usize, pieces: &[Renumbered], order: &[Tria
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::read::formats::mvp1::decode;
+    use autoport_read::read::formats::mvp1::decode;
     use std::io::Write as _;
 
     fn text(out: &mut Vec<u8>, s: &str) {

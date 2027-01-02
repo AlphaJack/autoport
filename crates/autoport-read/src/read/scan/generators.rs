@@ -7,12 +7,14 @@ use std::path::Path;
 use sha2::Digest as _;
 
 use super::names::lower_name;
-use crate::files::Files;
-use crate::ir::Format;
 use crate::model::{CarCopy, Component, CopySource, ForgeFault, Pack, Refusal, Support};
-use crate::names::{ForgeKey, ProjectKey};
 use crate::read::forge::Manifest;
 use crate::read::forge::json::field;
+use autoport_ir::files::Files;
+use autoport_ir::ir::Format;
+use autoport_ir::names::{ForgeKey, ProjectKey};
+use autoport_ir::text;
+use autoport_ir::vise;
 
 /// The project inside a `.vadd`.
 pub(super) const FORGE_PROJECT: &str = "vehicle.json";
@@ -116,7 +118,7 @@ pub(super) fn read_oasis_project(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let values = field(field(&project, ProjectKey::Settings), ProjectKey::Values);
     let id = field(values, ProjectKey::Id)
         .as_str()
-        .filter(|id| crate::vise::valid(id))
+        .filter(|id| vise::valid(id))
         .map(str::to_owned);
     let mut c = Component::new(
         Format::OasisProject,
@@ -149,7 +151,7 @@ pub(super) fn read_oasis(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     };
     let id = field(&doc, ProjectKey::Id)
         .as_str()
-        .filter(|id| crate::vise::valid(id));
+        .filter(|id| vise::valid(id));
     let (Some(id), Some(dir)) = (id, f.parent()) else {
         return;
     };
@@ -236,7 +238,7 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
         .as_str()
         .map(str::to_ascii_lowercase);
     let mut why = Vec::new();
-    if !crate::vise::valid(name) {
+    if !vise::valid(name) {
         why.push(ForgeFault::NotModelId(name.to_owned()));
     }
     if let Err(e) = crate::read::forge::catalogue(&doc) {
@@ -256,7 +258,7 @@ pub(super) fn read_forge_installed(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             .file_name()
             .filter(|n| n.to_string_lossy() == *file)
             .and_then(|_| fs.read(&dir.join(file)).ok());
-        let want = sum.as_str().and_then(crate::text::hex32);
+        let want = sum.as_str().and_then(text::hex32);
         let same = bytes.is_some_and(|b| want == Some(sha2::Sha256::digest(b).into()));
         if !same {
             why.push(ForgeFault::NotListed(file.clone()));

@@ -5,10 +5,10 @@ use std::path::{Path, PathBuf};
 
 use super::ReadError;
 use super::names::lower_name;
-use crate::files::Files;
-use crate::ir::Format;
 use crate::model::{Component, Pack, PackError, Support};
 use crate::read::formats::car_json;
+use autoport_ir::files::Files;
+use autoport_ir::ir::Format;
 
 /// Largest `installer/car.json` read; the M2's is 84 KB.
 const MAX_CAR_RECIPE: u64 = 16 << 20;
