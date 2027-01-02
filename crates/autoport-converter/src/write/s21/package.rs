@@ -67,10 +67,6 @@ pub struct Package {
 /// # Errors
 /// A game file can't be read, the car is no add-on over a donor, it has catalogue records of its
 /// own, the donor or the name can't be used, or vise-vfs's clone would not take the car.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one pass over the car's parts, in the order of the s21 car's"
-)]
 pub fn package(
     g: &mut dyn Game,
     car: &ir::Car,
@@ -79,29 +75,78 @@ pub fn package(
     grain: u32,
     stock: &Stock,
 ) -> Result<Package, Refused> {
-    let ir::Kind::AddOn { donor: Some(donor) } = &car.kind else {
-        return Err(Refused::NotAddOn(car.id.to_string()));
-    };
-    let (donor, name) = (donor.as_str(), car.id.as_str());
-    let renaming = Renaming { donor, name };
-    let own = ir::s21::parts(car);
-    if own.register.is_some() {
-        return Err(Refused::OwnRecords(name.to_owned()));
-    }
-    if let Some(why) = check_name(renaming) {
-        return Err(Refused::Name(why));
-    }
+    let renaming = add_on(car)?;
+    let Renaming { donor, name } = renaming;
     let cloned_handling = if car.handling.fields.is_empty() {
         None
     } else {
         vise::handling_set(&car.handling.fields)
     };
-    let own_handling =
-        cloned_handling.is_some() || own.parts.iter().any(|(k, _)| *k == PartKind::Handling);
+    let own_handling = cloned_handling.is_some()
+        || ir::s21::parts(car)
+            .parts
+            .iter()
+            .any(|(k, _)| *k == PartKind::Handling);
     let (class, sheet) = match class {
         Some(c) => (c.to_owned(), class_sheet(g, c)?),
         None => find_class(g, donor)?,
     };
+    let mut out = model_files(models, renaming)?;
+    let mut entries = sheet_entries(g, renaming, own_handling)?;
+    entries.extend(tree_entries(g, renaming, &class)?);
+    out.append(&mut entries_files(&entries, DESCRIPTION));
+    let rows = shared_rows(g, car, (renaming, own_handling), (&sheet, grain))?;
+    let mut t = vise::tables(std::slice::from_ref(&rows), &mut |_| None);
+    // the register goes to vise-vfs as the clone, with no fragment
+    t.hand_register(None);
+    let mut clones = vec![(
+        name.to_owned(),
+        PackageClone::Register(register_clone(stock, renaming, own_handling, car)?),
+    )];
+    if let Some(set) = cloned_handling {
+        let handling = PackageClone::Handling {
+            from: donor.to_owned(),
+            to: name.to_owned(),
+            set,
+        };
+        clones.push((name.to_owned(), handling));
+    }
+    let offered = clones.len();
+    if t.carry_clones(clones) < offered {
+        return Err(Refused::Package(t.left.join("; ")));
+    }
+    out.append(&mut t.files);
+    Ok(Package {
+        class,
+        files: out,
+        left: t.left,
+    })
+}
+
+/// The names of `car` as an add-on over a donor, with no catalogue records of its own and a name
+/// that can be used.
+fn add_on(car: &ir::Car) -> Result<Renaming<'_>, Refused> {
+    let ir::Kind::AddOn { donor: Some(donor) } = &car.kind else {
+        return Err(Refused::NotAddOn(car.id.to_string()));
+    };
+    let (donor, name) = (donor.as_str(), car.id.as_str());
+    let renaming = Renaming { donor, name };
+    if ir::s21::parts(car).register.is_some() {
+        return Err(Refused::OwnRecords(name.to_owned()));
+    }
+    if let Some(why) = check_name(renaming) {
+        return Err(Refused::Name(why));
+    }
+    Ok(renaming)
+}
+
+/// The converted `models` by suffix as the car's streamed files, each with a `.like` naming the
+/// donor's model.
+fn model_files(
+    models: &BTreeMap<String, Model>,
+    renaming: Renaming<'_>,
+) -> Result<BTreeMap<String, Vec<u8>>, Refused> {
+    let Renaming { donor, name } = renaming;
     let mut out = BTreeMap::new();
     for s in SUFFIXES {
         let m = models
@@ -114,6 +159,17 @@ pub fn package(
         );
         out.insert(path, m.renamed(renaming, s)?);
     }
+    Ok(out)
+}
+
+/// The car's own sheets (`vehicleinfostr`, and `handlinginfo` with `own_handling`): the donor's
+/// served by name, with a diff naming the car.
+fn sheet_entries(
+    g: &mut dyn Game,
+    renaming: Renaming<'_>,
+    own_handling: bool,
+) -> Result<Vec<StockEntry>, Refused> {
+    let Renaming { donor, name } = renaming;
     let mut entries = Vec::new();
     let sheets: &[&str] = if own_handling {
         &[INFO, HANDLING]
@@ -143,6 +199,17 @@ pub fn package(
             diff: Some(read_back(files::diff(&changes))?),
         });
     }
+    Ok(entries)
+}
+
+/// The ray-tracing trees of the car's models: the donor's of `class`, under the models' keys.
+fn tree_entries(
+    g: &mut dyn Game,
+    renaming: Renaming<'_>,
+    class: &str,
+) -> Result<Vec<StockEntry>, Refused> {
+    let Renaming { donor, name } = renaming;
+    let mut entries = Vec::new();
     let shapes = h64(&format!("{VEHICLES}{class}{SHAPE_FOLDER}"));
     for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
         shape(g, donor, virt, s, shapes)?;
@@ -156,8 +223,22 @@ pub fn package(
             diff: None,
         });
     }
-    out.append(&mut entries_files(&entries, DESCRIPTION));
-    // the styles the paint recipes name, under the names the register clone gives them
+    Ok(entries)
+}
+
+/// The car's rows of the shared tables, with no catalogue or handling values of its own (the
+/// register clone sets them): its name on the content list, its rows of the models list (from
+/// the class `sheet`, light points to 1/`grain`), its walk row and its paint recipes, under the
+/// names the register clone gives the styles.
+fn shared_rows(
+    g: &mut dyn Game,
+    car: &ir::Car,
+    names: (Renaming<'_>, bool),
+    sheet: (&[u8], u32),
+) -> Result<ir::Car, Refused> {
+    let (sheet, grain) = sheet;
+    let (renaming, own_handling) = names;
+    let Renaming { donor, name } = renaming;
     let donor_info = g.get(
         sheet_entry(h64(&format!("{donor}/{}", LOADED[0]))),
         "vehicleinfo",
@@ -179,7 +260,7 @@ pub fn package(
     });
     let compact_bytes = class_sheet(g, COMPACT)?;
     let compact = Sheet::new(&compact_bytes)?;
-    let piece = Sheet::new(&sheet)?.piece(&compact, renaming, grain)?;
+    let piece = Sheet::new(sheet)?.piece(&compact, renaming, grain)?;
     rows.shared
         .push(PartKind::Models.rows(RowSet::PsinAppend(read_back(files::append(&piece))?)));
     if let Some(w) = car_walk(g, renaming)? {
@@ -189,31 +270,7 @@ pub fn package(
     let tints = car_tints(g, renaming, &id.renamed)?;
     rows.shared
         .push(PartKind::Tints.rows(RowSet::Tints(read_back(files::tints(tints))?)));
-    let mut t = vise::tables(std::slice::from_ref(&rows), &mut |_| None);
-    // the register goes to vise-vfs as the clone, with no fragment
-    t.hand_register(None);
-    let mut clones = vec![(
-        name.to_owned(),
-        PackageClone::Register(register_clone(stock, renaming, own_handling, car)?),
-    )];
-    if let Some(set) = cloned_handling {
-        let handling = PackageClone::Handling {
-            from: donor.to_owned(),
-            to: name.to_owned(),
-            set,
-        };
-        clones.push((name.to_owned(), handling));
-    }
-    let offered = clones.len();
-    if t.carry_clones(clones) < offered {
-        return Err(Refused::Package(t.left.join("; ")));
-    }
-    out.append(&mut t.files);
-    Ok(Package {
-        class,
-        files: out,
-        left: t.left,
-    })
+    Ok(rows)
 }
 
 /// `r`, the reading back of a file the car's rows were written as, refused when it fails.
