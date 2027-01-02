@@ -263,7 +263,8 @@ jobs:
         if: steps.changed.outputs.run == 'true'
         run: cargo bench -p autoport-core --bench scaling --locked
 
-  # Fuzzing of the readers of untrusted input (`fuzz/`, one target, `all`) for a minute and a half, with a random seed,
+  # Fuzzing of the readers of untrusted input (`fuzz/`, one target, `all`) for 45 s, so it ends no later than the
+  # windows job, with a random seed,
   # so each push tries inputs no run tried before. Not a required check. On a crash the input is minimized (bounded),
   # uploaded as the `fuzz-crash` artifact and fails the job: see CONTRIBUTING.md. The nightly is pinned so the cache
   # holds across days; `.github/workflows/fuzz.yml` runs longer by hand.
@@ -314,7 +315,7 @@ jobs:
           mkdir -p corpus artifacts
           rc=0
           fuzz/target/x86_64-unknown-linux-gnu/release/all corpus "$RUNNER_TEMP/seeds/all" \
-            -dict="$RUNNER_TEMP/seeds/fuzz.dict" -seed=0 -max_total_time=80 -max_len=131072 -rss_limit_mb=2048 \
+            -dict="$RUNNER_TEMP/seeds/fuzz.dict" -seed=0 -max_total_time=45 -max_len=131072 -rss_limit_mb=2048 \
             -malloc_limit_mb=2048 -timeout=10 -fork=4 -ignore_timeouts=0 -ignore_ooms=0 -artifact_prefix=artifacts/ \
             -print_final_stats=1 > fuzz.log 2>&1 || rc=$?
           grep -m1 'INFO: Seed:' fuzz.log || true

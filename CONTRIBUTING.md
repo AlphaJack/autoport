@@ -40,7 +40,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps
 
 ### Fuzzing
 
-CI's `fuzz` job runs the readers of untrusted input (`fuzz/`, the `all` target) for a minute and a half on every push, each time with a random seed. It is not a required check, so a crash it finds may come from code your PR didn't touch.
+CI's `fuzz` job runs the readers of untrusted input (`fuzz/`, the `all` target) for 45 s on every push, so it ends no later than the windows job, each time with a random seed. It is not a required check, so a crash it finds may come from code your PR didn't touch.
 When it fails:
 
 1. Download the `fuzz-crash` artifact of the run: `artifacts/min-*` is the minimized input, whose first byte picks the reader family (`FAMILIES` in `fuzz/fuzz_targets/all.rs`); the rest is what that reader got. The job's log shows the panic.
