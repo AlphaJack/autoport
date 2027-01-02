@@ -174,7 +174,7 @@ pub fn steep(sizes: &[f64], reports: &[Vec<Report>], limit: f64) -> Vec<Steep> {
     reason = "counts here are far below 2^52, where f64 is exact"
 )]
 #[must_use]
-pub fn to_f64(count: u64) -> f64 {
+pub const fn to_f64(count: u64) -> f64 {
     count as f64
 }
 

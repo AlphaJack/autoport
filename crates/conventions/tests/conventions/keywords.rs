@@ -152,7 +152,7 @@ struct JsonLookups {
 }
 
 /// The string of `e`, when it is a string literal.
-fn literal(e: &syn::Expr) -> Option<&syn::LitStr> {
+const fn literal(e: &syn::Expr) -> Option<&syn::LitStr> {
     match e {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(s),

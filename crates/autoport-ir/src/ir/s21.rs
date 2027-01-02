@@ -227,7 +227,7 @@ pub struct WalkEntry {
 impl WalkEntry {
     /// The entry as the walk list holds it.
     #[must_use]
-    pub fn encode(self) -> [u8; WALK_ENTRY] {
+    pub const fn encode(self) -> [u8; WALK_ENTRY] {
         let mut out = [0; WALK_ENTRY];
         let (key, value) = out.split_at_mut(size_of::<u64>());
         key.copy_from_slice(&self.key.to_le_bytes());

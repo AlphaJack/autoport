@@ -160,7 +160,7 @@ pub struct Range {
 
 impl Range {
     #[must_use]
-    pub fn end(&self) -> u64 {
+    pub const fn end(&self) -> u64 {
         self.offset.saturating_add(self.len)
     }
 }
