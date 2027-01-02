@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use super::*;
 use crate::files::Memory;
+use crate::ir::catalogue::{Set, Value};
+use crate::read::formats::lncar::catalogue_sets;
 use vicerpf_core::hash::joaat;
 
 /// A loose resource of `virt` bytes of virtual block and the rest physical, version 0x26.

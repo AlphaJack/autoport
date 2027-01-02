@@ -11,21 +11,21 @@ use std::io::{self, Read as _};
 use std::num::ParseIntError;
 use std::path::{Path, PathBuf};
 
+use crate::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
+use crate::cache::shared::{CATALOGUE, LOG, SERVE, UNSIGNED};
 use crate::error::{self, FileError};
 use crate::files::{Files, file_stamps};
 use crate::ir::class_shape::ClassShape;
+use crate::ir::copy::{Files as Placed, Records, own_at};
+use crate::ir::parts::SHARED;
+use crate::ir::shared::{Cached, Serve, Unsigned};
 use crate::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
 use crate::model::{CarCopy, Component, CopySource};
+use crate::names::{BIKEPACK_MANIFEST, OASIS_RESOURCES};
 use crate::read::formats::opensix_pack::{self, Place};
-use crate::read::formats::s21;
+use crate::read::formats::{lncar, s21};
 use crate::read::{rows, scan, unpack};
-use crate::vise::{Staged, changeset::CarFile};
-use crate::write::apply::Serve;
-use crate::write::carcopy;
-use crate::write::copies::{ADDON, Files as Placed, MOD, PIECE, RECORDS, Records, STAMP, own_at};
-use crate::write::lncar;
-use crate::write::oasis;
-use crate::write::shared::{CATALOGUE, LOG, SERVE, SHARED, Shared, UNSIGNED, Unsigned, whole_file};
+use crate::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile, whole_file};
 
 pub type R<T> = Result<T, Error>;
 
@@ -39,8 +39,6 @@ pub enum Error {
     OpenSix(#[source] opensix_pack::Error),
     #[error("{0}")]
     Rows(#[source] rows::Error),
-    #[error("{0}")]
-    Car(#[from] carcopy::Error),
     #[error("{0}")]
     File(#[from] FileError),
     /// A file of the cache can't be read.
@@ -176,7 +174,7 @@ pub(crate) fn zip_files(
             file,
         };
         let at = own_at(of, files, Records::Own);
-        if is_dir || (at.is_none() && name != crate::write::bikepack::MANIFEST) {
+        if is_dir || (at.is_none() && name != BIKEPACK_MANIFEST) {
             return Ok(true);
         }
         let mut b = Vec::new();
@@ -271,7 +269,7 @@ pub(crate) fn built_car(fs: &dyn Files, c: &Component, built: &Path) -> R<Car> {
         if !own_handling_info(fs, built, copy) {
             car.handling.base = Base::Stock;
         }
-        let own = c.path.join(oasis::RESOURCES).join(handling_info(copy));
+        let own = c.path.join(OASIS_RESOURCES).join(handling_info(copy));
         if c.format == Format::OasisAddon && fs.is_file(&own) {
             let file = fs.read(&own).map_err(error::at(&own))?;
             rows::oasis_handling(&mut car, &file);
@@ -310,7 +308,7 @@ pub(crate) fn copy_car(fs: &dyn Files, c: &Component, built: &Path) -> R<Car> {
         .filter(|n| !n.name.starts_with(crate::names::STREAM))
         .cloned()
         .collect();
-    let files = carcopy::read_assets(fs, &wanted)?;
+    let files = crate::ir::asset_files(fs, &wanted)?;
     rows::vicerpf(&mut car, &files).map_err(Error::Rows)?;
     Ok(car)
 }
@@ -412,12 +410,12 @@ pub(crate) fn unsigned(fs: &dyn Files, dir: &Path) -> Vec<Unsigned> {
         .collect()
 }
 
-/// What the new cars' shared tables' cache in `dir` holds.
+/// What the new cars' shared tables' cache in `dir` holds, but its log lines ([`cached_log`]).
 ///
 /// # Errors
 /// A file there does not read, or a byte range's name is not `<file>@<offset hex>`.
-pub(crate) fn cached(fs: &dyn Files, dir: &Path) -> R<Shared> {
-    let mut out = Shared::default();
+pub(crate) fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
+    let mut out = Cached::default();
     for f in crate::files::files_under(fs, dir) {
         let Ok(rel) = f.strip_prefix(dir) else {
             continue;
@@ -438,20 +436,23 @@ pub(crate) fn cached(fs: &dyn Files, dir: &Path) -> R<Shared> {
     }
     // s21's table staged: its decoded copy too (a cache from before it was kept is made again);
     // handed to vise-vfs as a fragment, the copy the package builds its fragment over, if kept
-    if out
-        .staged
-        .iter()
-        .any(|s| s.rel == crate::write::package::CATALOGUE)
-    {
+    if out.staged.iter().any(|s| s.rel == PACKAGE_CATALOGUE) {
         out.catalogue = Some(Vec::from(fs.read(&dir.join(CATALOGUE))?));
     } else {
         out.catalogue = fs.read(&dir.join(CATALOGUE)).ok().map(Vec::from);
     }
     out.unsigned = unsigned(fs, &dir.join(UNSIGNED));
-    out.log = fs
+    Ok(out)
+}
+
+/// The log lines the new cars' shared tables' cache in `dir` keeps.
+///
+/// # Errors
+/// They do not read.
+pub(crate) fn cached_log(fs: &dyn Files, dir: &Path) -> R<Vec<String>> {
+    Ok(fs
         .read_string(&dir.join(LOG))?
         .lines()
         .map(str::to_owned)
-        .collect();
-    Ok(out)
+        .collect())
 }

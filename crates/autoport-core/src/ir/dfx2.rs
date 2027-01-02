@@ -5,6 +5,7 @@
 //! Lite car fix".
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use crate::span::Span;
 
@@ -89,4 +90,14 @@ impl Edits {
     pub fn bytes(&self, p: &Patch) -> Option<&[u8]> {
         p.bytes.of(&self.data)
     }
+}
+
+/// The DFX2 edits of the data an `OpenSix` Lite pack appends to a game file (its car fix's).
+#[derive(Debug)]
+pub struct FileEdits {
+    /// The game file, e.g. `levels.rpf`.
+    pub file: String,
+    /// The files of edits, joined in this order.
+    pub parts: Vec<PathBuf>,
+    pub edits: Edits,
 }

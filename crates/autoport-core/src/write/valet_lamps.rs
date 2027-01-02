@@ -34,11 +34,7 @@ use pso::{Pso, Spec, T_HASH, T_HASH64, T_VEC3, Want, Words};
 
 type R<T> = Result<T, Error>;
 
-/// Where the game keeps its light presets: `am_lights_proxy.ztyp`, entry [`ENTRY`] of the nested
-/// archive [`ARCHIVE`] of [`FILE`].
-pub const FILE: &str = "levels.rpf";
-pub const ARCHIVE: u64 = 0x611e_d07d_4850_d4cc;
-pub const ENTRY: u64 = 0x7a6d_fc42_12c5_aa60;
+pub use crate::ir::lamps::{ARCHIVE, ENTRY, FILE};
 /// The extension of a car's preset file.
 pub const EXT: &str = "ztyp";
 /// What ends the name of a car's preset, `<car>_valet_lamps`, and of its groups,

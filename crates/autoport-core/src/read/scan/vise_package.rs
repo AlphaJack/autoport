@@ -21,8 +21,8 @@ use crate::ir::Format;
 use crate::model::{Component, LooseFile, Pack, Skipped, SkippedFile};
 use crate::names::ViseModKey;
 use crate::read::formats::byte_ranges;
+use crate::vise::ranges::{DIR as RANGES, MANIFEST as RANGES_MANIFEST};
 use crate::vise::{OVERRIDES, PATCHES};
-use crate::write::ranges::{DIR as RANGES, MANIFEST as RANGES_MANIFEST};
 
 /// The folders of rows vise-vfs merges into the shared tables (`tables/tables.json`) and of stock
 /// entries it serves under new keys (`entries/entries.json`).

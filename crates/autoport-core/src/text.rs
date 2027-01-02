@@ -19,6 +19,12 @@ pub fn dot_or_empty(part: &str) -> bool {
     part.is_empty() || part == "." || part == ".."
 }
 
+/// The last part of `rel`, a path with `/` or `\\` between its parts.
+#[must_use]
+pub fn last_part(rel: &str) -> &str {
+    rel.rsplit(['/', '\\']).next().unwrap_or(rel)
+}
+
 pub fn filled_lines(text: &str) -> impl Iterator<Item = &str> {
     text.lines().filter(|l| !l.trim().is_empty())
 }

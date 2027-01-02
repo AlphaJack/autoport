@@ -12,6 +12,8 @@ use crate::names::LncarKey as Key;
 pub const FILE: &str = "lncar.json";
 /// The value of `audio` that keeps the stock car's sound.
 const NO_AUDIO: &str = "";
+/// The field of a new car's model definition that its sound ([`Lncar::audio_hash`]) goes in.
+pub const AUDIO_FIELD: &str = "audioNameHash";
 
 /// One of a car's three models.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

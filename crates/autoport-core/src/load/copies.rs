@@ -255,12 +255,17 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         .collect();
     if fresh(host, &dir, &inputs)
         && let Ok(cached) = read::cached(host, &dir)
+        && let Ok(mut log) = read::cached_log(host, &dir)
     {
-        out = cached;
-        out.log
-            .push("new cars' shared tables made earlier".to_owned());
-        out.rows = rows;
-        return out;
+        log.push("new cars' shared tables made earlier".to_owned());
+        return Shared {
+            staged: cached.staged,
+            serve: cached.serve,
+            log,
+            catalogue: cached.catalogue,
+            unsigned: cached.unsigned,
+            rows,
+        };
     }
     let done = (|| -> R<()> {
         let mut game = Game::open(host, game_dir)?;

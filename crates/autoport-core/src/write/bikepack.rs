@@ -16,8 +16,7 @@ use crate::ir::HandlingField;
 use crate::names::{BikePackKey, MetaTag};
 use crate::xml;
 
-/// The zip entry with the pack's settings.
-pub const MANIFEST: &str = "pack.json";
+pub use crate::names::BIKEPACK_MANIFEST as MANIFEST;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

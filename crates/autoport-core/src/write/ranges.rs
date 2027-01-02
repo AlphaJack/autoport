@@ -14,26 +14,14 @@ use sha2::{Digest, Sha256};
 
 use crate::error::FileError;
 use crate::files::Files;
+use crate::text::SHA_LEN;
 use crate::text::hex_text;
-use crate::text::{MIB_SHIFT, SHA_LEN, dot_or_empty};
+use crate::vise::ranges::{self as vfs, Refused};
+pub use crate::vise::ranges::{BUDGET, DIR, MANIFEST, MAX_DATA, MAX_PATH, SCHEMA};
 use crate::write::apply::Serve;
 
-/// The package folder vise-vfs reads ranges from.
-pub const DIR: &str = "ranges";
-/// Its manifest.
-pub const MANIFEST: &str = "ranges.json";
-pub const SCHEMA: &str = "vise.byte_ranges.v1";
-/// vise-vfs's largest data file of one range.
-pub const MAX_DATA: usize = 64 << MIB_SHIFT;
-/// vise-vfs's budget of range data, all packages together: ranges past it are skipped.
-pub const BUDGET: u64 = 512 << MIB_SHIFT;
-/// vise-vfs's longest game file path.
-pub const MAX_PATH: usize = 250;
 /// Hex digits of a data file's SHA-256 in its name.
 const NAME_HEX: usize = 16;
-/// A texture pool's extension: vise-textures owns its reads, and vise-vfs rejects a manifest naming
-/// one.
-const POOL: &str = "ttpf";
 
 /// One range as vise-vfs takes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,24 +50,15 @@ pub enum Error {
     File(#[source] FileError),
 }
 
-/// Whether vise-vfs serves ranges of game file `file`: not a texture pool, a relative path of at
-/// most [`MAX_PATH`] bytes with no drive, empty, `.` or `..` part.
+/// Whether vise-vfs serves ranges of game file `file` ([`vfs::check`]).
 ///
 /// # Errors
 /// Why not.
 pub fn check(file: &str) -> Result<(), Error> {
-    if Path::new(file)
-        .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case(POOL))
-    {
-        return Err(Error::Pool(file.to_owned()));
-    }
-    let rejected =
-        file.len() > MAX_PATH || file.contains(':') || file.split(['/', '\\']).any(dot_or_empty);
-    if rejected {
-        return Err(Error::Path(file.to_owned()));
-    }
-    Ok(())
+    vfs::check(file).map_err(|r| match r {
+        Refused::Pool => Error::Pool(file.to_owned()),
+        Refused::Path => Error::Path(file.to_owned()),
+    })
 }
 
 /// `serve` as vise-vfs's ranges: each cut into pieces of at most [`MAX_DATA`], with the SHA-256 of

@@ -10,11 +10,8 @@ use vicerpf_cars::{newcar, patch};
 use vicerpf_core::rpf::Entry;
 
 use super::{Error, Game, Install, Merged, PatchText, R, Stock, TABLE_TYPE, labels};
-use crate::error;
-use crate::files::Files;
-use crate::ir::{Asset, Car, Named, Patch, TableRows};
+use crate::ir::{Car, Patch, TableRows};
 use crate::names;
-use crate::span::Span;
 use crate::text::short_list;
 use crate::vise::changeset::{CarFile, rename_paths};
 
@@ -98,7 +95,7 @@ pub fn install(
 pub fn install_merged(game: &mut Game, cars: &[Car], merged: Merged) -> R<Install> {
     let files = cars
         .iter()
-        .map(|c| read_assets(game.files(), &c.assets))
+        .map(|c| crate::ir::asset_files(game.files(), &c.assets).map_err(Error::Dir))
         .collect::<R<Vec<_>>>()?;
     installed(
         game,
@@ -106,38 +103,6 @@ pub fn install_merged(game: &mut Game, cars: &[Car], merged: Merged) -> R<Instal
         Tables::Changed,
         merged,
     )
-}
-
-/// The bytes of `assets` that are files (`ir::Asset::File`), by name; the rest are no vicerpf
-/// mod's files.
-///
-/// # Errors
-/// A file does not read.
-pub fn read_assets(fs: &dyn Files, assets: &[Named]) -> R<BTreeMap<String, Vec<u8>>> {
-    let mut out = BTreeMap::new();
-    for n in assets {
-        if let Asset::File { path, offset, len } = &n.asset {
-            let b = read_part(
-                fs,
-                path,
-                Span {
-                    at: *offset,
-                    len: *len,
-                },
-            )
-            .map_err(|e| Error::Dir(error::at(path)(e)))?;
-            out.insert(n.name.clone(), b);
-        }
-    }
-    Ok(out)
-}
-
-/// `len` bytes of the file at `path` from `offset`.
-fn read_part(fs: &dyn Files, path: &std::path::Path, span: Span<u64>) -> std::io::Result<Vec<u8>> {
-    let Span { at: offset, len } = span;
-    let len = usize::try_from(len)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
-    fs.read_at(path, offset, len).map(Vec::from)
 }
 
 /// The add-on files of one car, as [`install`] gives them, without changing the game's tables

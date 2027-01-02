@@ -1,28 +1,30 @@
 //! What a pack only describes, read with the player's own game files.
 //!
-//! A car recipe's (`installer/car.json`) tables and stream parts, built from the game's bytes as
-//! its installer builds them; a Valoria `VRV1` recipe's chunks; the data of `OpenSix` Lite packs and
-//! of the packs their car fixes are built over; Czft's `.ctex` textures and the game's texture
-//! pools; and what a build of them left in the cache. `write/from_game.rs` writes them to the
-//! cache; `load/from_game.rs` runs both.
+//! What a car recipe's (`installer/car.json`) tables and stream parts and a Valoria `VRV1`
+//! recipe's chunks are built from: the game's bytes, checked and decoded, and the pack's patches;
+//! the data of `OpenSix` Lite packs and of the packs their car fixes are built over; Czft's `.ctex`
+//! textures and the game's texture pools; and what a build of them left in the cache.
+//! `write/from_game.rs` builds them into the cache; `load/from_game.rs` runs both.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::cache::from_game::{LEFT_OUT, NAMES, STAMP};
 use crate::error::FileError;
-use crate::files::{Files, Host, file_stamps};
+use crate::files::{Files, file_stamps};
 use crate::game::{find_game_file, stock};
+use crate::ir::car_recipe::Inputs;
 use crate::ir::ctex;
+use crate::ir::dfx2::FileEdits;
 use crate::ir::{Format, Range};
 use crate::model::{Component, Pack, Support};
 use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
 use crate::read::formats::{ctex as read_ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::{self, Below as _};
 use crate::span::Span;
-use crate::write::from_game::{self as write, LEFT_OUT, NAMES, STAMP};
-use crate::write::rebuild::{FileEdits, RebuildError};
+pub(crate) use crate::text::last_part;
 
 #[derive(Debug)]
 pub enum Error {
@@ -46,7 +48,6 @@ pub enum Error {
     /// A file of the cache can't be read or written.
     Io(io::Error),
     Patches(patches_txt::Error),
-    Rebuild(RebuildError),
     NoPools,
     /// A folder or file of the output can't be made.
     File(FileError),
@@ -62,8 +63,6 @@ pub enum Error {
         name: String,
         error: ctex::Error,
     },
-    /// A texture of a `.ctex` does not convert.
-    Dgtex(write::Error),
 }
 
 impl fmt::Display for Error {
@@ -87,24 +86,16 @@ impl fmt::Display for Error {
             Self::Read(e) | Self::Io(e) => write!(f, "{e}"),
             Self::ArchiveEnd(end) => write!(f, "the archive ends before 0x{end:x}"),
             Self::Patches(e) => write!(f, "{e}"),
-            Self::Rebuild(e) => write!(f, "{e}"),
             Self::NoPools => write!(f, "no texture pools in the game's {POOLS}"),
             Self::File(e) => write!(f, "{e}"),
             Self::TooBig(name) => write!(f, "{name}: too big"),
             Self::ReadCtex { name, source } => write!(f, "{name}: {source}"),
             Self::Ctex { name, error } => write!(f, "{name}: {error}"),
-            Self::Dgtex(e) => write!(f, "{e}"),
         }
     }
 }
 
 impl std::error::Error for Error {}
-
-impl From<RebuildError> for Error {
-    fn from(e: RebuildError) -> Self {
-        Self::Rebuild(e)
-    }
-}
 
 impl From<FileError> for Error {
     fn from(e: FileError) -> Self {
@@ -115,12 +106,6 @@ impl From<FileError> for Error {
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         Self::Io(e)
-    }
-}
-
-impl From<write::Error> for Error {
-    fn from(e: write::Error) -> Self {
-        Self::Dgtex(e)
     }
 }
 
@@ -196,11 +181,6 @@ fn read_at(fs: &dyn Files, file: &Path, span: Span<u64>) -> R<Vec<u8>> {
         .map_err(Error::Read)
 }
 
-/// The last part of `rel`, a path with `/` or `\\` between its parts.
-pub(crate) fn last_part(rel: &str) -> &str {
-    rel.rsplit(['/', '\\']).next().unwrap_or(rel)
-}
-
 /// The ids of the car recipes of `packs`: a recipe whose other car is among them builds the tables
 /// they share.
 pub(crate) fn recipe_ids(fs: &dyn Files, packs: &[Pack]) -> BTreeSet<String> {
@@ -232,66 +212,52 @@ pub(crate) fn recipe_inputs(
     Ok(format!("{}\n{pair:?}", stamp(archives.fs, &stamped)))
 }
 
-/// A car recipe being built: the recipe, its file, the output folder and whether its other car is loaded.
+/// A car recipe being built: the recipe, its file and the output folder.
 pub(crate) struct Built<'a> {
     pub(crate) recipe: &'a car_json::Recipe,
     pub(crate) path: &'a Path,
     pub(crate) out: &'a Path,
-    pub(crate) pair: Pair,
 }
 
-/// Builds the tables and parts of the car recipe `b` and its `patches.txt` lists (`lists`).
+/// What the tables and parts of the car recipe `b` and its `patches.txt` lists (`lists`) are
+/// built from: the game's pieces of each table joined, each part's stock file checked and its
+/// patch decoded, and the lists' lines, by where they go.
 ///
 /// # Errors
 /// The game's bytes or the pack's patches do not read or are not the recipe's.
-pub(crate) fn recipe_files(
+pub(crate) fn recipe_sources(
     archives: Archives<'_>,
     b: &Built<'_>,
     lists: &[&String],
-) -> R<write::Recipe> {
+) -> R<Inputs> {
     let fs = archives.fs;
     let files_out = b.out.join(car_json::FILES);
-    let mut files = Vec::new();
-    let mut left_out = Vec::new();
-    let mut gone: Vec<&str> = Vec::new();
+    let mut out = Inputs::default();
     for t in &b.recipe.tables {
         let file = archives.find(&t.archive)?;
         let joined = pieces_of(fs, &file, &t.pieces)?;
-        match car_json::build_table(t, joined, b.pair) {
-            Ok(bytes) => files.push((scan::rel_path(&files_out, &t.file), bytes)),
-            Err(_) if !t.needed => {
-                left_out.push(format!("{}: left out: {}", t.file, t.without));
-                gone.push(last_part(&t.file));
-            }
-            Err(e) => return Err(Error::CarRecipe(e)),
-        }
+        out.tables
+            .push((scan::rel_path(&files_out, &t.file), joined));
     }
     let patches = b.path.parent().unwrap_or(b.path).join(car_json::PATCHES);
     for p in &b.recipe.parts {
         let file = archives.find(&p.archive)?;
         let stock = pieces_of(fs, &file, &p.pieces)?;
         let patch = read_capped(fs, &scan::rel_path(&patches, &p.patch))?;
-        let built =
-            car_json::build_part(p, &stock, PatchBytes(&patch)).map_err(Error::CarRecipe)?;
-        files.push((b.out.join(PARTS_OUT).join(last_part(&p.file)), built));
+        let decoded =
+            car_json::part_patch(p, &stock, PatchBytes(&patch)).map_err(Error::CarRecipe)?;
+        let at = b.out.join(PARTS_OUT).join(last_part(&p.file));
+        out.parts.push((at, stock, decoded));
     }
-    // the lines of a table left out go too, as the installer's loader finds no file for them
     let root = scan::recipe_root(b.path);
-    let mut kept_lists = Vec::new();
     for rel in lists {
         let list = read_capped(fs, &scan::rel_path(&root, rel))?;
-        let text = String::from_utf8_lossy(&list);
-        let kept: Vec<String> = (text.lines())
-            .filter(|l| !gone.iter().any(|g| l.contains(g)))
+        let lines = (String::from_utf8_lossy(&list).lines())
             .map(str::to_owned)
             .collect();
-        kept_lists.push((scan::rel_path(&files_out, rel), kept));
+        out.lists.push((scan::rel_path(&files_out, rel), lines));
     }
-    Ok(write::Recipe {
-        files,
-        lists: kept_lists,
-        left_out,
-    })
+    Ok(out)
 }
 
 /// What the build of a car recipe in `out` left out, one line each.
@@ -330,36 +296,52 @@ pub(crate) fn recipe_archive(fs: &dyn Files, c: &Component) -> R<String> {
     Ok(vrv1::read(fs, &c.path).map_err(Error::Recipe)?.archive)
 }
 
-/// Builds the chunks of the `VRV1` recipe of component `c` from the game's archive `stock` (its
-/// name and file) into `chunks`.
+/// The `VRV1` recipe of component `c`: its table, and its body to read block by block
+/// ([`recipe_ops`]).
 ///
 /// # Errors
-/// The archive or the recipe does not read.
-pub(crate) fn recipe_chunks(
-    host: &dyn Host,
-    c: &Component,
+/// The recipe does not read.
+pub(crate) fn recipe_body(fs: &dyn Files, c: &Component) -> R<(vrv1::Recipe, vrv1::Body)> {
+    vrv1::open(fs, &c.path).map_err(Error::Recipe)
+}
+
+/// The stock blocks of the `VRV1` recipe `table`, read from the game's archive `stock` (its name
+/// and file), decoded and joined in the table's order.
+///
+/// # Errors
+/// The archive does not read, or a block is not the stock one the recipe was made from.
+pub(crate) fn recipe_stock(
+    fs: &dyn Files,
     (archive, stock): (&str, &Path),
-    chunks: &Path,
-) -> R<()> {
-    if let Err(source) = host.meta(stock) {
+    table: &vrv1::Recipe,
+) -> R<Vec<u8>> {
+    if let Err(source) = fs.meta(stock) {
         return Err(Error::Archive {
             archive: archive.to_owned(),
             source,
         });
     }
-    vrv1::build(host, &c.path, &mut *host.sink(chunks), |b| {
-        read_at(
-            host,
+    let mut src = Vec::with_capacity(usize::try_from(table.total()).unwrap_or(0));
+    for b in &table.blocks {
+        let bytes = read_at(
+            fs,
             stock,
             Span {
                 at: b.at,
                 len: b.stored,
             },
-        )
-        .map_err(Box::from)
-    })
-    .map_err(Error::Recipe)?;
-    Ok(())
+        )?;
+        src.extend(vrv1::decode_stock(b, &bytes).map_err(Error::Recipe)?);
+    }
+    Ok(src)
+}
+
+/// How the next block of a `VRV1` recipe's `body`, `b`, is made.
+///
+/// # Errors
+/// The body is damaged.
+pub(crate) fn recipe_ops(body: &mut vrv1::Body, b: &vrv1::Block) -> R<Vec<vrv1::Op>> {
+    body.block(b).map_err(Error::Recipe)
 }
 
 /// The byte ranges the chunks built of a `VRV1` recipe in `chunks` name.

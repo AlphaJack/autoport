@@ -1,7 +1,8 @@
 //! Name hashes: the low 64 bits of `MurmurHash3_x64_128`, seed 0, over the lowercase name; and
 //! Jenkins one-at-a-time of a name as it is, for PSO schema names.
 //!
-//! And the SHA-256 of bytes, as packs record what they change.
+//! And the SHA-256 of bytes, as packs record what they change; and FNV-1a 64, which s21carloader
+//! checks stock bytes with.
 
 use sha2::{Digest, Sha256};
 
@@ -92,6 +93,18 @@ pub fn sha256(b: &[u8]) -> [u8; 32] {
     Sha256::digest(b).into()
 }
 
+/// FNV-1a 64 offset basis and prime (s21build `main.rs` `fnv`).
+const FNV_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
+const FNV_PRIME: u64 = 0x100_0000_01b3;
+
+/// FNV-1a 64 of `b`, which `S21DIFF1` and `S21PTCH1` check stock bytes with.
+#[must_use]
+pub fn fnv(b: &[u8]) -> u64 {
+    b.iter().fold(FNV_BASIS, |h, x| {
+        (h ^ u64::from(*x)).wrapping_mul(FNV_PRIME)
+    })
+}
+
 /// The game's 64-bit key of a name.
 #[must_use]
 pub fn name_hash(name: &str) -> u64 {
@@ -138,6 +151,11 @@ mod tests {
             assert_eq!(name_hash(name), want, "{name}");
         }
         assert_eq!(name_hash("VITELLO"), name_hash("vitello"));
+    }
+
+    #[test]
+    fn fnv_of_nothing_is_its_basis() {
+        assert_eq!(fnv(b""), FNV_BASIS);
     }
 
     #[test]

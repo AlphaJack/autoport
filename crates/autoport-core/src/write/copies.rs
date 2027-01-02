@@ -18,7 +18,6 @@ use crate::ir::Renaming;
 use crate::ir::class_shape::ClassShape;
 use crate::ir::installer::{Installer, Make, Patch, Piece};
 use crate::ir::recipe::Build;
-use crate::vise::changeset::{CAR_FILES, CarFile};
 use crate::write::bikepack;
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::class_shape;
@@ -27,6 +26,9 @@ use crate::write::multivia;
 use crate::write::s21build::psin_diff::Against;
 use crate::write::s21cars;
 use crate::write::shared::write_files;
+
+pub use crate::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
+pub use crate::ir::copy::{Files, Records, own_at, own_model, own_record};
 
 pub type R<T> = Result<T, Error>;
 
@@ -65,21 +67,6 @@ pub enum Error {
     NotListed(String),
 }
 
-/// Files by their path in a folder.
-pub type Files = BTreeMap<String, Vec<u8>>;
-
-/// The stamp of a built copy's inputs, written last.
-pub const STAMP: &str = ".inputs";
-/// The vicerpf mod files a built folder keeps for the shared tables (a dot folder: not staged).
-pub const MOD: &str = ".mod";
-/// The folder of a built copy with its add-on files.
-pub const ADDON: &str = "addon";
-/// A built copy's own records of the vehicle catalogue (a Czft add-on's), as an `S21REG01`
-/// piece: merged into the catalogue in place of rows cloned from its donor.
-pub const PIECE: &str = ".catalogue.s21reg";
-/// The names of those records, one number a line.
-pub const RECORDS: &str = ".catalogue.records";
-
 /// A new car a copy makes: its name, and the name it is shown by.
 #[derive(Debug, Clone, Copy)]
 pub struct NewCar<'a> {
@@ -97,55 +84,6 @@ pub fn made(game: &mut Game, donor: &str, car: NewCar<'_>) -> R<Files> {
         name: car.name,
     };
     Ok(carcopy::copy(game, names, Some(car.shown))?.files)
-}
-
-/// `file` (any case) when it is one of car `car`'s models (`<car>.zft`, `_mid`, `_hi`) or its texture
-/// dictionary (`<car>.ztd`, the name car copy gives the copy's textures), in lower case.
-#[must_use]
-pub fn own_model(of: CarFile<'_>) -> Option<String> {
-    let CarFile { car, file } = of;
-    let name = file.to_ascii_lowercase();
-    ["", "_mid", "_hi"]
-        .iter()
-        .map(|m| format!("{car}{m}.zft"))
-        .chain([format!("{car}.ztd")])
-        .any(|n| name == n)
-        .then_some(name)
-}
-
-/// Where a car copy of `car` has the data file `file` names, when the copy has it.
-///
-/// `<file>.zmt` as a `.bikepack` names it, `<car>_<file>.zmt` as Vehicle Forge does, any case: the
-/// pack's own goes there in its place.
-#[must_use]
-pub fn own_record(of: CarFile<'_>, files: &Files) -> Option<String> {
-    let CarFile { car, file } = of;
-    let lower = file.to_ascii_lowercase();
-    let stem = lower.strip_suffix(".zmt")?;
-    let stem = stem
-        .strip_prefix(car)
-        .and_then(|s| s.strip_prefix('_'))
-        .unwrap_or(stem);
-    let at = carcopy::record_path(CarFile { car, file: stem });
-    (CAR_FILES.contains(&stem) && files.contains_key(&at)).then_some(at)
-}
-
-/// Where file `of` of a pack goes over the copy's `files`: a model of the car under `stream/`,
-/// else, when `records`, in place of the copy's record it is; `None` for the pack's other files.
-#[must_use]
-pub fn own_at(of: CarFile<'_>, files: &Files, records: Records) -> Option<String> {
-    own_model(of)
-        .map(|m| format!("stream/{m}"))
-        .or_else(|| own_record(of, files).filter(|_| records == Records::Own))
-}
-
-/// Whether a pack's records go over a copy's.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Records {
-    /// The pack's own records take the place of the copy's.
-    Own,
-    /// The copy's are used (PROJECT OASIS's data files are its donor's with a link cleared).
-    Copy,
 }
 
 /// A zipped bike pack's own files (`own`, by where they go) and its manifest's handling and shape,

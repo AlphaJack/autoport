@@ -106,13 +106,7 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Bytes to serve for reads of `file` at `offset`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Serve {
-    pub file: String,
-    pub offset: u64,
-    pub bytes: Bytes,
-}
+pub use crate::ir::shared::Serve;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Prepared {

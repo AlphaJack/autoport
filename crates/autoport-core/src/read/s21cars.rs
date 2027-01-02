@@ -6,10 +6,12 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::cache::s21::{RECORDS, REQUESTS, STAMP};
 use crate::error::{self, FileError};
 use crate::files::{Files, Shared as FilesOf, file_stamps};
 use crate::game;
-use crate::hash::sha256;
+use crate::hash::{fnv, sha256};
+use crate::ir::lamps::FILE as PRESETS;
 use crate::ir::s21::{DIFF_MAGIC, Fragment};
 use crate::ir::s21car::{GraftFile, Over, Whole};
 use crate::ir::valet::{Error as ValetError, Found};
@@ -20,9 +22,6 @@ use crate::read::formats::s21;
 use crate::read::formats::valet_lights;
 use crate::read::rows;
 use crate::text::hex64;
-use crate::write::s21build::fnv;
-use crate::write::s21cars::{RECORDS, REQUESTS, STAMP};
-use crate::write::valet_lamps;
 
 type R<T> = Result<T, Error>;
 
@@ -192,7 +191,7 @@ fn lamps_of(
     }
     let found = valet_lights::find(fs, &c.path)?;
     paths.extend(found.files.iter().cloned());
-    paths.push(game_dir.join(valet_lamps::FILE));
+    paths.push(game_dir.join(PRESETS));
     Some(found)
 }
 

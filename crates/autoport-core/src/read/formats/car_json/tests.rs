@@ -4,6 +4,7 @@ use std::io::Write as _;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 
 use super::*;
+use crate::write::from_game::{RecipeError, build_part, build_table};
 
 fn sha_hex(b: &[u8]) -> String {
     digest(b).iter().fold(String::new(), |mut s, x| {
@@ -97,11 +98,11 @@ fn another_game_version_is_refused() {
     other[9] = 0xff;
     assert!(matches!(
         build_table(t, other, Pair::Alone),
-        Err(Error::NotStock(_))
+        Err(RecipeError::NotStock(_))
     ));
     assert!(matches!(
         build_table(t, stock[..60].to_vec(), Pair::Alone),
-        Err(Error::NotStock(_))
+        Err(RecipeError::NotStock(_))
     ));
 }
 
@@ -177,8 +178,9 @@ fn builds_a_part_from_copies_and_added_bytes() {
     // "EFGH" at 0, "AB" at 4, then +1 on the last byte
     let want = b"EFGHAC";
     let p = patch(6, &[(0, 4, 4), (4, 0, 2)], &[0, 0, 0, 0, 0, 1]);
+    let decoded = part_patch(&part(stock, want), stock, PatchBytes(&p)).unwrap();
     assert_eq!(
-        build_part(&part(stock, want), stock, PatchBytes(&p)).unwrap(),
+        build_part(&part(stock, want), stock, &decoded).unwrap(),
         want
     );
 }
@@ -190,16 +192,17 @@ fn a_damaged_patch_or_another_stock_is_refused() {
     let p = patch(4, &[(0, 4, 4)], &[0; 4]);
     let wrong_stock = part(b"other", want);
     assert!(matches!(
-        build_part(&wrong_stock, stock, PatchBytes(&p)),
+        part_patch(&wrong_stock, stock, PatchBytes(&p)),
         Err(Error::NotStock(_))
     ));
     let past_the_end = patch(4, &[(0, 6, 4)], &[0; 4]);
+    let decoded = part_patch(&part(stock, want), stock, PatchBytes(&past_the_end)).unwrap();
     assert!(matches!(
-        build_part(&part(stock, want), stock, PatchBytes(&past_the_end)),
-        Err(Error::Patch(_))
+        build_part(&part(stock, want), stock, &decoded),
+        Err(RecipeError::Patch(_))
     ));
     assert!(matches!(
-        build_part(&part(stock, want), stock, PatchBytes(b"XXXX..")),
+        part_patch(&part(stock, want), stock, PatchBytes(b"XXXX..")),
         Err(Error::Patch(_))
     ));
 }

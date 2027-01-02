@@ -1,6 +1,9 @@
 //! The cache folder: archives unpacked and files rebuilt from the game live under it.
 //!
 //! A type of its own, so a function that takes it and another folder can't have the two swapped.
+//!
+//! What a build leaves in its folder, by name ([`s21`], [`copy`], [`shared`], [`from_game`]):
+//! the writers put it there and the readers take it back, so both name it here.
 
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
@@ -56,4 +59,52 @@ impl Cache<'_> {
         let key = crate::hash::name_hash(from);
         self.join(kept.dir()).join(format!("{key:016x}"))
     }
+}
+
+/// An s21 car's build (`write/s21cars.rs`).
+pub mod s21 {
+    /// The stamp of a built car's inputs, written last: a build cut short is made again.
+    pub const STAMP: &str = ".inputs";
+    /// The texture names a built car's new entries need, one hex key a line; its register
+    /// records' names, alike.
+    pub const REQUESTS: &str = ".requests";
+    pub const RECORDS: &str = ".records";
+}
+
+/// A car copy's build (`write/copies.rs`).
+pub mod copy {
+    /// The stamp of a built copy's inputs, written last.
+    pub const STAMP: &str = ".inputs";
+    /// The vicerpf mod files a built folder keeps for the shared tables (a dot folder: not staged).
+    pub const MOD: &str = ".mod";
+    /// The folder of a built copy with its add-on files.
+    pub const ADDON: &str = "addon";
+    /// A built copy's own records of the vehicle catalogue (a Czft add-on's), as an `S21REG01`
+    /// piece: merged into the catalogue in place of rows cloned from its donor.
+    pub const PIECE: &str = ".catalogue.s21reg";
+    /// The names of those records, one number a line.
+    pub const RECORDS: &str = ".catalogue.records";
+}
+
+/// The new cars' shared tables (`write/shared.rs`).
+pub mod shared {
+    /// The stamp of their inputs.
+    pub const STAMP: &str = ".inputs";
+    /// The byte ranges (`<file>@<offset hex>`) and the log lines.
+    pub const SERVE: &str = ".serve";
+    pub const LOG: &str = ".log";
+    /// The game files rebuilt whole, by their path in the package.
+    pub const UNSIGNED: &str = ".unsigned";
+    /// The vehicle catalogue decoded, when s21 cars changed it.
+    pub const CATALOGUE: &str = ".catalogue";
+}
+
+/// What a pack only describes, built from the game (`write/from_game.rs`).
+pub mod from_game {
+    /// The stamp of a build's inputs, in its folder.
+    pub const STAMP: &str = ".inputs";
+    /// What a car recipe left out, one line each, in its output.
+    pub const LEFT_OUT: &str = ".left-out";
+    /// The names of the name-only textures of a conversion, one hex key a line.
+    pub const NAMES: &str = ".names";
 }

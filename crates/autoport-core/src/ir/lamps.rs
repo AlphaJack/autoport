@@ -6,6 +6,12 @@
 //! Readers fill it where a car's files ask for it: Valet's `valet_lights.txt` beside an s21 car,
 //! with the player's `[lights]` (`read/formats/valet_lights.rs`).
 
+/// Where the game keeps its light presets: `am_lights_proxy.ztyp`, entry [`ENTRY`] of the nested
+/// archive [`ARCHIVE`] of [`FILE`].
+pub const FILE: &str = "levels.rpf";
+pub const ARCHIVE: u64 = 0x611e_d07d_4850_d4cc;
+pub const ENTRY: u64 = 0x7a6d_fc42_12c5_aa60;
+
 /// What one lamp of the car gives each light made from it, as Valet sets it (`f_made`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Lamp {

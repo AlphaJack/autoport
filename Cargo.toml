@@ -97,9 +97,9 @@ strip = "none"
 
 [workspace.metadata.acyclic]
 # The core's layers, lowest first: a module uses only its own layer and those before it.
-# Foundation; the car IR; the read side (with the pack model) beside the writers, which
-# `crates/conventions/tests/conventions/ir_only.rs` keeps off the read side; the plan; what
-# runs a start.
+# Foundation; the car IR; the read side (with the pack model); the writers, which take the IR and
+# not the read side (`crates/conventions/tests/conventions/ir_only.rs` keeps each off the other);
+# the plan; what runs a start.
 layers = [
     [
         "autoport_core::lib::audio",
@@ -120,7 +120,8 @@ layers = [
         "autoport_core::lib::xml",
     ],
     ["autoport_core::lib::ir", "autoport_core::lib::log"],
-    ["autoport_core::lib::model", "autoport_core::lib::read", "autoport_core::lib::write"],
+    ["autoport_core::lib::model", "autoport_core::lib::read"],
+    "autoport_core::lib::write",
     "autoport_core::lib::plan",
     ["autoport_core::lib::load", "autoport_core::lib::report", "autoport_core::lib::session"],
 ]

@@ -16,8 +16,9 @@ use crate::le;
 use crate::names::CarJsonKey as Key;
 use crate::text::{SHA_LEN, hex_bytes, hex32};
 
-/// A SHA-256.
-pub type Sha = [u8; SHA_LEN];
+pub use crate::ir::car_recipe::{
+    Change, Pair, Part, PartPatch, Piece, Recipe, Sha, StockCopy, Stored, Table,
+};
 
 /// The recipe's file name.
 pub const FILE: &str = "car.json";
@@ -68,90 +69,6 @@ pub enum Error {
     /// A patch of `installer/parts` is damaged, or its result is not the part the recipe names.
     #[error("{0}: damaged patch; download the pack again")]
     Patch(String),
-}
-
-/// How a piece of a game archive is stored.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stored {
-    /// Its bytes as they are.
-    Plain,
-    /// A zlib stream: the installer skips its header and inflates the rest.
-    Zlib,
-}
-
-/// Bytes of a game archive, at `at` in the file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Piece {
-    pub at: u64,
-    pub len: u64,
-    pub stored: Stored,
-}
-
-/// New bytes at `at` of a built table, checked against the game's old ones.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Change {
-    pub at: usize,
-    /// The first bytes of the SHA-256 of the old bytes.
-    pub old: Vec<u8>,
-    pub new: Vec<u8>,
-}
-
-/// A table built from the game: its pieces joined, then changed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Table {
-    /// Where it goes, relative to [`FILES`] (`cars/M2-F87-Cypher/car/a934010.bin`).
-    pub file: String,
-    /// The game archive the pieces are in (`packs.rpf`).
-    pub archive: String,
-    pub size: u64,
-    /// Whether the car needs it: one it does not need is left out when the game's bytes differ.
-    pub needed: bool,
-    /// What is missing without it, for the log.
-    pub without: String,
-    pub pieces: Vec<Piece>,
-    pub changes: Vec<Change>,
-    /// More changes when the other car of the recipe is loaded too.
-    pub extra: Vec<Change>,
-    pub sha: Sha,
-    /// The result with [`Table::extra`].
-    pub sha_both: Option<Sha>,
-    /// Other results it may have: the same table in a game file another mod has changed.
-    pub sha_also: Vec<Sha>,
-}
-
-/// A stream file built from a stock one of the game and a patch of the pack.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Part {
-    /// Where it goes, relative to [`FILES`] (`mods/stream/m2_cypher/<part>.zft`).
-    pub file: String,
-    pub archive: String,
-    pub pieces: Vec<Piece>,
-    /// The first bytes of the SHA-256 of the stock file.
-    pub old: Vec<u8>,
-    /// The patch's file name in `installer/parts`.
-    pub patch: String,
-    pub sha: Sha,
-}
-
-/// An `installer/car.json`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Recipe {
-    pub id: String,
-    pub name: String,
-    pub donor: String,
-    /// The id of the other car the recipe knows (the M5 for the M2), whose tables it shares.
-    pub other: Option<String>,
-    pub tables: Vec<Table>,
-    pub parts: Vec<Part>,
-    /// The pack's own files the recipe lists, relative to [`FILES`].
-    pub files: Vec<String>,
-}
-
-/// Whether the other car of a recipe is loaded too.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pair {
-    Alone,
-    WithOther,
 }
 
 /// The patch bytes of a part, as read from `installer/parts`.
@@ -343,40 +260,6 @@ pub fn join(piece: Piece, bytes: &[u8], out: &mut Vec<u8>) -> Result<(), Error> 
     Ok(())
 }
 
-/// Changes the joined pieces of `t` into the table, every change and the result checked.
-///
-/// # Errors
-/// The game's bytes are not the ones the recipe was made for: another size, other bytes where a
-/// change goes, or another result.
-pub fn build_table(t: &Table, mut d: Vec<u8>, pair: Pair) -> Result<Vec<u8>, Error> {
-    if d.len() as u64 != t.size {
-        return Err(Error::NotStock(t.file.clone()));
-    }
-    let extra: &[Change] = match pair {
-        Pair::Alone => &[],
-        Pair::WithOther => &t.extra,
-    };
-    for c in t.changes.iter().chain(extra) {
-        let end = c.at.checked_add(c.new.len());
-        let Some(old) = end.and_then(|e| d.get_mut(c.at..e)) else {
-            return Err(Error::NotStock(t.file.clone()));
-        };
-        if !digest(old).starts_with(&c.old) {
-            return Err(Error::NotStock(format!("{} at 0x{:x}", t.file, c.at)));
-        }
-        old.copy_from_slice(&c.new);
-    }
-    let want = match (pair, t.sha_both) {
-        (Pair::WithOther, Some(both)) => both,
-        _ => t.sha,
-    };
-    let got = digest(&d);
-    if got != want && !t.sha_also.contains(&got) {
-        return Err(Error::NotStock(t.file.clone()));
-    }
-    Ok(d)
-}
-
 /// The `i32` at word `n` of a patch, as a size.
 fn word(r: &[u8], n: usize) -> Option<usize> {
     let at = n.checked_mul(WORD)?;
@@ -384,12 +267,14 @@ fn word(r: &[u8], n: usize) -> Option<usize> {
     usize::try_from(v).ok()
 }
 
-/// Builds `p` from the game's stock file and the pack's patch: copies of the stock bytes, then a
-/// byte added to each byte of the output.
+/// The patch of `part`, decoded, once the game's stock file `stock` is checked.
+///
+/// The part's size, its copies of the stock bytes, then the byte added to each byte of it;
+/// `write/from_game.rs` `build_part` builds the part from them.
 ///
 /// # Errors
 /// The stock file is not the one the recipe was made for, or the patch is damaged.
-pub fn build_part(part: &Part, stock: &[u8], patch: PatchBytes<'_>) -> Result<Vec<u8>, Error> {
+pub fn part_patch(part: &Part, stock: &[u8], patch: PatchBytes<'_>) -> Result<PartPatch, Error> {
     if !digest(stock).starts_with(&part.old) {
         return Err(Error::NotStock(part.file.clone()));
     }
@@ -403,30 +288,26 @@ pub fn build_part(part: &Part, stock: &[u8], patch: PatchBytes<'_>) -> Result<Ve
         .read_to_end(&mut words)
         .map_err(|_| Error::Inflate(part.patch.clone()))?;
     let size = word(&words, 0).ok_or_else(damaged)?;
-    let copies = word(&words, 1).ok_or_else(damaged)?;
+    let count = word(&words, 1).ok_or_else(damaged)?;
     if size as u64 > MAX_FILE {
         return Err(Error::TooBig(part.file.clone()));
     }
-    let mut out = vec![0u8; size];
-    for copy in 0..copies {
+    let mut copies = Vec::new();
+    for copy in 0..count {
         let first = HEAD_WORDS + copy * COPY_WORDS;
         let at = |n: usize| word(&words, first + n);
         let (Some(to), Some(from), Some(len)) = (at(0), at(1), at(2)) else {
             return Err(damaged());
         };
-        let src = (stock.get(from..from.saturating_add(len))).ok_or_else(damaged)?;
-        let dst = (out.get_mut(to..to.saturating_add(len))).ok_or_else(damaged)?;
-        dst.copy_from_slice(src);
+        copies.push(StockCopy { to, from, len });
     }
-    let adds_at = (HEAD_WORDS + copies * COPY_WORDS) * WORD;
+    let adds_at = (HEAD_WORDS + count * COPY_WORDS) * WORD;
     let adds = (words.get(adds_at..adds_at.saturating_add(size))).ok_or_else(damaged)?;
-    for (byte, add) in out.iter_mut().zip(adds) {
-        *byte = byte.wrapping_add(*add);
-    }
-    if digest(&out) != part.sha {
-        return Err(damaged());
-    }
-    Ok(out)
+    Ok(PartPatch {
+        size,
+        copies,
+        adds: adds.to_vec(),
+    })
 }
 
 #[cfg(test)]

@@ -61,11 +61,9 @@ pub enum Error {
     Lamps(#[source] valet_lamps::Error),
 }
 
-/// The stamp of a built car's inputs, written last: a build cut short is made again.
-pub const STAMP: &str = ".inputs";
-/// [`Addons::requests`] of a built car, one hex key a line; its register records' names, alike.
-pub const REQUESTS: &str = ".requests";
-pub const RECORDS: &str = ".records";
+// What a build leaves in a car's folder: `Addons::requests` and its register records' names
+// with the stamp of its inputs.
+pub use crate::cache::s21::{RECORDS, REQUESTS, STAMP};
 /// Where built add-on files go in a car's folder (staged under the pack's `stream/` folder).
 const ADDON: &str = "addon";
 

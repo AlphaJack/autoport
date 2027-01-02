@@ -98,8 +98,7 @@ pub fn cleared(file: &[u8]) -> Option<Vec<u8>> {
     Some(body)
 }
 
-/// The folder of a `.viCAR`'s models and data files, in its package folder.
-pub const RESOURCES: &str = "resources";
+pub use crate::names::OASIS_RESOURCES as RESOURCES;
 
 /// The stock car whose `vehicleinfostr` is the car's in `resources` (`<id>_vehicleinfostr.zmt`)
 /// with the owner slot cleared.

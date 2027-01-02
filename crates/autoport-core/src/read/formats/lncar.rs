@@ -10,8 +10,9 @@ use serde_json::{Map, Value};
 
 use crate::names::LncarKey as Key;
 
+use crate::ir::catalogue::{Rows, Set, Value as SetValue};
 pub use crate::ir::lncar::FILE;
-use crate::ir::lncar::{Lncar, Model, Tier};
+use crate::ir::lncar::{AUDIO_FIELD, Lncar, Model, Tier};
 
 /// The switch list's file name, in [`LOADER_DIR`].
 pub const SWITCHES: &str = "cars.json";
@@ -41,6 +42,19 @@ const LEFT_OUT: [Key; 5] = [
     Key::ModelsDonor,
     Key::Patches,
 ];
+
+/// The catalogue value of the add-on `car`: its sound.
+#[must_use]
+pub fn catalogue_sets(car: &Lncar) -> Vec<Set> {
+    car.audio_hash()
+        .map(|h| Set {
+            rows: Rows::Model,
+            field: AUDIO_FIELD.to_owned(),
+            value: SetValue::Hash(h),
+        })
+        .into_iter()
+        .collect()
+}
 
 /// Reads an `lncar.json`.
 ///
