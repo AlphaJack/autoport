@@ -43,12 +43,15 @@ fn a_diff_copies_the_old_bytes_and_its_own() {
     let old = b"0123456789abcdefghij";
     // "XY" + old[10..16] + old[2..4] + "Z"
     let d = diff(11, &[(b"XY", 10, 6), (b"", 2, 2)], b"Z");
-    assert_eq!(patch(old, &d).unwrap(), b"XYabcdef23Z");
-    assert!(matches!(patch(old, &d[..d.len() - 1]), Err(Error::Diff(_))));
+    assert_eq!(patch(old, Diff(&d)).unwrap(), b"XYabcdef23Z");
+    assert!(matches!(
+        patch(old, Diff(&d[..d.len() - 1])),
+        Err(Error::Diff(_))
+    ));
     let outside = diff(4, &[(b"", 18, 4)], b"");
-    assert!(matches!(patch(old, &outside), Err(Error::Diff(_))));
+    assert!(matches!(patch(old, Diff(&outside)), Err(Error::Diff(_))));
     let wrong_size = diff(3, &[(b"XY", 0, 2)], b"");
-    assert!(matches!(patch(old, &wrong_size), Err(Error::Diff(_))));
+    assert!(matches!(patch(old, Diff(&wrong_size)), Err(Error::Diff(_))));
 }
 
 #[test]
@@ -83,9 +86,13 @@ fn zlib(b: &[u8]) -> Vec<u8> {
 #[test]
 fn pictures_over_the_game_bytes_the_pak_names() {
     let host = Memory::new();
-    let game = Path::new("game/data/ttdb/vehicles/ttdb_vehicles.ttpf");
+    let game = Path::new("game")
+        .join("data")
+        .join("ttdb")
+        .join("vehicles")
+        .join("ttdb_vehicles.ttpf");
     let stock: Vec<u8> = (0..64u8).collect();
-    host.put(game, stock.clone());
+    host.put(&game, stock.clone());
     let new = [b"AAAA".as_slice(), b"BBBBBBBB".as_slice(), b"CC".as_slice()];
     let places = [
         (4u64, &stock[4..8]),
@@ -121,7 +128,7 @@ fn pictures_over_the_game_bytes_the_pak_names() {
         },
         patch: "logos_planches.carpatch".into(),
     };
-    let (bytes, ranges, left) = pictures(&host, game, &p, Path::new("out.bin")).unwrap();
+    let (bytes, ranges, left) = pictures(&host, &game, &p, Path::new("out.bin")).unwrap();
     assert_eq!(bytes, b"AAAABBBBBBBB");
     assert_eq!(left, 1);
     let got: Vec<(u64, u64, u64)> = ranges
@@ -134,7 +141,7 @@ fn pictures_over_the_game_bytes_the_pak_names() {
     let mut short = p.clone();
     short.places.pop();
     assert!(matches!(
-        pictures(&host, game, &short, Path::new("out.bin")),
+        pictures(&host, &game, &short, Path::new("out.bin")),
         Err(Error::Pictures { .. })
     ));
 }

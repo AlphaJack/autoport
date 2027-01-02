@@ -71,12 +71,17 @@ pub enum Made {
     Table { path: String, bytes: Vec<u8> },
 }
 
-/// The diff `d` applied to `old` (the installer's `patch`): copies of `old` and the diff's own
+/// A diff of `logos.pak` (inflated), apart from the bytes it is applied to.
+#[derive(Debug, Clone, Copy)]
+pub struct Diff<'a>(pub &'a [u8]);
+
+/// The diff applied to `old` (the installer's `patch`): copies of `old` and the diff's own
 /// bytes, each number a LEB128.
 ///
 /// # Errors
 /// The diff is cut short, or points outside `old`.
-pub fn patch(old: &[u8], d: &[u8]) -> Result<Vec<u8>, Error> {
+pub fn patch(old: &[u8], diff: Diff<'_>) -> Result<Vec<u8>, Error> {
+    let d = diff.0;
     let mut at = 0;
     let size = leb(d, &mut at).ok_or(Error::Diff("is cut short"))?;
     let count = leb(d, &mut at).ok_or(Error::Diff("is cut short"))?;
@@ -188,7 +193,7 @@ pub fn is_table(path: &str) -> bool {
 
 /// `diff` applied to `old`, checked against the SHA-256 `new`.
 fn checked(old: &[u8], diff: &Bytes, new: &Sha) -> Result<Vec<u8>, Error> {
-    let made = patch(old, diff)?;
+    let made = patch(old, Diff(diff))?;
     if sha256(&made) != *new {
         return Err(Error::Diff("gives other bytes than the pak names"));
     }
