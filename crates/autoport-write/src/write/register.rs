@@ -885,6 +885,252 @@ const LOADED: [&str; 5] = [
     "lights",
 ];
 
+/// The donor's names and the car's, 32-bit and 64-bit.
+#[derive(Clone, Copy)]
+struct Names {
+    donor32: u32,
+    name32: u32,
+    donor64: u64,
+    name64: u64,
+}
+
+/// The game's merged register: its records by type and name, and every name it uses.
+struct Known<'a, 's> {
+    stock: &'a Reg<'s>,
+    index: BTreeMap<(u32, u32), Rec>,
+    used: BTreeSet<u32>,
+}
+
+impl<'a, 's> Known<'a, 's> {
+    fn new(stock: &'a Reg<'s>) -> Self {
+        let mut index = BTreeMap::new();
+        let mut used = BTreeSet::new();
+        for x in &stock.recs {
+            index.insert((x.ty, x.name), *x);
+            used.insert(x.name);
+        }
+        Self { stock, index, used }
+    }
+}
+
+/// The hash of `width` bytes at `at` in `d`, as 64 bits.
+fn word(d: &[u8], hash: (usize, usize)) -> Result<u64, Error> {
+    let (at, width) = hash;
+    if width == W32 {
+        Ok(u64::from(u32_at(d, at)?))
+    } else {
+        Ok(u64_at(d, at)?)
+    }
+}
+
+/// 1. The records of `v` (over `d`) that differ from the game's, the car itself, and all that
+/// name the car.
+fn differing(
+    v: &Reg<'_>,
+    d: &[u8],
+    known: &Known<'_, '_>,
+    names: Names,
+) -> Result<BTreeSet<Rec>, Error> {
+    let mut own: BTreeSet<Rec> = BTreeSet::new();
+    for x in &v.recs {
+        if x.ty == CAR {
+            own.insert(*x);
+            continue;
+        }
+        match known.index.get(&(x.ty, x.name)) {
+            Some(s) if v.same(*x, known.stock, *s)? => {}
+            _ => {
+                own.insert(*x);
+                continue;
+            }
+        }
+        for (o, n) in v.hashes(x.ty, x.at)? {
+            let w = word(d, (o, n))?;
+            if (n == W32 && w == u64::from(names.donor32)) || (n == W64 && w == names.donor64) {
+                own.insert(*x);
+                break;
+            }
+        }
+    }
+    Ok(own)
+}
+
+/// 2. `own`, and what refers to one of those by name, until nothing more does.
+fn referrers(v: &Reg<'_>, d: &[u8], own: &mut BTreeSet<Rec>) -> Result<(), Error> {
+    loop {
+        let names: BTreeSet<u32> = own.iter().map(|x| x.name).filter(|x| *x != 0).collect();
+        let mut more = false;
+        for x in &v.recs {
+            if own.contains(x) {
+                continue;
+            }
+            let name_at = v.name_at(x.ty).map(|a| x.at + a);
+            let mut hit = false;
+            for (o, n) in v.hashes(x.ty, x.at)? {
+                if n == W32 && Some(o) != name_at && names.contains(&u32_at(d, o)?) {
+                    hit = true;
+                }
+            }
+            if hit {
+                own.insert(*x);
+                more = true;
+            }
+        }
+        if !more {
+            return Ok(());
+        }
+    }
+}
+
+/// 3. A name no other car has, after `name`, for each of `own`'s: the new 32-bit name by the
+/// old, and its text.
+fn new_names(
+    own: &BTreeSet<Rec>,
+    name: &str,
+    used: &BTreeSet<u32>,
+) -> (BTreeMap<u32, u32>, BTreeMap<u32, String>) {
+    let mut to: BTreeMap<u32, u32> = BTreeMap::new();
+    let mut renamed = BTreeMap::new();
+    let olds: BTreeSet<u32> = own.iter().map(|x| x.name).filter(|x| *x != 0).collect();
+    for h in olds {
+        let mut text = format!("{name}_{h:08x}");
+        let mut key = h32(&text);
+        let mut i = 2;
+        while used.contains(&key) || key == 0 || to.values().any(|v| *v == key) {
+            text = format!("{name}_{h:08x}_{i}");
+            key = h32(&text);
+            i += 1;
+        }
+        to.insert(h, key);
+        renamed.insert(h, text);
+    }
+    (to, renamed)
+}
+
+/// What the records' names become: the new names by the old, the car files the car's record
+/// loads (the donor's by the car's), whose handling row they name, and the names.
+struct Renames {
+    to: BTreeMap<u32, u32>,
+    loads: BTreeMap<u32, u32>,
+    handling: HandlingRow,
+    names: Names,
+}
+
+/// The car's record lists the files the game loads with it: they have to be the new car's.
+fn loads(car: Renaming<'_>) -> BTreeMap<u32, u32> {
+    let Renaming { donor, name } = car;
+    LOADED
+        .iter()
+        .map(|k| (h32(&format!("{donor}/{k}")), h32(&format!("{name}/{k}"))))
+        .collect()
+}
+
+/// How far the renaming has gone: the places seen (a hash's, or not, a text's), the car files
+/// found loaded, how many names changed.
+#[derive(Default)]
+struct Rewrite {
+    seen: BTreeSet<(bool, usize)>,
+    loaded: BTreeSet<u32>,
+    changed: usize,
+}
+
+/// The names of record `x` of `v` renamed in `d`: its own, the files the car loads, the donor's
+/// handling with [`HandlingRow::Own`], and the donor's 64-bit name.
+fn rename_hashes(
+    v: &Reg<'_>,
+    data: &mut [u8],
+    x: Rec,
+    renames: &Renames,
+    rewrite: &mut Rewrite,
+) -> Result<(), Error> {
+    let names = renames.names;
+    for (o, n) in v.hashes(x.ty, x.at)? {
+        if !rewrite.seen.insert((true, o)) {
+            continue;
+        }
+        if n == W32 {
+            let was = u32_at(data, o)?;
+            if let Some(k) = renames.to.get(&was) {
+                put32(data, o, *k)?;
+                rewrite.changed += 1;
+            } else if let (true, Some(k)) = (x.ty == CAR, renames.loads.get(&was)) {
+                put32(data, o, *k)?;
+                rewrite.loaded.insert(was);
+                rewrite.changed += 1;
+            } else if renames.handling == HandlingRow::Own && was == names.donor32 {
+                put32(data, o, names.name32)?;
+                rewrite.changed += 1;
+            }
+        } else if u64_at(data, o)? == names.donor64 {
+            put64(data, o, names.name64)?;
+            rewrite.changed += 1;
+        }
+    }
+    Ok(())
+}
+
+/// The texts of the car's record `x` of `v` that are the donor's name, the car's name in `d`.
+fn rename_texts(
+    v: &Reg<'_>,
+    data: &mut [u8],
+    x: Rec,
+    car: Renaming<'_>,
+    rewrite: &mut Rewrite,
+) -> Result<(), Error> {
+    let Renaming { donor, name } = car;
+    for p in v.ptrs(x.ty)? {
+        if p.k != TEXT {
+            continue;
+        }
+        let (c, _, at) = v.target(x.at + p.at, p.k)?;
+        if c == 0 || !rewrite.seen.insert((false, at)) {
+            continue;
+        }
+        let len = text_len(data, at)? - 1;
+        if !data[at..at + len].eq_ignore_ascii_case(donor.as_bytes()) {
+            continue;
+        }
+        if name.len() > len {
+            return Err(Error::NameTooLong);
+        }
+        data[at..at + len].fill(0);
+        data[at..at + name.len()].copy_from_slice(name.as_bytes());
+        rewrite.changed += 1;
+    }
+    Ok(())
+}
+
+/// 4. Nothing of ours has a name the game has; the rest is still the game's own. The register
+/// piece of `own` (records of `v`, renamed in `d`), how many records are ours and shared.
+fn own_piece(
+    v: &Reg<'_>,
+    own: &BTreeSet<Rec>,
+    d: &[u8],
+    known: &Known<'_, '_>,
+) -> Result<(Fragment, usize, usize), Error> {
+    let after = Reg::new(d)?;
+    let mut piece = Piece::new(&after);
+    let (mut mine, mut shared) = (0, 0);
+    for (was, x) in v.recs.iter().zip(&after.recs) {
+        let there = known.index.get(&(x.ty, x.name));
+        if own.contains(was) {
+            if there.is_some() && x.ty != CAR {
+                return Err(Error::GameName);
+            }
+            piece.add(*x)?;
+            mine += 1;
+        } else {
+            match there {
+                Some(s) if after.same(*x, known.stock, *s)? => shared += 1,
+                _ => {
+                    return Err(Error::SharedChanged);
+                }
+            }
+        }
+    }
+    Ok((piece.fragment(), mine, shared))
+}
+
 impl Identity {
     /// `info` (the donor's `vehicleinfo`) under the new car's name, checked against the game's
     /// merged register `stock`.
@@ -894,10 +1140,6 @@ impl Identity {
     ///
     /// # Errors
     /// The files are not as expected, or the donor or the name can't be used.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one pass of LCK Car Maker's, kept in its order"
-    )]
     pub fn new(
         info: &[u8],
         stock: &Reg<'_>,
@@ -906,181 +1148,55 @@ impl Identity {
     ) -> Result<Self, Error> {
         let Renaming { donor, name } = car;
         let v = Reg::new(info)?;
-        let mut d = info.to_vec();
-        let (dj, nj) = (h32(donor), h32(name));
-        let (d64, n64) = (h64(donor), h64(name));
-        let mut index = BTreeMap::new();
-        let mut used = BTreeSet::new();
-        for x in &stock.recs {
-            index.insert((x.ty, x.name), *x);
-            used.insert(x.name);
-        }
-        let word = |d: &[u8], o: usize, n: usize| -> Result<u64, Error> {
-            if n == W32 {
-                Ok(u64::from(u32_at(d, o)?))
-            } else {
-                Ok(u64_at(d, o)?)
-            }
+        let names = Names {
+            donor32: h32(donor),
+            name32: h32(name),
+            donor64: h64(donor),
+            name64: h64(name),
         };
-        // 1. records that differ from the game's, the car itself, and all that name the car
-        let mut own: BTreeSet<Rec> = BTreeSet::new();
-        for x in &v.recs {
-            if x.ty == CAR {
-                own.insert(*x);
-                continue;
-            }
-            match index.get(&(x.ty, x.name)) {
-                Some(s) if v.same(*x, stock, *s)? => {}
-                _ => {
-                    own.insert(*x);
-                    continue;
-                }
-            }
-            for (o, n) in v.hashes(x.ty, x.at)? {
-                let w = word(&d, o, n)?;
-                if (n == W32 && w == u64::from(dj)) || (n == W64 && w == d64) {
-                    own.insert(*x);
-                    break;
-                }
-            }
-        }
+        let known = Known::new(stock);
+        let mut own = differing(&v, info, &known, names)?;
         if !own.iter().any(|x| x.ty == CAR) {
             return Err(Error::NoCar);
         }
-        // 2. and what refers to one of those by name
-        loop {
-            let names: BTreeSet<u32> = own.iter().map(|x| x.name).filter(|x| *x != 0).collect();
-            let mut more = false;
-            for x in &v.recs {
-                if own.contains(x) {
-                    continue;
-                }
-                let name_at = v.name_at(x.ty).map(|a| x.at + a);
-                let mut hit = false;
-                for (o, n) in v.hashes(x.ty, x.at)? {
-                    if n == W32 && Some(o) != name_at && names.contains(&u32_at(&d, o)?) {
-                        hit = true;
-                    }
-                }
-                if hit {
-                    own.insert(*x);
-                    more = true;
-                }
-            }
-            if !more {
-                break;
-            }
-        }
-        // 3. each of them gets a name no other car has; the donor's 32-bit name stays (it points
-        // at the donor's handling), unless the car has a handling row of its own
-        if own.iter().any(|x| x.name == dj) {
+        referrers(&v, info, &mut own)?;
+        // the donor's 32-bit name stays (it points at the donor's handling), unless the car has
+        // a handling row of its own
+        if own.iter().any(|x| x.name == names.donor32) {
             return Err(Error::DonorNamed);
         }
-        if used.contains(&nj) {
+        if known.used.contains(&names.name32) {
             return Err(Error::NameUsed(name.to_owned()));
         }
-        let mut to: BTreeMap<u32, u32> = BTreeMap::new();
-        let mut renamed = BTreeMap::new();
-        let olds: BTreeSet<u32> = own.iter().map(|x| x.name).filter(|x| *x != 0).collect();
-        for h in olds {
-            let mut t = format!("{name}_{h:08x}");
-            let mut k = h32(&t);
-            let mut i = 2;
-            while used.contains(&k) || k == 0 || to.values().any(|v| *v == k) {
-                t = format!("{name}_{h:08x}_{i}");
-                k = h32(&t);
-                i += 1;
-            }
-            to.insert(h, k);
-            renamed.insert(h, t);
-        }
-        // the car's record lists the files the game loads with it: they have to be the new car's
-        let loads: BTreeMap<u32, u32> = LOADED
-            .iter()
-            .map(|k| (h32(&format!("{donor}/{k}")), h32(&format!("{name}/{k}"))))
-            .collect();
-        let mut loaded = BTreeSet::new();
-        let mut seen = BTreeSet::new();
-        let mut changed = 0;
+        let (to, renamed) = new_names(&own, name, &known.used);
+        let renames = Renames {
+            to,
+            loads: loads(car),
+            handling,
+            names,
+        };
+        let mut d = info.to_vec();
+        let mut rewrite = Rewrite::default();
         for x in &v.recs {
             if !own.contains(x) {
                 continue;
             }
-            for (o, n) in v.hashes(x.ty, x.at)? {
-                if !seen.insert((true, o)) {
-                    continue;
-                }
-                if n == W32 {
-                    let was = u32_at(&d, o)?;
-                    if let Some(k) = to.get(&was) {
-                        put32(&mut d, o, *k)?;
-                        changed += 1;
-                    } else if let (true, Some(k)) = (x.ty == CAR, loads.get(&was)) {
-                        put32(&mut d, o, *k)?;
-                        loaded.insert(was);
-                        changed += 1;
-                    } else if handling == HandlingRow::Own && was == dj {
-                        put32(&mut d, o, nj)?;
-                        changed += 1;
-                    }
-                } else if u64_at(&d, o)? == d64 {
-                    put64(&mut d, o, n64)?;
-                    changed += 1;
-                }
-            }
+            rename_hashes(&v, &mut d, *x, &renames, &mut rewrite)?;
             if x.ty == CAR {
-                for p in v.ptrs(x.ty)? {
-                    if p.k != TEXT {
-                        continue;
-                    }
-                    let (c, _, at) = v.target(x.at + p.at, p.k)?;
-                    if c == 0 || !seen.insert((false, at)) {
-                        continue;
-                    }
-                    let len = text_len(&d, at)? - 1;
-                    if !d[at..at + len].eq_ignore_ascii_case(donor.as_bytes()) {
-                        continue;
-                    }
-                    if name.len() > len {
-                        return Err(Error::NameTooLong);
-                    }
-                    d[at..at + len].fill(0);
-                    d[at..at + name.len()].copy_from_slice(name.as_bytes());
-                    changed += 1;
-                }
+                rename_texts(&v, &mut d, *x, car, &mut rewrite)?;
             }
         }
         for k in ["vehicleinfostr", "hullinfo", "handlinginfo"] {
-            if !loaded.contains(&h32(&format!("{donor}/{k}"))) {
+            if !rewrite.loaded.contains(&h32(&format!("{donor}/{k}"))) {
                 return Err(Error::NotLoaded(k));
             }
         }
-        // 4. nothing of ours has a name the game has; the rest is still the game's own
-        let after = Reg::new(d.as_slice())?;
-        let mut piece = Piece::new(&after);
-        let (mut mine, mut shared) = (0, 0);
-        for (was, x) in v.recs.iter().zip(&after.recs) {
-            let there = index.get(&(x.ty, x.name));
-            if own.contains(was) {
-                if there.is_some() && x.ty != CAR {
-                    return Err(Error::GameName);
-                }
-                piece.add(*x)?;
-                mine += 1;
-            } else {
-                match there {
-                    Some(s) if after.same(*x, stock, *s)? => shared += 1,
-                    _ => {
-                        return Err(Error::SharedChanged);
-                    }
-                }
-            }
-        }
+        let (register, mine, shared) = own_piece(&v, &own, &d, &known)?;
         Ok(Self {
-            register: piece.fragment(),
+            register,
             info: d,
             renamed,
-            counts: (mine, shared, changed),
+            counts: (mine, shared, rewrite.changed),
         })
     }
 }

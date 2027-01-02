@@ -604,22 +604,9 @@ fn place_at(z: &mut Vec<u8>, data: &[u8], align: usize, big: bool) -> usize {
     a
 }
 
-/// Lays out a register with blocks added as the game's (s21build `unify`).
-///
-/// `out`: a stock register of `size` bytes, blocks added behind it and the whole block table last.
-/// Lays it out as the game's: added blocks in the stock blocks of their type, the table in its
-/// place, the closing tables after. `extra`: more places of references to added blocks; `whole`:
-/// types whose added block replaces the stock one.
-///
-/// # Errors
-/// `out` is not laid out as the builder expects.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one port of one function, step by step as s21build's"
-)]
-pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u8>> {
-    let r = rows(out)?;
-    let s = schemas(out)?;
+/// The offset of each block of `r`, and how many are the stock register's (the first, before
+/// `size`): the added blocks are all behind them.
+fn stock_blocks(out: &[u8], r: &[Row], size: usize) -> R<(Vec<usize>, usize)> {
     check(
         ptr(out, BLOCKS_AT)? >= size && size.is_multiple_of(ALIGN),
         "not a register with blocks added",
@@ -631,13 +618,12 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
             && r[..nb].iter().zip(&starts).all(|(x, &a)| a + x.1 <= size),
         "blocks out of order",
     )?;
-    let mut l = refs(out, &r, &s, nb)?;
-    l.extend(extra.iter().copied());
-    let Blocks {
-        content,
-        types,
-        place,
-    } = blocks(out, &r, &s, nb, whole)?;
+    Ok((starts, nb))
+}
+
+/// The header's pointers at the closing tables of the stock register of `size` bytes, and where
+/// the first of those tables starts.
+fn closing_heads(out: &[u8], size: usize) -> R<(Vec<usize>, usize)> {
     let heads: Vec<usize> = [SCHEMAS_AT, ENUMS_AT, THIRD_AT]
         .into_iter()
         .filter(|&o| {
@@ -651,14 +637,144 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
         .into_iter()
         .min()
         .ok_or(Error::Register("no closing tables"))?;
+    Ok((heads, cut))
+}
+
+/// The first `nb` blocks of `r` that are not empty, as places, in order.
+fn covered_blocks(r: &[Row], starts: &[usize], nb: usize) -> Vec<Placed> {
     let mut covered: Vec<Placed> = r[..nb]
         .iter()
-        .zip(&starts)
+        .zip(starts)
         .enumerate()
         .filter(|(_, (x, _))| x.1 > 0)
         .map(|(j, (x, &a))| (a, a + x.1, Item::Block(j)))
         .collect();
     covered.sort_unstable();
+    covered
+}
+
+/// The register being laid out, and where each block, the block table and the root head (when
+/// it was in a hole) went.
+struct Laid {
+    z: Vec<u8>,
+    pos: BTreeMap<usize, usize>,
+    tab: usize,
+    root: Option<usize>,
+}
+
+/// The header of `out`, then its `items` in order, then the blocks no item placed; not across a
+/// page when `big` (see [`place_at`]).
+fn lay_out(out: &[u8], items: &[Placed], blocks: &Blocks, big: bool) -> R<Laid> {
+    let mut z: Vec<u8> = span(out, 0..HEADER)?.to_vec();
+    let mut pos: BTreeMap<usize, usize> = BTreeMap::new();
+    let (mut tab, mut root) = (None, None);
+    for &(a, b, w) in items {
+        match w {
+            Item::Block(j) => {
+                let align = if a.is_multiple_of(ALIGN) {
+                    ALIGN
+                } else {
+                    HALF_ALIGN
+                };
+                pos.insert(j, place_at(&mut z, &blocks.content[j], align, big));
+            }
+            Item::Table => {
+                let table = vec![0u8; ROW * blocks.types.len()];
+                tab = Some(place_at(&mut z, &table, ALIGN, big));
+            }
+            Item::Meta => root = Some(place_at(&mut z, span(out, a..b)?, ALIGN, big)),
+        }
+    }
+    for (j, c) in blocks.content.iter().enumerate() {
+        pos.entry(j)
+            .or_insert_with(|| place_at(&mut z, c, ALIGN, big));
+    }
+    let tab = tab.ok_or(Error::Register("no block table found"))?;
+    Ok(Laid { z, pos, tab, root })
+}
+
+/// Where the root head went: its own place, or in the block of `covered` that held it at `head`
+/// (blocks starting at `starts`).
+fn root_at(laid: &Laid, covered: &[Placed], head: usize, starts: &[usize]) -> R<usize> {
+    if let Some(root) = laid.root {
+        return Ok(root);
+    }
+    let &(_, _, w) = covered
+        .iter()
+        .find(|&&(a, b, _)| a <= head && head < b)
+        .ok_or(Error::Register("no root head"))?;
+    let Item::Block(j) = w else {
+        return Err(Error::Register("no root head"));
+    };
+    Ok(laid.pos[&j] + head - starts[j])
+}
+
+/// The new block table: each block's type, size and address.
+fn write_table(laid: &mut Laid, blocks: &Blocks) -> R<()> {
+    for (j, t) in blocks.types.iter().enumerate() {
+        let row = laid.tab + ROW * j;
+        put32(&mut laid.z, row, *t)?;
+        let n = u32_of(blocks.content[j].len())?;
+        put32(&mut laid.z, row + ROW_SIZE, n)?;
+        let at = address(laid.pos[&j])?;
+        put64(&mut laid.z, row + ROW_ADDRESS, at)?;
+    }
+    Ok(())
+}
+
+/// The references at the offsets `l` of `out` (in its blocks `stock`: rows and starts) set where
+/// their blocks and the added blocks they point at went (`place`).
+fn move_refs(
+    out: &[u8],
+    laid: &mut Laid,
+    stock: (&[Row], &[usize]),
+    l: &BTreeSet<usize>,
+    place: &BTreeMap<usize, (usize, usize)>,
+) -> R<()> {
+    let (r, starts) = stock;
+    for &o in l {
+        let i = r
+            .iter()
+            .zip(starts)
+            .position(|(x, &a)| a <= o && o < a + x.1)
+            .ok_or(Error::Register("a reference outside the blocks"))?;
+        let (j, base) = place.get(&i).copied().unwrap_or((i, 0));
+        let v = u64_at(out, o)?;
+        let (to, at) = split_ref(v)?;
+        let &(jj, off) = place
+            .get(&to)
+            .ok_or(Error::Register("a reference to a block not added"))?;
+        put64(
+            &mut laid.z,
+            laid.pos[&j] + base + o - starts[i],
+            Ref {
+                block: jj,
+                at: at + off,
+            }
+            .value()?,
+        )?;
+    }
+    Ok(())
+}
+
+/// Lays out a register with blocks added as the game's (s21build `unify`).
+///
+/// `out`: a stock register of `size` bytes, blocks added behind it and the whole block table last.
+/// Lays it out as the game's: added blocks in the stock blocks of their type, the table in its
+/// place, the closing tables after. `extra`: more places of references to added blocks; `whole`:
+/// types whose added block replaces the stock one.
+///
+/// # Errors
+/// `out` is not laid out as the builder expects.
+pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u8>> {
+    let r = rows(out)?;
+    let s = schemas(out)?;
+    let (starts, nb) = stock_blocks(out, &r, size)?;
+    let mut l = refs(out, &r, &s, nb)?;
+    l.extend(extra.iter().copied());
+    let blocks = blocks(out, &r, &s, nb, whole)?;
+    let (heads, cut) = closing_heads(out, size)?;
+    let covered = covered_blocks(&r, &starts, nb);
     let m = ptr(out, ROOT_HEAD_AT)?;
     let (found, _) = holes(out, &r, nb, &covered, Marks { cut, head: m })?;
     let mut items = covered.clone();
@@ -670,81 +786,19 @@ pub fn unify(out: &[u8], size: usize, extra: &[usize], whole: &[u32]) -> R<Vec<u
             "the root head outside the blocks",
         )?;
     }
-    let mut z: Vec<u8> = span(out, 0..HEADER)?.to_vec();
-    let mut pos: BTreeMap<usize, usize> = BTreeMap::new();
-    let (mut tab, mut root) = (None, None);
-    let big = !size.is_multiple_of(PAGE);
-    for &(a, b, w) in &items {
-        match w {
-            Item::Block(j) => {
-                let align = if a.is_multiple_of(ALIGN) {
-                    ALIGN
-                } else {
-                    HALF_ALIGN
-                };
-                pos.insert(j, place_at(&mut z, &content[j], align, big));
-            }
-            Item::Table => {
-                tab = Some(place_at(&mut z, &vec![0u8; ROW * types.len()], ALIGN, big));
-            }
-            Item::Meta => root = Some(place_at(&mut z, span(out, a..b)?, ALIGN, big)),
-        }
-    }
-    for (j, c) in content.iter().enumerate() {
-        pos.entry(j)
-            .or_insert_with(|| place_at(&mut z, c, ALIGN, big));
-    }
-    let tab = tab.ok_or(Error::Register("no block table found"))?;
-    let root = if let Some(root) = root {
-        root
-    } else {
-        let &(_, _, w) = covered
-            .iter()
-            .find(|&&(a, b, _)| a <= m && m < b)
-            .ok_or(Error::Register("no root head"))?;
-        let Item::Block(j) = w else {
-            return Err(Error::Register("no root head"));
-        };
-        pos[&j] + m - starts[j]
-    };
-    for (j, t) in types.iter().enumerate() {
-        put32(&mut z, tab + ROW * j, *t)?;
-        let n = u32_of(content[j].len())?;
-        put32(&mut z, tab + ROW * j + ROW_SIZE, n)?;
-        let at = address(pos[&j])?;
-        put64(&mut z, tab + ROW * j + ROW_ADDRESS, at)?;
-    }
-    for &o in &l {
-        let i = r
-            .iter()
-            .zip(&starts)
-            .position(|(x, &a)| a <= o && o < a + x.1)
-            .ok_or(Error::Register("a reference outside the blocks"))?;
-        let (j, base) = place.get(&i).copied().unwrap_or((i, 0));
-        let v = u64_at(out, o)?;
-        let (to, at) = split_ref(v)?;
-        let &(jj, off) = place
-            .get(&to)
-            .ok_or(Error::Register("a reference to a block not added"))?;
-        put64(
-            &mut z,
-            pos[&j] + base + o - starts[i],
-            Ref {
-                block: jj,
-                at: at + off,
-            }
-            .value()?,
-        )?;
-    }
+    let mut laid = lay_out(out, &items, &blocks, !size.is_multiple_of(PAGE))?;
+    let root = root_at(&laid, &covered, m, &starts)?;
+    write_table(&mut laid, &blocks)?;
+    move_refs(out, &mut laid, (&r, &starts), &l, &blocks.place)?;
     let ends = Closing {
         size,
         cut,
         heads: &heads,
-        tab,
+        tab: laid.tab,
         root,
-        blocks: types.len(),
+        blocks: blocks.types.len(),
     };
-    close(out, z, &ends)
+    close(out, laid.z, &ends)
 }
 
 /// Where the closing tables go: the stock register's `size` and `cut`, the `heads` pointing at

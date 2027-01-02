@@ -94,20 +94,15 @@ fn array(r: &mut [u8], at: usize, (pool, offset, n): (usize, usize, u32)) {
     put64(r, at + 8, reference(Pooled { pool, offset }).unwrap()).unwrap();
 }
 
-/// A table with one donor `donor1`: appearance A1 (the body part, its roof, a plate) and A2 (the
-/// roof alone), preset B1 choosing the body, roof and plate, preset B2 only the roof; its body
-/// part holds its body visual and an aerial.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation,
-    reason = "one small made-up table, laid out step by step"
-)]
-fn table(tail: usize) -> Vec<u8> {
-    const KEYS: usize = 3;
-    const WEIGHTS: usize = 10;
-    const CHOICES: usize = 11;
-    let id = name_hash("donor1");
-    // key lists: the model's four keys, group parts, A1, A2, the body part's, the roof part's
+/// The pools of the made-up table, by number: 1 refs, 2 strings, 3 keys, 4 appearances,
+/// 5 presets, 6 group, 7 model, 8 visuals, 9 parts, 10 weights, 11 choices.
+const KEYS: usize = 3;
+const WEIGHTS: usize = 10;
+const CHOICES: usize = 11;
+
+/// The key lists: the model's four keys, group parts, A1, A2, the body part's, the roof part's;
+/// their bytes, and where each starts and how long it is.
+fn key_lists() -> (Vec<u8>, Vec<(usize, u32)>) {
     let lists: [&[u32]; 6] = [
         &[
             joaat("donor1/vehicleinfostr"),
@@ -124,12 +119,16 @@ fn table(tail: usize) -> Vec<u8> {
     let mut keys = Vec::new();
     let mut at = Vec::new();
     for l in lists {
-        at.push((keys.len(), l.len() as u32));
+        at.push((keys.len(), u32::try_from(l.len()).unwrap()));
         for k in l {
             keys.extend(k.to_le_bytes());
         }
     }
-    let list = |i: usize| (KEYS, at[i].0, at[i].1);
+    (keys, at)
+}
+
+/// Appearances A1 (the body part, its roof, a plate) and A2 (the roof alone).
+fn appearances(list: impl Fn(usize) -> (usize, usize, u32)) -> Vec<u8> {
     let mut app = Vec::new();
     for (k, parts) in [(A1, 2), (A2, 3)] {
         let mut r = row(144);
@@ -139,7 +138,11 @@ fn table(tail: usize) -> Vec<u8> {
         array(&mut r, 32, list(parts));
         app.extend(r);
     }
-    // weighted parts, then choices: body, roof (or nothing), plate
+    app
+}
+
+/// Weighted parts, then choices: body, roof (or nothing), plate.
+fn weights_and_choices() -> (Vec<u8>, Vec<u8>) {
     let mut weights = Vec::new();
     for k in [P_BODY, P_ROOF, joaat("null"), PLATE] {
         weights.extend(k.to_le_bytes());
@@ -152,6 +155,11 @@ fn table(tail: usize) -> Vec<u8> {
         array(&mut r, 8, (WEIGHTS, offset, n));
         choices.extend(r);
     }
+    (weights, choices)
+}
+
+/// Preset B1 choosing the body, roof and plate, preset B2 only the roof.
+fn presets(id: u64) -> Vec<u8> {
     let mut pre = Vec::new();
     for (k, parent, (offset, n)) in [(B1, 0, (0, 3)), (B2, B1, (64, 1))] {
         let mut r = row(240);
@@ -163,10 +171,11 @@ fn table(tail: usize) -> Vec<u8> {
         put32(&mut r, 124, parent).unwrap();
         pre.extend(r);
     }
-    let mut grp = row(208);
-    put32(&mut grp, 8, F1).unwrap();
-    put64(&mut grp, 24, id).unwrap();
-    array(&mut grp, 40, list(1));
+    pre
+}
+
+/// The donor's model: its name, its keys and handling.
+fn model() -> Vec<u8> {
     let mut model = row(1152);
     put64(
         &mut model,
@@ -177,6 +186,11 @@ fn table(tail: usize) -> Vec<u8> {
     array(&mut model, 64, (KEYS, 0, 3));
     array(&mut model, 128, (KEYS, 12, 1));
     put32(&mut model, 172, joaat("donor1")).unwrap();
+    model
+}
+
+/// The body visual, an aerial and the roof; the body part (visual and aerial) and the roof part.
+fn visuals_and_parts(list: impl Fn(usize) -> (usize, usize, u32)) -> (Vec<u8>, Vec<u8>) {
     let mut visuals = Vec::new();
     for (k, name) in [
         (V_BODY, "donor1"),
@@ -196,6 +210,11 @@ fn table(tail: usize) -> Vec<u8> {
         array(&mut r, 32, list(l));
         parts.extend(r);
     }
+    (visuals, parts)
+}
+
+/// The root vector's references: every row of pools 4 to 9.
+fn root_refs() -> Vec<u8> {
     let mut refs = Vec::new();
     for (pool, n, stride) in [
         (4, 2, 144),
@@ -216,22 +235,37 @@ fn table(tail: usize) -> Vec<u8> {
             );
         }
     }
-    let nrefs = (refs.len() / 8) as u32;
-    // pools 1 refs, 2 strings, 3 keys, 4 app, 5 pre, 6 grp, 7 model, 8 visuals, 9 parts,
-    // 10 weights, 11 choices
-    let pools: Vec<(u32, Vec<u8>)> = vec![
-        (POOL_REFS, refs),
+    refs
+}
+
+/// The made-up table's pools, in the order `KEYS` numbers them.
+fn pools() -> Vec<(u32, Vec<u8>)> {
+    let id = name_hash("donor1");
+    let (keys, at) = key_lists();
+    let list = |i: usize| (KEYS, at[i].0, at[i].1);
+    let (weights, choices) = weights_and_choices();
+    let mut grp = row(208);
+    put32(&mut grp, 8, F1).unwrap();
+    put64(&mut grp, 24, id).unwrap();
+    array(&mut grp, 40, list(1));
+    let (visuals, parts) = visuals_and_parts(list);
+    vec![
+        (POOL_REFS, root_refs()),
         (POOL_STRINGS, b"donor1\0".to_vec()),
         (POOL_HASHES, keys),
-        (APPEARANCE.tag, app),
-        (PRESET.tag, pre),
+        (APPEARANCE.tag, appearances(list)),
+        (PRESET.tag, presets(id)),
         (GROUP.tag, grp),
-        (MODEL.tag, model),
+        (MODEL.tag, model()),
         (VISUAL.tag, visuals),
         (PART.tag, parts),
         (WEIGHT.tag, weights),
         (CHOICE.tag, choices),
-    ];
+    ]
+}
+
+/// The root row: the vector of `nrefs` references in pool 1.
+fn root(nrefs: u32) -> Vec<u8> {
     let mut root = row(184);
     put32(&mut root, 40, nrefs).unwrap();
     put32(&mut root, 44, nrefs).unwrap();
@@ -241,10 +275,13 @@ fn table(tail: usize) -> Vec<u8> {
         reference(Pooled { pool: 1, offset: 0 }).unwrap(),
     )
     .unwrap();
-    let mut b = vec![0u8; 0x80];
-    b[16..20].copy_from_slice(b"0DRP");
+    root
+}
+
+/// `pools` and the root row laid out after the header, then the directory; where it starts.
+fn directory(b: &mut Vec<u8>, pools: &[(u32, Vec<u8>)], root: &[u8]) -> usize {
     let mut dir_entries = Vec::new();
-    for (tag, data) in &pools {
+    for (tag, data) in pools {
         b.resize(align16(b.len()), 0);
         dir_entries.push((*tag, data.len(), b.len()));
         b.extend(data);
@@ -253,15 +290,19 @@ fn table(tail: usize) -> Vec<u8> {
     let dir = b.len();
     b.resize(dir + 16 * (pools.len() + 1), 0);
     let root_at = b.len();
-    b.extend(&root);
+    b.extend(root);
     dir_entries.push((ROOT_TAG, root.len(), root_at));
     for (i, (tag, n, at)) in dir_entries.iter().enumerate() {
-        put32(&mut b, dir + 16 * i, *tag).unwrap();
-        put32(&mut b, dir + 16 * i + 4, *n as u32).unwrap();
-        put64(&mut b, dir + 16 * i + 8, pointer(*at).unwrap()).unwrap();
+        put32(b, dir + 16 * i, *tag).unwrap();
+        put32(b, dir + 16 * i + 4, u32::try_from(*n).unwrap()).unwrap();
+        put64(b, dir + 16 * i + 8, pointer(*at).unwrap()).unwrap();
     }
+    dir
+}
+
+/// The schema of `types` appended; where it starts.
+fn schema(b: &mut Vec<u8>, types: &[Ty]) -> usize {
     b.resize(align16(b.len()), 0);
-    let types = types();
     let schema = b.len();
     b.resize(schema + 32 * types.len(), 0);
     for (j, (tag, size, fields)) in types.iter().enumerate() {
@@ -272,29 +313,39 @@ fn table(tail: usize) -> Vec<u8> {
             }
         }
         let r = schema + 32 * j;
-        put32(&mut b, r, *tag).unwrap();
-        put64(&mut b, r + 16, pointer(at).unwrap()).unwrap();
-        put32(&mut b, r + 24, *size).unwrap();
-        b[r + 30..r + 32].copy_from_slice(&(fields.len() as u16).to_le_bytes());
+        put32(b, r, *tag).unwrap();
+        put64(b, r + 16, pointer(at).unwrap()).unwrap();
+        put32(b, r + 24, *size).unwrap();
+        b[r + 30..r + 32].copy_from_slice(&u16::try_from(fields.len()).unwrap().to_le_bytes());
     }
+    schema
+}
+
+/// A table with one donor `donor1`: appearance A1 (the body part, its roof, a plate) and A2 (the
+/// roof alone), preset B1 choosing the body, roof and plate, preset B2 only the roof; its body
+/// part holds its body visual and an aerial.
+fn table(tail: usize) -> Vec<u8> {
+    let pools = pools();
+    let nrefs = u32::try_from(pools[0].1.len() / 8).unwrap();
+    let mut b = vec![0u8; 0x80];
+    b[16..20].copy_from_slice(b"0DRP");
+    let dir = directory(&mut b, &pools, &root(nrefs));
+    let types = types();
+    let schema = schema(&mut b, &types);
     b.resize(align16(b.len()), 0);
     let enums = b.len();
     b.resize(enums + 24, 0);
-    put32(
-        &mut b,
-        32,
-        reference(Pooled {
-            pool: pools.len() + 1,
-            offset: 0,
-        })
-        .unwrap() as u32,
-    )
+    let strings = reference(Pooled {
+        pool: pools.len() + 1,
+        offset: 0,
+    })
     .unwrap();
+    put32(&mut b, 32, u32::try_from(strings).unwrap()).unwrap();
     put64(&mut b, 40, pointer(schema).unwrap()).unwrap();
     put64(&mut b, 48, pointer(enums).unwrap()).unwrap();
     put64(&mut b, 56, pointer(dir).unwrap()).unwrap();
-    b[72..74].copy_from_slice(&(types.len() as u16).to_le_bytes());
-    b[76..78].copy_from_slice(&((pools.len() + 1) as u16).to_le_bytes());
+    b[72..74].copy_from_slice(&u16::try_from(types.len()).unwrap().to_le_bytes());
+    b[76..78].copy_from_slice(&u16::try_from(pools.len() + 1).unwrap().to_le_bytes());
     b.push(1);
     b.resize(align16(b.len()) + tail, 0);
     b

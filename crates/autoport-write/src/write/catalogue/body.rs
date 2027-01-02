@@ -15,7 +15,7 @@ use super::vehicles::Vehicle;
 use super::words::{Pooled, put32, put64, reference, u32_at, u64_at, usize_at};
 use super::{
     APPEARANCE, ARRAY_COUNT, ARRAY_REF, AddOn, Error, GROUP, KEY, Kind, POOL_HASHES, PRESET,
-    PRESET_PARENT, R, Spec, Table, U32,
+    PRESET_PARENT, R, Row, Spec, Table, U32,
 };
 use crate::hash::{joaat_exact, name_hash};
 use crate::ir::catalogue::{Body, Induction};
@@ -315,6 +315,13 @@ struct Swap {
     new: u32,
 }
 
+impl Swap {
+    /// `key`, or the one that takes its place.
+    const fn apply(self, key: u32) -> u32 {
+        if key == self.old { self.new } else { key }
+    }
+}
+
 /// `keys` with `swap` done where `swap.old` is, once, and those of `remove`, all there, left out.
 fn swapped(keys: &[u32], swap: Swap, remove: &BTreeSet<u32>) -> R<Vec<u32>> {
     if keys.iter().filter(|&&k| k == swap.old).count() != 1 {
@@ -323,7 +330,7 @@ fn swapped(keys: &[u32], swap: Swap, remove: &BTreeSet<u32>) -> R<Vec<u32>> {
     let kept: Vec<u32> = keys
         .iter()
         .filter(|k| !remove.contains(*k))
-        .map(|&k| if k == swap.old { swap.new } else { k })
+        .map(|&k| swap.apply(k))
         .collect();
     if keys.len() - kept.len() != remove.len() {
         return Err(Error::OwnBody("an attachment that is not on the body part"));
@@ -376,107 +383,137 @@ fn put_keys(
     Ok(())
 }
 
-/// The own body of `from.add` over its donor's rows: the body visual and part cloned, the group's
-/// parts, the one appearance and the presets that choose the body.
-#[expect(
-    clippy::too_many_lines,
-    reason = "Vehicle Forge's one `own_body` pass, step by step"
-)]
-pub(super) fn own(
-    t: &Table<'_>,
-    to: (&Pools, usize),
-    from: Inputs<'_>,
-    adds: &mut Additions,
-) -> R<Owned> {
-    let (pools, hashes) = to;
-    let Inputs {
-        add,
-        body,
-        donor: rows,
-        ids,
-        reserved,
-    } = from;
-    let (name, donor) = (add.name.as_str(), add.donor.as_str());
-    let null = joaat_exact(NULL);
-    let visuals = t.rows(&VISUAL)?;
-    let visual_of = |model: u64| -> R<Vec<u32>> {
-        let mut out = Vec::new();
-        for (_, _, row) in &visuals {
-            if u64_at(row, VISUAL_MODEL)? == model {
-                out.push(u32_at(row, KEY)?);
-            }
+/// The keys of the body visuals that draw `model` (a 64-bit name hash).
+fn visuals_of(visuals: &[Row<'_>], model: u64) -> R<Vec<u32>> {
+    let mut out = Vec::new();
+    for (_, _, row) in visuals {
+        if u64_at(row, VISUAL_MODEL)? == model {
+            out.push(u32_at(row, KEY)?);
         }
-        Ok(out)
+    }
+    Ok(out)
+}
+
+/// The one row of `rows`, or `what` is wrong.
+fn only<'a>(rows: &[&'a [u8]], what: &'static str) -> R<&'a [u8]> {
+    let [row] = rows else {
+        return Err(Error::OwnBody(what));
     };
+    Ok(*row)
+}
+
+/// The donor's one body visual row: the visual that draws the donor's model.
+fn body_visual<'a>(visuals: &[Row<'a>], donor: &str) -> R<&'a [u8]> {
     let body_rows: Vec<&[u8]> = visuals
         .iter()
         .filter(|row| u64_at(row.2, VISUAL_MODEL).is_ok_and(|model| model == name_hash(donor)))
         .map(|row| row.2)
         .collect();
-    let [body_row] = body_rows.as_slice() else {
-        return Err(Error::OwnBody("the donor has not one body visual"));
-    };
-    let visual = u32_at(body_row, KEY)?;
-    let parts = t.rows(&PART)?;
+    only(&body_rows, "the donor has not one body visual")
+}
+
+/// The donor's one body part row: the part made of the body `visual`.
+fn body_part<'a>(t: &Table<'_>, parts: &[Row<'a>], visual: u32) -> R<&'a [u8]> {
     let mut part_rows = Vec::new();
-    for (_, _, row) in &parts {
+    for (_, _, row) in parts {
         if keys(t, row, PART_ELEMENTS)?.contains(&visual) {
             part_rows.push(*row);
         }
     }
-    let [part_row] = part_rows.as_slice() else {
-        return Err(Error::OwnBody("the donor has not one body part"));
-    };
-    let part = u32_at(part_row, KEY)?;
-    let taken: BTreeSet<u32> = reserved.iter().chain(ids.values()).copied().collect();
-    let more = new_keys(t.b, name, &[visual, part], &taken)?;
-    ids.extend(more);
-    let (new_visual, new_part) = (ids[&visual], ids[&part]);
+    only(&part_rows, "the donor has not one body part")
+}
 
-    // the attachments taken off the body part
+/// The attachments `body.omit` takes off the body part: each the donor's visual once.
+fn omitted(visuals: &[Row<'_>], donor: &str, body: &Body) -> R<BTreeSet<u32>> {
     let mut remove = BTreeSet::new();
     for attachment in &body.omit {
-        let found = visual_of(name_hash(&format!("{donor}_{attachment}")))?;
+        let found = visuals_of(visuals, name_hash(&format!("{donor}_{attachment}")))?;
         if found.len() != 1 {
             return Err(Error::OwnBody("an attachment that is not the donor's once"));
         }
         remove.extend(found);
     }
+    Ok(remove)
+}
+
+/// The donor's body visual and part rows, and their keys' swaps to the own body's.
+struct DonorBody<'a> {
+    visual_row: &'a [u8],
+    part_row: &'a [u8],
+    visual: Swap,
+    part: Swap,
+}
+
+/// The donor's body from its visual row: its part, and the new keys of both (kept in `ids`, none
+/// of `reserved`).
+fn donor_body<'a>(
+    t: &Table<'_>,
+    rows: (&'a [u8], &[Row<'a>]),
+    name: &str,
+    known: (&mut BTreeMap<u32, u32>, &BTreeSet<u32>),
+) -> R<DonorBody<'a>> {
+    let (visual_row, parts) = rows;
+    let (ids, reserved) = known;
+    let visual = u32_at(visual_row, KEY)?;
+    let part_row = body_part(t, parts, visual)?;
+    let part = u32_at(part_row, KEY)?;
+    let taken: BTreeSet<u32> = reserved.iter().chain(ids.values()).copied().collect();
+    let more = new_keys(t.b, name, &[visual, part], &taken)?;
+    ids.extend(more);
+    Ok(DonorBody {
+        visual_row,
+        part_row,
+        visual: Swap {
+            old: visual,
+            new: ids[&visual],
+        },
+        part: Swap {
+            old: part,
+            new: ids[&part],
+        },
+    })
+}
+
+/// The own body's visual and part rows added, the part without `remove`: their references.
+fn add_body_rows(
+    t: &Table<'_>,
+    adds: &mut Additions,
+    to: (&Pools, usize),
+    from: (&DonorBody<'_>, &BTreeSet<u32>),
+    name: &str,
+) -> R<Vec<u64>> {
+    let (pools, hashes) = to;
+    let (body, remove) = from;
     let mut refs = Vec::new();
-    let mut row = body_row.to_vec();
-    put32(&mut row, KEY, new_visual)?;
+    let mut row = body.visual_row.to_vec();
+    put32(&mut row, KEY, body.visual.new)?;
     put64(&mut row, VISUAL_MODEL, name_hash(name))?;
     refs.push(adds.add(t, pools.visual, &row)?);
-    let mut row = part_row.to_vec();
-    put32(&mut row, KEY, new_part)?;
-    let to_visual = Swap {
-        old: visual,
-        new: new_visual,
-    };
+    let mut row = body.part_row.to_vec();
+    put32(&mut row, KEY, body.part.new)?;
     copy_keys(
         t,
         adds,
         (hashes, &mut row),
         PART_ELEMENTS,
-        (to_visual, &remove),
+        (body.visual, remove),
     )?;
     let part_ref = PART_ELEMENTS + ARRAY_REF;
     refs.push(adds.add_row(t, pools.part, &row, &[part_ref])?);
+    Ok(refs)
+}
 
-    let mut group = rows.group.clone();
-    let to_part = Swap {
-        old: part,
-        new: new_part,
-    };
-    copy_keys(
-        t,
-        adds,
-        (hashes, &mut group),
-        GROUP_PARTS,
-        (to_part, &BTreeSet::new()),
-    )?;
+/// The donor's parts the own body leaves out of its appearance and presets: those of one damage
+/// option or roof visual, the Phoenix's blowers when `body.induction` is off, and how many visuals
+/// each part has.
+struct Left {
+    options: BTreeSet<u32>,
+    roofs: BTreeSet<u32>,
+    counts_of: BTreeMap<u32, usize>,
+}
 
-    // parts of one damage option or roof visual, and the blowers
+/// The donor's damage option visuals (`<donor>_dmg_mod_<part>_<001..003>`).
+fn damaged(visuals: &[Row<'_>], donor: &str) -> R<BTreeSet<u32>> {
     let damage: BTreeSet<u64> = DAMAGE_PARTS
         .iter()
         .flat_map(|part| {
@@ -484,17 +521,46 @@ pub(super) fn own(
         })
         .collect();
     let mut damaged = BTreeSet::new();
-    for (_, _, row) in &visuals {
+    for (_, _, row) in visuals {
         if damage.contains(&u64_at(row, VISUAL_MODEL)?) {
             damaged.insert(u32_at(row, KEY)?);
         }
     }
-    let roof_visuals: BTreeSet<u32> = visual_of(name_hash(&format!("{donor}_{ROOF}")))?
+    Ok(damaged)
+}
+
+/// The Phoenix's blower assemblies: the induction slot's parts on its induction base.
+fn blowers(t: &Table<'_>, rows: (&[Row<'_>], &[Row<'_>])) -> R<BTreeSet<u32>> {
+    let (visuals, parts) = rows;
+    let bases = visuals_of(visuals, name_hash(INDUCTION_BASE))?;
+    let [base] = bases.as_slice() else {
+        return Err(Error::OwnBody(
+            "the Phoenix's induction base is not there once",
+        ));
+    };
+    let mut blowers = BTreeSet::new();
+    for (_, _, row) in parts {
+        if u32_at(row, PART_SLOT)? == INDUCTION_SLOT && keys(t, row, PART_ELEMENTS)?.contains(base)
+        {
+            blowers.insert(u32_at(row, KEY)?);
+        }
+    }
+    if blowers.is_empty() {
+        return Err(Error::OwnBody("no blower assemblies of the Phoenix"));
+    }
+    Ok(blowers)
+}
+
+/// The parts of one damage option or roof visual, and the blowers (see [`Left`]).
+fn left_out(t: &Table<'_>, rows: (&[Row<'_>], &[Row<'_>]), donor: &str, body: &Body) -> R<Left> {
+    let (visuals, parts) = rows;
+    let damaged = damaged(visuals, donor)?;
+    let roof_visuals: BTreeSet<u32> = visuals_of(visuals, name_hash(&format!("{donor}_{ROOF}")))?
         .into_iter()
         .collect();
     let (mut options, mut roofs) = (BTreeSet::new(), BTreeSet::new());
     let mut counts_of = BTreeMap::new();
-    for (_, _, row) in &parts {
+    for (_, _, row) in parts {
         let key = u32_at(row, KEY)?;
         let elements = usize_at(row, PART_ELEMENTS + ARRAY_COUNT)?;
         counts_of.insert(key, elements);
@@ -509,26 +575,17 @@ pub(super) fn own(
         }
     }
     if body.induction == Induction::Off {
-        let bases = visual_of(name_hash(INDUCTION_BASE))?;
-        let [base] = bases.as_slice() else {
-            return Err(Error::OwnBody(
-                "the Phoenix's induction base is not there once",
-            ));
-        };
-        let mut blowers = BTreeSet::new();
-        for (_, _, row) in &parts {
-            if u32_at(row, PART_SLOT)? == INDUCTION_SLOT
-                && keys(t, row, PART_ELEMENTS)?.contains(base)
-            {
-                blowers.insert(u32_at(row, KEY)?);
-            }
-        }
-        if blowers.is_empty() {
-            return Err(Error::OwnBody("no blower assemblies of the Phoenix"));
-        }
-        options.extend(blowers);
+        options.extend(blowers(t, rows)?);
     }
-    let choices = slot_choices(t)?;
+    Ok(Left {
+        options,
+        roofs,
+        counts_of,
+    })
+}
+
+/// The plate slot's parts but nothing (`native_plate_parts`): no other slot may choose them.
+fn own_plates(choices: &BTreeMap<u32, BTreeSet<u32>>, null: u32) -> R<BTreeSet<u32>> {
     let mut plates = choices.get(&PLATE_SLOT).cloned().unwrap_or_default();
     plates.remove(&null);
     let shared = choices
@@ -537,21 +594,19 @@ pub(super) fn own(
     if plates.is_empty() || shared {
         return Err(Error::OwnBody("no plate choices of their own"));
     }
-    let families = if body.wheels.is_empty() {
-        BTreeMap::new()
-    } else {
-        wheel_families(&choices, null)?
-    };
-    let wheel_slots = wheel_slots();
-    let own_wheels = |slot: u32| {
-        wheel_slots
-            .get(&slot)
-            .is_some_and(|family| body.wheels.iter().any(|own| own.as_str() == *family))
-    };
+    Ok(plates)
+}
 
-    // the appearance with the fewest donor parts besides the body
+/// The appearance with the fewest donor parts besides the body `part`, and the parts it installs.
+fn fewest_parts<'a>(
+    t: &Table<'_>,
+    appearances: &'a [Vec<u8>],
+    donor: &str,
+    part: u32,
+    counts_of: &BTreeMap<u32, usize>,
+) -> R<(&'a Vec<u8>, Vec<u32>)> {
     let mut candidates = Vec::new();
-    for look in &rows.appearances {
+    for look in appearances {
         let installed = keys(t, look, APPEARANCE_PARTS)?;
         let fallback = donor != DEVIANT || look[FALLBACK] & FALLBACK_BIT != 0;
         if fallback && installed.iter().filter(|&&k| k == part).count() == 1 {
@@ -571,6 +626,16 @@ pub(super) fn own(
     else {
         return Err(Error::OwnBody("no appearance with the body part"));
     };
+    Ok((appearance, installed))
+}
+
+/// The donor's rims, tyres and other wheel parts of `body.wheels` that `installed` has
+/// (`replaced_wheel_parts`).
+fn replaced_wheels(
+    body: &Body,
+    families: &BTreeMap<&str, BTreeSet<u32>>,
+    installed: &[u32],
+) -> R<BTreeSet<u32>> {
     let mut replaced = BTreeSet::new();
     if !body.wheels.is_empty() {
         let has = |family: &str| {
@@ -586,22 +651,21 @@ pub(super) fn own(
             replaced.extend(installed.iter().filter(|k| all.contains(*k)));
         }
     }
-    let gone: BTreeSet<u32> = roofs
-        .iter()
-        .chain(&options)
-        .chain(&plates)
-        .chain(&replaced)
-        .copied()
-        .collect();
-    let kept: Vec<u32> = installed
+    Ok(replaced)
+}
+
+/// `installed` without the parts of `gone`, the body part swapped.
+fn kept_parts(installed: &[u32], part: Swap, gone: &[&BTreeSet<u32>]) -> Vec<u32> {
+    let gone: BTreeSet<u32> = gone.iter().flat_map(|set| set.iter()).copied().collect();
+    installed
         .iter()
         .filter(|k| !gone.contains(*k))
-        .map(|&k| if k == part { new_part } else { k })
-        .collect();
-    let mut appearance = appearance.clone();
-    put_keys(t, adds, (hashes, &mut appearance), APPEARANCE_PARTS, &kept)?;
+        .map(|&k| part.apply(k))
+        .collect()
+}
 
-    // the presets: optional roof, damage, plate, front and own wheel choices set to nothing
+/// The reference of the stock choice of nothing at full weight, in the weights pool.
+fn nothing_ref(t: &Table<'_>, pools: &Pools, null: u32) -> R<u64> {
     let nothing = [null.to_le_bytes(), FULL.to_le_bytes()].concat();
     let weights_pool = t.blocks[pools.weights];
     let stock_weights = &t.b[weights_pool.at..weights_pool.at + weights_pool.size];
@@ -609,96 +673,169 @@ pub(super) fn own(
         .step_by(WEIGHT.size)
         .find(|&o| stock_weights[o..].starts_with(&nothing))
         .ok_or(Error::OwnBody("no choice of nothing"))?;
-    let nothing_ref = reference(Pooled {
+    reference(Pooled {
         pool: pools.weights + 1,
         offset: nothing_at,
-    })?;
-    let front: BTreeSet<u32> = DEVIANT_FRONT.into_iter().collect();
-    let preset_keys: BTreeSet<u32> = rows
-        .presets
+    })
+}
+
+/// What the presets' choices are checked and set against.
+struct Choosing<'a> {
+    donor: &'a str,
+    body: &'a Body,
+    null: u32,
+    part: Swap,
+    front: BTreeSet<u32>,
+    plates: &'a BTreeSet<u32>,
+    left: &'a Left,
+    wheel_slots: BTreeMap<u32, &'static str>,
+    nothing_ref: u64,
+    weights: usize,
+}
+
+impl Choosing<'_> {
+    /// Whether `slot` is of a wheel family the car has its own models of.
+    fn own_wheels(&self, slot: u32) -> bool {
+        self.wheel_slots
+            .get(&slot)
+            .is_some_and(|family| self.body.wheels.iter().any(|own| own.as_str() == *family))
+    }
+}
+
+/// A preset's choices as the own body has them, when it has any.
+struct Choices {
+    slots: Vec<u8>,
+    /// Where `slots` refers to new bytes.
+    fixes: Vec<usize>,
+    changed: bool,
+    /// Whether a choice is the body part.
+    binds: bool,
+}
+
+/// The choice at `at` in `choices.slots`: set to nothing where the own body leaves its parts out
+/// (an optional roof or damage, the plate, the deviant's front, the own wheels), or the body part
+/// swapped in new weights.
+fn own_choice(
+    t: &Table<'_>,
+    adds: &mut Additions,
+    c: &Choosing<'_>,
+    choices: &mut Choices,
+    at: usize,
+) -> R<()> {
+    let slots = &mut choices.slots;
+    let weighted = array(t, &slots[at..at + CHOICE.size], CHOICE_WEIGHTS, WEIGHTS)?;
+    if weighted.count == 0 {
+        return Ok(());
+    }
+    let mut weights = t.b[weighted.start..weighted.start + WEIGHT.size * weighted.cap].to_vec();
+    let chosen: BTreeSet<u32> = element_keys(t, &weighted, WEIGHT.size)?
+        .into_iter()
+        .collect();
+    let drawn: BTreeSet<u32> = chosen.iter().copied().filter(|&k| k != c.null).collect();
+    choices.binds |= chosen.contains(&c.part.old);
+    let slot = u32_at(slots, at)?;
+    let is_front = c.donor == DEVIANT && slot == FRONT_SLOT && !chosen.is_disjoint(&c.front);
+    if is_front
+        && chosen
+            != c.front
+                .iter()
+                .copied()
+                .chain([c.null])
+                .collect::<BTreeSet<u32>>()
+    {
+        return Err(Error::OwnBody(
+            "other bumper and grille choices of the deviant",
+        ));
+    }
+    let plate = slot == PLATE_SLOT;
+    if plate && !drawn.is_subset(c.plates) {
+        return Err(Error::OwnBody("another plate choice"));
+    }
+    let optional = !drawn.is_empty()
+        && (drawn.is_subset(&c.left.roofs)
+            || (chosen.contains(&c.null) && drawn.is_subset(&c.left.options)));
+    if is_front || plate || c.own_wheels(slot) || optional {
+        put32(slots, at + CHOICE_WEIGHTS, 1)?;
+        put32(slots, at + CHOICE_WEIGHTS + ARRAY_COUNT, 1)?;
+        put64(slots, at + CHOICE_WEIGHTS + ARRAY_REF, c.nothing_ref)?;
+        choices.changed = true;
+        return Ok(());
+    }
+    let mut swapped_any = false;
+    for k in 0..weighted.count {
+        if u32_at(&weights, WEIGHT.size * k)? == c.part.old {
+            put32(&mut weights, WEIGHT.size * k, c.part.new)?;
+            swapped_any = true;
+        }
+    }
+    if swapped_any {
+        choices.changed = true;
+        let added = adds.add(t, c.weights, &weights)?;
+        put64(slots, at + CHOICE_WEIGHTS + ARRAY_REF, added)?;
+        choices.fixes.push(at + CHOICE_WEIGHTS + ARRAY_REF);
+    }
+    Ok(())
+}
+
+/// `preset`'s choices, each through [`own_choice`]; none when it has no choices.
+fn own_choices(
+    t: &Table<'_>,
+    adds: &mut Additions,
+    c: &Choosing<'_>,
+    preset: &[u8],
+) -> R<Option<Choices>> {
+    let set = array(t, preset, PRESET_CHOICES, CHOICES)?;
+    if set.count == 0 {
+        return Ok(None);
+    }
+    let mut choices = Choices {
+        slots: t.b[set.start..set.start + CHOICE.size * set.cap].to_vec(),
+        fixes: Vec::new(),
+        changed: false,
+        binds: false,
+    };
+    for j in 0..set.count {
+        own_choice(t, adds, c, &mut choices, CHOICE.size * j)?;
+    }
+    Ok(Some(choices))
+}
+
+/// The presets: optional roof, damage, plate, front and own wheel choices set to nothing, those
+/// that choose no body (or, the Phoenix's, a second body of one parent) left out where nothing
+/// else refers to them.
+fn own_presets(
+    t: &Table<'_>,
+    adds: &mut Additions,
+    c: &Choosing<'_>,
+    to: (&[Vec<u8>], usize),
+) -> R<Vec<Fixed>> {
+    let (stock, pool) = to;
+    let preset_keys: BTreeSet<u32> = stock
         .iter()
         .map(|preset| u32_at(preset, KEY))
         .collect::<Result<_, _>>()?;
     let seen = counts(t.b, &preset_keys);
     let (mut presets, mut excluded, mut bodies) = (Vec::new(), BTreeSet::new(), BTreeSet::new());
-    for preset in &rows.presets {
+    for preset in stock {
         let mut preset = preset.clone();
-        let set = array(t, &preset, PRESET_CHOICES, CHOICES)?;
-        if set.count == 0 {
+        let Some(choices) = own_choices(t, adds, c, &preset)? else {
             presets.push((preset, Vec::new()));
             continue;
-        }
-        let mut slots = t.b[set.start..set.start + CHOICE.size * set.cap].to_vec();
-        let (mut changed, mut binds, mut fixes) = (false, false, Vec::new());
-        for j in 0..set.count {
-            let at = CHOICE.size * j;
-            let weighted = array(t, &slots[at..at + CHOICE.size], CHOICE_WEIGHTS, WEIGHTS)?;
-            if weighted.count == 0 {
-                continue;
-            }
-            let mut weights =
-                t.b[weighted.start..weighted.start + WEIGHT.size * weighted.cap].to_vec();
-            let chosen: BTreeSet<u32> = element_keys(t, &weighted, WEIGHT.size)?
-                .into_iter()
-                .collect();
-            let drawn: BTreeSet<u32> = chosen.iter().copied().filter(|&k| k != null).collect();
-            binds |= chosen.contains(&part);
-            let slot = u32_at(&slots, at)?;
-            let is_front = donor == DEVIANT && slot == FRONT_SLOT && !chosen.is_disjoint(&front);
-            if is_front
-                && chosen
-                    != front
-                        .iter()
-                        .copied()
-                        .chain([null])
-                        .collect::<BTreeSet<u32>>()
-            {
-                return Err(Error::OwnBody(
-                    "other bumper and grille choices of the deviant",
-                ));
-            }
-            let plate = slot == PLATE_SLOT;
-            if plate && !drawn.is_subset(&plates) {
-                return Err(Error::OwnBody("another plate choice"));
-            }
-            let optional = !drawn.is_empty()
-                && (drawn.is_subset(&roofs)
-                    || (chosen.contains(&null) && drawn.is_subset(&options)));
-            if is_front || plate || own_wheels(slot) || optional {
-                put32(&mut slots, at + CHOICE_WEIGHTS, 1)?;
-                put32(&mut slots, at + CHOICE_WEIGHTS + ARRAY_COUNT, 1)?;
-                put64(&mut slots, at + CHOICE_WEIGHTS + ARRAY_REF, nothing_ref)?;
-                changed = true;
-                continue;
-            }
-            let mut swapped_any = false;
-            for k in 0..weighted.count {
-                if u32_at(&weights, WEIGHT.size * k)? == part {
-                    put32(&mut weights, WEIGHT.size * k, new_part)?;
-                    swapped_any = true;
-                }
-            }
-            if swapped_any {
-                changed = true;
-                let added = adds.add(t, pools.weights, &weights)?;
-                put64(&mut slots, at + CHOICE_WEIGHTS + ARRAY_REF, added)?;
-                fixes.push(at + CHOICE_WEIGHTS + ARRAY_REF);
-            }
-        }
+        };
         let key = u32_at(&preset, KEY)?;
         let parent = u32_at(&preset, PRESET_PARENT)?;
         // the Phoenix keeps one body preset of each parent
-        let redundant = !binds || (donor == PHOENIX && bodies.contains(&parent));
+        let redundant = !choices.binds || (c.donor == PHOENIX && bodies.contains(&parent));
         if redundant && seen.get(&key).copied().unwrap_or(0) == 1 {
             excluded.insert(key);
             continue;
         }
-        if binds {
+        if choices.binds {
             bodies.insert(parent);
         }
         let mut own_refs = Vec::new();
-        if changed {
-            let added = adds.add_row(t, pools.choices, &slots, &fixes)?;
+        if choices.changed {
+            let added = adds.add_row(t, pool, &choices.slots, &choices.fixes)?;
             put64(&mut preset, PRESET_CHOICES + ARRAY_REF, added)?;
             own_refs.push(PRESET_CHOICES + ARRAY_REF);
         }
@@ -712,6 +849,77 @@ pub(super) fn own(
             "no body preset, or one whose parent is left out",
         ));
     }
+    Ok(presets)
+}
+
+/// The own body of `from.add` over its donor's rows: the body visual and part cloned, the group's
+/// parts, the one appearance and the presets that choose the body.
+pub(super) fn own(
+    t: &Table<'_>,
+    to: (&Pools, usize),
+    from: Inputs<'_>,
+    adds: &mut Additions,
+) -> R<Owned> {
+    let (pools, hashes) = to;
+    let Inputs {
+        add,
+        body,
+        donor: rows,
+        ids,
+        reserved,
+    } = from;
+    let (name, donor) = (add.name.as_str(), add.donor.as_str());
+    let null = joaat_exact(NULL);
+    let visuals = t.rows(&VISUAL)?;
+    let body_row = body_visual(&visuals, donor)?;
+    let parts = t.rows(&PART)?;
+    let donor_body = donor_body(t, (body_row, &parts), name, (ids, reserved))?;
+    let remove = omitted(&visuals, donor, body)?;
+    let refs = add_body_rows(t, adds, to, (&donor_body, &remove), name)?;
+    let mut group = rows.group.clone();
+    copy_keys(
+        t,
+        adds,
+        (hashes, &mut group),
+        GROUP_PARTS,
+        (donor_body.part, &BTreeSet::new()),
+    )?;
+
+    let left = left_out(t, (&visuals, &parts), donor, body)?;
+    let choices = slot_choices(t)?;
+    let plates = own_plates(&choices, null)?;
+    let families = if body.wheels.is_empty() {
+        BTreeMap::new()
+    } else {
+        wheel_families(&choices, null)?
+    };
+
+    let (appearance, installed) = fewest_parts(
+        t,
+        &rows.appearances,
+        donor,
+        donor_body.part.old,
+        &left.counts_of,
+    )?;
+    let replaced = replaced_wheels(body, &families, &installed)?;
+    let gone = [&left.roofs, &left.options, &plates, &replaced];
+    let kept = kept_parts(&installed, donor_body.part, &gone);
+    let mut appearance = appearance.clone();
+    put_keys(t, adds, (hashes, &mut appearance), APPEARANCE_PARTS, &kept)?;
+
+    let c = Choosing {
+        donor,
+        body,
+        null,
+        part: donor_body.part,
+        front: DEVIANT_FRONT.into_iter().collect(),
+        plates: &plates,
+        left: &left,
+        wheel_slots: wheel_slots(),
+        nothing_ref: nothing_ref(t, pools, null)?,
+        weights: pools.weights,
+    };
+    let presets = own_presets(t, adds, &c, (&rows.presets, pools.choices))?;
     Ok(Owned {
         refs,
         group: (group, vec![GROUP_PARTS + ARRAY_REF]),
