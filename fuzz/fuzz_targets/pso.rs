@@ -34,8 +34,8 @@ fuzz_target!(|data: &[u8]| {
             }
         }
         3 => {
-            if let Ok(p) = psin::PsinContainer::parse(d) {
-                let _ = p.to_xml(&dict);
+            if let Ok(Some(dom)) = psin::PsinContainer::parse(d).map(|p| p.dom) {
+                let _ = dom.to_xml(&dict);
             }
         }
         4 => {
