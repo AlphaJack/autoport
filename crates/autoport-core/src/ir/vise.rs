@@ -347,6 +347,12 @@ impl Tables {
         n
     }
 
+    /// Whether vise-vfs merges the entry `key`.
+    #[must_use]
+    pub fn merges(&self, key: u64) -> bool {
+        self.keys.contains(&key)
+    }
+
     /// Whether vise-vfs serves the entry Autoport stages as the file `name` (`vehiclecontent.zmt`,
     /// `0x<key>.zmt`): it takes a file by an entry's name and by its number for one entry.
     #[must_use]
