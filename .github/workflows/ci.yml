@@ -24,10 +24,15 @@ env:
   CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
-  # Formatting and dependencies: the checks that build little, the most frequent failure first.
-  policy:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
+  # The checks that build little, in one job: formatting and dependencies (the most frequent failure first), VISE's
+  # C ABI (crates/vise-plugin/abi/vise_abi.c compiled against vise.h of MIN_VISE and of VISE's latest release), and the
+  # workflows themselves (actionlint, zizmor).
+  checks:
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     runs-on: ubuntu-latest
+    env:
+      ACTIONLINT: v1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,10 +56,37 @@ jobs:
             cargo tree -q -p "$p" -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"' || { echo "$p: flate2 without zlib-rs"; exit 1; }
           done
           cargo tree -q --workspace -e features -i flate2 | grep -q 'flate2 feature "zlib-rs"'
+      - name: Compile against VISE's headers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-core/src/write/package.rs)
+          latest=$(gh release view --repo letilav0/VISE --json tagName --jq .tagName)
+          echo "MIN_VISE $min, latest $latest"
+          [ -n "$min" ] && [ -n "$latest" ]
+          for tag in $(printf '%s\n' "$min" "$latest" | sort -u); do
+            mkdir -p "$RUNNER_TEMP/vise/$tag"
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/vise/$tag/vise.h" "https://raw.githubusercontent.com/letilav0/VISE/$tag/sdk/include/vise.h"
+            gcc -std=c11 -fsyntax-only -I "$RUNNER_TEMP/vise/$tag" crates/vise-plugin/abi/vise_abi.c
+            echo "VISE $tag: ok"
+          done
+      - name: Install zizmor
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: zizmor
+      - name: Install actionlint
+        run: |
+          curl -fsSLo actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/$ACTIONLINT/actionlint_${ACTIONLINT#v}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tgz" | sha256sum -c
+          tar xzf actionlint.tgz actionlint
+      - name: Run actionlint and zizmor
+        run: |
+          ./actionlint
+          zizmor --offline .
 
-  # Linux lints and docs, beside the build and tests below: the slowest job, split in two.
+  # Linux lints, docs and the module graph (cargo acyclic), beside the build and tests below.
   lint:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
@@ -65,7 +97,8 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: "1.101.0"
-          components: clippy
+          # `cargo acyclic` indexes the code with rust-analyzer.
+          components: clippy, rust-analyzer
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
@@ -76,11 +109,18 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --no-deps --locked
+      # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
+      - name: Install cargo-acyclic
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: cargo-acyclic@0.2.1
+      - name: Modules are acyclic
+        run: cargo acyclic
 
   # Linux: tests, and what the catalog asks of a mod (one export, glibc 2.38 or older,
   # nothing missing).
   linux:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     # Ubuntu 24.04 has glibc 2.39: the symbol check below keeps the mod loadable on 2.38.
     runs-on: ubuntu-24.04
     steps:
@@ -120,36 +160,10 @@ jobs:
           [ "$(printf '%s\nGLIBC_2.38\n' "$newest" | sort -V | tail -1)" = GLIBC_2.38 ]
           ! ldd target/debug/libautoport.so | grep 'not found'
 
-  # No cycles between modules or items and no calls up to a free function of an ancestor. Layers in order.
-  acyclic:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
-        with:
-          toolchain: "1.101.0"
-          # `cargo acyclic` indexes the code with rust-analyzer.
-          components: rust-analyzer
-      - name: Cache cargo registry and target
-        uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Install cargo-acyclic
-        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
-        with:
-          tool: cargo-acyclic@0.2.1
-      - name: Modules are acyclic
-        run: cargo acyclic
-
   # Windows: lints and tests of every member but pengvin-mod (std::os::fd), and VISE's plugin.
   # crates/autoport-pengvin builds empty off Linux.
   windows:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     runs-on: windows-latest
     env:
       # Without debug info, test builds are faster on Windows. A panic still names its line.
@@ -196,7 +210,7 @@ jobs:
   # between runs. It builds in release, so a pull request runs it only when it changes the core, the bench,
   # `Cargo.toml` or `Cargo.lock`.
   bench:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft != true)
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -248,58 +262,6 @@ jobs:
       - name: Bench
         if: steps.changed.outputs.run == 'true'
         run: cargo bench -p autoport-core --bench scaling --locked
-
-  # What the VISE plugin reads of VISE's C ABI (crates/vise-plugin/abi/vise_abi.c: struct layouts, constants, the
-  # exports' and host calls' signatures, its numbers checked against the Rust declarations by a test there), compiled
-  # against vise.h of MIN_VISE and of VISE's latest release. A release that moves or changes one of them fails here.
-  vise-abi:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Compile against VISE's headers
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          min=$(sed -n 's/^pub const MIN_VISE: \[u32; 3\] = \[\([0-9]*\), \([0-9]*\), \([0-9]*\)\];$/v\1.\2.\3/p' crates/autoport-core/src/write/package.rs)
-          latest=$(gh release view --repo letilav0/VISE --json tagName --jq .tagName)
-          echo "MIN_VISE $min, latest $latest"
-          [ -n "$min" ] && [ -n "$latest" ]
-          for tag in $(printf '%s\n' "$min" "$latest" | sort -u); do
-            mkdir -p "$RUNNER_TEMP/vise/$tag"
-            curl -fsSL --retry 3 -o "$RUNNER_TEMP/vise/$tag/vise.h" "https://raw.githubusercontent.com/letilav0/VISE/$tag/sdk/include/vise.h"
-            gcc -std=c11 -fsyntax-only -I "$RUNNER_TEMP/vise/$tag" crates/vise-plugin/abi/vise_abi.c
-            echo "VISE $tag: ok"
-          done
-
-  # The workflows themselves: actionlint (syntax, shellcheck) and zizmor (security).
-  workflows:
-    if: github.event_name == 'push' || github.event.pull_request.draft != true
-    runs-on: ubuntu-latest
-    env:
-      ACTIONLINT: v1.7.12
-      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install zizmor
-        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
-        with:
-          tool: zizmor
-      - name: Install actionlint
-        run: |
-          curl -fsSLo actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/$ACTIONLINT/actionlint_${ACTIONLINT#v}_linux_amd64.tar.gz"
-          echo "$ACTIONLINT_SHA256  actionlint.tgz" | sha256sum -c
-          tar xzf actionlint.tgz actionlint
-      - name: Run actionlint and zizmor
-        run: |
-          ./actionlint
-          zizmor --offline .
 
   # The golden output's snapshots (crates/autoport-core/src/golden.rs) made anew, as an artifact to commit after a
   # look at what changed. Only by hand (`gh workflow run ci.yml --ref <branch>`): CI's tests never set
