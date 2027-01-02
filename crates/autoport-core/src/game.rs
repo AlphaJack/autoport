@@ -615,6 +615,7 @@ fn manifest_name(line: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vicerpf_core::write::empty_archive_bytes;
 
     struct Bytes(Vec<u8>);
     impl Source for Bytes {
@@ -628,7 +629,7 @@ mod tests {
     /// every entry it claims, terabytes, before reading one (fixed in the vendored vicerpf-core).
     #[test]
     fn an_archive_claiming_more_entries_than_bytes_is_refused() {
-        let mut b = vicerpf_core::write::empty_archive_bytes(&[]);
+        let mut b = empty_archive_bytes(&[]);
         b[0x24..0x28].copy_from_slice(&u32::MAX.to_le_bytes());
         let len = b.len() as u64;
         let opened = Archive::open_source(
