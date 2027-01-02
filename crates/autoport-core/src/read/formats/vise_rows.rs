@@ -153,10 +153,7 @@ pub fn tables(text: &str) -> Result<Tables, Error> {
                 .and_then(serde_json::Value::as_str)
                 .and_then(PartKind::of)
                 .ok_or_else(|| {
-                    value(
-                        &at,
-                        "table: one of models, walk, tints, rig, rims, handling",
-                    )
+                    At(&at).fail("table: one of models, walk, tints, rig, rims, handling")
                 })?;
             out.parts.push((kind, data(item, Key::Data, &at)?));
         }
@@ -175,7 +172,7 @@ pub fn tables(text: &str) -> Result<Tables, Error> {
             let (c, wide) = clone(item, &at)?;
             let named = (c.table(), c.to().to_owned());
             if seen.contains(&named) {
-                return Err(value(&at, "as: cloned into this table already"));
+                return Err(At(&at).fail("as: cloned into this table already"));
             }
             seen.push(named);
             match wide {
@@ -209,33 +206,30 @@ pub fn entries(text: &str) -> Result<Vec<StockEntry>, Error> {
     let what = "entries: must be an array of 1 to 256 items";
     let items = top
         .get(K::Entries.as_str())
-        .ok_or_else(|| value("", what))
+        .ok_or_else(|| At("").fail(what))
         .and_then(|v| list(v, what))?;
     if items.is_empty() {
-        return Err(value("", what));
+        return Err(At("").fail(what));
     }
     let mut out: Vec<StockEntry> = Vec::new();
     for (i, item) in items.iter().enumerate() {
         let at = format!("entries[{i}]: ");
         let item = item_of(item, &at, &ENTRY)?;
         let key = number(item, K::Key)
-            .ok_or_else(|| value(&at, "key: must be \"0x\" and 16 hex digits"))?;
+            .ok_or_else(|| At(&at).fail("key: must be \"0x\" and 16 hex digits"))?;
         let from = number(item, K::From).ok_or_else(|| {
-            value(
-                &at,
-                "from: must be \"0x\" and 16 hex digits (the stock entry's key)",
-            )
+            At(&at).fail("from: must be \"0x\" and 16 hex digits (the stock entry's key)")
         })?;
         if key == from {
-            return Err(value(&at, "key: another key than from"));
+            return Err(At(&at).fail("key: another key than from"));
         }
         let ext = (item.get(K::Ext.as_str()))
             .and_then(serde_json::Value::as_str)
             .filter(|e| entry_type(e))
-            .ok_or_else(|| value(&at, "ext: 1 to 8 lowercase letters or digits"))?;
+            .ok_or_else(|| At(&at).fail("ext: 1 to 8 lowercase letters or digits"))?;
         let (file, archive) = place(item, &at, (K::File, K::Archive))?;
         if out.iter().any(|e| e.key == key) {
-            return Err(value(&at, "key: given twice"));
+            return Err(At(&at).fail("key: given twice"));
         }
         out.push(StockEntry {
             key,
@@ -261,10 +255,17 @@ fn object(text: &str) -> Result<Object, Error> {
     }
 }
 
-fn value(at: &str, what: &'static str) -> Error {
-    Error::Value {
-        at: at.to_owned(),
-        what,
+/// Where in the manifest an error is (`parts[2]: `), empty at its top.
+#[derive(Clone, Copy)]
+struct At<'a>(&'a str);
+
+impl At<'_> {
+    /// The error `what` here.
+    fn fail(self, what: &'static str) -> Error {
+        Error::Value {
+            at: self.0.to_owned(),
+            what,
+        }
     }
 }
 
@@ -294,7 +295,7 @@ fn schema<K: AsRef<str>>(o: &Object, key: K, want: &'static str) -> Result<(), E
 /// An error when `o`'s `key` is there and no string.
 fn description<K: AsRef<str>>(o: &Object, key: K) -> Result<(), Error> {
     match o.get(key.as_ref()) {
-        Some(v) if !v.is_string() => Err(value("", "description, note: must be a string")),
+        Some(v) if !v.is_string() => Err(At("").fail("description, note: must be a string")),
         _ => Ok(()),
     }
 }
@@ -306,7 +307,7 @@ fn list<'a>(
 ) -> Result<&'a Vec<serde_json::Value>, Error> {
     v.as_array()
         .filter(|a| a.len() <= MAX_ITEMS)
-        .ok_or_else(|| value("", what))
+        .ok_or_else(|| At("").fail(what))
 }
 
 /// An item of a list at `at`: an object of the keys `allowed`, its `note` a string if given.
@@ -317,17 +318,17 @@ fn item_of<'a, K: AsRef<str> + Copy>(
 ) -> Result<&'a Object, Error> {
     let o = item
         .as_object()
-        .ok_or_else(|| value(at, "must be an object"))?;
+        .ok_or_else(|| At(at).fail("must be an object"))?;
     known(o, allowed, at)?;
     if o.get(Key::Note.as_str()).is_some_and(|n| !n.is_string()) {
-        return Err(value(at, "note: must be a string"));
+        return Err(At(at).fail("note: must be a string"));
     }
     Ok(o)
 }
 
 /// A path vise-vfs takes (`package_paths.hpp` `normalize_relative`), with `/` between its parts.
 fn path(v: &serde_json::Value, at: &str) -> Result<String, Error> {
-    let p = v.as_str().ok_or_else(|| value(at, "must be a string"))?;
+    let p = v.as_str().ok_or_else(|| At(at).fail("must be a string"))?;
     let why = if p.is_empty() {
         Some("empty path")
     } else if p.len() > MAX_PATH {
@@ -345,7 +346,7 @@ fn path(v: &serde_json::Value, at: &str) -> Result<String, Error> {
         None
     };
     match why {
-        Some(what) => Err(value(at, what)),
+        Some(what) => Err(At(at).fail(what)),
         None => Ok(p.replace('\\', "/")),
     }
 }
@@ -354,7 +355,7 @@ fn path(v: &serde_json::Value, at: &str) -> Result<String, Error> {
 fn data<K: AsRef<str>>(o: &Object, key: K, at: &str) -> Result<String, Error> {
     let v = o
         .get(key.as_ref())
-        .ok_or_else(|| value(at, "data: must be a string"))?;
+        .ok_or_else(|| At(at).fail("data: must be a string"))?;
     path(v, at)
 }
 
@@ -382,17 +383,11 @@ fn place<K: AsRef<str> + Copy>(o: &Object, at: &str, keys: (K, K)) -> Result<(St
         .and_then(|v| path(v, at).ok())
         .filter(|f| archive_path(f))
         .ok_or_else(|| {
-            value(
-                at,
-                "file: the game archive holding the entry, a relative .rpf path",
-            )
+            At(at).fail("file: the game archive holding the entry, a relative .rpf path")
         })?;
     let archive = if o.contains_key(archive.as_ref()) {
         number(o, archive).ok_or_else(|| {
-            value(
-                at,
-                "archive: must be \"0x\" and 16 hex digits (the nested archive's key)",
-            )
+            At(at).fail("archive: must be \"0x\" and 16 hex digits (the nested archive's key)")
         })?
     } else {
         0
@@ -404,12 +399,7 @@ fn place<K: AsRef<str> + Copy>(o: &Object, at: &str, keys: (K, K)) -> Result<(St
 fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     let at = format!("diffs[{i}]: ");
     let item = item_of(item, &at, &DIFF)?;
-    let no_entry = || {
-        value(
-            &at,
-            "entry: must be \"0x\" and 16 hex digits, or a table name",
-        )
-    };
+    let no_entry = || At(&at).fail("entry: must be \"0x\" and 16 hex digits, or a table name");
     let entry = (item.get(Key::Entry.as_str()))
         .and_then(serde_json::Value::as_str)
         .ok_or_else(no_entry)?;
@@ -424,10 +414,7 @@ fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
         .any(|k| item.contains_key(k.as_str()));
     let place = match (table, placed) {
         (true, true) => {
-            return Err(value(
-                &at,
-                "file, archive: not given for a table (its archive is known)",
-            ));
+            return Err(At(&at).fail("file, archive: not given for a table (its archive is known)"));
         }
         (true, false) => None,
         (false, _) => Some(place(item, &at, (Key::File, Key::Archive))?),
@@ -437,7 +424,7 @@ fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
         Some(e) => e
             .as_str()
             .filter(|e| entry_type(e))
-            .ok_or_else(|| value(&at, "ext: 1 to 8 lowercase letters or digits"))?,
+            .ok_or_else(|| At(&at).fail("ext: 1 to 8 lowercase letters or digits"))?,
     };
     Ok(DiffItem {
         index: i,
@@ -458,25 +445,23 @@ fn clone(item: &serde_json::Value, at: &str) -> Result<(PackageClone, Option<Str
             .filter(|n| clone_name(n))
             .map(str::to_owned)
             .ok_or_else(|| {
-                value(
-                    at,
-                    "from, as: a model name, 1 to 15 lowercase letters, digits or _",
-                )
+                At(at).fail("from, as: a model name, 1 to 15 lowercase letters, digits or _")
             })
     };
-    let (from, to) = (name(Key::From)?, name(Key::As)?);
+    let from = name(Key::From)?;
+    let to = name(Key::As)?;
     if from == to {
-        return Err(value(at, "as: another name than from"));
+        return Err(At(at).fail("as: another name than from"));
     }
     let (set, sheets) = (item.get(Key::Set.as_str()), item.get(Key::Sheets.as_str()));
     if table == Some(PartKind::Walk.as_str()) {
         if set.is_some() || sheets.is_some() {
-            return Err(value(at, "set, sheets: only for the register"));
+            return Err(At(at).fail("set, sheets: only for the register"));
         }
         return Ok((PackageClone::Walk { from, to }, None));
     }
     if table != Some(Key::Register.as_str()) {
-        return Err(value(at, "table: register or walk"));
+        return Err(At(at).fail("table: register or walk"));
     }
     let (set, wide) = match set {
         None => (Vec::new(), None),
@@ -505,12 +490,12 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
     let fields = s
         .as_object()
         .filter(|o| o.len() <= CLONE_SETS)
-        .ok_or_else(|| value(at, "set: an object of at most 64 fields"))?;
+        .ok_or_else(|| At(at).fail("set: an object of at most 64 fields"))?;
     let mut out = Vec::new();
     let mut wide = None;
     for (field, v) in fields {
         if field.is_empty() || field.len() > CLONE_SET_NAME {
-            return Err(value(at, "set: a field name of 1 to 255 bytes"));
+            return Err(At(at).fail("set: a field name of 1 to 255 bytes"));
         }
         let rgb = || -> Option<[u8; 3]> {
             let [red, green, blue] = v.as_array()?.as_slice() else {
@@ -533,10 +518,9 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
         } else if let Some(rgb) = rgb() {
             CloneValue::Rgb(rgb)
         } else {
-            return Err(value(
-                at,
-                "set: a name (1 to 255 bytes), a whole number or [red, green, blue]",
-            ));
+            return Err(
+                At(at).fail("set: a name (1 to 255 bytes), a whole number or [red, green, blue]")
+            );
         };
         out.push((field.clone(), value_of));
     }
@@ -545,12 +529,8 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
 
 /// A register clone's `sheets`: known ones, each once.
 fn sheets_of(s: &serde_json::Value, at: &str) -> Result<Vec<&'static str>, Error> {
-    let not_sheets = || {
-        value(
-            at,
-            "sheets: an array of vehicleinfostr, hullinfo, handlinginfo, each once",
-        )
-    };
+    let not_sheets =
+        || At(at).fail("sheets: an array of vehicleinfostr, hullinfo, handlinginfo, each once");
     let mut out: Vec<&'static str> = Vec::new();
     for sheet in s.as_array().ok_or_else(not_sheets)? {
         let known = (sheet.as_str())
