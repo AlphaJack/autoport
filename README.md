@@ -24,7 +24,7 @@ Packs load in alphabetical order of their names and the first wins; remove a pac
 
 ### Windows (VISE)
 
-1. Install the latest [VISE](https://github.com/letilav0/VISE) (1.2.5 or later) according to your launcher guide.
+1. Install the latest [VISE](https://github.com/letilav0/VISE) according to your launcher guide.
 2. Extract the Autoport zip into the same folder: `plugins\autoport.asi` goes next to other VISE's `.asi` plugins, e.g. `tequila-win64\native\plugins\` with Tequila.
 3. Put car archives or folders in `<runner>\autoport\cars\`, e.g. `tequila-win64\native\autoport\cars\` with Tequila.
 4. Start the game.
