@@ -78,7 +78,7 @@ fn put_models(host: &Memory, dir: &Path, car: &str) {
     }
 }
 
-/// vise-vfs files by stock name, and loose models and a `.dgtex` outside any layout.
+/// A VISE package (`stream/`) by stock name, and loose models and a `.dgtex` outside any layout.
 pub(super) fn stream(host: &Memory, _game: &Path) {
     let stream = cars().join("celta").join("mods").join("stream");
     put_models(host, &stream, STOCK);
@@ -136,7 +136,7 @@ pub(super) fn addon_set(host: &Memory, _game: &Path) {
     host.put(&cars().join("a45").join("kiki_a45.luau"), "-- dashboard\n");
 }
 
-/// vise-vfs files by stock name, with the pack's own VISE script in VISE's flat layout
+/// A VISE package (`stream/`) by stock name, with the pack's own VISE script in VISE's flat layout
 /// (`scripts/dash.luau`), a sound below its folder that it plays, a prop it places (a `.ztyp`
 /// and its `.zdr` in `addon/`) and the plugin it came with, which is not carried.
 pub(super) fn pack_script(host: &Memory, _game: &Path) {

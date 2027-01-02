@@ -97,7 +97,7 @@ pub const fn format_name(format: Format) -> &'static str {
         Format::S21Shared => "s21 shared lists",
         Format::S21Grafts => "s21 shared grafts",
         Format::ViseStream | Format::LooseModels | Format::ViseTextures | Format::VisePackage => {
-            "vise-vfs files"
+            "VISE package"
         }
         Format::CzftReplace | Format::CzftAddon => "Czft",
         Format::Vicerpf => "vicerpf",

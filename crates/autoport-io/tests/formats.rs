@@ -321,7 +321,7 @@ fn build(w: &World) {
         "carsvi/mods/CarsVIMod/cars/baller2_hi.zft",
         rsc("baller2"),
     );
-    // PROJECT OASIS .viCAR: a replacement (vise-vfs files) and an add-on (Vehicle Forge's set)
+    // PROJECT OASIS .viCAR: a replacement (a VISE package, `stream/`) and an add-on (Vehicle Forge's set)
     write(
         p,
         "oasisrep/workshop.json",
@@ -410,7 +410,7 @@ fn build(w: &World) {
     );
 
     // Recognised, not loaded yet, or refused.
-    // G: a vicerpf mod adding a car; one replacing a stock model by name only (as vise-vfs files).
+    // G: a vicerpf mod adding a car; one replacing a stock model by name only (as a VISE package, `stream/`).
     write(
         p,
         "leon/vicerpf-mod.json",

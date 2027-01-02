@@ -87,7 +87,7 @@ impl fmt::Display for Format {
             Self::S21 => "s21 add-on",
             Self::S21Shared => "s21 shared list",
             Self::S21Grafts => "s21 shared grafts",
-            Self::ViseStream => "vise-vfs files",
+            Self::ViseStream => "VISE package",
             Self::CzftReplace => "Czft replacement",
             Self::CzftAddon => "Czft add-on",
             Self::Vicerpf => "vicerpf mod",
