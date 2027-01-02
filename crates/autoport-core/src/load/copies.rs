@@ -238,7 +238,7 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
 /// Puts the kept car-copy components in the game's tables together.
 ///
 /// Raises the vehicle model pool to the stock size plus every model the `kept` components (load
-/// order) add. Written to `cache/carcopy/shared`.
+/// order) add, the VISE packages in the packs' too. Written to `cache/carcopy/shared`.
 #[must_use]
 pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
     let mut out = Shared::default();
@@ -269,9 +269,9 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
     }
     let done = (|| -> R<()> {
         let mut game = Game::open(host, game_dir)?;
-        let (files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
-        out.catalogue = shared::catalogue_of(&changed);
-        shared::ranges(&game, changed, &mut out);
+        let (files, changes) = tables(&mut game, &cars, &added, &mut out.log)?;
+        out.catalogue = shared::catalogue_of(&changes.all);
+        shared::ranges(&game, changes, &mut out);
         let ops = shared::cache_ops(&dir, &files, &out, &inputs);
         crate::files::apply(host, &dir, ops)?;
         out.staged = shared::staged_in(&dir, &files);
@@ -322,9 +322,9 @@ fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Opt
 fn tables(
     game: &mut Game,
     new: &NewCars<'_>,
-    added: usize,
+    added: &[&str],
     log: &mut Vec<String>,
-) -> R<(shared::Files, Vec<shared::Changed>)> {
+) -> R<(shared::Files, shared::Changes)> {
     let NewCars {
         copies,
         s21,
@@ -363,15 +363,16 @@ fn tables(
         .filter_map(|c| c.vise.as_deref().cloned())
         .collect();
     let rows = shared::nested(game, packages);
-    log.extend(rows.notes);
-    cars.extend(rows.cars);
+    // the pool's room: the packs' add-ons, and the models the VISE packages add past them
     let room = Room {
-        added,
+        added: added.len() + rows.added_past(added),
         roofs: valet_roofs(game.files(), s21),
     };
-    let (mut files, changed) = shared::tables(game, &cars, rows.carried, room, log)?;
+    log.extend(rows.notes);
+    cars.extend(rows.cars);
+    let (mut files, changes) = shared::tables(game, &cars, rows.carried, room, log)?;
     files.append(&mut records);
-    Ok((files, changed))
+    Ok((files, changes))
 }
 
 #[cfg(test)]

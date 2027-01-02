@@ -356,9 +356,15 @@ pub struct NewCars<'a> {
     pub nested: Vec<&'a Component>,
 }
 
-/// What the new cars' shared tables are made from, to tell whether their cache is current: the
-/// game's files in `game_dir`, the models `added`, the stamps of `cars`' builds and of the pack's
-/// copy of the handling list, and the files of the independent cars with their boot plugins.
+/// The first line of the shared tables' stamp: how they are made. A cache made another way (byte
+/// ranges of entries vise-vfs merges too, a pool without the VISE packages' models) is remade.
+const SHARED_FORM: &str =
+    "form 2: no byte ranges of entries vise-vfs merges; the VISE packages' models in the pool\n";
+
+/// What the new cars' shared tables are made from, to tell whether their cache is current: how
+/// they are made (`SHARED_FORM`), the game's files in `game_dir`, the models `added`, the stamps
+/// of `cars`' builds and of the pack's copy of the handling list, and the files of the independent
+/// cars with their boot plugins.
 pub(crate) fn shared_inputs(
     fs: &dyn Files,
     game_dir: &Path,
@@ -373,7 +379,7 @@ pub(crate) fn shared_inputs(
         nested,
     } = cars;
     let mut inputs = format!(
-        "{}added {}\n",
+        "{SHARED_FORM}{}added {}\n",
         stamp(fs, &game_paths(game_dir)),
         added.join(" ")
     );
