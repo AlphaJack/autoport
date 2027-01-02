@@ -143,7 +143,7 @@ pub enum Start {
 ///
 /// # Errors
 /// Neither the game's nor a jump ([`Error::Start`]).
-pub fn start(now: [u8; PROLOGUE.len()]) -> Result<Start, Error> {
+pub const fn start(now: [u8; PROLOGUE.len()]) -> Result<Start, Error> {
     match now {
         PROLOGUE => Ok(Start::Own),
         [JMP | JMP_FAR, ..] => Ok(Start::Detoured),

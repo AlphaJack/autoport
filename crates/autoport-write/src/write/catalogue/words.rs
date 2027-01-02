@@ -4,7 +4,7 @@ use super::{ALIGN, Error, MAX_POOL, R, REF_OFFSET_SHIFT, SECTION_OFFSET, SECTION
 
 pub(super) use autoport_ir::le::{put32, put64, u16_at, u32_at, u64_at};
 
-pub(super) fn align16(x: usize) -> usize {
+pub(super) const fn align16(x: usize) -> usize {
     x.div_ceil(ALIGN) * ALIGN
 }
 

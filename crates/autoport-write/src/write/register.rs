@@ -673,7 +673,7 @@ struct Piece<'a> {
 }
 
 impl<'a> Piece<'a> {
-    fn new(r: &'a Reg<'a>) -> Self {
+    const fn new(r: &'a Reg<'a>) -> Self {
         Self {
             r,
             types: Vec::new(),

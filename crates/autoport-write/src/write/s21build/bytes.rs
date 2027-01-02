@@ -69,6 +69,6 @@ pub(super) fn pad(v: &mut Vec<u8>, align: usize) {
     v.resize(v.len().next_multiple_of(align), 0);
 }
 
-pub(super) fn list_check(ok: bool, why: &'static str) -> R<()> {
+pub(super) const fn list_check(ok: bool, why: &'static str) -> R<()> {
     if ok { Ok(()) } else { Err(Error::List(why)) }
 }
