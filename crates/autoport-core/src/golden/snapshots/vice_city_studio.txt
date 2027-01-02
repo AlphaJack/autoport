@@ -18,24 +18,19 @@
 [info +0.00s]       1 file(s) of Vice City Studio's own folders (its scripts, buttons and sources) left out
 [info +0.00s]       no vicerpf-mod.json: its 3 files found by Vice City Studio's rule
 [info +0.00s]   1 Lua script(s) for another runtime (FiveM, AmericasM): VISE runs only .luau
-[info +0.00s] package: 3 files in 1 packages; unchanged false, disabled false, linked 3, copied 0
+[info +0.00s] package: 3 files in autoport; removed 0, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by vcs
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	38091c02ec809e6faa967b82b7fbbd0452e00049935287c708248c2d6900ddaa
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/akane_mid.zft	48	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 1fb93ee1c756010463df0f1a8c45a2003efb0ccea0446774680a8ae532a255c3
 packages/autoport/scripts/main.luau 3949 38091c02ec809e6faa967b82b7fbbd0452e00049935287c708248c2d6900ddaa
 packages/autoport/stream/_shared/akane_mid.zft 48 b04451ce790acf0733b5b651bfd4706d65979f2e35e808673ef27c27bcfd5b4b
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 1fb93ee1c756010463df0f1a8c45a2003efb0ccea0446774680a8ae532a255c3
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 1337db3740ee63c4029bd9e7f6f35e14c83356eb542154daf6a5b0298521b17c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "3 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"
@@ -57,6 +52,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
 [info +0.00s] vcs / plain: car copy made earlier
 [info +0.00s] vcs / bare: car copy made earlier
 [info +0.00s] data.rpf/data/nothing.zmt: no entry of the game by that path: the game has no data.rpf/data/nothing.zmt
@@ -76,24 +72,19 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 [info +0.00s]       1 file(s) of Vice City Studio's own folders (its scripts, buttons and sources) left out
 [info +0.00s]       no vicerpf-mod.json: its 3 files found by Vice City Studio's rule
 [info +0.00s]   1 Lua script(s) for another runtime (FiveM, AmericasM): VISE runs only .luau
-[info +0.00s] package: 3 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 3 files in autoport; removed 1, disabled [], linked 3, copied 0
 [info +0.00s] replaced akane by vcs
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	38091c02ec809e6faa967b82b7fbbd0452e00049935287c708248c2d6900ddaa
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/akane_mid.zft	48	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 1fb93ee1c756010463df0f1a8c45a2003efb0ccea0446774680a8ae532a255c3
 packages/autoport/scripts/main.luau 3949 38091c02ec809e6faa967b82b7fbbd0452e00049935287c708248c2d6900ddaa
 packages/autoport/stream/_shared/akane_mid.zft 48 b04451ce790acf0733b5b651bfd4706d65979f2e35e808673ef27c27bcfd5b4b
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 1fb93ee1c756010463df0f1a8c45a2003efb0ccea0446774680a8ae532a255c3
-packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
+packages/autoport/vise.mod.json 192 1337db3740ee63c4029bd9e7f6f35e14c83356eb542154daf6a5b0298521b17c
     {
-      "description": "3 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "3 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
       "schema": "vise.mod.v1",
       "version": "<version>"

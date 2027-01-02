@@ -19,29 +19,11 @@
 [info +0.00s]   [VISE package] vics-m2 -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       vicerpf mod `vics-m2`: its stream/ files handed to VISE by name (needs VISE)
-[info +0.00s] package: 15 files in 1 packages; unchanged false, disabled false, linked 15, copied 0
+[info +0.00s] package: 15 files in autoport, autoport-vics-car-dll, autoport-vics-m2-so; removed 0, disabled [], linked 15, copied 0
 [info +0.00s] vics: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on vics shown Some("VICS Car") of vics-car.dll
 [info +0.00s] replaced akane by vics-m2.so
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	a9a78e5f315fbe4445080817dc57fe39445852ae0c8d4eb7239877f7bb659dee
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vics_car_dll_69542eed/addon/vics.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_hi.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_mid.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt	1348	0
-    stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt	1764	0
-    stream/vics_m2_so_1f66001c/akane_hi.zft	48	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 6d62fad81db4f77ecf367b36f6a9c4a8a2217c0bebdde750a2f3000e4b66268c
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 6d62fad81db4f77ecf367b36f6a9c4a8a2217c0bebdde750a2f3000e4b66268c
@@ -64,18 +46,37 @@ packages/autoport/scripts/main.luau 4027 a9a78e5f315fbe4445080817dc57fe39445852a
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 d2dd9a861393bc33f44f5f6b232f20f86d5ec3bfecb8a2470a2cbc37fdb689e5
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 301333728947e8d2acc51df209a0255537be84a4f254b69a070a4f5c0c349efb
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt 1348 6347adc7ea1d87583a39c4d38b351d26c6aa431a0313f6fda08292a22d663f48
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt 1764 a9b47d6882ab36e320815191948f7537afd5ae4f4d24d1061ce2869f37708800
-packages/autoport/stream/vics_m2_so_1f66001c/akane_hi.zft 48 fd2f7ca59335eacdac66ac11b6b7aa557fa62a5705dfaa298d4bfb0a69bfa0e5
-packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt 1348 6347adc7ea1d87583a39c4d38b351d26c6aa431a0313f6fda08292a22d663f48
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt 1764 a9b47d6882ab36e320815191948f7537afd5ae4f4d24d1061ce2869f37708800
+packages/autoport-vics-car-dll/vise.mod.json 199 05e01af474717f82bdf751b2200db268819e557e50df779f1214a99b6c36062a
+    {
+      "description": "5 files of the car pack vics-car.dll, converted by Autoport",
+      "id": "autoport-vics-car-dll",
+      "load_order": 1,
+      "name": "vics-car.dll (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vics-m2-so/stream/vics_m2_so_1f66001c/akane_hi.zft 48 fd2f7ca59335eacdac66ac11b6b7aa557fa62a5705dfaa298d4bfb0a69bfa0e5
+packages/autoport-vics-m2-so/vise.mod.json 193 ff3d09308600f6f2b2e6dbf63393f89e407a08ba793ee4b3da5f3da6a521354c
+    {
+      "description": "1 files of the car pack vics-m2.so, converted by Autoport",
+      "id": "autoport-vics-m2-so",
+      "load_order": 2,
+      "name": "vics-m2.so (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -104,6 +105,9 @@ packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vics-car-dll: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-vics-m2-so: removed; Autoport writes its packages anew at every start
 [info +0.00s] vics-car.dll / VICS Car: car copy made earlier
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
@@ -124,29 +128,11 @@ packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4
 [info +0.00s]   [VISE package] vics-m2 -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       vicerpf mod `vics-m2`: its stream/ files handed to VISE by name (needs VISE)
-[info +0.00s] package: 15 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 15 files in autoport, autoport-vics-car-dll, autoport-vics-m2-so; removed 3, disabled [], linked 15, copied 0
 [info +0.00s] vics: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on vics shown Some("VICS Car") of vics-car.dll
 [info +0.00s] replaced akane by vics-m2.so
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	a9a78e5f315fbe4445080817dc57fe39445852ae0c8d4eb7239877f7bb659dee
-    ranges/34572856d29eaa30.bin	44	0
-    ranges/ranges.json	258	0
-    stream/vics_car_dll_69542eed/addon/vics.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_hi.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_mid.zft	32	0
-    stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt	1348	0
-    stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt	1764	0
-    stream/vics_m2_so_1f66001c/akane_hi.zft	48	0
-    overrides/platform/data/gameconfig.zmt	44	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
-    overrides/platform/data/vehiclehandling.zmt	1620	0
-    stream/_shared/gameconfig.zmt	44	0
-    stream/_shared/vehiclecontent.zmt	980	0
-    stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 6d62fad81db4f77ecf367b36f6a9c4a8a2217c0bebdde750a2f3000e4b66268c
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 6d62fad81db4f77ecf367b36f6a9c4a8a2217c0bebdde750a2f3000e4b66268c
@@ -169,18 +155,37 @@ packages/autoport/scripts/main.luau 4027 a9a78e5f315fbe4445080817dc57fe39445852a
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 d2dd9a861393bc33f44f5f6b232f20f86d5ec3bfecb8a2470a2cbc37fdb689e5
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 301333728947e8d2acc51df209a0255537be84a4f254b69a070a4f5c0c349efb
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt 1348 6347adc7ea1d87583a39c4d38b351d26c6aa431a0313f6fda08292a22d663f48
-packages/autoport/stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt 1764 a9b47d6882ab36e320815191948f7537afd5ae4f4d24d1061ce2869f37708800
-packages/autoport/stream/vics_m2_so_1f66001c/akane_hi.zft 48 fd2f7ca59335eacdac66ac11b6b7aa557fa62a5705dfaa298d4bfb0a69bfa0e5
-packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+packages/autoport/vise.mod.json 192 a23eea2f4bb1795f5b5dfefae89972ff8b1115667139b0acc466f9252ba985b5
     {
-      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "9 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics.zft 32 50eecfefdf49e665c80a6fc9b1f2cfea4803dbaa5bef9dec59d61f7f7c943624
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_mid.zft 32 a9408b595b2dd6f65627d7e77fbec339922e83c25d8d386e3116f328d5cfa869
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_vehicleclass.zmt 1348 6347adc7ea1d87583a39c4d38b351d26c6aa431a0313f6fda08292a22d663f48
+packages/autoport-vics-car-dll/stream/vics_car_dll_69542eed/addon/vics_vehicleinfo.zmt 1764 a9b47d6882ab36e320815191948f7537afd5ae4f4d24d1061ce2869f37708800
+packages/autoport-vics-car-dll/vise.mod.json 199 05e01af474717f82bdf751b2200db268819e557e50df779f1214a99b6c36062a
+    {
+      "description": "5 files of the car pack vics-car.dll, converted by Autoport",
+      "id": "autoport-vics-car-dll",
+      "load_order": 1,
+      "name": "vics-car.dll (Autoport)",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-vics-m2-so/stream/vics_m2_so_1f66001c/akane_hi.zft 48 fd2f7ca59335eacdac66ac11b6b7aa557fa62a5705dfaa298d4bfb0a69bfa0e5
+packages/autoport-vics-m2-so/vise.mod.json 193 ff3d09308600f6f2b2e6dbf63393f89e407a08ba793ee4b3da5f3da6a521354c
+    {
+      "description": "1 files of the car pack vics-m2.so, converted by Autoport",
+      "id": "autoport-vics-m2-so",
+      "load_order": 2,
+      "name": "vics-m2.so (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
