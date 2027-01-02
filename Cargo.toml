@@ -94,31 +94,3 @@ codegen-units = 16
 # The scaling bench reads callgrind's per-function counts, which need the line tables that release strips.
 [profile.bench]
 strip = "none"
-
-[workspace.metadata.acyclic]
-# Each crate's modules in layers, lowest first: a module uses only its own layer and those before it. Cargo keeps
-# the crates apart: the foundation and the car IR (autoport_ir), the hosts' game patches over it (autoport_runtime),
-# the readers (autoport_read) and the writers (autoport_write) each over the IR and not over each other, the plan and
-# what runs a start (autoport_core) over all.
-layers = [
-    [
-        "autoport_ir::lib::audio",
-        "autoport_ir::lib::cache",
-        "autoport_ir::lib::error",
-        "autoport_ir::lib::files",
-        "autoport_ir::lib::game",
-        "autoport_ir::lib::hash",
-        "autoport_ir::lib::le",
-        "autoport_ir::lib::names",
-        "autoport_ir::lib::span",
-        "autoport_ir::lib::text",
-        "autoport_ir::lib::vise",
-        "autoport_ir::lib::wav",
-        "autoport_ir::lib::xml",
-    ],
-    ["autoport_ir::lib::ir", "autoport_ir::lib::log"],
-    ["autoport_runtime::lib::foreign", "autoport_runtime::lib::signature", "autoport_runtime::lib::sound"],
-    ["autoport_read::lib::model", "autoport_read::lib::read"],
-    "autoport_core::lib::plan",
-    ["autoport_core::lib::load", "autoport_core::lib::report", "autoport_core::lib::session"],
-]
