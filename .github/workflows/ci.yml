@@ -320,7 +320,7 @@ jobs:
           grep -m1 'INFO: Seed:' fuzz.log || true
           tail -n 120 fuzz.log
           exit "$rc"
-      # The first crash, minimized for at most 20 s and shown with its panic.
+      # The first crash, minimized for at most 20 s, and shown with its panic.
       - name: Minimize the crash
         if: failure() && steps.fuzz.outcome == 'failure'
         timeout-minutes: 2
