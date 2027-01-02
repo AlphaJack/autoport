@@ -818,7 +818,5 @@ impl<'a> Table<'a> {
     }
 }
 
-// The synthetic table, for the test game; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests;
+#[cfg(test)]
+mod tests;

@@ -1,68 +1,9 @@
-#![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        unused_imports,
-        reason = "built without its tests for other crates' tests (`test-support`)"
-    )
-)]
-#![allow(
-    missing_debug_implementations,
-    clippy::expect_used,
-    clippy::missing_errors_doc,
-    clippy::missing_panics_doc,
-    clippy::must_use_candidate,
-    clippy::panic,
-    clippy::too_long_first_doc_paragraph,
-    clippy::unwrap_used,
-    clippy::wildcard_imports,
-    reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-)]
+use autoport_testkit::lists::car_list;
 
 use super::*;
 
 fn short(s: &str) -> Vec<u8> {
     inline(s).unwrap()
-}
-
-/// A list `{count, capacity, reference to block `to` (1-based), offset 0}`.
-fn list_at(count: u32, to: u64) -> Vec<u8> {
-    [
-        &count.to_le_bytes()[..],
-        &count.to_le_bytes(),
-        &to.to_le_bytes(),
-    ]
-    .concat()
-}
-
-/// A car list as the game's, in small: block 1 the hashes' list at 8, block 2 the lights' at 32,
-/// block 5 the cars' at 64; their items in blocks 3, 4 and 6. `fast` is on all three.
-pub fn car_list() -> Vec<u8> {
-    let at = |off: usize, size: usize, l: Vec<u8>| {
-        let mut b = vec![0u8; size];
-        b[off..off + l.len()].copy_from_slice(&l);
-        b
-    };
-    let blocks = vec![
-        at(8, 32, list_at(1, 3)),
-        at(32, 48, list_at(1, 4)),
-        joaat("fast").to_le_bytes().to_vec(),
-        short("fast"),
-        at(64, 80, list_at(1, 6)),
-        short("fast"),
-    ];
-    let mut head = MAGIC.to_vec();
-    head.extend([0u8; 4]);
-    for k in 0..blocks.len() {
-        head.extend([0u8; 8]);
-        let filler = if k + 1 < blocks.len() { FILLER } else { 0 };
-        head.extend(filler.to_le_bytes());
-    }
-    let mut rest = CHKS.to_vec();
-    rest.extend(CHKS_SIZE.to_be_bytes());
-    rest.extend([0u8; 8]);
-    rest.extend(b"zppp");
-    build(&Psin { head, blocks, rest }).unwrap()
 }
 
 #[test]

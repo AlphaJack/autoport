@@ -32,7 +32,3 @@ sha2 = "0.11.3"
 vicerpf-cars = { path = "../vicerpf-cars" }
 # The game's archives and the keys in its executable.
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
-
-[features]
-# The game opened with a keyless executable (`Archives::with_exe`), for other crates' tests.
-test-support = []

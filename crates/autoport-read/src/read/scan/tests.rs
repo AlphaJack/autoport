@@ -1,3 +1,6 @@
+use autoport_testkit::lncar::block;
+use autoport_testkit::unpack::zip as zip_of;
+
 use super::recipe::CAR_RECIPE;
 use super::stream::forge_package;
 use super::*;
@@ -13,14 +16,15 @@ fn forge_package_and_bikepack_donors() {
     );
     assert_eq!(forge_package("[package]\nname = mycar\n"), None);
     let host = Memory::new();
-    let dir = crate::fixture::game(&host, "bikepack_scan");
+    let dir = crate::fixture::game(&host, "bikepack_scan").unwrap();
     let zip = dir.join("bike.bikepack");
     host.put(
         &zip,
-        crate::read::unpack::tests::zip(&[(
+        zip_of(&[(
             b"pack.json",
             br#"{"name": "MyBike", "title": "My Bike", "base": "Double"}"#,
-        )]),
+        )])
+        .unwrap(),
     );
     let mut pack = Pack {
         id: "bike".into(),
@@ -49,19 +53,21 @@ fn forge_package_and_bikepack_donors() {
 fn opensix_packages() {
     let host = Memory::new();
     let dir = Path::new("o6");
-    let veh = crate::read::unpack::tests::zip(&[(
+    let veh = zip_of(&[(
         b"manifest.json",
         br#"{"name": "Mine", "donor": "Fast", "displayName": "My Car", "paints": {"1": 2},
             "entries": [{"entry": "fast_hi", "file": "a.bin", "flags": 16, "kind": 3}]}"#,
-    )]);
+    )])
+    .unwrap();
     let put = |name: &str, json: &[u8]| {
         let f = dir.join(name);
         host.put(
             &f,
-            crate::read::unpack::tests::zip(&[
+            zip_of(&[
                 (b"package.json", json),
                 (b"content/mine.o6veh", veh.as_slice()),
-            ]),
+            ])
+            .unwrap(),
         );
         f
     };
@@ -643,7 +649,7 @@ fn lncar_models_name_textures_of_the_game() {
     let host = Memory::new();
     let dir = Path::new("ln");
     let car = dir.join("mods").join("mycar");
-    let block = crate::read::formats::lncar::tests::block(7, 9);
+    let block = block(7, 9);
     host.put(
         &car.join("lncar.json"),
         format!(

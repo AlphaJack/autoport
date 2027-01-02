@@ -128,8 +128,7 @@ impl Archives {
 
     /// The game in `dir`, read with `exe` (tests: a keyless one, for plaintext archives).
     #[doc(hidden)]
-    #[cfg(any(test, feature = "test-support"))]
-    #[doc(hidden)]
+    #[must_use]
     pub fn with_exe(files: &dyn Files, dir: &Path, exe: Exe) -> Self {
         Self {
             exe,

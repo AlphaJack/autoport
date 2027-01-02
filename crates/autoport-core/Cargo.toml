@@ -25,10 +25,8 @@ tracing.workspace = true
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
 
 [dev-dependencies]
-# The test game (`autoport_write::fixture`) and the readers' and writers' test helpers.
-autoport-ir = { path = "../autoport-ir", features = ["test-support"] }
-autoport-read = { path = "../autoport-read", features = ["test-support"] }
-autoport-write = { path = "../autoport-write", features = ["test-support"] }
+# The test game and the made-up packs and tables the tests load.
+autoport-testkit = { path = "../autoport-testkit" }
 # `benches/scaling.rs`: the callgrind check of how each load stage scales.
 bench-support = { path = "../bench-support" }
 # The golden packs: deflated and zlib data, their JSON and hashes, zipped.

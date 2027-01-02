@@ -2,7 +2,8 @@
 //! ([`Made`]).
 
 use super::*;
-use crate::write::s21build::register::{merge, tests as made_up};
+use crate::write::s21build::register::merge;
+use autoport_testkit::register as made_up;
 
 #[test]
 fn a_pack_s_own_records_out_as_the_piece_s21carloader_merges() {

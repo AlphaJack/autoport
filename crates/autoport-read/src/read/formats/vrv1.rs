@@ -221,92 +221,14 @@ impl Body {
     }
 }
 
-// Fixture builders for other modules' tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::dfx2::zlib;
+    use autoport_testkit::vrv1::sample;
 
     use super::*;
-    use std::io::Write;
-
-    fn put_num(out: &mut Vec<u8>, mut v: u64) {
-        loop {
-            let b = (v & 0x7f) as u8;
-            v >>= 7;
-            if v == 0 {
-                out.push(b);
-                return;
-            }
-            out.push(b | 0x80);
-        }
-    }
-
-    fn zlib(data: &[u8]) -> Vec<u8> {
-        let mut e = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-        e.write_all(data).unwrap();
-        e.finish().unwrap()
-    }
-
-    /// A recipe over two stock blocks at `at`, each stored as zlib; returns (recipe, stored blocks,
-    /// expected outputs).
-    pub type Sample = (Vec<u8>, Vec<(u64, Vec<u8>)>, Vec<Vec<u8>>);
-
-    pub fn sample() -> Sample {
-        let stock = [b"stock block one!".to_vec(), b"and the second".to_vec()];
-        let stored: Vec<(u64, Vec<u8>)> =
-            vec![(0x1000, zlib(&stock[0])), (0x2000, zlib(&stock[1]))];
-        // block 0: "NEW" + stock[0][6..11] ("block") + "XXXXXXXX"; block 1: stock[1] whole
-        // (a block's stock and rebuilt bytes have the same size)
-        let made = [b"NEWblockXXXXXXXX".to_vec(), stock[1].clone()];
-        let mut body = Vec::new();
-        put_num(&mut body, 10);
-        body.extend_from_slice(b"levels.rpf");
-        put_num(&mut body, 2);
-        for ((at, z), (s, m)) in stored.iter().zip(stock.iter().zip(&made)) {
-            put_num(&mut body, *at);
-            put_num(&mut body, z.len() as u64);
-            put_num(&mut body, m.len() as u64);
-            body.extend_from_slice(&Sha256::digest(s));
-            body.extend_from_slice(&Sha256::digest(m));
-        }
-        put_num(&mut body, 3);
-        body.extend_from_slice(b"NEW");
-        put_num(&mut body, 5);
-        put_num(&mut body, 6);
-        put_num(&mut body, 8);
-        body.extend_from_slice(b"XXXXXXXX");
-        put_num(&mut body, 0);
-        put_num(&mut body, 0);
-        put_num(&mut body, stock[1].len() as u64);
-        put_num(&mut body, stock[0].len() as u64);
-        let mut e =
-            flate2::write::DeflateEncoder::new(b"VRV1".to_vec(), flate2::Compression::default());
-        e.write_all(&body).unwrap();
-        (e.finish().unwrap(), stored, made.to_vec())
-    }
 
     /// The chunks of the recipe at `path` into `out`, over the stored blocks `give` gives.
-    #[cfg(test)]
     fn build(
         files: &crate::files::Memory,
         (path, out): (&Path, &Path),
@@ -329,7 +251,7 @@ pub mod tests {
     #[test]
     fn builds_from_stock_blocks() {
         let files = crate::files::Memory::new();
-        let (recipe, stored, made) = sample();
+        let (recipe, stored, made) = sample().unwrap();
         let path = Path::new("recipe.bin");
         files.put(path, recipe.clone());
         let t = read(&files, path).unwrap();
@@ -349,7 +271,7 @@ pub mod tests {
             ("levels.rpf", 0x1000, 16)
         );
         // another game's bytes are refused
-        let other = |_: &Block| zlib(b"something else");
+        let other = |_: &Block| zlib(b"something else").unwrap();
         assert!(
             build(&files, (path, Path::new("other")), other)
                 .unwrap_err()

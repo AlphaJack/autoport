@@ -148,10 +148,12 @@ pub fn raise_fragments(table: &mut [u8]) -> String {
     }
 }
 
-/// Rewrites the CHKS section, `{u32 BE file length, u32 BE checksum, "zppp"}`: Jenkins
-/// one-at-a-time over signed bytes, seeded `0x3FAC7125`, of the whole file with those two fields
+/// Rewrites the CHKS section, `{u32 BE file length, u32 BE checksum, "zppp"}`.
+///
+/// Jenkins one-at-a-time over signed bytes, seeded `0x3FAC7125`, of the whole file with those two fields
 /// zeroed. vicerpf `src/pso.rs` `checksum` (MIT).
-pub(crate) fn checksum(d: &mut [u8]) {
+#[doc(hidden)]
+pub fn checksum(d: &mut [u8]) {
     let Some(i) = d.windows(CHKS.len()).rposition(|w| w == CHKS) else {
         return;
     };
@@ -173,45 +175,12 @@ pub(crate) fn checksum(d: &mut [u8]) {
     d[i + CHKS_SUM..i + CHKS_END].copy_from_slice(&h.to_be_bytes());
 }
 
-// The synthetic table, for the test game; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::gameconfig::table;
 
-    #[cfg(test)]
     use super::*;
-    #[cfg(test)]
     use crate::write::rebuild::Rebuild as _;
-
-    pub fn table(rows: &[(u32, u32)]) -> Vec<u8> {
-        let mut d = b"PSIN\0\0\0\0".to_vec();
-        for (k, v) in rows {
-            d.extend(k.to_le_bytes());
-            d.extend(v.to_le_bytes());
-        }
-        d.extend(b"CHKS\0\0\0\x14\0\0\0\0\0\0\0\0zppp");
-        d
-    }
 
     #[test]
     fn raises_by_key() {
@@ -264,7 +233,7 @@ pub mod tests {
     #[test]
     fn game_table() {
         let host = crate::files::Memory::new();
-        let dir = crate::fixture::game(&host, "gameconfig");
+        let dir = crate::fixture::game(&host, "gameconfig").unwrap();
         let mut game = crate::game::Archives::with_exe(&host, &dir, crate::fixture::exe());
         let (archive, entry) = game.find(ARCHIVE, crate::hash::name_hash(NAME)).unwrap();
         let stock = game.read_entry(archive, &entry).unwrap();

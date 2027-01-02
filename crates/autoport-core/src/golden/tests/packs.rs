@@ -3,15 +3,17 @@
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
+use autoport_testkit::catalogue::synthetic;
+use autoport_testkit::forge_update::sample;
+use autoport_testkit::lncar::block;
+use autoport_testkit::unpack::zip;
 use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
 use super::cars;
 use crate::files::Memory;
-use crate::fixture;
+use crate::fixture::{self, TestGame as _};
 use crate::ir::Renaming;
-use crate::read::forge::update::tests::sample;
-use crate::read::unpack::tests::zip;
 use crate::write::carcopy;
 
 /// A stock model of the real game, which packs replace by name.
@@ -37,7 +39,7 @@ pub(super) fn resource(body: &[u8]) -> Vec<u8> {
 /// A loose model whose shader names a texture of its own (`hi`, by name) and one of the game's
 /// (`vehshare_badge`): its virtual block as `LNbuild` walks it.
 fn textured(own: &[u8]) -> Vec<u8> {
-    let block = crate::read::formats::lncar::tests::block(
+    let block = block(
         crate::hash::name_hash(&String::from_utf8_lossy(own)),
         crate::hash::name_hash("vehshare_badge"),
     );
@@ -94,7 +96,7 @@ pub(super) fn stream_catalogue(host: &Memory, _game: &Path) {
     put_models(host, &stream.join("addon"), "vnew");
     host.put(
         &stream.join("lights_and_vehicleinfo.zmt"),
-        crate::write::catalogue::tests::synthetic(fixture::CATALOGUE_ROOM),
+        synthetic(fixture::CATALOGUE_ROOM),
     );
 }
 
@@ -110,7 +112,7 @@ pub(super) fn v_cars_staged(host: &Memory, _game: &Path) {
             .join("stream")
             .join("gta5-pack1")
             .join("lights_and_vehicleinfo.zmt.bin"),
-        crate::write::catalogue::tests::synthetic(fixture::CATALOGUE_ROOM),
+        synthetic(fixture::CATALOGUE_ROOM),
     );
     let own: &[_] = &[(MASS, 1000.0)];
     let table = handled(&[("fast", 11, "", own), ("vnew", 15, "", own)]);
@@ -226,7 +228,8 @@ pub(super) fn bikepack(host: &Memory, _game: &Path) {
             (b"bike/MyBike_hi.zft", b"own hi model"),
             (b"bike/other.zft", b"not this car's"),
             (b"bike/vehicleinfo.zmt", b"own record"),
-        ]),
+        ])
+        .unwrap(),
     );
 }
 
@@ -290,7 +293,8 @@ pub(super) fn opensix_package(host: &Memory, _game: &Path) {
         (b"manifest.json", manifest.as_bytes()),
         (b"a.bin", body.as_slice()),
         (b"b.bin", body.as_slice()),
-    ]);
+    ])
+    .unwrap();
     host.put(
         &cars().join("ninja").join("mine.o6mod"),
         zip(&[
@@ -300,7 +304,8 @@ pub(super) fn opensix_package(host: &Memory, _game: &Path) {
                     {"type": "asi", "file": "content/x.asi"}]}"#,
             ),
             (b"content/mine.o6veh", veh.as_slice()),
-        ]),
+        ])
+        .unwrap(),
     );
 }
 
@@ -390,7 +395,7 @@ pub(super) fn forge_installed(host: &Memory, _game: &Path) {
 /// A Vehicle Forge package update (the Revuelto's C69), in `cars/c69`, and the package it
 /// updates (C41, with its prepared install) in `cars/c41` when `with_base`.
 fn forge_update_packs(host: &Memory, with_base: Base) {
-    let s = sample("ucar", |name| resource(name.as_bytes()));
+    let s = sample("ucar", |name| resource(name.as_bytes())).unwrap();
     if with_base == Base::Given {
         for (at, b) in &s.base {
             host.put(&cars().join("c41").join(at), b.clone());
@@ -523,7 +528,8 @@ pub(super) fn recognised(host: &Memory, _game: &Path) {
         zip(&[
             (b"project.json", project.as_slice()),
             (b"source.glb", b"glTF"),
-        ]),
+        ])
+        .unwrap(),
     );
     let stream = cars().join("v-car").join("stream");
     host.put(&stream.join("rs6.yft"), b"RSC7\x00\x00\x00\x00");
@@ -535,7 +541,8 @@ pub(super) fn recognised(host: &Memory, _game: &Path) {
         zip(&[
             (b"vehicle.json", share.as_slice()),
             (b"assets/car.glb", b"glTF"),
-        ]),
+        ])
+        .unwrap(),
     );
     let mut head = vec![0u8; 120];
     head[..8].copy_from_slice(b"VIMODPT1");

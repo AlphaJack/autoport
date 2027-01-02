@@ -927,7 +927,7 @@ mod tests {
     fn redirected(host: &Memory, path: &str) -> Redirection {
         use vicerpf_core::rpf::{COL_CHUNKS, COL_LOC, COL_NAME};
         const ID: u64 = 0x0123_4567_89AB_CDEF;
-        let dir = crate::fixture::game(host, "opensix");
+        let dir = crate::fixture::game(host, "opensix").unwrap();
         let key = crate::hash::name_hash(path);
         let levels = dir.join("levels.rpf");
         let mut bytes = Vec::from(host.read(&levels).unwrap());
@@ -1222,8 +1222,8 @@ mod tests {
     #[test]
     fn a_raw_range_car_is_rebuilt_as_its_loose_table() {
         let host = Memory::new();
-        let dir = crate::fixture::tests::game_with_exe(&host, "rebuild_ranges");
-        let ranges = crate::fixture::tests::table_ranges(&host, &dir, "car", &[(5, 4)]);
+        let dir = crate::fixture::game_with_exe(&host, "rebuild_ranges").unwrap();
+        let ranges = crate::fixture::table_ranges(&host, &dir, "car", &[(5, 4)]).unwrap();
         let raw: Vec<&Range> = ranges.iter().collect();
         let (pack, out, cache) = (
             dir.join("packs").join("car"),
@@ -1257,7 +1257,7 @@ mod tests {
             "{}",
             file.display()
         );
-        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
         let mut table = game.read_entry(a, &e).unwrap();
         table[5] ^= 4;
         assert_eq!(host.get(file), Some(table));
@@ -1280,7 +1280,7 @@ mod tests {
     #[test]
     fn a_range_over_an_index_or_of_another_size_is_refused() {
         let host = Memory::new();
-        let dir = crate::fixture::tests::game_with_exe(&host, "rebuild_index");
+        let dir = crate::fixture::game_with_exe(&host, "rebuild_index").unwrap();
         let data = dir.join("packs").join("index.bin");
         host.put(&data, *b"XXXX");
         let index = Range {
@@ -1311,7 +1311,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(e, RebuildError::ChangesIndex { .. }), "{e}");
-        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
         let short = game.rewrite_entry(a, &e, &[0; 3]).unwrap_err();
         assert!(
             matches!(short, RewriteError::EntrySize { new: 3, .. }),
@@ -1328,7 +1328,8 @@ mod tests {
     /// refused.
     #[test]
     fn pool_chunks_and_records_make_one_texture() {
-        use crate::read::formats::ctex::{game_pools, read_pool, tests::pool as stock_pool};
+        use crate::read::formats::ctex::{game_pools, read_pool};
+        use autoport_testkit::textures::pool as stock_pool;
         use std::io::Write as _;
         let host = Memory::new();
         let game = Path::new("game");

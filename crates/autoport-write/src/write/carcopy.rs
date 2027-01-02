@@ -256,14 +256,22 @@ impl Game {
         })
     }
 
-    /// The game in `dir` read through `archives` (the test game: `crate::fixture`).
-    #[cfg(any(test, feature = "test-support"))]
-    pub(crate) fn with_archives(archives: Archives, dir: &std::path::Path) -> Self {
+    /// The game in `dir` read through `archives` (the tests' game, opened with a keyless executable).
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_archives(archives: Archives, dir: &std::path::Path) -> Self {
         Self {
             archives,
             index: Index::default(),
             dir: dir.to_path_buf(),
         }
+    }
+
+    /// The test game in `dir` (`crate::fixture`), as [`Game::open`] would open it with the test executable.
+    #[cfg(test)]
+    #[must_use]
+    pub fn fixture(fs: &dyn Files, dir: &std::path::Path) -> Self {
+        Self::with_archives(Archives::with_exe(fs, dir, crate::fixture::exe()), dir)
     }
 
     #[must_use]
@@ -781,7 +789,7 @@ mod tests {
     #[test]
     fn shown_names_merge_per_language() {
         let host = Memory::new();
-        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "names_merge"));
+        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "names_merge").unwrap());
         let a = copy(
             &mut game,
             Renaming {
@@ -967,7 +975,10 @@ mod tests {
     fn game_copy_installs() {
         use vicerpf_cars::{psin::Dict, pso};
         let host = Memory::new();
-        let mut game = Game::fixture(&host, &crate::fixture::game(&host, "copy_installs"));
+        let mut game = Game::fixture(
+            &host,
+            &crate::fixture::game(&host, "copy_installs").unwrap(),
+        );
         let p = copy(
             &mut game,
             Renaming {

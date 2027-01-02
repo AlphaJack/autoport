@@ -588,13 +588,13 @@ mod tests {
     /// A pack of two cars each changing the handling table of the test game in `dir` as byte
     /// ranges of `data.rpf`: `high` byte 2, `low` bytes 2 and 5, each to other values.
     fn two_cars(host: &crate::files::Memory, dir: &Path) -> Vec<Pack> {
-        use crate::fixture::tests::table_ranges;
+        use crate::fixture::table_ranges;
         use crate::ir::Format;
         use crate::model::{Component, Support};
         let car = |name: &str, changes: &[(usize, u8)]| {
             let mut c = Component::new(Format::RangeDat, dir.join("packs").join(name), name);
             c.support = Support::Ready;
-            c.ranges = table_ranges(host, dir, name, changes);
+            c.ranges = table_ranges(host, dir, name, changes).unwrap();
             c
         };
         let components = vec![car("high", &[(2, 1)]), car("low", &[(2, 2), (5, 4)])];
@@ -613,7 +613,7 @@ mod tests {
     #[test]
     fn two_cars_changing_one_table_are_merged_then_cached() {
         let host = crate::files::Memory::new();
-        let dir = crate::fixture::tests::game_with_exe(&host, "tables_merge");
+        let dir = crate::fixture::game_with_exe(&host, "tables_merge").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
         let mut plan = crate::plan::plan(&packs);
@@ -641,7 +641,7 @@ mod tests {
             "{}",
             staged.rel
         );
-        let (game, a, e) = crate::fixture::tests::handling(&host, &dir);
+        let (game, a, e) = crate::fixture::handling(&host, &dir).unwrap();
         let stock = game.read_entry(a, &e).unwrap();
         let table = host.get(&staged.src).unwrap();
         // both cars' bytes, one of them at the byte both change
@@ -669,7 +669,7 @@ mod tests {
     #[test]
     fn no_game_or_one_car_merges_nothing() {
         let host = crate::files::Memory::new();
-        let dir = crate::fixture::game(&host, "tables_noexe");
+        let dir = crate::fixture::game(&host, "tables_noexe").unwrap();
         let cache = dir.join("cache");
         let packs = two_cars(&host, &dir);
         let mut plan = crate::plan::plan(&packs);

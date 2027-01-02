@@ -372,7 +372,5 @@ pub fn apply(presets: &Presets, request: Request<'_>, lights: &mut [u8]) -> R<Ma
     Ok(made)
 }
 
-// The synthetic presets and lights, for the s21 build's tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests;
+#[cfg(test)]
+mod tests;

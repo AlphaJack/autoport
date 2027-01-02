@@ -2,12 +2,16 @@
 
 use std::path::{Path, PathBuf};
 
+use autoport_testkit::catalogue::synthetic;
+use autoport_testkit::register::fragment;
+use autoport_testkit::s21build::diff;
+use autoport_testkit::shared::one_more_bytes;
+
 use super::cars;
 use crate::files::{Files as _, Memory};
 use crate::fixture;
 use crate::hash::name_hash;
 use crate::load::s21cars::tests::write_car;
-use crate::write::s21build::tests::diff;
 
 /// The car `bcps` of `write_car` in `dir`, without its texture patch (which needs the game's
 /// texture pools).
@@ -143,7 +147,7 @@ pub(super) fn valet(host: &Memory, _game: &Path) {
 /// The car with ray-tracing trees (type 17, `core_bvh4.rpf`): one its donor's as it is, left out,
 /// and one of its own, staged.
 pub(super) fn ray_tracing(host: &Memory, game: &Path) {
-    fixture::add_trees(host, game);
+    fixture::add_trees(host, game).unwrap();
     let dir = bcps(host, "rt");
     let json = dir.join("s21car.json");
     let mut car: serde_json::Value = serde_json::from_slice(&host.get(&json).unwrap()).unwrap();
@@ -244,7 +248,8 @@ pub(super) fn hazey_sound(host: &Memory, _game: &Path) {
 /// records' names, a class sheet the test game has not, its badges, its boot plugin and its script.
 pub(super) fn independent(host: &Memory, _game: &Path) {
     use crate::read::scan::independent::{ADDON, BADGE_TABLE, BOOT_PLUGINS, FOLDER, record_name};
-    use crate::write::s21build::lists::{psin_append, tests::car_list};
+    use crate::write::s21build::lists::psin_append;
+    use autoport_testkit::lists::car_list;
     let root = cars().join("wrx").join("files");
     let mods = root.join("mods");
     let dir = mods.join("stream").join(FOLDER);
@@ -255,20 +260,14 @@ pub(super) fn independent(host: &Memory, _game: &Path) {
             format!("RSC8 vi_wrx{s}"),
         );
     }
-    host.put(
-        &addon.join(record_name("vi_wrx")),
-        crate::write::catalogue::tests::synthetic(0),
-    );
+    host.put(&addon.join(record_name("vi_wrx")), synthetic(0));
     host.put(
         &addon.join("vsfswk0n1.zmt"),
         b"RSC8 its vehicleinfostr".as_slice(),
     );
     let content = psin_append(
         &car_list(),
-        &[
-            crate::read::formats::s21::append(&crate::write::shared::tests::one_more_bytes())
-                .unwrap(),
-        ],
+        &[crate::read::formats::s21::append(&one_more_bytes()).unwrap()],
     )
     .unwrap();
     host.put(&dir.join("vehiclecontent.zmt"), content);
@@ -325,7 +324,7 @@ pub(super) fn package_rows(host: &Memory, _game: &Path) {
         "diffs": [{ "entry": dials, "file": "data.rpf", "data": "dials.s21diff" }],
         "clone": [{ "table": "walk", "from": "fast", "as": "vpa" }]
     });
-    let fragment = crate::write::s21build::register::tests::fragment(0x55).encode();
+    let fragment = fragment(0x55).encode();
     super::packs::put_all(
         host,
         &packages.join("aaa"),

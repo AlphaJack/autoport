@@ -1,21 +1,23 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use autoport_testkit::register::fragment;
+use autoport_testkit::s21build::diff;
+use autoport_testkit::valet_lamps::{LIGHT_SIZE, a, lamps, lights, presets};
+
 use super::*;
 use crate::files::{Files, Memory};
-use crate::fixture;
+use crate::fixture::{self, TestGame as _};
 use crate::game;
 use crate::hash::name_hash;
 use crate::ir::s21car::Graft;
 use crate::ir::{Renaming, RowSet, TableId};
 use crate::read::formats::s21;
 use crate::read::s21cars::{JSON, car_of, graft_files};
-use crate::write::s21build::tests::diff;
 use crate::write::s21build::{lists, register};
 use crate::write::s21cars::{
     Addons, Lamped, Like, addons, entry_name, handling_rows, lamp_files, loose_graft, own_lamps,
 };
-use crate::write::valet_lamps::tests::{LIGHT_SIZE, a, lamps, lights, presets};
 use crate::write::valet_lamps::{self, Presets};
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::joaat;
@@ -53,10 +55,7 @@ pub(crate) fn write_car(host: &Memory, dir: &Path, dials: &[u8]) {
     );
     host.put(&dir.join("vehicleinfo.s21diff"), info);
     host.put(&dir.join("dials.s21diff"), diff(fixture::DIALS, 0, dials));
-    host.put(
-        &dir.join("bcps.s21reg"),
-        register::tests::fragment(0x55).encode(),
-    );
+    host.put(&dir.join("bcps.s21reg"), fragment(0x55).encode());
 }
 
 fn component(format: Format, path: PathBuf, label: &str) -> Component {
@@ -68,7 +67,7 @@ fn component(format: Format, path: PathBuf, label: &str) -> Component {
 #[test]
 fn a_car_s_new_entries_are_loose_files_by_name() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_addons");
+    let dir = fixture::s21_game(&host, "s21_addons").unwrap();
     let car_dir = dir.join("packs").join("bcps");
     write_car(&host, &car_dir, b"AB");
     let mut game = Game::fixture(&host, &dir);
@@ -109,7 +108,7 @@ fn a_car_s_new_entries_are_loose_files_by_name() {
 #[test]
 fn shared_grafts_replace_stock_entries_by_name() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_grafts");
+    let dir = fixture::s21_game(&host, "s21_grafts").unwrap();
     let shared = dir.join("packs").join("LNcarLoader").join("shared");
     let archive = hex_of("levels/vehicles/fast");
     let json = serde_json::json!({ "grafts": [
@@ -144,7 +143,7 @@ fn shared_grafts_replace_stock_entries_by_name() {
 #[test]
 fn shared_tables_take_every_car_and_the_shared_lists_win() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_shared");
+    let dir = fixture::s21_game(&host, "s21_shared").unwrap();
     let car_dir = dir.join("packs").join("one").join("bcps");
     write_car(&host, &car_dir, b"AB");
     // another pack's newer lists for bcps
@@ -174,7 +173,7 @@ fn shared_tables_take_every_car_and_the_shared_lists_win() {
 #[test]
 fn an_untyped_audio_file_goes_by_its_path() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_untyped");
+    let dir = fixture::s21_game(&host, "s21_untyped").unwrap();
     let car_dir = dir.join("packs").join("bcps");
     let json = serde_json::json!({
         "name": "bcps",
@@ -233,7 +232,7 @@ fn a_resource_takes_its_donor_s_words_with_its_own_sizes() {
 #[test]
 fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_by_key");
+    let dir = fixture::s21_game(&host, "s21_by_key").unwrap();
     let car_dir = dir.join("packs").join("bcps");
     write_car(&host, &car_dir, b"AB");
     let json = car_dir.join(JSON);
@@ -266,8 +265,8 @@ fn a_new_entry_known_only_by_key_is_staged_by_its_key() {
 #[test]
 fn a_donor_s_ray_tracing_tree_is_left_out() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_trees");
-    fixture::add_trees(&host, &dir);
+    let dir = fixture::s21_game(&host, "s21_trees").unwrap();
+    fixture::add_trees(&host, &dir).unwrap();
     let car_dir = dir.join("packs").join("bcps");
     write_car(&host, &car_dir, b"AB");
     let json = car_dir.join(JSON);
@@ -351,7 +350,7 @@ fn names_are_found_by_their_keys() {
 #[test]
 fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
     let host = Memory::new();
-    let mut game = Game::fixture(&host, &fixture::game(&host, "s21_handling_row"));
+    let mut game = Game::fixture(&host, &fixture::game(&host, "s21_handling_row").unwrap());
     let rows = handling_rows(
         &mut game,
         Renaming {
@@ -368,7 +367,7 @@ fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
 }
 
 /// The preset file of a car with lamps, and its lights rows pointed at it: synthetic presets
-/// (`valet_lamps::tests`), no game bytes.
+/// (`autoport_testkit::valet_lamps`), no game bytes.
 #[test]
 fn a_car_with_lamps_gets_a_preset_file_of_its_own() {
     let entry = Entry {
@@ -426,7 +425,7 @@ fn a_car_with_lamps_gets_a_preset_file_of_its_own() {
 #[test]
 fn lamps_are_left_out_without_the_game_s_presets() {
     let host = Memory::new();
-    let dir = fixture::s21_game(&host, "s21_no_presets");
+    let dir = fixture::s21_game(&host, "s21_no_presets").unwrap();
     let mut game = Game::fixture(&host, &dir);
     let mut presets = None;
     let set = lamps();

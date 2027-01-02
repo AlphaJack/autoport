@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
 
+use autoport_testkit::ranges::range_dat;
 use sha2::{Digest as _, Sha256};
 use vicerpf_core::rpf::{COL_LOC, Entry};
 
@@ -13,7 +14,6 @@ use crate::files::Memory;
 use crate::fixture;
 use crate::game::Archives;
 use crate::hash::name_hash;
-use crate::read::formats::ranges::tests::range_dat;
 use crate::write::rebuild::Rebuild as _;
 
 /// The test game's model of `fast` that range packs change, in `levels.rpf`.

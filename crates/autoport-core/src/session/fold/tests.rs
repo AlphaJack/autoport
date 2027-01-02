@@ -32,8 +32,8 @@ const MANIFEST: &str = "manifest";
 const ADDON: &str = "newcar";
 
 fn game(host: &Memory) -> PathBuf {
-    let dir = fixture::s21_game(host, "fold");
-    host.put(&dir.join(EXE), fixture::tests::exe_file());
+    let dir = fixture::s21_game(host, "fold").unwrap();
+    host.put(&dir.join(EXE), fixture::exe_file());
     dir
 }
 

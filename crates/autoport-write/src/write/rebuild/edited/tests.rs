@@ -1,17 +1,21 @@
+use autoport_testkit::dfx2::{B, old, sample, stored, var, zlib};
+
 use super::*;
 use crate::read::formats::dfx2::parse;
-use crate::read::formats::dfx2::tests::{B, old, sample, stored, var, zlib};
 
 #[test]
 fn blocks_change_as_carfix_changes_them() {
-    let (stored_edits, _) = sample();
+    let (stored_edits, _) = sample().unwrap();
     let edits = parse(&stored_edits).unwrap();
     let mut want = old();
     want[4..6].fill(0xff);
     want[10..12].fill(0);
     want[20..23].copy_from_slice(b"abc");
     let zlib_block = edits.at(16).unwrap();
-    assert_eq!(changed(&edits, zlib_block, &zlib(&old())).unwrap(), want);
+    assert_eq!(
+        changed(&edits, zlib_block, &zlib(&old()).unwrap()).unwrap(),
+        want
+    );
     let plain = edits.at(2048).unwrap();
     assert_eq!(changed(&edits, plain, &old()).unwrap(), want);
     // moved: longer, its patch past the old end
@@ -19,7 +23,10 @@ fn blocks_change_as_carfix_changes_them() {
     let mut longer = old();
     longer.resize(80, 0);
     longer[70..72].copy_from_slice(b"zz");
-    assert_eq!(changed(&edits, moved, &zlib(&old())).unwrap(), longer);
+    assert_eq!(
+        changed(&edits, moved, &zlib(&old()).unwrap()).unwrap(),
+        longer
+    );
     let whole = edits.at(1024).unwrap();
     assert_eq!(whole_bytes(&edits, whole).unwrap(), b"12345");
     assert!(matches!(
@@ -32,7 +39,7 @@ fn blocks_change_as_carfix_changes_them() {
     ));
     // other data than the edits are for
     assert!(matches!(
-        changed(&edits, zlib_block, &zlib(&old()[1..])),
+        changed(&edits, zlib_block, &zlib(&old()[1..]).unwrap()),
         Err(ChangeError::BlockSize { have: 63, .. })
     ));
 }
@@ -46,7 +53,7 @@ fn a_patch_past_the_end_of_its_block_is_refused() {
         counts: [0, 1],
         data: [var(6), var(3), b"abc".to_vec()].concat(),
     };
-    let e = parse(&stored(&[block])).unwrap();
+    let e = parse(&stored(&[block]).unwrap()).unwrap();
     let b = e.at(0).unwrap();
     assert!(matches!(
         changed(&e, b, &[0; 8]),

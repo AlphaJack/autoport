@@ -308,7 +308,5 @@ pub fn read(fs: &dyn Files, parts: &[PathBuf]) -> Result<Edits, Error> {
     parse(&stored)
 }
 
-// Edits builders for the rebuild's tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests;
+#[cfg(test)]
+mod tests;

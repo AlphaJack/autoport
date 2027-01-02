@@ -311,45 +311,11 @@ pub fn model_from_script(text: &str) -> Option<String> {
     None
 }
 
-// Fixture builders for other modules' tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::ranges::range_dat;
 
     use super::*;
-
-    pub fn range_dat(magic: [u8; 8], records: &[(i64, &[u8], [u8; 32])]) -> Vec<u8> {
-        let mut v = magic.to_vec();
-        v.extend(i32::try_from(records.len()).unwrap().to_le_bytes());
-        for (off, data, old) in records {
-            v.extend(off.to_le_bytes());
-            v.extend(i32::try_from(data.len()).unwrap().to_le_bytes());
-            v.extend(old);
-            v.extend(Sha256::digest(data));
-            v.extend(*data);
-        }
-        v
-    }
 
     #[test]
     fn range_dat_parses_and_checks() {
@@ -388,7 +354,7 @@ pub mod tests {
         );
     }
 
-    pub fn autopak_bytes() -> Vec<u8> {
+    fn autopak_bytes() -> Vec<u8> {
         let s = |v: &mut Vec<u8>, t: &str| {
             v.extend(i32::try_from(t.len()).unwrap().to_le_bytes());
             v.extend(t.as_bytes());

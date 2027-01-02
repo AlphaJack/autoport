@@ -388,59 +388,18 @@ fn unrar(files: &dyn Files, archive: &Path, sink: &mut dyn Sink) -> Result<(), E
     Ok(())
 }
 
-// Other modules' tests write zips with it; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::unpack::zip;
 
-    #[cfg(test)]
     use super::*;
-    use std::io::Write;
-
-    /// A zip of stored entries; names are written as given (no clean-up), so tests can make bad ones.
-    pub fn zip(files: &[(&[u8], &[u8])]) -> Vec<u8> {
-        let mut out = Vec::new();
-        let mut zip = rawzip::ZipArchiveWriter::new(&mut out);
-        for (name, data) in files {
-            let (mut entry, config) = zip
-                .new_file(rawzip::path::EntryPath::verbatim(*name))
-                .start()
-                .unwrap();
-            let mut w = config.wrap(&mut entry);
-            w.write_all(data).unwrap();
-            let (_, descriptor) = w.finish().unwrap();
-            entry.finish(descriptor).unwrap();
-        }
-        zip.finish().unwrap();
-        out
-    }
 
     /// [`zip`] written at `path` on the disk, for the modules whose tests still use it.
     #[test]
     fn zip_round_trip_and_cache() {
         let host = crate::files::Memory::new();
         let path = Path::new("packs").join("car.zip");
-        host.put(&path, zip(&[(b"mods/car/s21car.json", b"{}")]));
+        host.put(&path, zip(&[(b"mods/car/s21car.json", b"{}")]).unwrap());
         assert_eq!(sniff(&host, &path), Some(Kind::Zip));
         let cache = Cache(Path::new("cache"));
         let out = unpack(&host, &path, cache).unwrap();
@@ -464,7 +423,7 @@ pub mod tests {
         ];
         for (name, entry) in escaping {
             let path = Path::new("packs").join(name);
-            host.put(&path, zip(&[(entry, b"x")]));
+            host.put(&path, zip(&[(entry, b"x")]).unwrap());
             assert!(unpack(&host, &path, cache).is_err());
         }
         assert_eq!(host.list(&cache).unwrap(), Vec::<PathBuf>::new());

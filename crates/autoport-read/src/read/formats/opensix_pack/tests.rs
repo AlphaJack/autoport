@@ -1,6 +1,7 @@
+use autoport_testkit::unpack::zip;
+
 use super::*;
 use crate::files::Memory;
-use crate::read::unpack::tests::zip;
 
 /// Size words of a resource of 16 system and 16 graphics bytes (versions 6 and 2), as a pack's
 /// `flags` give them.
@@ -124,6 +125,7 @@ fn a_package_s_vehicle_pack_gives_loose_models() {
             (b"fast.bin", body.as_slice()),
             (b"fast_hi.bin", hi),
         ])
+        .unwrap()
     };
     let put = |veh: &[u8]| {
         host.put(
@@ -134,7 +136,7 @@ fn a_package_s_vehicle_pack_gives_loose_models() {
                     br#"{"format": 1, "items": [{"type": "vehicle", "file": "content/bike.o6veh"}]}"#,
                 ),
                 (b"content/bike.o6veh", veh),
-            ]),
+            ]).unwrap(),
         );
     };
     put(pack(body.as_slice()).as_slice());

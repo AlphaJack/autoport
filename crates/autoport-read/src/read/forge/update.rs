@@ -256,7 +256,5 @@ pub fn patch(file: &[u8], delta: Zipped<'_>, p: &Patched) -> Result<Vec<u8>, Err
     Ok(out)
 }
 
-// Other modules' tests write an update and its package with it; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests;
+#[cfg(test)]
+mod tests;

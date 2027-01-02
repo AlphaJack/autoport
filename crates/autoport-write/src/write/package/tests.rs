@@ -364,7 +364,8 @@ fn pack_with_catalogue(host: &Memory, catalogue: &[u8]) -> Vec<Staged> {
 /// fragment, its add-ons go in with no donor, and it is not staged whole.
 #[test]
 fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
-    use crate::write::s21build::register::{combine, merge, tests as made_up};
+    use crate::write::s21build::register::{combine, merge};
+    use autoport_testkit::register as made_up;
     let host = Memory::new();
     let piece = made_up::fragment(0x33);
     let stock = made_up::synthetic();
@@ -403,7 +404,8 @@ fn a_pack_s_catalogue_gives_its_add_ons_their_rows() {
 /// `register` are taken out.
 #[test]
 fn the_register_is_built_over_a_pack_s_catalogue_that_changes_the_game_s() {
-    use crate::write::s21build::register::{merge, tests as made_up};
+    use crate::write::s21build::register::merge;
+    use autoport_testkit::register as made_up;
     let host = Memory::new();
     let src = Path::new("src");
     let base = src.join(vise::REGISTER_FILE);

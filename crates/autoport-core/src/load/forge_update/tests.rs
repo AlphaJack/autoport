@@ -1,8 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use autoport_testkit::forge_update::{Sample, rel, sample};
+
 use super::*;
 use crate::files::Memory;
-use crate::read::forge::update::tests::{Sample, rel, sample};
 use crate::read::scan::scan;
 
 /// A model's bytes: a resource header and its name.
@@ -40,7 +41,7 @@ fn update_of(packs: &[Pack]) -> &Component {
 #[test]
 fn an_update_goes_over_its_package() {
     let host = Memory::new();
-    let s = sample("rcar", model);
+    let s = sample("rcar", model).unwrap();
     let mut packs = scanned(&host, &s, Some("c41"));
     assert!(update_of(&packs).update.is_some());
     assert!(packs[0].components[0].update.is_none());
@@ -70,7 +71,7 @@ fn an_update_goes_over_its_package() {
 fn an_update_alone_needs_its_package() {
     let host = Memory::new();
     let car = KNOWN[0].0;
-    let mut packs = scanned(&host, &sample(car, model), None);
+    let mut packs = scanned(&host, &sample(car, model).unwrap(), None);
     pair(&host, &mut packs);
     let Support::Refused(Refusal::NoUpdateBase(needs)) = &update_of(&packs).support else {
         panic!("{:?}", update_of(&packs).support)
@@ -112,7 +113,7 @@ fn an_update_checks_its_package() {
     ];
     for change in changes {
         let host = Memory::new();
-        let mut s = sample("rcar", model);
+        let mut s = sample("rcar", model).unwrap();
         change(&mut s);
         let mut packs = scanned(&host, &s, Some("c41"));
         pair(&host, &mut packs);
@@ -129,7 +130,7 @@ fn an_update_checks_its_package() {
 #[test]
 fn listed_models_are_matched_by_their_listing() {
     let host = Memory::new();
-    let mut s = sample("rcar", model);
+    let mut s = sample("rcar", model).unwrap();
     let low = s
         .base
         .iter_mut()
@@ -143,7 +144,7 @@ fn listed_models_are_matched_by_their_listing() {
         Support::Refused(Refusal::Updates("c41 / rcar".into()))
     );
     // its hi model is not listed: hashed
-    let mut s = sample("rcar", model);
+    let mut s = sample("rcar", model).unwrap();
     let hi = s
         .base
         .iter_mut()
