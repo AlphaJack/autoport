@@ -218,26 +218,26 @@ fn rejected(f: &Path, e: &str) -> String {
 
 /// The rows of the package's `tables.json` (`at`: its folder and the manifest) onto `p`.
 fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &Path)) {
-    let (dir, f) = at;
-    let read = manifest_text(fs, f)
+    let (dir, file) = at;
+    let read = manifest_text(fs, file)
         .map_err(|e| e.to_string())
-        .and_then(|t| vise_rows::tables(&t).map_err(|e| e.to_string()));
-    let t = match read {
-        Ok(t) => t,
-        Err(e) => return c.notes.push(rejected(f, &e)),
+        .and_then(|text| vise_rows::tables(&text).map_err(|e| e.to_string()));
+    let manifest = match read {
+        Ok(rows) => rows,
+        Err(e) => return c.notes.push(rejected(file, &e)),
     };
-    let show = f.display().to_string();
+    let show = file.display().to_string();
     c.notes
-        .extend(t.left.iter().map(|l| format!("{show}: {l}")));
+        .extend(manifest.left.iter().map(|line| format!("{show}: {line}")));
     // a data file, or why vise-vfs skips what names it
     let data = |rel: &str| -> Result<Vec<u8>, String> {
         let path = rel
             .split('/')
-            .fold(dir.to_path_buf(), |p, part| p.join(part));
+            .fold(dir.to_path_buf(), |path, part| path.join(part));
         match fs.meta(&path) {
-            Ok(m) if m.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
+            Ok(meta) if meta.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
                 .read(&path)
-                .map(|b| b.to_vec())
+                .map(|bytes| bytes.to_vec())
                 .map_err(|e| e.to_string()),
             Ok(_) => Err(format!("{rel} is past 64 MiB")),
             Err(_) => Err(format!("{rel} is missing")),
@@ -245,38 +245,38 @@ fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &P
     };
     let skip =
         |what: &str, why: &str| format!("{show}: {what}: {why}; left out, as vise-vfs skips it");
-    if !t.vehicles.is_empty() {
+    if !manifest.vehicles.is_empty() {
         p.car.shared.push(TableRows {
             table: TableId::Content,
-            rows: RowSet::Names(t.vehicles.clone()),
+            rows: RowSet::Names(manifest.vehicles.clone()),
         });
     }
-    if let Some(r) = &t.register {
-        match data(r).and_then(|b| s21::fragment(&b).map_err(|e| e.to_string())) {
-            Ok(f) => p.car.catalogue = Rows::from(Base::Given(RowSet::Register(f))),
+    if let Some(register) = &manifest.register {
+        match data(register).and_then(|bytes| s21::fragment(&bytes).map_err(|e| e.to_string())) {
+            Ok(fragment) => p.car.catalogue = Rows::from(Base::Given(RowSet::Register(fragment))),
             Err(e) => c.notes.push(skip("register", &e)),
         }
     }
-    for (i, (kind, rel)) in t.parts.iter().enumerate() {
-        match data(rel).and_then(|b| part(kind.how(), b).map_err(|e| e.to_string())) {
+    for (index, (kind, rel)) in manifest.parts.iter().enumerate() {
+        match data(rel).and_then(|bytes| part(kind.how(), bytes).map_err(|e| e.to_string())) {
             Ok(rows) => p.car.shared.push(kind.rows(rows)),
-            Err(e) => c.notes.push(skip(&format!("parts[{i}] {kind}"), &e)),
+            Err(e) => c.notes.push(skip(&format!("parts[{index}] {kind}"), &e)),
         }
     }
-    for d in &t.diffs {
-        let what = format!("diffs[{}] 0x{:016x}", d.index, d.key);
-        let Some((file, archive)) = d.place.clone() else {
+    for item in &manifest.diffs {
+        let what = format!("diffs[{}] 0x{:016x}", item.index, item.key);
+        let Some((archive_file, archive)) = item.place.clone() else {
             c.notes.push(format!(
                 "{show}: {what}: a diff of a shared table left out; Autoport merges the shared tables' rows, and carries no diff of one"
             ));
             continue;
         };
-        match data(&d.data).and_then(|b| s21::diff(&b).map_err(|e| e.to_string())) {
-            Ok(diff) => p.diffs.push(stock_diff(d, file, archive, diff)),
+        match data(&item.data).and_then(|bytes| s21::diff(&bytes).map_err(|e| e.to_string())) {
+            Ok(diff) => p.diffs.push(stock_diff(item, archive_file, archive, diff)),
             Err(e) => c.notes.push(skip(&what, &e)),
         }
     }
-    p.clones.clone_from(&t.clones);
+    p.clones.clone_from(&manifest.clones);
 }
 
 /// Diff `d` of the entry in `file`'s nested archive `archive`, decoded.

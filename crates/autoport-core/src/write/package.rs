@@ -1081,8 +1081,8 @@ fn built_over(
     }
     let mut clones = 0;
     if let Some(manifest) = staged_bytes(host, files, &at)? {
-        let (rest, cloned) = vise::without_register(&manifest);
-        clones = cloned;
+        let (rest, register_rows) = vise::without_register(&manifest);
+        clones = register_rows;
         match rest {
             Some(json) => writes.push((at, json)),
             None => taken.push(at),

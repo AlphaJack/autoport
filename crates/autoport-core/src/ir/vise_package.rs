@@ -1,6 +1,7 @@
-//! A VISE package a pack ships (`packages/<id>/`, as Hazey Car Loader 2.0 copies it): its rows of
-//! the shared tables (`tables/tables.json`, `vise.table_merge.v1`) and the stock entries it has
-//! served under new keys (`entries/entries.json`, `vise.stock_entries.v1`), decoded
+//! A VISE package a pack ships (`packages/<id>/`, as Hazey Car Loader 2.0 copies it): its rows.
+//!
+//! Its rows of the shared tables (`tables/tables.json`, `vise.table_merge.v1`) and the stock
+//! entries it has served under new keys (`entries/entries.json`, `vise.stock_entries.v1`), decoded
 //! (`read/formats/vise_rows.rs`). FORMATS.md -> "VISE packages in a pack".
 //!
 //! VISE 1.2.6 merges every package's rows (`plugins/vise-vfs/README.md`, "Shared tables",
@@ -303,7 +304,7 @@ mod tests {
         let ids: Vec<&str> = out.cars.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, ["zzz", "aaa"]);
         // all three entries are the first package's: one joined, two left out
-        assert!(out.cars[1].shared.is_empty());
+        assert_eq!(out.cars[1].shared, Vec::<TableRows>::new());
         let RowSet::Diff { diff: joined, .. } = &out.cars[0].shared[0].rows else {
             panic!("no diff")
         };

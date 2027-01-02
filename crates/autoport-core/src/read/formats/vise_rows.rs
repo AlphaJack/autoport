@@ -1,6 +1,7 @@
-//! A VISE package's rows of the shared tables (`tables/tables.json`, `vise.table_merge.v1`) and
-//! its stock entries under new keys (`entries/entries.json`, `vise.stock_entries.v1`), as vise-vfs
-//! 1.2.6 reads them (`src/table_merge.hpp` `parse_manifest`, `src/stock_entries.hpp`
+//! A VISE package's rows of the shared tables and its stock entries under new keys.
+//!
+//! `tables/tables.json` (`vise.table_merge.v1`) and `entries/entries.json`
+//! (`vise.stock_entries.v1`), as vise-vfs 1.2.6 reads them (`src/table_merge.hpp` `parse_manifest`, `src/stock_entries.hpp`
 //! `parse_manifest`). A manifest that does not parse, is past 1 MiB, has a key vise-vfs does not
 //! know, a path it does not take or a value out of its limits is rejected whole ([`Error`]).
 //!
@@ -386,14 +387,15 @@ fn place<K: AsRef<str> + Copy>(o: &Object, at: &str, keys: (K, K)) -> Result<(St
                 "file: the game archive holding the entry, a relative .rpf path",
             )
         })?;
-    let archive = match o.get(archive.as_ref()) {
-        None => 0,
-        Some(_) => number(o, archive).ok_or_else(|| {
+    let archive = if o.contains_key(archive.as_ref()) {
+        number(o, archive).ok_or_else(|| {
             value(
                 at,
                 "archive: must be \"0x\" and 16 hex digits (the nested archive's key)",
             )
-        })?,
+        })?
+    } else {
+        0
     };
     Ok((file, archive))
 }
@@ -402,7 +404,7 @@ fn place<K: AsRef<str> + Copy>(o: &Object, at: &str, keys: (K, K)) -> Result<(St
 fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     let at = format!("diffs[{i}]: ");
     let item = item_of(item, &at, &DIFF)?;
-    let bad_entry = || {
+    let no_entry = || {
         value(
             &at,
             "entry: must be \"0x\" and 16 hex digits, or a table name",
@@ -410,11 +412,11 @@ fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     };
     let entry = (item.get(Key::Entry.as_str()))
         .and_then(serde_json::Value::as_str)
-        .ok_or_else(bad_entry)?;
+        .ok_or_else(no_entry)?;
     let (key, table) = match table_key(entry) {
         Some(key) => (key, true),
         None => {
-            let key = entry_number(entry).ok_or_else(bad_entry)?;
+            let key = entry_number(entry).ok_or_else(no_entry)?;
             (key, is_table(key))
         }
     };
@@ -512,12 +514,11 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
             return Err(value(at, "set: a field name of 1 to 255 bytes"));
         }
         let rgb = || -> Option<[u8; 3]> {
-            let a = v.as_array()?;
-            let [r, g, b] = a.as_slice() else {
+            let [red, green, blue] = v.as_array()?.as_slice() else {
                 return None;
             };
-            let c = |x: &serde_json::Value| u8::try_from(x.as_u64()?).ok();
-            Some([c(r)?, c(g)?, c(b)?])
+            let byte = |part: &serde_json::Value| u8::try_from(part.as_u64()?).ok();
+            Some([byte(red)?, byte(green)?, byte(blue)?])
         };
         let value_of = if let Some(n) = v
             .as_str()
@@ -525,13 +526,11 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
         {
             CloneValue::Name(n.to_owned())
         } else if v.is_i64() || v.is_u64() {
-            match v.as_i64().and_then(|n| i32::try_from(n).ok()) {
-                Some(n) => CloneValue::Number(n),
-                None => {
-                    wide.get_or_insert_with(|| field.clone());
-                    continue;
-                }
-            }
+            let Some(n) = v.as_i64().and_then(|n| i32::try_from(n).ok()) else {
+                wide.get_or_insert_with(|| field.clone());
+                continue;
+            };
+            CloneValue::Number(n)
         } else if let Some(rgb) = rgb() {
             CloneValue::Rgb(rgb)
         } else {
@@ -547,20 +546,20 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
 
 /// A register clone's `sheets`: known ones, each once.
 fn sheets_of(s: &serde_json::Value, at: &str) -> Result<Vec<&'static str>, Error> {
-    let bad = || {
+    let not_sheets = || {
         value(
             at,
             "sheets: an array of vehicleinfostr, hullinfo, handlinginfo, each once",
         )
     };
     let mut out: Vec<&'static str> = Vec::new();
-    for sheet in s.as_array().ok_or_else(bad)? {
+    for sheet in s.as_array().ok_or_else(not_sheets)? {
         let known = (sheet.as_str())
             .and_then(|n| SHEETS.iter().find(|k| **k == n))
             .copied()
-            .ok_or_else(bad)?;
+            .ok_or_else(not_sheets)?;
         if out.contains(&known) {
-            return Err(bad());
+            return Err(not_sheets());
         }
         out.push(known);
     }

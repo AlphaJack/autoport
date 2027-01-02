@@ -401,11 +401,10 @@ pub fn with_register(manifest: Option<&[u8]>) -> Option<Vec<u8>> {
     Some(serde_json::Value::Object(json).to_string().into_bytes())
 }
 
-/// The manifest `manifest` (none: a new one) with `clones`, the add-ons' clone rows, before the
-/// `clone` rows it has (the VISE packages' in the packs, [`Tables::carry_clones`]), and a line for
-/// each of those taken out; none when `manifest` is no JSON object.
+/// The manifest `manifest` (none: a new one) with `clones`, the add-ons' clone rows, first.
 ///
-/// vise-vfs rejects a manifest that clones one name into one table twice, and of two packages'
+/// The `clone` rows it has (the VISE packages' in the packs, [`Tables::carry_clones`]) follow, and
+/// a line is given for each of those taken out; none when `manifest` is no JSON object. vise-vfs rejects a manifest that clones one name into one table twice, and of two packages'
 /// clones of one name keeps the earlier package's: Autoport's add-ons come first, so a carried
 /// clone of the register into the name of one of `clones` goes, as do the last carried rows past
 /// vise-vfs's [`MAX_CLONES`].
@@ -446,9 +445,10 @@ pub fn with_clones(manifest: Option<&[u8]>, clones: &[CloneRow]) -> Option<(Vec<
     ))
 }
 
-/// The manifest `manifest` with no register fragment and no `clone` rows of the register (the
-/// register is staged whole, which vise-vfs's merge would replace), and how many of those it had;
-/// `None` when nothing is left in it for vise-vfs to merge, or it is no JSON object: vise-vfs
+/// The manifest `manifest` with no register fragment and no `clone` rows of the register.
+///
+/// The register is staged whole, which vise-vfs's merge would replace. Also how many clone rows it
+/// had; `None` when nothing is left in it for vise-vfs to merge, or it is no JSON object: vise-vfs
 /// refuses either.
 #[must_use]
 pub fn without_register(manifest: &[u8]) -> (Option<Vec<u8>>, usize) {
@@ -1187,7 +1187,7 @@ mod tests {
         };
         let (bytes, left) = with_clones(None, std::slice::from_ref(&row)).unwrap();
         let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-        assert!(left.is_empty());
+        assert_eq!(left, Vec::<String>::new());
         assert_eq!(json["schema"], SCHEMA);
         assert_eq!(
             json["clone"],
