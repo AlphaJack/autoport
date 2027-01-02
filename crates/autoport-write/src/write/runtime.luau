@@ -39,13 +39,9 @@ local function left_out(what: string, why: string)
     end
 end
 
--- Whether this VISE offers the native `name`; true when it cannot say.
+-- Whether VISE resolves the native `name` on this game build.
 local function offers(name: string): boolean
-    local resolve = vise.native.resolve
-    if type(resolve) ~= "function" then
-        return true
-    end
-    local ok, hash = pcall(resolve, name)
+    local ok, hash = pcall(vise.native.resolve, name)
     return ok and hash ~= nil
 end
 
@@ -53,13 +49,7 @@ local function dents(car: string, scale: number)
     if off.dents then
         return
     end
-    local v = vise.vehicle
-    local d = if type(v) == "table" then v.durability else nil
-    if type(d) ~= "table" or type(d.set_vehicle_dent_scale) ~= "function" then
-        left_out("dents", "this VISE has no vise.vehicle.durability.set_vehicle_dent_scale")
-        return
-    end
-    local ok, set, why = pcall(d.set_vehicle_dent_scale, car, scale)
+    local ok, set, why = pcall(vise.vehicle.durability.set_vehicle_dent_scale, car, scale)
     if not ok then
         left_out("dents", tostring(set))
     elseif not set and not ONE_VEHICLE[why] then
