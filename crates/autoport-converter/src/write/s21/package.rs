@@ -14,7 +14,8 @@
 
 use std::collections::BTreeMap;
 
-use autoport_core::ir::vise::{self, CloneRow, ENTRIES_DIR, NewEntry, NewKey};
+use autoport_core::ir::vise::{self, CloneRow, PackageClone};
+use autoport_core::ir::vise_package::{StockEntry, entries_files};
 use autoport_core::ir::{self, RowSet, TableId, TableRows};
 use autoport_core::names::PartKind;
 use autoport_core::read::formats::s21 as files;
@@ -126,28 +127,27 @@ pub fn package(
         if swapped(&mut now, renaming) == 0 {
             return Err(Refused::Unnamed(what));
         }
-        let path = format!("{name}_{k}.s21diff");
-        out.insert(
-            format!("{ENTRIES_DIR}/{path}"),
-            diff(Change {
-                old: &old,
-                now: &now,
-            })?,
-        );
-        entries.push(NewEntry {
-            key: NewKey::Name(format!("{name}_{k}")),
+        let changes = diff(Change {
+            old: &old,
+            now: &now,
+        })?;
+        let own = format!("{name}_{k}");
+        entries.push(StockEntry {
+            key: autoport_core::hash::name_hash(&own),
+            name: Some(own),
             ext: SHEET_EXT.to_owned(),
             from,
             file: PACKS.to_owned(),
             archive: SHEETS,
-            diff: Some(path),
+            diff: Some(files::diff(&changes).map_err(read_back)?),
         });
     }
     let shapes = h64(&format!("{VEHICLES}{class}{SHAPE_FOLDER}"));
     for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
         shape(g, donor, s, virt, shapes)?;
-        entries.push(NewEntry {
-            key: NewKey::Key(h64(&format!("{name}{s}"))),
+        entries.push(StockEntry {
+            key: h64(&format!("{name}{s}")),
+            name: None,
             ext: TREE_EXT.to_owned(),
             from: h64(&format!("{donor}{s}")),
             file: SHAPES.to_owned(),
@@ -155,9 +155,7 @@ pub fn package(
             diff: None,
         });
     }
-    let json = vise::entries_manifest(&entries, DESCRIPTION)
-        .ok_or_else(|| Refused::Package("no stock entries to serve".to_owned()))?;
-    out.insert(format!("{ENTRIES_DIR}/{}", vise::ENTRIES_MANIFEST), json);
+    out.append(&mut entries_files(&entries, DESCRIPTION));
     // the styles the paint recipes name, under the names the register clone gives them
     let info = g.get(
         sheet_entry(h64(&format!("{donor}/{}", LOADED[0]))),
@@ -192,17 +190,25 @@ pub fn package(
     rows.shared
         .push(PartKind::Tints.rows(RowSet::Tints(files::tints(tints).map_err(read_back)?)));
     let mut t = vise::tables(std::slice::from_ref(&rows), &mut |_| None);
-    let manifest_at = format!("{}/{}", vise::DIR, vise::MANIFEST);
-    let manifest = t.files.remove(&manifest_at);
-    let clone = register_clone(stock, renaming, own_handling, car)?;
-    let mut manifest = vise::with_clones(manifest.as_deref(), &[clone])
-        .ok_or_else(|| Refused::Package(format!("{manifest_at} is no JSON object")))?;
-    if let Some(set) = &cloned_handling {
-        manifest = vise::with_handling_clone(Some(&manifest), donor, name, set)
-            .ok_or_else(|| Refused::Package("the handling clone is not taken".to_owned()))?;
+    // the register goes to vise-vfs as the clone, with no fragment
+    t.hand_register(None);
+    let mut clones = vec![(
+        name.to_owned(),
+        PackageClone::Register(register_clone(stock, renaming, own_handling, car)?),
+    )];
+    if let Some(set) = cloned_handling {
+        let handling = PackageClone::Handling {
+            from: donor.to_owned(),
+            to: name.to_owned(),
+            set,
+        };
+        clones.push((name.to_owned(), handling));
+    }
+    let offered = clones.len();
+    if t.carry_clones(clones) < offered {
+        return Err(Refused::Package(t.left.join("; ")));
     }
     out.append(&mut t.files);
-    out.insert(manifest_at, manifest);
     Ok(Package {
         class,
         files: out,

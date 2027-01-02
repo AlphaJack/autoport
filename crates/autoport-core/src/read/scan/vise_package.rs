@@ -20,10 +20,10 @@ use super::scripts::MANIFEST;
 use super::vicerpf_mods::manifest_text;
 use super::walk::part_names;
 use crate::files::{Files, files_under};
-use crate::ir::vise::{DIR as TABLES, MANIFEST as TABLES_MANIFEST, MAX_DATA};
-use crate::ir::vise_package::{ENTRIES_DIR, ENTRIES_MANIFEST, Package, StockDiff};
+use crate::ir::vise::{DIR as TABLES, MANIFEST as TABLES_MANIFEST, MAX_DATA, PackageClone};
+use crate::ir::vise_package::{ENTRIES_DIR, ENTRIES_MANIFEST, Package, StockDiff, StockEntry};
 use crate::ir::{Base, Car, Format, Kind, Origin, RowSet, Rows, TableId, TableRows};
-use crate::model::{Component, LooseFile, Pack, Skipped, SkippedFile};
+use crate::model::{Component, LooseFile, Pack, Skipped, SkippedFile, Support};
 use crate::names::ViseModKey;
 use crate::read::formats::vise_rows::{self, DiffItem};
 use crate::read::formats::{byte_ranges, s21};
@@ -121,6 +121,50 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, packages: &BTreeSet<PathBuf>
     }
 }
 
+/// New cars of a `stream` folder in a VISE package that the package's register clones name
+/// (`as`, as `autoport convert` writes them): vise-vfs builds their catalogue rows from their
+/// donors', so the folder is ready.
+pub(super) fn adopt_streams(pack: &mut Pack) {
+    let cloned: Vec<(PathBuf, Vec<(String, String)>)> = (pack.components.iter())
+        .filter(|c| c.format == Format::VisePackage)
+        .filter_map(|c| {
+            let rows = c.vise.as_ref()?;
+            let names = (rows.clones.iter())
+                .filter_map(|k| match k {
+                    PackageClone::Register(r) => Some((r.to.clone(), r.from.clone())),
+                    PackageClone::Walk { .. } | PackageClone::Handling { .. } => None,
+                })
+                .collect();
+            Some((c.path.clone(), names))
+        })
+        .collect();
+    for c in &mut pack.components {
+        if c.format != Format::ViseStream
+            || c.adds.is_empty()
+            || c.support != Support::Planned(super::stream::NO_DONOR)
+        {
+            continue;
+        }
+        let Some((_, names)) = cloned.iter().find(|(dir, _)| c.path.starts_with(dir)) else {
+            continue;
+        };
+        let donors: Option<Vec<&str>> = (c.adds.iter())
+            .map(|car| {
+                (names.iter())
+                    .find(|(to, _)| to == car)
+                    .map(|(_, from)| from.as_str())
+            })
+            .collect();
+        if let Some(donors) = donors {
+            c.support = Support::Ready;
+            c.notes.push(format!(
+                "catalogue rows: its VISE package's register clones of {}",
+                donors.join(", ")
+            ));
+        }
+    }
+}
+
 /// The folder `name` of the package `dir`, in any case, when it has one.
 fn folder(fs: &dyn Files, dir: &Path, name: &str) -> Option<PathBuf> {
     (fs.list(dir).ok()?.into_iter())
@@ -196,16 +240,61 @@ fn package(fs: &dyn Files, c: &mut Component, json: Option<&serde_json::Value>) 
     if let (Some(d), Some(f)) = (&tables, &tables_json) {
         table_rows(fs, c, &mut p, (d, f));
     }
-    if let Some(f) = &entries_json {
+    if let (Some(d), Some(f)) = (&entries, &entries_json) {
         match manifest_text(fs, f)
             .map_err(|e| e.to_string())
             .and_then(|t| vise_rows::entries(&t).map_err(|e| e.to_string()))
         {
-            Ok(e) => p.entries = e,
+            Ok(items) => p.entries = stock_entries(fs, c, (d, f), items),
             Err(e) => c.notes.push(rejected(f, &e)),
         }
     }
     Some(p)
+}
+
+/// The entries of the package's `entries.json` (`at`: its folder and the manifest), each with its
+/// diff read; one whose diff is missing, past 64 MiB or no `S21DIFF1` noted on `c` and left out,
+/// as vise-vfs skips it.
+fn stock_entries(
+    fs: &dyn Files,
+    c: &mut Component,
+    at: (&Path, &Path),
+    items: Vec<vise_rows::EntryItem>,
+) -> Vec<StockEntry> {
+    let (dir, file) = at;
+    let mut out = Vec::with_capacity(items.len());
+    for (mut entry, diff) in items {
+        if let Some(rel) = diff {
+            match data_file(fs, dir, &rel).and_then(|b| s21::diff(&b).map_err(|e| e.to_string())) {
+                Ok(d) => entry.diff = Some(d),
+                Err(e) => {
+                    c.notes.push(format!(
+                        "{}: entry 0x{:016x}: {e}; left out, as vise-vfs skips it",
+                        file.display(),
+                        entry.key
+                    ));
+                    continue;
+                }
+            }
+        }
+        out.push(entry);
+    }
+    out
+}
+
+/// The data file `rel` below `dir`, or why vise-vfs skips what names it.
+fn data_file(fs: &dyn Files, dir: &Path, rel: &str) -> Result<Vec<u8>, String> {
+    let path = rel
+        .split('/')
+        .fold(dir.to_path_buf(), |path, part| path.join(part));
+    match fs.meta(&path) {
+        Ok(meta) if meta.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
+            .read(&path)
+            .map(|bytes| bytes.to_vec())
+            .map_err(|e| e.to_string()),
+        Ok(_) => Err(format!("{rel} is past 64 MiB")),
+        Err(_) => Err(format!("{rel} is missing")),
+    }
 }
 
 /// The line of a manifest vise-vfs rejects whole.
@@ -230,19 +319,7 @@ fn table_rows(fs: &dyn Files, c: &mut Component, p: &mut Package, at: (&Path, &P
     c.notes
         .extend(manifest.left.iter().map(|line| format!("{show}: {line}")));
     // a data file, or why vise-vfs skips what names it
-    let data = |rel: &str| -> Result<Vec<u8>, String> {
-        let path = rel
-            .split('/')
-            .fold(dir.to_path_buf(), |path, part| path.join(part));
-        match fs.meta(&path) {
-            Ok(meta) if meta.len <= len_u64(MAX_DATA) && fs.is_file(&path) => fs
-                .read(&path)
-                .map(|bytes| bytes.to_vec())
-                .map_err(|e| e.to_string()),
-            Ok(_) => Err(format!("{rel} is past 64 MiB")),
-            Err(_) => Err(format!("{rel} is missing")),
-        }
-    };
+    let data = |rel: &str| data_file(fs, dir, rel);
     let skip =
         |what: &str, why: &str| format!("{show}: {what}: {why}; left out, as vise-vfs skips it");
     if !manifest.vehicles.is_empty() {
