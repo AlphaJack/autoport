@@ -531,7 +531,7 @@ fn addon_rows_go_in_the_register_fragment() {
     };
     stock
         .sets
-        .insert("mycar".into(), vec![year; crate::ir::vise::CLONE_SETS + 1]);
+        .insert("mycar".into(), vec![year; vise::CLONE_SETS + 1]);
     let packages = Path::new("packages");
     let w = write(&host, packages, &files, Some(&stock), None).unwrap();
     assert_eq!(w.addons, ["mycar"]);

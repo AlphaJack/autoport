@@ -184,7 +184,7 @@ fn value(t: &Table<'_>, s: &Set) -> Result<(String, CloneValue), NoClone> {
         Value::Hash(key) => Ok(hash(*key)),
         Value::SameAs(model) if s.rows == Rows::Model => {
             let (_, _, from) = model_row(t, model)?;
-            let now = u32_at(from, at)?;
+            let now = u32_at(from, at).map_err(super::Error::from)?;
             match ty {
                 T_HASH => Ok(hash(now)),
                 T_I32 => Ok(CloneValue::Number(i32::from_le_bytes(now.to_le_bytes()))),
