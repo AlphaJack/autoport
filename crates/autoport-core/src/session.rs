@@ -185,6 +185,7 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
         log.extend(crate::load::mark_tables(host, &mut packs, t));
     }
     let mut plan = plan::plan(&packs);
+    crate::report::log_ranges_left_out(&packs, &plan);
     // what s21 cars' valet.ini ask as the game runs, for the package's script
     log.extend(valet_runtimes(host, &packs, &mut plan));
     // tables two kept cars change: merged, and served with the new cars' shared tables

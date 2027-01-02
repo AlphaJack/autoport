@@ -6,7 +6,7 @@ use std::path::Path;
 
 use autoport_ir::files::Memory;
 use autoport_ir::game::stock;
-use autoport_ir::ir::{DataRef, Format, Range};
+use autoport_ir::ir::{Aspects, DataRef, Format, Range};
 use autoport_read::model::{Component, Pack};
 
 /// The packs folder the inputs are in.
@@ -81,6 +81,7 @@ pub(crate) fn ranged_packs(n: usize) -> Vec<Pack> {
                     xor: false,
                 },
                 table: false,
+                aspects: Aspects::ALL,
             });
             Pack {
                 id: pack_name(i),

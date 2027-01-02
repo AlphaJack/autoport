@@ -1,9 +1,12 @@
 //! The plain-text report: what each pack holds, what loads, and what was set aside and why.
 
+use std::collections::BTreeSet;
 use std::fmt::{self, Write};
 
-use crate::plan::{At, Dropped, Plan};
+use crate::plan::{At, Dropped, Plan, Why};
 use autoport_ir::files::Files;
+use autoport_ir::ir::{Aspects, Range};
+use autoport_ir::log;
 use autoport_ir::text::{MIB_SHIFT, short_list};
 use autoport_read::model::{Component, Failure, MadeOver, Pack, Refusal, Skipped, Support};
 use autoport_write::write::apply::new_hash;
@@ -134,6 +137,37 @@ fn dropped_by_component<'a>(packs: &[Pack], plan: &'a Plan) -> Vec<Vec<Vec<&'a D
     out
 }
 
+/// A row for each part of a car whose byte ranges the plan left out of a component that loads
+/// (`plan::range_drops`): which ranges, and the pack kept before that changes that part.
+pub(crate) fn log_ranges_left_out(packs: &[Pack], plan: &Plan) {
+    for d in plan.dropped.iter().filter(|d| !d.ranges.is_empty()) {
+        let c = &packs[d.at.pack].components[d.at.component];
+        let _pack = log::pack(&packs[d.at.pack].id).entered();
+        let _car = log::car(c.format, d.stock.as_str()).entered();
+        let part = d.aspects.unwrap_or(Aspects::ALL);
+        tracing::warn!(
+            file = %c.path.display(),
+            reason = %format!(
+                "{}, kept {}",
+                Why::SameParts {
+                    model: d.stock.clone(),
+                    aspects: part
+                },
+                name(packs, d.kept)
+            ),
+            "its {part} left out: {}",
+            ranges_text(&d.ranges)
+        );
+    }
+}
+
+/// `<n> byte ranges of <files>`: the ranges left out with a part of a car.
+fn ranges_text(ranges: &[Range]) -> String {
+    let files: BTreeSet<&str> = ranges.iter().map(|r| r.file.as_str()).collect();
+    let files: Vec<&str> = files.into_iter().collect();
+    format!("{} byte ranges of {}", ranges.len(), files.join(", "))
+}
+
 /// What the plan did with component `at`.
 fn state(packs: &[Pack], plan: &Plan, place: Place, at: At) -> String {
     let comp = &packs[at.pack].components[at.component];
@@ -171,8 +205,13 @@ fn component_lines(
             ),
             Some(part) => writeln!(
                 s,
-                "      left out: `{}` {part}, also changed by {kept}, kept",
-                d.stock
+                "      left out: `{}` {part}{}, also changed by {kept}, kept",
+                d.stock,
+                if d.ranges.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", ranges_text(&d.ranges))
+                }
             ),
         }
         .ok();

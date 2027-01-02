@@ -83,6 +83,8 @@ golden! {
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
     sound_and_models: S21, ranges::sound_and_models;
+    met_sound: S21, ranges::met_sound;
+    handling_and_catalogue: Cars, ranges::handling_and_catalogue;
     lncar: Cars, packs::lncar;
     vise_stream: Cars, packs::stream;
     vise_stream_catalogue: Cars, packs::stream_catalogue;

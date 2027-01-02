@@ -1297,6 +1297,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: ir::Aspects::ALL,
             data: ir::DataRef {
                 path: data,
                 offset: 0,

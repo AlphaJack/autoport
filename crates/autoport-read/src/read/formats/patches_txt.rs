@@ -8,7 +8,7 @@ use std::path::Path;
 use autoport_ir::files::Files;
 use std::io;
 
-use autoport_ir::ir::{DataRef, Range};
+use autoport_ir::ir::{Aspects, DataRef, Range};
 use autoport_ir::names;
 use autoport_ir::text;
 
@@ -98,6 +98,7 @@ pub fn read(files: &dyn Files, dir: &Path, text: &str) -> Result<Vec<Range>, Err
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: Aspects::ALL,
             data: DataRef {
                 path,
                 offset: 0,

@@ -479,6 +479,7 @@ mod tests {
     use autoport_core::plan::{self, Plan};
     use autoport_core::session::table_sharers;
     use autoport_ir::files;
+    use autoport_ir::ir::Aspects;
     use autoport_read::model::Pack;
     use autoport_testkit::fixture;
 
@@ -529,6 +530,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: true,
+            aspects: Aspects::ALL,
             data: DataRef {
                 path: PathBuf::new(),
                 offset: 0,

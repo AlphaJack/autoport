@@ -354,6 +354,7 @@ mod tests {
             new_sha256: None,
             file_stock: None,
             table: false,
+            aspects: ir::Aspects::ALL,
             data: DataRef {
                 path: dir.join("pack.bin"),
                 offset: 2,
@@ -426,6 +427,7 @@ mod tests {
                 sha256: Some(sha),
             }),
             table: false,
+            aspects: ir::Aspects::ALL,
             data: DataRef {
                 path: dir.join("d.pmdelta"),
                 offset: 0,
