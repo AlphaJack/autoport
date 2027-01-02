@@ -15,7 +15,8 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 
 | Format | Vehicle Type | Installation Type | Example | Status |
 |---|---|---|---|---|
-| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
+| [VISE package (`vise.mod.json`, `tables/`, `entries/`)](#vise-packages-in-a-pack-packagesid) (recommended) | Add-on | Declarative | what `autoport convert --type addon` writes ([MODDING.md](MODDING.md)) | 🟢 |
+| [s21carloader (`s21car.json`)](#s21carloader-s21carjson) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
 | [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
@@ -98,8 +99,10 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     whole car, and all its pieces kept on, not only the joints named (VISE answers the dent scale
     with `not_supported` on 1.0.2.1, so dents stay the game's until VISE offers it). Its lamps get a
     light preset of the car's own, an add-on archetype file VISE loads ([details](#lamps-valet_lightstxt);
-    not yet tried in the game). Its own catalogue item, mod shop parts and moving spoiler need
-    Valet's own code in the game and are left out, each named in the log ([details](#valet-valetini)).
+    not yet tried in the game). Its own catalogue item and mod shop parts go to VISE's mod shop
+    items (not yet tried in the game; the game's index of internal names gets none); its moving
+    spoiler needs Valet's own code in the game and is left out, named in the log
+    ([details](#valet-valetini)).
 [^vicerpf]: The mod loads; a new file made like a game file is left out when it is a raw model,
     texture dictionary, vertex buffer or clip (no `RSC8` or `VRES` head) of another length than the
     game file's, which has a physical block, as its parts can't be checked against the memory blocks
@@ -515,8 +518,8 @@ A car is `mods/<car>/s21car.json`:
 
 #### s21 DLL (`.dll`)
 
-- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert` writes
-  is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
+- `mods/<car>.dll` is an empty on/off switch (about 14 KiB in s21 packs; the one `autoport convert --type
+  s21-addon` writes is 1.5 KiB). A bigger DLL (`r8.dll`, 62 KiB) is a plugin.
 - A car packed in a DLL: its data section holds each file's name followed by its
   bytes, `s21car.json` last, then a table of `u64` records `(name VA, name length, data VA, data
   length)`, VAs with the image base. Found from the record pointing at the name `s21car.json`.
@@ -541,8 +544,8 @@ car's rows, with the s21 car's own:
 | `[gauges] on` | the donor's row of the game's list of live displays, once more under the car's code (`f_listed`) | the same row added to that table, `data.rpf` entry `aa7997c3187b98b9`: its root list `_0x311423E5` of items `_0x69D5BF05`, each keyed by `_0x0B939623` (the model code's bytes), as a patch; not when the car ships its own `dials.s21diff` |
 | `[roof] on` | room for 64 convertibles instead of the game's 11 (`f_roofs`): the size the game asks its pool settings for by the key `f9e0c186`, replaced in code | that pool's row of `data/gameconfig` (`{u32 key, i32 size}`, 11 in 1.0.2.1) raised to 64, with the vehicle model pool |
 | `[sound] like` | the engine sound the game's code picks for the car, changed in code (`f_sound`) | the same, in the game's memory ([Engine sound](#engine-sound-of-new-cars)) |
-| `[item]` | the car's own catalogue item added to the game's lists in memory (`f_items`): a copy of `copy`'s row in the item catalogue (`+0x58` of the list at exe `0xabb75a0`, 0x68 bytes, `kit` at `+0x30`) and of `prices`' (or `copy`'s) in its `+0x110` list, the price data's lists (`0xabb9aa8` `+0x18`, `+0xc0`, and with `prices` `+0x30`, `+0x60`), the award list `e3a29974`, the unlock flags and the index of internal names | left out: VISE merges none of these lists, nor the story pack's item database files OpenSix edits for the same (`data/itemdatabase`: `catalog_sp`, `catalog_price_sp`, `catalog_unlocks_sp`, `catalog_awards_sp`); VISE's `vise.item.register_wheel_item` copies one template into four of the lists (`+0x58`, `+0x110`, `+0x18`, `+0x30`) without the kit, the other price lists, the award, the unlock or the name. The log says when the car's register names the item, which needs a check in the game |
-| `[part1]`..`[part24]` | mod shop items of the car's own, added as `[item]` (`name`, with a script hook, labels its short and long name) | left out, as `[item]` |
+| `[item]` | the car's own catalogue item added to the game's lists in memory (`f_items`): a copy of `copy`'s row in the item catalogue (`+0x58` of the list at exe `0xabb75a0`, 0x68 bytes, `kit` at `+0x30`) and of `prices`' (or `copy`'s) in its `+0x110` list, the price data's lists (`0xabb9aa8` `+0x18`, `+0xc0`, and with `prices` `+0x30`, `+0x60`), the award list `e3a29974`, the unlock flags and the index of internal names | the same rows, through VISE's mod shop items (VISE #792, 1.3.0, `docs/modshop-items.md`): one `modshop/<car>.modshop.json` per car (`id` `autoport.<car>`), an `items` row `{ item, copy, prices, kit }` each (`write/modshop.rs`), which VISE copies from `copy`'s item and name rows (with `kit` in place of its kit) and `prices`' price and unlock rows, award lists among them, at startup. Without `prices` VISE copies `copy`'s price rows, where Valet fills two of the price lists only with `prices`. Left out: the index of internal names (not a file VISE edits; logged), and an item Valet would not add (its `code` not the hash of its `id`, no `kit` or `copy`). The log says when the car's register names the item, which needs a check in the game |
+| `[part1]`..`[part24]` | mod shop items of the car's own, added as `[item]` (`name`, with a script hook, labels its short and long name) | as `[item]`: an `items` row `{ item, copy, kit }`, the part's `part` as `kit`; left out without `part` or `copy` |
 | `[spoiler]` | a spoiler joint turned with the speed (`spoiler.h`) | left out: runs each frame in the game |
 | `[dents]` `print`, `ends`, `middle` | the share of each dent that shows, `ends` at the front and rear and `middle` at the doors (0 to 1, the player's `<car>.ini` over the car's), the car known by its undamaged corners (`dents.h`) | one dent scale for the whole car, by the package's script ([below](#dents-and-kept-parts)): approximated |
 | `[keep]` `print`, `joints` | the parts of up to 6 joints never come off, with the strength -2 in the model's part records (`keep.h`) | every breakable piece of the car kept on, by the package's script ([below](#dents-and-kept-parts)): approximated |
@@ -868,8 +871,12 @@ A pack may ship a VISE of its own (the Golf R's `ZoomStream`: `vise.ini`, its co
 A folder with a `vise.mod.json` (VISE `docs/modding-guide.md`), as car packs ship for
 [Hazey Car Loader 2.0](https://github.com/RandomNoob402/Hazey-Car-Loader-2.0), which copies the
 files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for its `scripts/` and
-`plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest). Its folders:
-- `stream/`: vise-vfs files, read as any `stream/` folder (above); `textures/`: its `.dgtex`, as
+`plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest).
+`autoport convert --type addon` writes one ([MODDING.md](MODDING.md)), which loads from `cars/` as
+it is. Its folders:
+- `stream/`: vise-vfs files, read as any `stream/` folder (above), but its new cars, when the
+  package's register `clone` rows name each of them (`as`), are ready: vise-vfs builds their
+  catalogue rows from their donors' (each model's `.like` staged beside it); `textures/`: its `.dgtex`, as
   [loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
 - `scripts/` and `plugins/`: set aside, as Hazey's loader leaves them and as any VISE package's
   are (only flat `scripts/*.luau` of no package run from Autoport's package); `assets/`, which only
@@ -883,7 +890,7 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
 - `patches/` (`.vpatch.json`, `preset.json`): staged whole in `patches/<pack>/`, where vise-vfs reads
   them (to four folders deep) as from the pack's own package; their `priority` and `id` order them.
 - `tables/tables.json` (`vise.table_merge.v1`) and `entries/entries.json` (`vise.stock_entries.v1`),
-  read as VISE 1.2.6's vise-vfs reads them (`read/formats/vise_rows.rs`, `src/table_merge.hpp`,
+  read as VISE 1.3.0's vise-vfs reads them (`read/formats/vise_rows.rs`, `src/table_merge.hpp`,
   `src/stock_entries.hpp`): a manifest that does not parse, is past 1 MiB, has a key it does not
   know, a path it does not take (empty, absolute, `.` or `..` segment, past 250 bytes, `:*?"<>|`),
   a list past 256 items or a value out of its limits is left out whole; a data file missing, past
@@ -906,10 +913,12 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
     earlier package's is kept; a clone of the register into the name of one of Autoport's add-ons
     (cloned first) is left out, as is one past 256 clones. A clone of a table Autoport stages whole
     (the register patched or built over a pack's catalogue, the walk list patched) is left out:
-    vise-vfs's merge of that table would replace Autoport's copy. A `set` number past 32 bits
-    leaves its clone out.
-  - `entries`: joined into Autoport's `entries/entries.json`; of one key the earlier package's is
-    kept, and those past 256 are left out.
+    vise-vfs's merge of that table would replace Autoport's copy. A register `set` number past 32
+    bits leaves its clone out. A `handling` clone (VISE 1.3.0) keeps its `set` numbers as given.
+  - `entries`: joined into Autoport's `entries/entries.json`, each by its `key` or its `name` (VISE
+    1.3.0; the name's hash counts as its key), with its `diff` (an `S21DIFF1` below `entries/`,
+    staged in `entries/diffs/`; one missing or that does not decode leaves its entry out); of one
+    key the earlier package's is kept, and those past 256 are left out.
   - the models they add (the `vehicles` names, the names of the `register` fragment's records, the
     `as` of `register` clones) count for the vehicle model pool of `gameconfig`, each once with the
     packs' own add-ons.
@@ -1100,31 +1109,38 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   model in the file, no hook is put on. The log's line for a model in the file ends `, from
   audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
   objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
-  longer stands in for those models. The hook is Autoport's only patch of the game's code, kept
-  until VISE [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model)
-  is released.
+  longer stands in for those models. VISE puts the hook on (its function hooks, `register_hook`,
+  ABI 1.6); Autoport writes no game code. It stays until VISE
+  [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model) is
+  released.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
-  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
+  cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert --type s21-addon` writes `"sound"` from the V mod's
   `vehicles.meta` `audioNameHash`), Valet's `[sound] like`, the stock car it is made from or like
   (a car copy's donor, an s21 car's model grafts' `like`), its catalogue rows' donor. Each is logged
   (`<car>: engine sound of <donor> (...)`). The sound id is the donor's name's `joaat`.
-- **Where**: one call to the game's sound lookup, `lookup(audio, spare)`, found by its bytes (the
-  code around it, as LNcarLoader's `k_car_audio` finds it; in 1.0.2.1 the call is at
+- **Where**: the game's sound lookup, `lookup(audio, spare)`, found through its one call by the
+  bytes around the call (as LNcarLoader's `k_car_audio` finds that code; in 1.0.2.1 the call is at
   `+0xDEF2C3` and the lookup at `+0xDEF480`). The lookup first takes the sound id at `audio + 0x62C`
   when not 0 (and clears it), then the model's name, then `spare`; an id with no sound falls through to
-  the model's name. Before the call, for a vehicle (`audio + 0xB0`) whose model (`+0x20`) has a name
-  hash (`+0x60`) of ours and an id of 0, the donor's id is written there. A set id is never
-  overwritten.
-- **Windows** (`autoport.asi`, `crates/autoport-vise/src/sound.rs`): after the launch's work, the
-  call's displacement is pointed, in one swap of its aligned 8 bytes, at a stub near the image that
-  jumps to Autoport's function, which then calls whatever the call went to: the game's lookup, or
-  another mod's detour of it (an engine swap mod), or another mod's redirect of the call.
-- **Linux** (`crates/autoport-pengvin/src/sound.rs`): a `PengVIn` call hook (`stage_call`) on that
-  call, staged in init; `PengVIn` chains several mods' hooks there and refuses one over another mod's
-  patch, which is left to it.
-- The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
-  version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
+  the model's name. VISE hooks the lookup at its entry (Hazey redirects the call; the arguments are
+  the same): for a vehicle (`audio + 0xB0`) whose model (`+0x20`) has a name hash (`+0x60`) of ours
+  and an id of 0, the hook writes the donor's id there, then calls the lookup as it was (VISE's
+  `original`). A set id is never overwritten. `expected` is the lookup's first 7 bytes as read: its
+  own (`push rsi; push rdi; push rbx; sub rsp,0x30`), or another mod's jump (an engine swap mod's
+  detour, which VISE chains after the hook) and the bytes after it.
+- **Windows** (`autoport.asi`, `crates/autoport-vise/src/sound.rs`): the lookup is found in the
+  image's memory after the launch's work on the early thread (else at init, in the image VISE's
+  `target_image` names); at init the plugin asks VISE for the hook.
+- **Linux** (`crates/autoport-pengvin/src/sound.rs`): the `PengVIn` mod finds the lookup in the
+  game's own bytes (`original_bytes`, under any other mod's patch) in its init; when the port starts
+  the plugin, the plugin asks the port's VISE for the hook, a link in `PengVIn`'s detour chain of the
+  lookup.
+- Left alone, logged: the code not found once (another version of the game, or a mod that rewrote it,
+  such as LNcarLoader's own fix; on Windows a patch over it is named with the module it leads into),
+  the call going out of the game (another mod redirected it, such as Hazey's loader before the
+  lookup was found), the lookup starting with neither its own first bytes nor a jump, a VISE
+  without `"hooks"`, or VISE refusing the hook (its log says why).
 
 ### Own engine sound (hazey's `SOUND/`)
 
@@ -1483,7 +1499,12 @@ gives as the fragment has them is written as a `clone` row of `tables/tables.jso
 (`catalogue/clones.rs`): `{"table": "register", "from": "<donor>", "as": "<car>", "set": {...},
 "sheets": ["vehicleinfostr"]}`, with `"handlinginfo"` too for a car with a handling row of its own,
 and its values in `set` by field name (an enum entry's name, a whole number, `[red, green, blue]`,
-a key as `0x` and 8 hex digits). vise-vfs builds the rows from the player's own register (with the
+a key as `0x` and 8 hex digits). A field set only in the model or only in the appearances, where the
+other rows have a field of that name too, is named with its row (`model/<field>`,
+`appearance/<field>`, VISE 1.3.0). A value Vehicle Forge takes from another stock model's row (its
+seat layout, `SameAs`) is read from that row of the table Autoport builds over and written as it is:
+a key or an enum entry as `0x` and 8 hex digits (an entry by its name's hash), a whole number as
+one. vise-vfs builds the rows from the player's own register (with the
 packages' diffs) at each scan, after the package's own `register` fragment, so the package ships no
 rows made from the game. VISE's clone is a port of the same cloning (same rows, same new keys
 `joaat("<car>_<donor key>")`, same sheet and handling links); Autoport still builds the fragment
@@ -1491,10 +1512,9 @@ first, to check that the add-on clones (and log why not), then leaves the cloned
 Kept in the fragment, with a log line each (`<car>: catalogue rows in the register fragment; not a
 vise-vfs clone: ...`):
 - a Vehicle Forge car with its own body (`own_body`): a clone copies the donor's body rows as they are
-- a value taken from another stock model's row (Vehicle Forge's seat layout): a clone sets only
-  values given in the manifest
-- a value in a field that both the model and the appearance rows have, or in a field the clone
-  writes itself: a clone sets a field on both, and refuses those
+- a value taken from a model the table does not have once, or from a field of another type than a
+  key, a whole number or an enum
+- a field its rows do not have once, or one the clone writes itself
 - a car or donor name of more than 15 characters, or other than lowercase letters, digits and `_`;
   more than 64 values; past 256 clones
 - every add-on when the register is built whole over a catalogue a pack ships that changes the
@@ -1637,12 +1657,10 @@ their parts with files not vendored here, so the check can't run), a path the ga
 `.like` for, and an
 entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs serves it, as byte ranges).
 
-ViceHook's installer installs such a folder with vicerpf, which rebuilds the archives into
-`rpf\` of ViceHook's mods folder, and adds vicerpf's loader `vicerpf_mods.dll`, which serves them
-(ViceHook `src/rpfmods.cpp`). That loader turns the game's signature check off
-(`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes at the same place as `vise_core.dll`
-does for the tints, which takes a check found off already as done; Autoport leaves it alone. A
-rebuilt archive and Autoport's package are two copies of game files:
+vicerpf's loader `vicerpf_mods.dll`, which serves the archives vicerpf rebuilds from such a folder,
+turns the game's signature check off (`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes
+at the same place as `vise_core.dll` does for the tints, which takes a check found off already as
+done; Autoport leaves it alone. A rebuilt archive and Autoport's package are two copies of game files:
 Autoport reads the game's own archives, not the rebuilt ones, so one car in both loaders is two mods.
 
 ### New cars (vicerpf's `car copy`)
@@ -1950,7 +1968,8 @@ folder, so `data/g/common.rpf` is a whole archive). Streamed files go in `data/s
 with a game file's name replaces it, a new name is added. ViceHook's own code reads no car files:
 `src/addoncars.cpp` only guards the game's car register, and `src/rpfmods.cpp` runs vicerpf.
 
-Autoport reads what the package frames as the formats they are: `data/stream/` as
+Autoport reads the package itself, with no ViceHook installed, and what it frames as the formats
+they are: `data/stream/` as
 [vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
 `asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
 are whole game files: Autoport's package serves each at `overrides/<mount>/<path>`, where vise-vfs's

@@ -10,7 +10,6 @@
 #[cfg(windows)]
 pub mod image;
 pub mod read;
-#[cfg(windows)]
 pub mod sound;
 pub mod write;
 

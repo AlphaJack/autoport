@@ -6,8 +6,9 @@
 use std::mem::offset_of;
 
 use super::{
-    ABI_MAJOR, ERR_ABI_MISMATCH, ERR_INTERNAL, ERR_INVALID_ARG, Handle, HostApiV1, LogLevel, OK,
-    PluginInfoV1, Status, StrView, TargetImageInfoV1,
+    ABI_MAJOR, ERR_ABI_MISMATCH, ERR_ALREADY_REGISTERED, ERR_INTERNAL, ERR_INVALID_ARG,
+    ERR_NOT_FOUND, ERR_NOT_SUPPORTED, ERR_OUT_OF_MEMORY, ERR_UNAVAILABLE, HOOK_MAX_EXPECTED_BYTES,
+    Handle, HookDescV1, HostApiV1, LogLevel, OK, PluginInfoV1, Status, StrView, TargetImageInfoV1,
 };
 
 /// What CI compiles against VISE's header.
@@ -36,10 +37,15 @@ fn layout_matches_the_header() {
     };
     layout!(check, StrView, vise_str_view_t, "==", 16, data: 0, len: 8);
     layout!(check, Handle, vise_handle_t, "==", 8, id: 0, generation: 4);
-    // a newer host's table is longer: only this prefix is read
-    layout!(check, HostApiV1, vise_host_api_v1, ">=", 64,
+    // a newer host's table is longer; an older one's shorter, read only as far as it goes
+    layout!(check, HostApiV1, vise_host_api_v1, ">=", 240,
         size: 0, abi_major: 4, abi_minor: 6, ctx: 8, log: 16, register_tick: 24, unregister_tick: 32,
-        query_capability: 40, register_ui: 48, unregister_ui: 56,
+        query_capability: 40, register_ui: 48, unregister_ui: 56, target_image: 96,
+        register_hook: 216, unregister_hook: 224, read_log: 232,
+    );
+    layout!(check, HookDescV1, vise_hook_desc_v1, "==", 48,
+        size: 0, flags: 4, target_rva: 8, detour: 16, original: 24, expected: 32, expected_len: 40,
+        reserved: 44,
     );
     layout!(check, PluginInfoV1, vise_plugin_info_v1, "==", 56,
         size: 0, abi_major: 4, abi_minor: 6, name: 8, version: 24, author: 40,
@@ -53,6 +59,11 @@ fn layout_matches_the_header() {
         ("VISE_OK", OK),
         ("VISE_ERR_INVALID_ARG", ERR_INVALID_ARG),
         ("VISE_ERR_ABI_MISMATCH", ERR_ABI_MISMATCH),
+        ("VISE_ERR_NOT_SUPPORTED", ERR_NOT_SUPPORTED),
+        ("VISE_ERR_ALREADY_REGISTERED", ERR_ALREADY_REGISTERED),
+        ("VISE_ERR_OUT_OF_MEMORY", ERR_OUT_OF_MEMORY),
+        ("VISE_ERR_NOT_FOUND", ERR_NOT_FOUND),
+        ("VISE_ERR_UNAVAILABLE", ERR_UNAVAILABLE),
         ("VISE_ERR_INTERNAL", ERR_INTERNAL),
         ("VISE_ABI_MAJOR", ABI_MAJOR.into()),
         ("VISE_LOG_TRACE", LogLevel::Trace as Status),
@@ -63,6 +74,11 @@ fn layout_matches_the_header() {
     ] {
         check(name, "==", usize::try_from(value).unwrap());
     }
+    check(
+        "VISE_HOOK_MAX_EXPECTED_BYTES",
+        "==",
+        HOOK_MAX_EXPECTED_BYTES,
+    );
     assert!(
         missing.is_empty(),
         "abi/vise_abi.c lacks:\n{}",

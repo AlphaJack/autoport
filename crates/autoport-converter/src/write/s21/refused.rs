@@ -63,6 +63,8 @@ pub enum Refused {
     ModelUnlaid,
     NoDetail,
     Distance,
+    /// The car's VISE package can't be written: why.
+    Package(String),
 }
 
 impl fmt::Display for Refused {
@@ -121,6 +123,7 @@ impl fmt::Display for Refused {
             Self::ModelUnlaid => f.write_str("the model is not laid out as expected"),
             Self::NoDetail => f.write_str("the model has no first detail level"),
             Self::Distance => f.write_str("the model's switch distance is not as expected"),
+            Self::Package(why) => write!(f, "the VISE package: {why}"),
         }
     }
 }

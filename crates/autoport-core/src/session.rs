@@ -95,10 +95,11 @@ pub fn table_sharers<'p>(packs: &[Pack], plan: &'p mut Plan) -> Vec<Sharer<'p>> 
         .collect()
 }
 
-/// Gives the kept s21 cars their Valet runtime nodes.
+/// Gives the kept s21 cars their Valet runtime nodes and catalogue items.
 ///
 /// Those of `packs` with a `valet.ini` that asks for dents or kept parts get their
-/// [`crate::ir::runtime::Runtime`] node, on the first car of each such component in `plan`. Lines
+/// [`crate::ir::runtime::Runtime`] node, and those with `[item]` or `[part<n>]` their
+/// [`crate::ir::Car::items`], on the first car of each such component in `plan`. Lines
 /// for the log, each `<car>: valet.ini ...`.
 pub fn valet_runtimes(fs: &dyn Files, packs: &[Pack], plan: &mut Plan) -> Vec<String> {
     let mut log = Vec::new();
@@ -404,6 +405,13 @@ impl Session {
             host,
             &sidecars,
             &self.cache.join(package::NEEDS),
+            &mut files,
+        )?;
+        let shop = crate::write::modshop::files(&cars);
+        stage_made(
+            host,
+            &shop,
+            &self.cache.join(crate::write::modshop::CACHE),
             &mut files,
         )?;
         log.extend(crate::write::overlay::merge(

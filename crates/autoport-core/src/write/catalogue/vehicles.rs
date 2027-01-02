@@ -134,7 +134,7 @@ pub(super) fn find_vehicle(t: &Table<'_>, name: &str) -> R<(Vehicle, Vec<u64>)> 
 }
 
 /// The model row named `name` (any case).
-fn model_row<'a>(t: &Table<'a>, name: &str) -> R<Row<'a>> {
+pub(super) fn model_row<'a>(t: &Table<'a>, name: &str) -> R<Row<'a>> {
     let mut models = Vec::new();
     for r in t.rows(&MODEL)? {
         let model_name = u64_at(r.2, MODEL_NAME)?;

@@ -33,6 +33,9 @@ pub enum Error {
 }
 
 /// A catalogue item of the car's own: `[item]`, or a mod shop part's (`[part<n>]`).
+///
+/// Valet copies the stock item `copy`'s rows under `code`, naming `kit` in place of the kit or part
+/// `copy` names, and the price, unlock and award rows of `prices` (of `copy` when none is given).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     /// Its section, as `item` or `part3`.
@@ -40,6 +43,12 @@ pub struct Item {
     /// Its internal name; its code is the hash of it.
     pub id: String,
     pub code: u32,
+    /// The stock item it is a copy of.
+    pub copy: u32,
+    /// `[item]` `prices`: the item whose prices it gets; none: `copy`'s.
+    pub prices: Option<u32>,
+    /// `[item]` `kit`, `[part<n>]` `part`: the kit or part it names.
+    pub kit: u32,
     /// What is wrong with it, when Valet would not add it.
     pub fault: Option<&'static str>,
 }

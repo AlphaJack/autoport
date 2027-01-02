@@ -1,7 +1,7 @@
 //! A VISE package's rows of the shared tables and its stock entries under new keys.
 //!
 //! `tables/tables.json` (`vise.table_merge.v1`) and `entries/entries.json`
-//! (`vise.stock_entries.v1`), as vise-vfs 1.2.6 reads them (`src/table_merge.hpp` `parse_manifest`, `src/stock_entries.hpp`
+//! (`vise.stock_entries.v1`), as vise-vfs 1.3.0 reads them (`src/table_merge.hpp` `parse_manifest`, `src/stock_entries.hpp`
 //! `parse_manifest`). A manifest that does not parse, is past 1 MiB, has a key vise-vfs does not
 //! know, a path it does not take or a value out of its limits is rejected whole ([`Error`]).
 //!
@@ -60,14 +60,21 @@ const ENTRIES_TOP: [StockEntriesKey; 3] = [
     StockEntriesKey::Description,
     StockEntriesKey::Entries,
 ];
-const ENTRY: [StockEntriesKey; 6] = [
+const ENTRY: [StockEntriesKey; 8] = [
     StockEntriesKey::Key,
+    StockEntriesKey::Name,
     StockEntriesKey::Ext,
     StockEntriesKey::From,
     StockEntriesKey::File,
     StockEntriesKey::Archive,
+    StockEntriesKey::Diff,
     StockEntriesKey::Note,
 ];
+/// vise-vfs's longest name of a new entry.
+const MAX_ENTRY_NAME: usize = 80;
+/// Windows device names, which no new entry may be named.
+const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
+const NUMBERED_DEVICES: [&str; 2] = ["com", "lpt"];
 
 type Object = serde_json::Map<String, serde_json::Value>;
 
@@ -193,11 +200,15 @@ pub fn tables(text: &str) -> Result<Tables, Error> {
     if given { Ok(out) } else { Err(Error::Empty) }
 }
 
+/// A stock entry of `entries.json`, and its diff's file below `entries/` when it gives one
+/// (decoded by the caller into [`StockEntry::diff`]).
+pub type EntryItem = (StockEntry, Option<String>);
+
 /// Reads `text`, a package's `entries/entries.json`.
 ///
 /// # Errors
 /// What vise-vfs rejects the manifest for ([`Error`]).
-pub fn entries(text: &str) -> Result<Vec<StockEntry>, Error> {
+pub fn entries(text: &str) -> Result<Vec<EntryItem>, Error> {
     type K = StockEntriesKey;
     let top = object(text)?;
     known(&top, &ENTRIES_TOP, "")?;
@@ -211,12 +222,30 @@ pub fn entries(text: &str) -> Result<Vec<StockEntry>, Error> {
     if items.is_empty() {
         return Err(At("").fail(what));
     }
-    let mut out: Vec<StockEntry> = Vec::new();
+    let mut out: Vec<EntryItem> = Vec::new();
     for (i, item) in items.iter().enumerate() {
         let at = format!("entries[{i}]: ");
         let item = item_of(item, &at, &ENTRY)?;
-        let key = number(item, K::Key)
-            .ok_or_else(|| At(&at).fail("key: must be \"0x\" and 16 hex digits"))?;
+        let (key, name) = match (item.get(K::Key.as_str()), item.get(K::Name.as_str())) {
+            (Some(_), None) => (
+                number(item, K::Key)
+                    .ok_or_else(|| At(&at).fail("key: must be \"0x\" and 16 hex digits"))?,
+                None,
+            ),
+            (None, Some(n)) => {
+                let name = n
+                    .as_str()
+                    .filter(|n| entry_name(n))
+                    .ok_or_else(|| {
+                        At(&at).fail(
+                            "name: 1 to 80 lowercase letters, digits or _, not a number or a device name",
+                        )
+                    })?
+                    .to_owned();
+                (crate::hash::name_hash(&name), Some(name))
+            }
+            _ => return Err(At(&at).fail("key, name: one of them")),
+        };
         let from = number(item, K::From).ok_or_else(|| {
             At(&at).fail("from: must be \"0x\" and 16 hex digits (the stock entry's key)")
         })?;
@@ -225,18 +254,41 @@ pub fn entries(text: &str) -> Result<Vec<StockEntry>, Error> {
         }
         let ext = ext_of(item.get(K::Ext.as_str()), &at)?;
         let (file, archive) = place(item, &at, (K::File, K::Archive))?;
-        if out.iter().any(|e| e.key == key) {
+        if out.iter().any(|(e, _)| e.key == key) {
             return Err(At(&at).fail("key: given twice"));
         }
-        out.push(StockEntry {
+        let diff = match item.get(K::Diff.as_str()) {
+            Some(d) => Some(path(d, &at)?),
+            None => None,
+        };
+        let entry = StockEntry {
             key,
+            name,
             ext: ext.to_owned(),
             from,
             file,
             archive,
-        });
+            diff: None,
+        };
+        out.push((entry, diff));
     }
     Ok(out)
+}
+
+/// Whether vise-vfs takes `name` as a new entry's: 1 to 80 lowercase letters, digits or `_`, not
+/// `0x` and 16 hex digits, not a Windows device name.
+fn entry_name(name: &str) -> bool {
+    let device = DEVICES.contains(&name)
+        || NUMBERED_DEVICES.iter().any(|d| {
+            name.strip_prefix(d)
+                .is_some_and(|n| n.len() == 1 && n.bytes().all(|b| b.is_ascii_digit()))
+        });
+    (1..=MAX_ENTRY_NAME).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b == b'_' || b.is_ascii_digit() || b.is_ascii_lowercase())
+        && entry_number(name).is_none()
+        && !device
 }
 
 /// The manifest `text` as a JSON object, a byte order mark before it skipped.
@@ -457,12 +509,22 @@ fn clone(item: &serde_json::Value, at: &str) -> Result<(PackageClone, Option<Str
     let (set, sheets) = (item.get(Key::Set.as_str()), item.get(Key::Sheets.as_str()));
     if table == Some(PartKind::Walk.as_str()) {
         if set.is_some() || sheets.is_some() {
-            return Err(At(at).fail("set, sheets: only for the register"));
+            return Err(At(at).fail("set, sheets: only for the register and the handling"));
         }
         return Ok((PackageClone::Walk { from, to }, None));
     }
+    if table == Some(PartKind::Handling.as_str()) {
+        if sheets.is_some() {
+            return Err(At(at).fail("sheets: only for the register"));
+        }
+        let set = match set {
+            None => Vec::new(),
+            Some(s) => numbers(s, at)?,
+        };
+        return Ok((PackageClone::Handling { from, to, set }, None));
+    }
     if table != Some(Key::Register.as_str()) {
-        return Err(At(at).fail("table: register or walk"));
+        return Err(At(at).fail("table: register, walk or handling"));
     }
     let (set, wide) = match set {
         None => (Vec::new(), None),
@@ -528,6 +590,23 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
     Ok((out, wide))
 }
 
+/// A handling clone's `set`: at most 64 fields, each a name (1 to 255 bytes) and a number.
+fn numbers(s: &serde_json::Value, at: &str) -> Result<Vec<(String, serde_json::Number)>, Error> {
+    let fields = s
+        .as_object()
+        .filter(|o| o.len() <= CLONE_SETS)
+        .ok_or_else(|| At(at).fail("set: an object of at most 64 fields"))?;
+    fields
+        .iter()
+        .map(|(field, v)| match v {
+            serde_json::Value::Number(n) if (1..=CLONE_SET_NAME).contains(&field.len()) => {
+                Ok((field.clone(), n.clone()))
+            }
+            _ => Err(At(at).fail("set: a field name of 1 to 255 bytes and a number")),
+        })
+        .collect()
+}
+
 /// A register clone's `sheets`: known ones, each once.
 fn sheets_of(s: &serde_json::Value, at: &str) -> Result<Vec<&'static str>, Error> {
     let not_sheets =
@@ -573,7 +652,8 @@ mod tests {
                 {"table":"register","from":"akane","as":"mycar","set":{"vehicleClass":"VC_SPORT","paint":[200,30,30],"year":-1,"big":4294967296},
                  "sheets":["vehicleinfostr","hullinfo"]},
                 {"table":"register","from":"akane","as":"two"},
-                {"table":"walk","from":"akane","as":"mycar"}]}"#;
+                {"table":"walk","from":"akane","as":"mycar"},
+                {"table":"handling","from":"akane","as":"mycar","set":{"0xb4e0f8b0/fMass":1450.5}}]}"#;
         let t = tables(text).unwrap();
         assert_eq!(t.vehicles, ["mycar", "two"]);
         assert_eq!(t.register.as_deref(), Some("mycar.s21reg"));
@@ -603,7 +683,19 @@ mod tests {
         assert_eq!(t.left.len(), 1);
         assert!(t.left[0].starts_with("clone[0]: as mycar: left out; its set.big"));
         let names: Vec<(&str, &str)> = t.clones.iter().map(|c| (c.table(), c.to())).collect();
-        assert_eq!(names, [("register", "two"), ("walk", "mycar")]);
+        assert_eq!(
+            names,
+            [
+                ("register", "two"),
+                ("walk", "mycar"),
+                ("handling", "mycar")
+            ]
+        );
+        let PackageClone::Handling { set, .. } = &t.clones[2] else {
+            panic!("not a handling clone");
+        };
+        assert_eq!(set[0].0, "0xb4e0f8b0/fMass");
+        assert_eq!(set[0].1.as_f64(), Some(1450.5));
     }
 
     #[test]
@@ -651,9 +743,13 @@ mod tests {
         );
         assert!(
             rejected(r#""clone":[{"table":"rims","from":"a","as":"b"}]"#)
-                .contains("register or walk")
+                .contains("register, walk or handling")
         );
         assert!(rejected(r#""clone":[{"table":"register","from":"a","as":"b","sheets":["hullinfo","hullinfo"]}]"#).contains("each once"));
+        assert!(
+            rejected(r#""clone":[{"table":"handling","from":"a","as":"b","set":{"f":"x"}}]"#)
+                .contains("a number")
+        );
         assert!(
             rejected(r#""clone":[{"table":"register","from":"a","as":"b","set":{"f":[1,2]}}]"#)
                 .contains("set:")
@@ -674,15 +770,29 @@ mod tests {
         assert_eq!(e.len(), 2);
         assert_eq!(
             e[0],
-            StockEntry {
-                key: 0x0123_4567_89ab_cdef,
-                ext: "zmt".into(),
-                from: 0x89ab_cdef_0123_4567,
-                file: "packs.rpf".into(),
-                archive: 0x323d_f7ea_46ec_4c21,
-            }
+            (
+                StockEntry {
+                    key: 0x0123_4567_89ab_cdef,
+                    name: None,
+                    ext: "zmt".into(),
+                    from: 0x89ab_cdef_0123_4567,
+                    file: "packs.rpf".into(),
+                    archive: 0x323d_f7ea_46ec_4c21,
+                    diff: None,
+                },
+                None
+            )
         );
-        assert_eq!(e[1].archive, 0);
+        assert_eq!(e[1].0.archive, 0);
+        // VISE 1.3.0: a new name, whose hash is its key, and a diff
+        let named = entries(r#"{"schema":"vise.stock_entries.v1","entries":[
+            {"name":"mine_vehicleinfostr","ext":"zmt","from":"0x0000000000000001","file":"packs.rpf","diff":"d/mine.s21diff"}]}"#).unwrap();
+        assert_eq!(named[0].0.name.as_deref(), Some("mine_vehicleinfostr"));
+        assert_eq!(
+            named[0].0.key,
+            crate::hash::name_hash("mine_vehicleinfostr")
+        );
+        assert_eq!(named[0].1.as_deref(), Some("d/mine.s21diff"));
         let rejected = |body: &str| {
             entries(&format!(
                 r#"{{"schema":"vise.stock_entries.v1","entries":[{body}]}}"#
@@ -691,6 +801,14 @@ mod tests {
             .to_string()
         };
         assert!(rejected("").contains("1 to 256"));
+        for name in ["Mine", "nul", "com1", "0x0000000000000002", ""] {
+            let body = format!(
+                r#"{{"name":"{name}","ext":"zmt","from":"0x0000000000000001","file":"a.rpf"}}"#
+            );
+            assert!(rejected(&body).contains("name: "), "{name}");
+        }
+        let both = r#"{"key":"0x0000000000000002","name":"a","ext":"zmt","from":"0x0000000000000001","file":"a.rpf"}"#;
+        assert!(rejected(both).contains("one of them"));
         let one = r#"{"key":"0x0000000000000002","ext":"zmt","from":"0x0000000000000001","file":"a.rpf"}"#;
         assert!(rejected(&format!("{one},{one}")).contains("given twice"));
         assert!(rejected(r#"{"key":"0x0000000000000001","ext":"zmt","from":"0x0000000000000001","file":"a.rpf"}"#).contains("another key"));

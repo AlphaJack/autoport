@@ -1,7 +1,8 @@
 //! The entry points' part on Linux: the work is done by Autoport's `PengVIn` mod before the port
 //! calls the plugin.
 
-use vise_plugin::{HostApiV1, LogLevel};
+use autoport_core::sound::{Error, Lookup};
+use vise_plugin::{Host, LogLevel};
 
 use crate::write::run::Done;
 
@@ -16,12 +17,8 @@ pub(super) fn late() -> Done {
     }
 }
 
-/// No host to refuse on Linux: `PengVIn`'s port is the only one.
-pub(super) const fn refused(_host: *const HostApiV1) -> Option<String> {
-    None
-}
-
-/// No other mods to tell of on Linux.
-pub(super) const fn notes() -> Vec<String> {
-    Vec::new()
+/// The sound lookup, which the `PengVIn` mod finds before the port calls the plugin: without it,
+/// no image to find it in.
+pub(super) const fn locate(_host: Host<'_>) -> Result<Lookup, Error> {
+    Err(Error::NoImage)
 }

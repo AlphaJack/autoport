@@ -1,5 +1,5 @@
 //! The byte patterns Autoport finds in the game's code, checked against the game's executable:
-//! each found exactly once, at the RVA it has in 1.0.2.1, with the bytes the hooks expect there.
+//! each found exactly once, at the RVA it has in 1.0.2.1, with the bytes the hook expects there.
 //!
 //! The executable is not in the repository: the test runs when `AUTOPORT_GAME_EXE` names
 //! `game_scarlett_master.exe` of 1.0.2.1 and is skipped otherwise. The patterns' own tests on
@@ -14,6 +14,7 @@ use std::path::PathBuf;
 
 use autoport_core::signature::{self, Section};
 use autoport_core::sound::{self, CALL_LEN, Call, PROLOGUE, Start};
+use autoport_core::span::Span;
 
 /// The variable naming the executable.
 const EXE: &str = "AUTOPORT_GAME_EXE";
@@ -147,6 +148,20 @@ fn the_sound_lookups_call_is_found_once_where_1_0_2_1_has_it() {
     assert_eq!(call.target, SOUND_LOOKUP_AT);
     let start = exe.bytes::<{ PROLOGUE.len() }>(SOUND_LOOKUP_AT).unwrap();
     assert_eq!(sound::start(start), Ok(Start::Own));
+    // what VISE hooks: the lookup's entry, with its own first bytes expected
+    let lookup = sound::locate(
+        &exe.code().unwrap(),
+        Span {
+            at: 0,
+            len: usize::MAX,
+        },
+        |rva, out| exe.read(rva, out),
+    )
+    .unwrap();
+    assert_eq!(
+        (lookup.call, lookup.rva, lookup.start, lookup.expected),
+        (SOUND_CALL_AT, SOUND_LOOKUP_AT, Start::Own, PROLOGUE)
+    );
 }
 
 /// The executable's bytes by RVA: a section's bytes past what the file holds are zeros.

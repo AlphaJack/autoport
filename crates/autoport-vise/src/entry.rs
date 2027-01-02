@@ -3,7 +3,8 @@
 //! On Windows VISE finds them by their exported names
 //! (`entry/windows.rs`); on Linux Autoport's `PengVIn` mod hands [`plugin_init`] to `PengVIn`'s
 //! port of VISE with `vise:register_plugin`, and has done the launch's work by then (the port
-//! has no `vise_plugin_start_early`).
+//! has no `vise_plugin_start_early`). At init, with add-ons that loaded, VISE hooks their engine
+//! sound (`sound.rs`).
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
@@ -86,16 +87,17 @@ pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginIn
         let Some(checked) = (unsafe { Host::from_ptr(host) }) else {
             return ERR_ABI_MISMATCH;
         };
-        if let Some(line) = system::refused(host) {
-            checked.log(LogLevel::Error, &line);
-            return OK;
+        let mut done = take().unwrap_or_else(system::late);
+        if !done.sounds.is_empty() {
+            let found = done
+                .lookup
+                .take()
+                .unwrap_or_else(|| system::locate(checked));
+            let hooked = found.and_then(|l| crate::sound::hook(checked, l, done.sounds.clone()));
+            done.sound(hooked);
         }
-        let done = take().unwrap_or_else(system::late);
         for (level, line) in &done.lines {
             checked.log(*level, line);
-        }
-        for line in system::notes() {
-            checked.log(LogLevel::Info, &line);
         }
         OK
     }))

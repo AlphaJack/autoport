@@ -549,3 +549,118 @@ pub(super) fn recognised(host: &Memory, _game: &Path) {
     }
     host.put(&cars().join("ps5").join("car.vmpatch"), head);
 }
+
+/// The car and donor of [`convert_addon`].
+const CONVERTED: (&str, &str) = ("myfa", fixture::CAR);
+
+/// [`convert_addon`]'s `tables/` files: the car's name and its clones of the donor's register
+/// and handling rows.
+fn convert_tables() -> std::collections::BTreeMap<String, Vec<u8>> {
+    use crate::ir::vise::{self, CloneRow, CloneValue, PackageClone};
+    use crate::ir::{Car, Kind, Origin, RowSet, TableId, TableRows};
+    let (car, donor) = CONVERTED;
+    let mut named = Car::new(
+        car,
+        Kind::Unnamed,
+        Origin {
+            format: None,
+            path: PathBuf::new(),
+            label: car.to_owned(),
+            pack: String::new(),
+        },
+    );
+    named.shared.push(TableRows {
+        table: TableId::Content,
+        rows: RowSet::Names(vec![car.to_owned()]),
+    });
+    let mut t = vise::tables(&[named], &mut |_| None);
+    t.hand_register(None);
+    let register = CloneRow {
+        from: donor.to_owned(),
+        to: car.to_owned(),
+        set: vec![(
+            "vehicleClass".to_owned(),
+            CloneValue::Name("VC_SPORT".to_owned()),
+        )],
+        sheets: vec!["vehicleinfostr", "handlinginfo"],
+    };
+    let handling = PackageClone::Handling {
+        from: donor.to_owned(),
+        to: car.to_owned(),
+        set: vec![(
+            "0xb4e0f8b0/0x23762435".to_owned(),
+            serde_json::Number::from_f64(1450.0).unwrap(),
+        )],
+    };
+    t.carry_clones(vec![
+        (car.to_owned(), PackageClone::Register(register)),
+        (car.to_owned(), handling),
+    ]);
+    t.files
+}
+
+/// [`convert_addon`]'s `entries/` files: the donor's sheets under the car's names with a diff,
+/// and its ray-tracing tree under the car's key.
+fn convert_entries() -> std::collections::BTreeMap<String, Vec<u8>> {
+    use crate::hash::name_hash;
+    use crate::ir::s21::{Change, Diff};
+    use crate::ir::vise_package::{StockEntry, entries_files};
+    let (car, donor) = CONVERTED;
+    let sheets = 0x323d_f7ea_46ec_4c21;
+    // a diff naming the car over 8 stock bytes: the format, not the game's bytes
+    let renamed = Diff {
+        size: 8,
+        fnv: 0,
+        reserved: 0,
+        changes: vec![Change {
+            at: 0,
+            bytes: name_hash(car).to_le_bytes().to_vec(),
+        }],
+    };
+    let sheet = |k: &str| StockEntry {
+        key: name_hash(&format!("{car}_{k}")),
+        name: Some(format!("{car}_{k}")),
+        ext: "zmt".to_owned(),
+        from: name_hash(&format!("{donor}/{k}")),
+        file: "packs.rpf".to_owned(),
+        archive: sheets,
+        diff: Some(renamed.clone()),
+    };
+    let tree = StockEntry {
+        key: name_hash(&format!("{car}_hi")),
+        name: None,
+        ext: "zbft".to_owned(),
+        from: name_hash(&format!("{donor}_hi")),
+        file: fixture::TREES.to_owned(),
+        archive: name_hash("levels/vehicles/fast_bvh"),
+        diff: None,
+    };
+    entries_files(
+        &[sheet("vehicleinfostr"), sheet("handlinginfo"), tree],
+        "autoport convert: a new car over a stock donor",
+    )
+}
+
+/// What `autoport convert --type addon` writes (the converter's `s21/package.rs`), dropped
+/// in `cars/` as it is: a VISE package of a new car `myfa` over `fast`, its models with `.like`
+/// sidecars, its name and its rows cloned from `fast`'s by `tables/tables.json`, its own sheets
+/// served by name with diffs and its ray-tracing tree by key by `entries/entries.json`, all
+/// written by the IR's writers the converter uses.
+pub(super) fn convert_addon(host: &Memory, _game: &Path) {
+    let (car, donor) = CONVERTED;
+    let mut files: Vec<(String, Vec<u8>)> = vec![(
+        "vise.mod.json".to_owned(),
+        br#"{"schema": "vise.mod.v1", "id": "myfast", "name": "myfa (new car over fast)", "version": "1.0.0"}"#.to_vec(),
+    )];
+    files.extend(convert_tables());
+    files.extend(convert_entries());
+    for s in ["", "_mid", "_hi"] {
+        files.push((format!("stream/{car}{s}.zft"), resource(car.as_bytes())));
+        files.push((
+            format!("stream/{car}{s}.zft.like"),
+            format!("{donor}{s}\n").into_bytes(),
+        ));
+    }
+    let files: Vec<(&str, Vec<u8>)> = files.iter().map(|(p, b)| (p.as_str(), b.clone())).collect();
+    put_all(host, &cars().join("myfast"), &files);
+}

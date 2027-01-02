@@ -3,22 +3,19 @@
 //! is complete before `vise-vfs.asi` loads. Without the early call init does the
 //! work itself.
 
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 
-use vise_plugin::{HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
+use autoport_core::signature::Error as ScanError;
+use autoport_core::sound::{self, Error, Lookup};
+use autoport_core::span::Span;
+use vise_plugin::{Host, HostApiV1, LogLevel, PluginInfoV1, Status, StrView, TargetImageInfoV1};
 
 use super::Early;
-use crate::image::{Image, module_at, module_file};
-use crate::read::{runner, vicehook};
+use crate::image::{Image, held, module_at, module_file, read, sections};
+use crate::read::runner;
 use crate::write::run::{self, Done, Local, Process, Started};
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
-    fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
-}
 
 /// This plugin's own file (VISE may load a copy under `plugins\.vise-hot\`).
 fn own_file() -> Option<PathBuf> {
@@ -26,40 +23,9 @@ fn own_file() -> Option<PathBuf> {
     module_file(module_at(&raw const MARK)?)
 }
 
-/// Whether `module` is ViceHook's DLL, not the one of that name VISE ships to run ViceHook's mods
-/// (`read/vicehook.rs`).
-fn is_vicehook(module: *mut c_void) -> bool {
-    // SAFETY: a loaded module and a NUL-ended name.
-    let vise_s = !unsafe { GetProcAddress(module, vicehook::VISE_OWN.as_ptr()) }.is_null();
-    !vise_s && module_file(module).is_some_and(|f| vicehook::hosts(&f))
-}
-
-/// The line refusing a host that can't load the cars: ViceHook's VISE host, told by the module its
-/// log function is in.
-pub(super) fn refused(host: *const HostApiV1) -> Option<String> {
-    // SAFETY: null or valid, per VISE's contract; only a field is read.
-    let log = unsafe { host.as_ref() }?.log;
-    let module = module_at((log as *const ()).cast())?;
-    is_vicehook(module).then(vicehook::refusal)
-}
-
-/// Lines about other mods in the process: ViceHook loaded beside VISE.
-pub(super) fn notes() -> Vec<String> {
-    let name: Vec<u16> = vicehook::DLL
-        .encode_utf16()
-        .chain(std::iter::once(0))
-        .collect();
-    // SAFETY: a NUL-ended UTF-16 name; no reference count is taken.
-    let module = unsafe { GetModuleHandleW(name.as_ptr()) };
-    if !module.is_null() && is_vicehook(module) {
-        vec![vicehook::beside()]
-    } else {
-        Vec::new()
-    }
-}
-
-/// The launch's work; then, in `game` (the image VISE found, of the `build` VISE named), the
-/// add-ons' engine sound hooked (`crate::sound`).
+/// The launch's work, in the game of the `build` VISE named; then, with add-ons that loaded, their
+/// engine sound's lookup found in `game`, the image VISE found, for VISE to hook at init
+/// (`crate::sound`).
 fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> Done {
     let clock = Started::shared(Local::now());
     let Some(runner) = own_file().as_deref().and_then(runner::runner_dir) else {
@@ -84,8 +50,7 @@ fn work(image: Option<PathBuf>, game: Option<Image>, build: Option<String>) -> D
     if let Some(game) = game
         && !done.sounds.is_empty()
     {
-        let hooked = crate::sound::hook(game, done.sounds.clone());
-        done.sound(hooked);
+        done.lookup = Some(locate_in(game));
     }
     done
 }
@@ -107,13 +72,7 @@ pub unsafe extern "C" fn vise_plugin_start_early(image: *const TargetImageInfoV1
             unsafe { image.as_ref() }.filter(|i| i.size as usize >= size_of::<TargetImageInfoV1>());
         let base = info.map_or(0, |i| i.base_address);
         let build = info.and_then(|i| build_of(i.build));
-        let image = info.and_then(|i| {
-            usize::try_from(i.base_address)
-                .ok()
-                .zip(usize::try_from(i.image_size).ok())
-                .filter(|&(b, _)| b != 0)
-                .map(|(base, size)| Image { base, size })
-        });
+        let image = info.and_then(Image::of);
         // The image's file, when Windows maps the game as a module (a manually mapped image has
         // none and the call fails).
         let file = usize::try_from(base)
@@ -145,6 +104,36 @@ pub unsafe extern "C" fn vise_plugin_init(
 ) -> Status {
     // SAFETY: this function's contract is `plugin_init`'s, which the caller (VISE) upholds.
     unsafe { super::plugin_init(host, info) }
+}
+
+/// The sound lookup in the game image VISE matched, found through its call at init: when the
+/// early call gave no image ([`locate_in`]).
+///
+/// # Errors
+/// VISE matched no image, or [`locate_in`]'s.
+pub(super) fn locate(host: Host<'_>) -> Result<Lookup, Error> {
+    let info = host.target_image().map_err(|_| Error::NoImage)?;
+    locate_in(Image::of(&info).ok_or(Error::NoImage)?)
+}
+
+/// The sound lookup in `image`, found through its call. Done on the early thread when VISE gave
+/// the image there, before other mods' loaders are likely to have redirected the call.
+///
+/// # Errors
+/// [`sound::locate`]'s; [`Error::Held`] when another mod's patch is over the code around the call.
+fn locate_in(image: Image) -> Result<Lookup, Error> {
+    let sections = sections(image)?;
+    let span = Span {
+        at: image.base,
+        len: image.size,
+    };
+    match sound::locate(&sections, span, |rva, out| read(image, rva, out)) {
+        Err(Error::Scan(ScanError::Found(0))) => {
+            let patch = held(image, &sections, &sound::PATTERN);
+            Err(patch.map_or(Error::Scan(ScanError::Found(0)), Error::Held))
+        }
+        found => found,
+    }
 }
 
 /// The work when VISE did not call `vise_plugin_start_early`.

@@ -426,10 +426,12 @@ names! {
         Description = "description",
         Entries = "entries",
         Key = "key",
+        Name = "name",
         Ext = "ext",
         From = "from",
         File = "file",
         Archive = "archive",
+        Diff = "diff",
         Note = "note",
     }
 }

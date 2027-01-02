@@ -23,6 +23,7 @@ use vicerpf_cars::newcar;
 
 use super::s21::Fragment;
 use super::{Base, Car, RowSet, TableId, TableRows};
+use crate::ir::HandlingField;
 use crate::names::PartKind;
 use crate::text::{dot_or_empty, lower_alnum, short_list};
 
@@ -114,6 +115,13 @@ pub enum PackageClone {
         from: String,
         to: String,
     },
+    /// The stock vehicle `from`'s handling item under the name `to`, with numbers `set` by
+    /// `<record type>/<path>` (VISE 1.3.0).
+    Handling {
+        from: String,
+        to: String,
+        set: Vec<(String, serde_json::Number)>,
+    },
 }
 
 impl PackageClone {
@@ -123,6 +131,7 @@ impl PackageClone {
         match self {
             Self::Register(_) => CLONE_TABLE,
             Self::Walk { .. } => PartKind::Walk.as_str(),
+            Self::Handling { .. } => PartKind::Handling.as_str(),
         }
     }
 
@@ -131,7 +140,7 @@ impl PackageClone {
     pub fn from(&self) -> &str {
         match self {
             Self::Register(row) => &row.from,
-            Self::Walk { from, .. } => from,
+            Self::Walk { from, .. } | Self::Handling { from, .. } => from,
         }
     }
 
@@ -140,18 +149,26 @@ impl PackageClone {
     pub fn to(&self) -> &str {
         match self {
             Self::Register(row) => &row.to,
-            Self::Walk { to, .. } => to,
+            Self::Walk { to, .. } | Self::Handling { to, .. } => to,
         }
     }
 
     fn json(&self) -> serde_json::Value {
         match self {
             Self::Register(row) => row.json(),
-            Self::Walk { from, to } => {
+            Self::Walk { from, to } | Self::Handling { from, to, .. } => {
                 let mut row = serde_json::Map::new();
-                row.insert(CLONE_OF.to_owned(), PartKind::Walk.as_str().into());
+                row.insert(CLONE_OF.to_owned(), self.table().into());
                 row.insert("from".to_owned(), from.clone().into());
                 row.insert(CLONE_AS.to_owned(), to.clone().into());
+                if let Self::Handling { set, .. } = self
+                    && !set.is_empty()
+                {
+                    let set: serde_json::Map<String, serde_json::Value> = (set.iter())
+                        .map(|(field, n)| (field.clone(), n.clone().into()))
+                        .collect();
+                    row.insert("set".to_owned(), set.into());
+                }
                 serde_json::Value::Object(row)
             }
         }
@@ -317,6 +334,9 @@ impl Tables {
             let whole = match &c {
                 PackageClone::Register(_) => !self.keys.contains(&REGISTER),
                 PackageClone::Walk { .. } => self.whole.contains(&WALK),
+                PackageClone::Handling { .. } => {
+                    table_key(PartKind::Handling.as_str()).is_some_and(|k| self.whole.contains(&k))
+                }
             };
             if whole {
                 self.left.push(format!(
@@ -827,6 +847,41 @@ pub fn unplaced(car: &Car) -> Vec<String> {
     out
 }
 
+/// Hex digits of a record type or a field's name hash in a handling path.
+const HASH_DIGITS: usize = 8;
+
+/// `fields` as what a handling clone sets, each by `0x<record type>/0x<name>.0x<name>`.
+///
+/// One finite number each. `None` when a field is not one a clone sets: a path with a list index
+/// or a name that is no 8-digit hash, more or other than one number, or more fields than a clone
+/// takes.
+#[must_use]
+pub fn handling_set(fields: &[HandlingField]) -> Option<Vec<(String, serde_json::Number)>> {
+    if fields.len() > CLONE_SETS {
+        return None;
+    }
+    let mut out: Vec<(String, serde_json::Number)> = Vec::with_capacity(fields.len());
+    for f in fields {
+        let [value] = f.values.as_slice() else {
+            return None;
+        };
+        let mut path = Vec::new();
+        for step in f.path.split('.') {
+            let hash = step.len() == HASH_DIGITS && step.bytes().all(|b| b.is_ascii_hexdigit());
+            if !hash {
+                return None;
+            }
+            path.push(format!("0x{}", step.to_ascii_lowercase()));
+        }
+        let name = format!("0x{:08x}/{}", f.record, path.join("."));
+        if name.len() > CLONE_SET_NAME || out.iter().any(|(n, _)| *n == name) {
+            return None;
+        }
+        out.push((name, serde_json::Number::from_f64(f64::from(*value))?));
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1326,5 +1381,40 @@ mod tests {
         assert_eq!(table_key("register"), Some(REGISTER));
         assert_eq!(table_key("sheet"), None);
         assert!(is_table(WALK) && !is_table(1));
+    }
+
+    fn field(record: u32, path: &str, values: Vec<f32>) -> HandlingField {
+        HandlingField {
+            record,
+            path: path.into(),
+            values,
+        }
+    }
+
+    #[test]
+    fn plain_fields_are_set_by_record_and_path() {
+        let set = handling_set(&[field(0xB4E0_F8B0, "23762435", vec![1450.0])]).unwrap();
+        let n = serde_json::Number::from_f64(1450.0).unwrap();
+        assert_eq!(set, [("0xb4e0f8b0/0x23762435".to_owned(), n.clone())]);
+        // a list index, several numbers: no clone takes them
+        assert_eq!(
+            handling_set(&[field(0xC746_F5ED, "a7494918[0].72d22009", vec![0.1])]),
+            None
+        );
+        assert_eq!(handling_set(&[field(1, "23762435", vec![1.0, 2.0])]), None);
+        // carried after the register's, with its set
+        let mut t = tables(&[], &mut no_type);
+        t.hand_register(None);
+        let handling = PackageClone::Handling {
+            from: "a".into(),
+            to: "b".into(),
+            set: vec![("0xb4e0f8b0/0x23762435".into(), n)],
+        };
+        assert_eq!(t.carry_clones(vec![("p".into(), handling)]), 1);
+        assert_eq!(
+            manifest(&t)["clone"],
+            serde_json::json!([{ "table": "handling", "from": "a", "as": "b",
+                                 "set": { "0xb4e0f8b0/0x23762435": 1450.0 } }])
+        );
     }
 }

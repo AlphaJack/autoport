@@ -48,10 +48,11 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           d=autoport-${SHA::7}-windows-x64
-          mkdir -p "$d/plugins" "$d/autoport/cars"
+          mkdir -p "$d/plugins" "$d/autoport/cars" "$d/autoport/licenses"
           cp target/x86_64-pc-windows-msvc/preview/autoport_vise.dll "$d/plugins/autoport.asi"
           cp target/x86_64-pc-windows-msvc/preview/autoport.exe "$d/"
-          cp README.md LICENSE THIRD-PARTY.txt "$d/autoport/"
+          touch "$d/autoport/cars/_PUT_YOUR_MOD_ARCHIVES_HERE"
+          cp LICENSE THIRD-PARTY.txt "$d/autoport/licenses/"
           echo "d=$d" >> "$GITHUB_ENV"
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

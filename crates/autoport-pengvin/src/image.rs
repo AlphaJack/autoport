@@ -1,14 +1,12 @@
 //! The game image's own bytes through `PengVIn`'s mod ABI, for finding code in it.
 //!
 //! For `autoport_core::signature`: its executable sections, read as its executable holds them
-//! (`detours_more.original_bytes`) where the regions query says they are committed, and what holds
-//! a place another mod patched (`held`).
+//! (`detours_more.original_bytes`) where the regions query says they are committed.
 
-use autoport_core::foreign::{self, Held, Kind, Patch};
 use autoport_core::signature::{self, Error, Section};
 use autoport_core::span::Span;
 use pengvin_mod::Host;
-use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion, OWNER_HOST, OWNER_IMAGE};
+use pengvin_mod::regions::{MEM_COMMIT, MemoryRegion};
 
 /// The game's own bytes at `addr` (not another mod's jump), through ABI 1.6 `detours_more`.
 #[expect(unsafe_code, reason = "a raw ABI 1.6 call writing into `out` only")]
@@ -50,53 +48,6 @@ fn committed(host: Host, span: Span) -> bool {
         p = next;
     }
     true
-}
-
-/// What memory `addr` is in, as the regions query tells it; `None` when it is free or the host has
-/// no answer. The host names no module.
-fn memory_at(host: Host, addr: usize) -> Option<String> {
-    let out = region(host, addr)?;
-    let owner = match out.owner {
-        0 => return None,
-        OWNER_IMAGE => "PengVIn's stubs or a host library",
-        OWNER_HOST => "memory a mod allocated",
-        _ => "the game's own allocations",
-    };
-    Some(format!("{owner} at 0x{:x}", out.allocation_base))
-}
-
-/// What holds the place at `rva`: `PengVIn` refused to patch it, or its bytes are another mod's.
-///
-/// The bytes there now read as a patch when it leads out of the game or is an `int3`, with the
-/// memory it leads into; else another mod's patch staged with `PengVIn`, named by its place.
-#[expect(unsafe_code, reason = "a guarded read of an indirect jump's address")]
-pub(crate) fn held(host: Host, rva: usize) -> Held {
-    let staged = Held {
-        rva,
-        patch: Patch {
-            kind: Kind::Staged,
-            to: None,
-        },
-        module: None,
-    };
-    let Some((base, size)) = image(host) else {
-        return staged;
-    };
-    let mut now = [0u8; foreign::LOOK];
-    if !host.memory().read(base + rva, &mut now) {
-        return staged;
-    }
-    // SAFETY: a guarded read; any bits are a valid integer.
-    let slot = |at: usize| unsafe { host.memory().read_val::<usize>(at) };
-    let patch = foreign::classify(base + rva, now, slot);
-    if !patch.foreign(Span {
-        at: base,
-        len: size,
-    }) {
-        return staged;
-    }
-    let module = patch.to.and_then(|to| memory_at(host, to));
-    Held { rva, patch, module }
 }
 
 /// The game image's base and size; `None` when the host gives none.

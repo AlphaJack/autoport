@@ -401,6 +401,10 @@ const FOLDER: &str = "_shared";
 // lines and `Shared::catalogue`.
 pub use crate::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
 
+/// What Autoport's `entries/entries.json` says of itself.
+const PACKS_ENTRIES: &str =
+    "Autoport: the stock entries the VISE packages in its car packs serve under new keys";
+
 /// A game entry changed: (archive, entry, new decoded bytes).
 pub type Changed = (usize, Entry, Vec<u8>);
 
@@ -478,7 +482,7 @@ pub fn tables(
             .collect();
         i.changed
     };
-    files.extend(entries_file(&entries, log));
+    files.extend(entries_files(&entries, log));
     let Room { added, roofs } = room;
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;
@@ -512,22 +516,19 @@ pub fn tables(
     ))
 }
 
-/// The VISE packages' stock `entries` as the package's `entries/entries.json`, by its path in it;
-/// none when there are none.
-fn entries_file(entries: &[StockEntry], log: &mut Vec<String>) -> Option<(String, Vec<u8>)> {
-    let json = vise_package::entries_manifest(entries)?;
-    log.push(format!(
-        "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
-        vise_package::ENTRIES_DIR,
-        vise_package::ENTRIES_MANIFEST,
-        entries.len()
-    ));
-    let at = format!(
-        "{}/{}",
-        vise_package::ENTRIES_DIR,
-        vise_package::ENTRIES_MANIFEST
-    );
-    Some((at, json))
+/// The VISE packages' stock `entries` as the package's `entries/` files (the manifest and the
+/// diffs), by their path in it; none when there are none.
+fn entries_files(entries: &[StockEntry], log: &mut Vec<String>) -> Files {
+    let files = vise_package::entries_files(entries, PACKS_ENTRIES);
+    if !files.is_empty() {
+        log.push(format!(
+            "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
+            vise_package::ENTRIES_DIR,
+            vise_package::ENTRIES_MANIFEST,
+            entries.len()
+        ));
+    }
+    files
 }
 
 /// The handling rows of a pack's copy of the game's handling list, as an `S21PSIN1` fragment.

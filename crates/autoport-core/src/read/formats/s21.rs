@@ -223,6 +223,11 @@ impl Words<'_> {
             *a = self.word()?;
         }
         let len = usize::try_from(size).map_err(|_| Error::Append("an S21PSIN1 item too large"))?;
+        // each item has at least its reference count still to read: a count past that is a damaged
+        // file, not items of no bytes to make billions of
+        if n > (self.f.len() - self.at) / U32 {
+            return Err(Error::Append("S21PSIN1 cut short"));
+        }
         let mut items = Vec::new();
         for _ in 0..n {
             let bytes = self.bytes(len)?.to_vec();
@@ -353,10 +358,12 @@ pub fn read_patch(b: &[u8]) -> Result<Patch, Error> {
             )));
         }
         let len = usize::try_from(new).map_err(|_| cut())?;
-        at += PART_HEAD + U64 * starts;
-        if b.len() < at + len {
-            return Err(cut());
-        }
+        // sizes the file gives: checked, a part past the end is cut short
+        at = U64
+            .checked_mul(starts)
+            .and_then(|n| n.checked_add(at + PART_HEAD))
+            .filter(|&a| a.checked_add(len).is_some_and(|e| e <= b.len()))
+            .ok_or_else(cut)?;
         parts.push(PatchPart {
             offset,
             old_fnv,
@@ -851,5 +858,26 @@ mod tests {
         let grown = 28 + path.len() + 16;
         b[grown] = 4;
         assert!(read_patch(&b).is_err());
+    }
+
+    #[test]
+    fn an_append_of_more_empty_items_than_bytes_is_cut_short() {
+        let mut f = APPEND_MAGIC.to_vec();
+        for w in [0u32, 0, 1, 0, 0, 0, 0, u32::MAX] {
+            f.extend(w.to_le_bytes());
+        }
+        assert!(matches!(append(&f), Err(Error::Append(_))));
+    }
+
+    #[test]
+    fn a_patch_part_of_any_length_is_cut_short() {
+        let mut b = PATCH_MAGIC.to_vec();
+        b.extend([0u32, 1].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend(0u64.to_le_bytes());
+        b.extend(0u32.to_le_bytes());
+        b.extend([0, u64::MAX, u64::MAX].iter().flat_map(|v| v.to_le_bytes()));
+        b.extend(u32::MAX.to_le_bytes());
+        b.extend([0u8; 12]);
+        assert!(matches!(read_patch(&b), Err(Error::Patch(_))));
     }
 }

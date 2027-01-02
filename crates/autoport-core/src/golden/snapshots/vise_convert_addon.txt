@@ -1,0 +1,317 @@
+# start 1
+## log
+[info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
+[info +0.00s] shared tables: 2 of 2 clone rows of the VISE packages in the packs handed to vise-vfs in tables/tables.json
+[info +0.00s] entries/entries.json: 3 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == myfast
+[info +0.00s]   [vise-vfs files] myfast -> loads
+[info +0.00s]       adds: myfa
+[info +0.00s]       catalogue rows: its VISE package's register clones of fast
+[info +0.00s]   [VISE package] myfa (new car over fast) -> loads
+[info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
+[info +0.00s] package: 15 files in 1 packages; unchanged false, disabled false, linked 15, copied 0
+[info +0.00s] add-on myfa shown None of myfast
+## package
+packages/autoport/.autoport-stamp
+    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
+    tables/tables.json	346	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/b37a6061b9cd07a8.bin	191	0
+    ranges/ranges.json	410	0
+    stream/myfast_f3c2d14d/myfa.zft	48	0
+    stream/myfast_f3c2d14d/myfa.zft.like	5	0
+    stream/myfast_f3c2d14d/myfa_hi.zft	48	0
+    stream/myfast_f3c2d14d/myfa_hi.zft.like	8	0
+    stream/myfast_f3c2d14d/myfa_mid.zft	48	0
+    stream/myfast_f3c2d14d/myfa_mid.zft.like	9	0
+    entries/diffs/0-841e9619b834c0b0.s21diff	48	0
+    entries/diffs/1-192d58543a8621e7.s21diff	48	0
+    entries/entries.json	609	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+packages/autoport/entries/diffs/0-841e9619b834c0b0.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
+packages/autoport/entries/diffs/1-192d58543a8621e7.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
+packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffaf637e03ef0e3d37eaad7ae8a552
+    {
+      "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
+      "entries": [
+        {
+          "archive": "0x323df7ea46ec4c21",
+          "diff": "diffs/0-841e9619b834c0b0.s21diff",
+          "ext": "zmt",
+          "file": "packs.rpf",
+          "from": "0x6639d941408d5467",
+          "name": "myfa_vehicleinfostr"
+        },
+        {
+          "archive": "0x323df7ea46ec4c21",
+          "diff": "diffs/1-192d58543a8621e7.s21diff",
+          "ext": "zmt",
+          "file": "packs.rpf",
+          "from": "0x248e1f0ef0e800e0",
+          "name": "myfa_handlinginfo"
+        },
+        {
+          "archive": "0x6148f05d22043362",
+          "ext": "zbft",
+          "file": "pack/core_bvh4/core_bvh4.rpf",
+          "from": "0x4a547df2f049a617",
+          "key": "0xfa99e558fb9af558"
+        }
+      ],
+      "schema": "vise.stock_entries.v1"
+    }
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/b37a6061b9cd07a8.bin 191 b37a6061b9cd07a86e8d052588f11e1ed55091d360a32e4f5f1e52b76a080af4
+packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba806859eabc8ec9019037facc4
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "b37a6061b9cd07a8.bin",
+          "expect_sha256": "d1a12f5cb063bbff3e0272dd9602eb7b50370eaddb219d9d280b63d5823d5f81",
+          "file": "packs.rpf",
+          "offset": "0x3000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 4001 97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832377c84107cb45f4940818e402
+    {
+      "clone": [
+        {
+          "as": "myfa",
+          "from": "fast",
+          "set": {
+            "vehicleClass": "VC_SPORT"
+          },
+          "sheets": [
+            "vehicleinfostr",
+            "handlinginfo"
+          ],
+          "table": "register"
+        },
+        {
+          "as": "myfa",
+          "from": "fast",
+          "set": {
+            "0xb4e0f8b0/0x23762435": 1450.0
+          },
+          "table": "handling"
+        }
+      ],
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "myfa"
+      ]
+    }
+packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+    {
+      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "addon",
+      "label": "myfast",
+      "model": "myfa",
+      "pack": "myfast",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
+[info +0.00s] shared tables: 2 of 2 clone rows of the VISE packages in the packs handed to vise-vfs in tables/tables.json
+[info +0.00s] entries/entries.json: 3 stock entries of the VISE packages in the packs, served by vise-vfs under their new keys
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08: 1 byte ranges
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 420 bytes, the game's are 340 (the archive's chunk table would change)
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == myfast
+[info +0.00s]   [vise-vfs files] myfast -> loads
+[info +0.00s]       adds: myfa
+[info +0.00s]       catalogue rows: its VISE package's register clones of fast
+[info +0.00s]   [VISE package] myfa (new car over fast) -> loads
+[info +0.00s]       its VISE package's 3 list(s) of rows of the shared tables, 3 stock entry(ies) under new keys, handed to VISE in Autoport's package
+[info +0.00s] package: 15 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] add-on myfa shown None of myfast
+## package
+packages/autoport/.autoport-stamp
+    {"description":"15 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
+    tables/tables.json	346	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/b37a6061b9cd07a8.bin	191	0
+    ranges/ranges.json	410	0
+    stream/myfast_f3c2d14d/myfa.zft	48	0
+    stream/myfast_f3c2d14d/myfa.zft.like	5	0
+    stream/myfast_f3c2d14d/myfa_hi.zft	48	0
+    stream/myfast_f3c2d14d/myfa_hi.zft.like	8	0
+    stream/myfast_f3c2d14d/myfa_mid.zft	48	0
+    stream/myfast_f3c2d14d/myfa_mid.zft.like	9	0
+    entries/diffs/0-841e9619b834c0b0.s21diff	48	0
+    entries/diffs/1-192d58543a8621e7.s21diff	48	0
+    entries/entries.json	609	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+packages/autoport/entries/diffs/0-841e9619b834c0b0.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
+packages/autoport/entries/diffs/1-192d58543a8621e7.s21diff 48 39cb23b36ab53faae90e4927e267dd0566bfaa3c2b1f5534f663760f45f0c270
+packages/autoport/entries/entries.json 609 6939cdeaa9a893f155978cf49efcb954d4ffaf637e03ef0e3d37eaad7ae8a552
+    {
+      "description": "Autoport: the stock entries the VISE packages in its car packs serve under new keys",
+      "entries": [
+        {
+          "archive": "0x323df7ea46ec4c21",
+          "diff": "diffs/0-841e9619b834c0b0.s21diff",
+          "ext": "zmt",
+          "file": "packs.rpf",
+          "from": "0x6639d941408d5467",
+          "name": "myfa_vehicleinfostr"
+        },
+        {
+          "archive": "0x323df7ea46ec4c21",
+          "diff": "diffs/1-192d58543a8621e7.s21diff",
+          "ext": "zmt",
+          "file": "packs.rpf",
+          "from": "0x248e1f0ef0e800e0",
+          "name": "myfa_handlinginfo"
+        },
+        {
+          "archive": "0x6148f05d22043362",
+          "ext": "zbft",
+          "file": "pack/core_bvh4/core_bvh4.rpf",
+          "from": "0x4a547df2f049a617",
+          "key": "0xfa99e558fb9af558"
+        }
+      ],
+      "schema": "vise.stock_entries.v1"
+    }
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/b37a6061b9cd07a8.bin 191 b37a6061b9cd07a86e8d052588f11e1ed55091d360a32e4f5f1e52b76a080af4
+packages/autoport/ranges/ranges.json 410 ace82ce5ac050285cdccbbf388c2f36c86399ba806859eabc8ec9019037facc4
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "b37a6061b9cd07a8.bin",
+          "expect_sha256": "d1a12f5cb063bbff3e0272dd9602eb7b50370eaddb219d9d280b63d5823d5f81",
+          "file": "packs.rpf",
+          "offset": "0x3000"
+        },
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 4001 97ee8967c67809cad931cfd2445831728f4e6ea049a172e5c3681f06dd9cf5be
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/myfast_f3c2d14d/myfa.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft 48 f1ebc669b781550f6fa00b75977b33bb94250db9d4b1a36ff9be5aadfca17a04
+packages/autoport/stream/myfast_f3c2d14d/myfa_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/tables/tables.json 346 de75cec1ac6aa584d08d070fe84ea4cb0d1d832377c84107cb45f4940818e402
+    {
+      "clone": [
+        {
+          "as": "myfa",
+          "from": "fast",
+          "set": {
+            "vehicleClass": "VC_SPORT"
+          },
+          "sheets": [
+            "vehicleinfostr",
+            "handlinginfo"
+          ],
+          "table": "register"
+        },
+        {
+          "as": "myfa",
+          "from": "fast",
+          "set": {
+            "0xb4e0f8b0/0x23762435": 1450.0
+          },
+          "table": "handling"
+        }
+      ],
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "myfa"
+      ]
+    }
+packages/autoport/vise.mod.json 193 f4286669466035009aeda4792db50005c04cefb265e4b150d3594f00ab5343e9
+    {
+      "description": "15 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "vise-vfs files",
+      "kind": "addon",
+      "label": "myfast",
+      "model": "myfa",
+      "pack": "myfast",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
