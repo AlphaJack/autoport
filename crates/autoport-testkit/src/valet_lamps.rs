@@ -261,17 +261,9 @@ fn archetype_record(name: u64, extensions: &Extensions) -> Vec<u8> {
     a
 }
 
-/// Presets A (groups G1 of 2 rows, G2 of 1, and another extension) and B (G3 of 1 row).
-#[must_use]
-pub fn presets(light_size: usize) -> Vec<u8> {
-    let rows = [
-        light_row(8.0),
-        light_row(9.0),
-        light_row(1.0),
-        light_row(2.0),
-    ]
-    .concat();
-    let groups = [
+/// The light groups G1 (2 rows), G2 and G3 (1 row each).
+fn groups() -> Vec<u8> {
+    [
         group_record(
             G1,
             &Rows {
@@ -294,7 +286,11 @@ pub fn presets(light_size: usize) -> Vec<u8> {
             },
         ),
     ]
-    .concat();
+    .concat()
+}
+
+/// The lights record of presets A and B: their groups.
+fn lights() -> Vec<u8> {
     let mut lights = vec![0u8; 0x80];
     put(&mut lights, 0x20, &2u32.to_le_bytes());
     put(&mut lights, 0x24, &2u32.to_le_bytes());
@@ -302,7 +298,12 @@ pub fn presets(light_size: usize) -> Vec<u8> {
     put(&mut lights, 0x60, &1u32.to_le_bytes());
     put(&mut lights, 0x64, &1u32.to_le_bytes());
     put(&mut lights, 0x68, &r(Pool(2), 0x30).to_le_bytes());
-    let refs: Vec<u8> = [
+    lights
+}
+
+/// The references of the root vector.
+fn refs() -> Vec<u8> {
+    [
         r(Pool(6), 0),
         r(Pool(6), 0xB8),
         r(Pool(4), 0),
@@ -311,8 +312,12 @@ pub fn presets(light_size: usize) -> Vec<u8> {
     ]
     .iter()
     .flat_map(|x| x.to_le_bytes())
-    .collect();
-    let archetypes = [
+    .collect()
+}
+
+/// Archetypes A (two extensions) and B (one).
+fn archetypes() -> Vec<u8> {
+    [
         archetype_record(
             a(),
             &Extensions {
@@ -328,7 +333,23 @@ pub fn presets(light_size: usize) -> Vec<u8> {
             },
         ),
     ]
+    .concat()
+}
+
+/// Presets A (groups G1 of 2 rows, G2 of 1, and another extension) and B (G3 of 1 row).
+#[must_use]
+pub fn presets(light_size: usize) -> Vec<u8> {
+    let rows = [
+        light_row(8.0),
+        light_row(9.0),
+        light_row(1.0),
+        light_row(2.0),
+    ]
     .concat();
+    let groups = groups();
+    let lights = lights();
+    let refs = refs();
+    let archetypes = archetypes();
     let mut root = vec![0u8; 0x50];
     put(&mut root, 0x18, &r(Pool(5), 0).to_le_bytes());
     put(&mut root, 0x20, &2u16.to_le_bytes());
