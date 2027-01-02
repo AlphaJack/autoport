@@ -4,7 +4,7 @@
 //! Each pack ships a copy (`plugins/gta5cars-<pack>.asi` copies one over at start); Autoport reads
 //! the copy the plugin picks of the kept packs' ([`StagedCopy::chosen`]: the highest number, of
 //! equals the greatest folder name) in place of the files it stands for. Its scripts and plugins are set aside as any pack's are. FORMATS.md ->
-//! "vise-vfs files".
+//! "VISE package (`stream/`, `.dgtex`)".
 
 use std::path::{Path, PathBuf};
 

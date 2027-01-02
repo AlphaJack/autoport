@@ -2,7 +2,7 @@
 ## log
 [info +0.00s] Autoport: 2 pack(s)
 [info +0.00s] == celta
-[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]   [VISE package] celta -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == laferrari
@@ -42,7 +42,7 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "celta",
       "model": "akane",
@@ -57,7 +57,7 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 ## log
 [info +0.00s] Autoport: 2 pack(s)
 [info +0.00s] == celta
-[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]   [VISE package] celta -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == laferrari
@@ -97,7 +97,7 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "celta",
       "model": "akane",

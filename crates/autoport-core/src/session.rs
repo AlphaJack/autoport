@@ -744,7 +744,7 @@ mod tests {
         assert_eq!(
             got,
             [format!(
-                "[warn +0.00s] p [vise-vfs files] aaa: cars/p/packages/aaa: its VISE package's rows of the shared tables and stock entries left out; {NO_GAME_ROWS}"
+                "[warn +0.00s] p [VISE package] aaa: cars/p/packages/aaa: its VISE package's rows of the shared tables and stock entries left out; {NO_GAME_ROWS}"
             )]
         );
     }

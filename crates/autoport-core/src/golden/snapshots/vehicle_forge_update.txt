@@ -13,21 +13,21 @@
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
 [info +0.00s] Autoport: 2 pack(s)
 [info +0.00s] == c41
-[info +0.00s]   [vise-vfs files] ucar -> loads
+[info +0.00s]   [VISE package] ucar -> loads
 [info +0.00s]       adds: ucar
 [info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
 [info +0.00s]       only: its installer's audio/config/game_common.dat581.rel, served whole (the car's engine sound by its model's name); its prepared catalogue and handling and 0 other variant(s) left out
 [info +0.00s]       updated by c69 / ucar: its models read over this car's
 [info +0.00s]   2 file(s) its installer prepared for the game's mods/ folder, not used; Autoport builds the car's rows itself
 [info +0.00s] == c69
-[info +0.00s]   [vise-vfs files] ucar -> skipped: an update of c41 / ucar: its models load over that car's
+[info +0.00s]   [VISE package] ucar -> skipped: an update of c41 / ucar: its models load over that car's
 [info +0.00s]       adds: ucar
 [info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
 [info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
 [info +0.00s] package: 18 files in 1 packages; unchanged false, disabled false, linked 18, copied 0
 [info +0.00s] ucar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on ucar shown None of c41
-[info +0.00s] c41 [vise-vfs files] ucar: engine sound of fast (its donor's)
+[info +0.00s] c41 [VISE package] ucar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
     {"description":"18 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -97,7 +97,7 @@ packages/autoport/vise.mod.json 193 c4a7c83aed34c862aec289455657cdab6b1d2fd26dcb
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "ucar",
       "model": "ucar",
@@ -124,21 +124,21 @@ packages/autoport/vise.mod.json 193 c4a7c83aed34c862aec289455657cdab6b1d2fd26dcb
 [info +0.00s] new cars' shared tables made earlier
 [info +0.00s] Autoport: 2 pack(s)
 [info +0.00s] == c41
-[info +0.00s]   [vise-vfs files] ucar -> loads
+[info +0.00s]   [VISE package] ucar -> loads
 [info +0.00s]       adds: ucar
 [info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
 [info +0.00s]       only: its installer's audio/config/game_common.dat581.rel, served whole (the car's engine sound by its model's name); its prepared catalogue and handling and 0 other variant(s) left out
 [info +0.00s]       updated by c69 / ucar: its models read over this car's
 [info +0.00s]   2 file(s) its installer prepared for the game's mods/ folder, not used; Autoport builds the car's rows itself
 [info +0.00s] == c69
-[info +0.00s]   [vise-vfs files] ucar -> skipped: an update of c41 / ucar: its models load over that car's
+[info +0.00s]   [VISE package] ucar -> skipped: an update of c41 / ucar: its models load over that car's
 [info +0.00s]       adds: ucar
 [info +0.00s]       Vehicle Forge add-on, cloned from its template fast: its own models and data files over the copy
 [info +0.00s]       an update of the ucar package, which manifest.json names by its files' SHA-256: its models go over that package's car
 [info +0.00s] package: 18 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 [info +0.00s] ucar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on ucar shown None of c41
-[info +0.00s] c41 [vise-vfs files] ucar: engine sound of fast (its donor's)
+[info +0.00s] c41 [VISE package] ucar: engine sound of fast (its donor's)
 ## package
 packages/autoport/.autoport-stamp
     {"description":"18 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
@@ -208,7 +208,7 @@ packages/autoport/vise.mod.json 193 c4a7c83aed34c862aec289455657cdab6b1d2fd26dcb
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "addon",
       "label": "ucar",
       "model": "ucar",

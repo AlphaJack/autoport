@@ -16,9 +16,9 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | Format | Vehicle Type | Installation Type | Example | Status |
 |---|---|---|---|---|
 | [VISE package (`vise.mod.json`, `tables/`, `entries/`)](#vise-packages-in-a-pack-packagesid) (recommended) | Add-on | Declarative | none found yet | 🟢 |
-| [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
+| [VISE package (`stream/`, `.dgtex`)](#vise-package-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [s21carloader (`s21car.json`)](#s21carloader-s21carjson) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟢 [^s21] |
-| [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
+| [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-package-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
 | [AUTOPAK1 (`car.dat`)](#autopak1-cardat) | Replacement | Imperative | [Audi ABT RS7-R](https://gta6-mods.fr/en/audi-abt-rs7rreplaces-obey-animus/) | 🟢 |
 | [Before/after blocks (`.antes`)](#beforeafter-blocks-antes) | Replacement | Imperative | [BMW M 1000RR](https://gta6-mods.fr/en/bmw-m-1000rr/) | 🟢 |
@@ -723,7 +723,7 @@ the copied class item (`35113883`, field `d54faeac`) moves as the nearest lamp's
 `box` (lower then upper corner) is that item's `9c727d67` (Bike Installer `lists.py` `asset_map`, which
 writes them at fixed offsets of the row; the fields were matched to them by value on a car copy).
 
-### vise-vfs files (`stream/`, `.dgtex`)
+### VISE package (`stream/`, `.dgtex`)
 
 Seen in the Celta 2014; `.dgtex`: [Loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
 
@@ -826,7 +826,7 @@ files of `packages/<id>/` of the types it lists into VISE's `packages/`, but for
 `plugins/` (`code/app/stream.ps1`, `StreamRows`). Seen in CarBox's BMW M4 (only `scripts/`, `assets/` and the manifest).
 `autoport convert --type addon` writes one ([MODDING.md](MODDING.md)), which loads from `cars/` as
 it is. Its folders:
-- `stream/`: vise-vfs files, read as any `stream/` folder (above), but its new cars, when the
+- `stream/`: a VISE package (`stream/`), read as any `stream/` folder (above), but its new cars, when the
   package's register `clone` rows name each of them (`as`), are ready: vise-vfs builds their
   catalogue rows from their donors' (each model's `.like` staged beside it); `textures/`: its `.dgtex`, as
   [loose models and `.dgtex`](#loose-models-and-dgtex-laferrari-svj-roadster-m1000rr-modelos).
@@ -941,7 +941,7 @@ The same author's [Golf 7 R stage 4](https://gta6-mods.fr/en/golft-7r-stage-4/) 
 car of their own: the script (`scripts/golf7r.luau`, `scripts/skyline.luau`) attaches the props of
 `mods/stream/addon/` (`golf_<part>.zdr`, `r34_<part>.zdr`, a `.ztyp` each) to the bones of a stock
 car it finds by model (`tailgater2`, `elegy`), and plays its `.wav` files. The `stream` folder is
-read as vise-vfs files (no car: its props go in whole, where vise-vfs registers them), its
+read as a VISE package (`stream/`) (no car: its props go in whole, where vise-vfs registers them), its
 `.dgtex` as textures, and the script is carried as above. V9 and V8 add `<prop>.zdr.needs`
 sidecars (the stock texture keys a prop holds, 5 for the Golf, 8 for the R34, under a `#` comment
 line), staged beside the props as the pack ships them, and use `vise.storage`;
@@ -1099,7 +1099,7 @@ Hazey Car Loader 2.0 ("HAZEY AUDIO | SCHEMA 1", its `SOUND.txt` and `code/app/so
 own recorded engine over the game's. It loads no new pack format: standalone cars are s21 cars
 ([above](#s21carloader-s21carjson); its hazeybuild 3 leaves out one car that does not read or clashes
 with another and builds the rest), replacements are [AUTOPAK1](#autopak1-cardat), [range `.dat`](#kagasaki-byte-ranges-dat) and
-[`.antes`](#beforeafter-blocks-antes) packs, and VISE cars are [`stream/`](#vise-vfs-files-stream-dgtex) files;
+[`.antes`](#beforeafter-blocks-antes) packs, and VISE cars are [`stream/`](#vise-package-stream-dgtex) files;
 what it adds is the sound pack (`read/formats/hazey_sound.rs`, `read/scan/hazey_sound.rs`).
 
 - **Where**: `SOUND/` (any case) next to `mods/` of a pack holding one s21 car, else
@@ -1843,7 +1843,7 @@ badges/<id>.color.dgtex, <id>.normal.dgtex, <id>.vibadge    optional
 bindings/lamps.zmt, preview.png, a notes `.txt` named in Chinese, project.viwork (the editable project, a zip)
 ```
 
-A replacement is read as vise-vfs files. An add-on's `_vehicleinfostr.zmt` is the donor's with one
+A replacement is read as a VISE package (`stream/`). An add-on's `_vehicleinfostr.zmt` is the donor's with one
 8-byte link cleared; OASIS names no donor and finds it from a table of those hashes
 (`GarageAddonIndex.cs`). Autoport clears the same slot in each stock car's `vehicleinfostr` and
 takes the one that matches (`write/oasis.rs`; in 1.0.2.1, 323 of the 327 cars have the slot, no two
@@ -1922,7 +1922,7 @@ Its pack's plugins (read with their sources, not run):
 Vonsek's gta5-to-gta6-asset-converter (`src/vehicle.rs`, `write_vehicle`), for AmericasM:
 `resource.toml` (`[resource]`, `api_version = 2`, streamed files listed), `stream/<name>.zft`,
 `_mid`, `_hi` (uncompressed `RSC8`), `stream/<name>.zmt` (the car's description, when it is new),
-`data/driving.meta` and optional Lua scripts. Its `stream/` files are read as vise-vfs files: models under
+`data/driving.meta` and optional Lua scripts. Its `stream/` files are read as a VISE package (`stream/`): models under
 stock names load as replacements.
 
 ### ViceHook package (`vicemod.json`)
@@ -1947,7 +1947,7 @@ with a game file's name replaces it, a new name is added. ViceHook's own code re
 
 Autoport reads the package itself, with no ViceHook installed, and what it frames as the formats
 they are: `data/stream/` as
-[vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
+[VISE package (`stream/`)](#vise-package-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
 `asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
 are whole game files: Autoport's package serves each at `overrides/<mount>/<path>`, where vise-vfs's
 loose mount serves it in place of the game's `<mount>:/<path>`, as vicerpf's loader does (the first

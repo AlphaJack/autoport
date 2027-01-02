@@ -101,7 +101,7 @@ pub struct LooseFile {
 /// A copy of a pack's shared files its plugin puts in place at start.
 ///
 /// The V Cars packs 1.3: `mods/gta5cars/<NNNN-name>/files/<path>.bin`, `files/` standing for the
-/// pack's root. FORMATS.md -> "vise-vfs files".
+/// pack's root. FORMATS.md -> "VISE package (`stream/`, `.dgtex`)".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StagedCopy {
     /// The folder's number (`NNNN`): of the copies of all kept packs, the highest is used

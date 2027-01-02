@@ -5,7 +5,7 @@
 [info +0.00s] vise-package / VP Car: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vise-package
-[info +0.00s]   [vise-vfs files] vp -> loads
+[info +0.00s]   [VISE package] vp -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [VISE package] VP Car -> loads
@@ -94,7 +94,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "vp",
       "model": "akane",
@@ -113,7 +113,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 [info +0.00s] vise-package / VP Car: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == vise-package
-[info +0.00s]   [vise-vfs files] vp -> loads
+[info +0.00s]   [VISE package] vp -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s]   [VISE package] VP Car -> loads
@@ -202,7 +202,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "vp",
       "model": "akane",

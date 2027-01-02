@@ -136,7 +136,7 @@ const WORKSHOP_VERSION: u64 = 1;
 const WORKSHOP_ADDON: &str = "addon";
 
 /// A PROJECT OASIS `.viCAR`'s `workshop.json` (`desktop/GaragePackage.cs`, `Validate`). `route`
-/// `replace`: the models are in `mods/stream/<id>/`, read as vise-vfs files. `addon`: the car `<id>`
+/// `replace`: the models are in `mods/stream/<id>/`, read as a VISE package (`stream/`). `addon`: the car `<id>`
 /// as Vehicle Forge's add-on set in `resources/`, with no template named (OASIS finds the donor from
 /// the `_vehicleinfostr.zmt`). The whole package is the component, so its badges stay with it.
 pub(super) fn read_oasis(fs: &dyn Files, pack: &mut Pack, f: &Path) {

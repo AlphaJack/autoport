@@ -17,7 +17,7 @@
 [info +0.00s] lncar / My Car texture patches: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 8 pack(s)
 [info +0.00s] == celta
-[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]   [VISE package] celta -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == e46
@@ -201,7 +201,7 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "celta",
       "model": "akane",
@@ -248,7 +248,7 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 [info +0.00s] lncar / My Car texture patches: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] Autoport: 8 pack(s)
 [info +0.00s] == celta
-[info +0.00s]   [vise-vfs files] celta -> loads
+[info +0.00s]   [VISE package] celta -> loads
 [info +0.00s]       replaces: akane
 [info +0.00s]       handed to VISE as files by name (needs VISE)
 [info +0.00s] == e46
@@ -432,7 +432,7 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 {
   "cars": [
     {
-      "format": "vise-vfs files",
+      "format": "VISE package",
       "kind": "replacement",
       "label": "celta",
       "model": "akane",
