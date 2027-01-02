@@ -131,7 +131,7 @@ fn scan(
 }
 
 /// The one RVA of `found`.
-fn one(found: &[usize]) -> Result<usize, Error> {
+const fn one(found: &[usize]) -> Result<usize, Error> {
     match found {
         [one] => Ok(*one),
         _ => Err(Error::Found(found.len())),

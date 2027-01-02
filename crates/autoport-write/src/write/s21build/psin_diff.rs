@@ -63,7 +63,7 @@ struct Moved {
 }
 
 impl Moved {
-    fn end(&self) -> usize {
+    const fn end(&self) -> usize {
         self.to + self.now * self.size
     }
 }

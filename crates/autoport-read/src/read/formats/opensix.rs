@@ -121,7 +121,7 @@ fn redirect(line: &str) -> Option<Redirect> {
 }
 
 /// Whether `items` is one or more whole items.
-fn whole_items(items: &[u8]) -> bool {
+const fn whole_items(items: &[u8]) -> bool {
     !items.is_empty() && items.len().is_multiple_of(ITEM)
 }
 

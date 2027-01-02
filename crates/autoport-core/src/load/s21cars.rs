@@ -282,7 +282,7 @@ fn target_of(c: &Component) -> String {
 
 /// Whether `c` is a built s21 car or shared lists, whose tables [`edits`] makes.
 #[must_use]
-pub fn is_s21(c: &Component) -> bool {
+pub const fn is_s21(c: &Component) -> bool {
     matches!(c.format, Format::S21 | Format::S21Dll | Format::S21Shared) && c.built.is_some()
 }
 

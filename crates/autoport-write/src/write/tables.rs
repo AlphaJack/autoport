@@ -137,7 +137,7 @@ struct Group {
 }
 
 impl Group {
-    fn end(&self) -> u64 {
+    const fn end(&self) -> u64 {
         self.start + self.entry.stored
     }
 }

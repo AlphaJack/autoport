@@ -396,7 +396,7 @@ fn visuals_of(visuals: &[Row<'_>], model: u64) -> R<Vec<u32>> {
 }
 
 /// The one row of `rows`, or `what` is wrong.
-fn only<'a>(rows: &[&'a [u8]], what: &'static str) -> R<&'a [u8]> {
+const fn only<'a>(rows: &[&'a [u8]], what: &'static str) -> R<&'a [u8]> {
     let [row] = rows else {
         return Err(Error::OwnBody(what));
     };

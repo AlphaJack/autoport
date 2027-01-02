@@ -333,7 +333,7 @@ fn low32(v: u64) -> u32 {
 }
 
 /// `v` cut to 16 bits, as Valet keeps a bar's numbers (`uint16_t`).
-fn low16(v: u32) -> u16 {
+const fn low16(v: u32) -> u16 {
     let [a, b, ..] = v.to_le_bytes();
     u16::from_le_bytes([a, b])
 }

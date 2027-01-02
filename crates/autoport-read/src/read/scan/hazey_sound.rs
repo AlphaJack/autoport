@@ -43,7 +43,7 @@ enum Model {
 
 impl Model {
     /// The model code, given the `sound.json`'s `model`.
-    fn code(self, given: Option<u64>) -> Result<u64, Error> {
+    const fn code(self, given: Option<u64>) -> Result<u64, Error> {
         match (self, given) {
             (Self::Car(car), _) | (Self::Replaced(Some(car)), None) => Ok(car),
             (Self::Replaced(Some(car)), Some(pack)) if pack != car => {

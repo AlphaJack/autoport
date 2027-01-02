@@ -105,7 +105,7 @@ const WALK_CAPACITY: usize = 18;
 /// The walk list's blocks after a merge: entries, root, the new entries.
 const WALK_BLOCKS: u16 = 3;
 
-fn check(ok: bool, why: &'static str) -> R<()> {
+const fn check(ok: bool, why: &'static str) -> R<()> {
     if ok {
         Ok(())
     } else {

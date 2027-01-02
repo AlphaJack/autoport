@@ -28,7 +28,7 @@ const LANE: usize = size_of::<u64>();
 const BLOCK: usize = 2 * LANE;
 const BYTE_BITS: usize = 8;
 
-fn fmix(mut k: u64) -> u64 {
+const fn fmix(mut k: u64) -> u64 {
     k ^= k >> FMIX_SHIFT;
     k = k.wrapping_mul(FMIX_M1);
     k ^= k >> FMIX_SHIFT;

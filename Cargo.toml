@@ -67,7 +67,9 @@ equatable_if_let = "warn"
 branches_sharing_code = "warn"
 nursery = { level = "warn", priority = -1 }
 let_underscore_must_use = "warn"
-missing_const_for_fn = "allow"
+# Its rewrites fold a two-armed `match`/`if let` into `map_or`/`map_or_else` closures, side effects
+# and all (`out.copy_from_slice(s); true` in a `map_or(false, ..)`, which `unnecessary_map_or` then
+# flags), and clippy keeps it in nursery for its false positives: the match says it better.
 option_if_let_else = "allow"
 
 [workspace.lints.rustdoc]

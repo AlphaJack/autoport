@@ -330,7 +330,7 @@ pub fn lights(row_size: usize) -> Vec<u8> {
 
 /// The lamp `code` of `lumens`, at `at` if it says where.
 #[must_use]
-pub fn lamp(code: u32, lumens: f32, at: Option<[f32; 3]>) -> Lamp {
+pub const fn lamp(code: u32, lumens: f32, at: Option<[f32; 3]>) -> Lamp {
     Lamp {
         code,
         lumens,

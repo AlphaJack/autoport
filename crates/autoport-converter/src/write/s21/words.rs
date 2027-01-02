@@ -1,5 +1,5 @@
 /// The 32-bit name hash of `text` (case folded).
-pub(super) fn h32(text: &str) -> u32 {
+pub(super) const fn h32(text: &str) -> u32 {
     or_io::gta6::hash::name_hash32(text.as_bytes())
 }
 

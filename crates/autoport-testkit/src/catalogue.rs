@@ -41,7 +41,7 @@ const POOL_REFS: u32 = T_REF;
 /// A schema type: (tag, size, fields as (offset, type, extra)).
 type Ty = (u32, u32, Vec<(u32, u32, u32)>);
 
-fn align16(x: usize) -> usize {
+const fn align16(x: usize) -> usize {
     x.div_ceil(16) * 16
 }
 
