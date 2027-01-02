@@ -106,7 +106,6 @@ impl Aspects {
     }
 
     /// Each aspect held, in [`Aspect::EVERY`]'s order.
-    #[must_use]
     pub fn each(self) -> impl Iterator<Item = Aspect> {
         Aspect::EVERY.into_iter().filter(move |a| self.has(*a))
     }
