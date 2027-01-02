@@ -458,7 +458,7 @@ F1 cars' part files decode as Autoport reads `S21PSIN1`):
 | Part kind | File | List | What Autoport does |
 |---|---|---|---|
 | `raiden_models`, `furia_models`, `sultan_models` | `.s21models` (`S21PSIN1`) | the models list of the class sheet of the stock car each is named after: `vehicles_cars_electric`, `vehicles_cars_super`, `vehicles_cars_sedan` (keys `19722dfab6027c69`, `54c94199e39e395b`, `f2ca2e00dbf7dfeb` of `levels.rpf`, each in a nested archive of its own), as `models` is `vehicles_cars_compact`'s | appended to that sheet found by its name, as other class sheets' rows (`write/shared.rs`), staged as `stream/_shared/<sheet>.zmt` |
-| `screens` | `.s21screens` (`S21PSIN1`) | the live displays' list (`data.rpf` entry `aa7997c3187b98b9`, [above](#s21carloader-s21carjson)): the car's one `0x38`-byte row keyed by its model's key | appended to that list (`SHARED` in `ir/parts.rs`), staged as that entry; Valet's `[gauges]` and `"live_dials"` then add no row |
+| `screens` | `.s21screens` (`S21PSIN1`) | the live displays' list (`data.rpf` entry `aa7997c3187b98b9`, [above](#s21carloader-s21carjson)): the car's one `0x38`-byte row keyed by its model's key | appended to that list (`SHARED` in `ir/parts.rs`), staged as `stream/_shared/0xaa7997c3187b98b9.zmt`, as Valet's `[gauges]` row is; Valet's `[gauges]` and `"live_dials"` then add no row |
 
 - A graft's file need not be an `.s21diff` or a `.zmt`: the F1 cars' `lights.bin` (type 11, 4,064
   bytes, no `RSC8` header) is the car's whole lights sheet, staged as `<car>_lights.zmt`. Their
