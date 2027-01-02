@@ -1,66 +1,48 @@
-//! Gives add-on cars their donor's engine sound on Windows (`autoport_core::sound`).
+//! Gives add-on cars their donor's engine sound through VISE's function hooks
+//! (`autoport_core::sound`), on both hosts.
 //!
-//! After Hazey's `loader/source/hazeyloader.c` (Hazey Standalone Cars, `RandomNoob402`, `588805c`):
-//! the call is found by its bytes in the game image, its target checked, and its displacement
-//! pointed at a stub within a call's reach of the image that jumps to `lookup`. The 4 bytes are
-//! swapped at once in their aligned 8-byte word, so a thread running the game sees the old call
-//! or the new one. `lookup` writes the donor's sound id for our add-ons, then calls what the call
-//! went to before: the game's function, or another mod's in its place.
+//! After Hazey's `loader/source/hazeyloader.c` (Hazey Standalone Cars, `RandomNoob402`, `588805c`),
+//! which redirects the one call to the sound lookup. Here VISE hooks the lookup itself at its entry
+//! (`register_hook`, ABI 1.6, `"hooks"`): the host finds it through its call (on Windows in the
+//! image VISE matched, `entry/windows.rs`; on Linux Autoport's `PengVIn` mod, in the game's own
+//! bytes),
+//! and [`hook`] asks VISE for the hook at the plugin's init. `lookup` writes the donor's sound id for our add-ons, then
+//! calls the function as it was: the game's, or another mod's detour of it, which VISE chains after
+//! the hook. Nothing here writes the game's code.
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicPtr, Ordering};
 
-use autoport_core::signature::Error as ScanError;
-use autoport_core::sound::{
-    self, CALL_LEN, Call, Error, PROLOGUE, Rel, SOUND_ID, STUB_LEN, Start, Table,
-};
+use autoport_core::sound::{self, Error, Lookup, SOUND_ID, Table};
+use vise_plugin::{Host, status_name};
 
-use crate::image::{Image, held, read, sections};
+/// The game's lookup, `(audio object, spare sound id) -> sound`, in the game's calling convention
+/// (Windows x64, on Linux too: `PengVIn` runs the Windows game).
+type LookupFn = unsafe extern "win64" fn(usize, u32) -> usize;
 
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn VirtualAlloc(address: *mut c_void, size: usize, kind: u32, protect: u32) -> *mut c_void;
-    fn VirtualProtect(address: *mut c_void, size: usize, protect: u32, old: *mut u32) -> i32;
-    fn FlushInstructionCache(process: *mut c_void, address: *const c_void, size: usize) -> i32;
-    fn GetCurrentProcess() -> *mut c_void;
-}
-
-const MEM_COMMIT: u32 = 0x1000;
-const MEM_RESERVE: u32 = 0x2000;
-const PAGE_READWRITE: u32 = 0x04;
-const PAGE_EXECUTE_READ: u32 = 0x20;
-const PAGE_EXECUTE_READWRITE: u32 = 0x40;
-/// Windows hands memory out in blocks of this size.
-const GRANULE: usize = 0x1_0000;
-/// How far from the image the stub is looked for: well within a call's +-2 GiB.
-const REACH: usize = 0x7000_0000;
-/// The stub's page.
-const PAGE: usize = 0x1000;
-/// The bytes swapped at once.
-const WORD: usize = size_of::<u64>();
-// The stub fits in its page.
-const _: () = assert!(STUB_LEN <= PAGE);
-
-/// The game's lookup: `(audio object, spare sound id) -> sound`.
-type Lookup = extern "C" fn(usize, u32) -> usize;
+/// VISE's capability for function hooks.
+const HOOKS: &str = "hooks";
 
 static TABLE: OnceLock<Table> = OnceLock::new();
-/// What the call went to before: the game's function, or another mod's.
-static NEXT: AtomicUsize = AtomicUsize::new(0);
+/// The lookup as it was, written by VISE before the hook goes live.
+static ORIGINAL: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
-/// The call's new target: the donor's sound id written for our add-ons, then the lookup.
-extern "C" fn lookup(audio: usize, spare: u32) -> usize {
-    if let Some(table) = TABLE.get()
-        && audio != 0
+/// The hook, in the lookup's place: the donor's sound id written for our add-ons, then the lookup
+/// as it was.
+extern "win64" fn lookup(audio: usize, spare: u32) -> usize {
+    if audio != 0
+        && let Some(table) = TABLE.get()
     {
         fill(table, audio);
     }
-    let next = NEXT.load(Ordering::Acquire);
-    // SAFETY: stored before the call was redirected here; the game's function, or another mod's
-    // in its place, of the lookup's signature.
-    let next: Lookup = unsafe { std::mem::transmute::<usize, Lookup>(next) };
-    next(audio, spare)
+    let original = ORIGINAL.load(Ordering::Acquire);
+    // SAFETY: VISE writes the address that runs the function as it was, of the same signature,
+    // before the hook goes live, and it stays callable for the life of the process; a null (never
+    // the case once live) is `None`.
+    let original = unsafe { std::mem::transmute::<*mut c_void, Option<LookupFn>>(original) };
+    // SAFETY: the game's own arguments, passed on to its function as it was.
+    original.map_or(0, |f| unsafe { f(audio, spare) })
 }
 
 /// Writes the donor's sound id into the audio object `audio` when it is one of ours and none is
@@ -82,123 +64,32 @@ fn fill(table: &Table, audio: usize) {
     }
 }
 
-/// Memory for the stub within a call's reach of `image`, holding `code`, executable.
-fn near(image: Image, code: &[u8; STUB_LEN]) -> Option<usize> {
-    let end = (image.base + image.size).next_multiple_of(GRANULE);
-    let start = image.base - image.base % GRANULE;
-    let mut d = GRANULE;
-    while d < REACH {
-        for at in [end.checked_add(d), start.checked_sub(d)]
-            .into_iter()
-            .flatten()
-        {
-            // SAFETY: only asks for a fresh page at `at`: the call returns null rather than touch
-            // memory already reserved there.
-            let p = unsafe {
-                VirtualAlloc(
-                    at as *mut c_void,
-                    PAGE,
-                    MEM_COMMIT | MEM_RESERVE,
-                    PAGE_READWRITE,
-                )
-            };
-            if p.is_null() {
-                continue;
-            }
-            let mut old = 0u32;
-            // SAFETY: `p` is a fresh read-write page of `PAGE` bytes, ours alone, and `code` is
-            // `STUB_LEN <= PAGE` bytes (asserted above), so the copy stays inside it; `old` is a
-            // live out value.
-            unsafe {
-                std::ptr::copy_nonoverlapping(code.as_ptr(), p.cast::<u8>(), code.len());
-                if VirtualProtect(p, PAGE, PAGE_EXECUTE_READ, &raw mut old) == 0 {
-                    return None;
-                }
-                FlushInstructionCache(GetCurrentProcess(), p, code.len());
-            }
-            return Some(p as usize);
-        }
-        d += GRANULE;
-    }
-    None
-}
-
-/// Points the call at `call` to `to` by swapping its displacement in its aligned word.
-fn redirect(call: Call, to: usize) -> Result<(), Error> {
-    let rel = call.rel_to(to).ok_or(Error::Far)?;
-    let place = call.rel_at();
-    let word = place - place % WORD;
-    let at = (word as *mut u64).cast::<c_void>();
-    let mut old = 0u32;
-    // SAFETY: `at` is the aligned 8-byte word holding the call's displacement, in the image's
-    // committed code where `find` read the call; `old` is a live out value.
-    if unsafe { VirtualProtect(at, WORD, PAGE_EXECUTE_READWRITE, &raw mut old) } == 0 {
-        return Err(Error::Refused("VirtualProtect"));
-    }
-    // SAFETY: `word` is 8-aligned (rounded down to `WORD`), writable since the call above, and
-    // stays mapped with the image; nothing else in this process writes it other than whole, and
-    // the game only executes it.
-    let atomic = unsafe { AtomicU64::from_ptr(word as *mut u64) };
-    let now = atomic.load(Ordering::Acquire);
-    let change = Rel {
-        from: call.rel,
-        to: rel,
-    };
-    let swapped = sound::swapped(now, place - word, change).is_some_and(|new| {
-        atomic
-            .compare_exchange(now, new, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
-    });
-    // SAFETY: the same word made writable above: `old` puts its previous protection back, and the
-    // cache is flushed for it.
-    unsafe {
-        VirtualProtect(at, WORD, old, &raw mut old);
-        FlushInstructionCache(GetCurrentProcess(), at, WORD);
-    }
-    if swapped { Ok(()) } else { Err(Error::Changed) }
-}
-
-/// What the call's target, `target`, starts with: the game's function or a detour of it, or code
-/// out of the image (another mod redirected the call).
-fn target_start(image: Image, target: usize) -> Result<Start, Error> {
-    let Some(rva) = target.checked_sub(image.base).filter(|r| *r < image.size) else {
-        return Ok(Start::Elsewhere);
-    };
-    let mut now = [0u8; PROLOGUE.len()];
-    if !read(image, rva, &mut now) {
-        return Err(Error::Scan(ScanError::Unread(rva)));
-    }
-    sound::start(now)
-}
-
-/// Gives the add-ons of `table` their donor's sound in `image`: a line for the log, or why not.
+/// Has VISE hook `found` for the add-ons of `table`: a line for the log, or why not.
 ///
 /// # Errors
-/// The call is not found once ([`Error::Held`] when another mod's patch is over it), its target
-/// is unknown code, no stub fits near the image, or the call changed meanwhile.
-pub fn hook(image: Image, table: Table) -> Result<String, Error> {
-    let sections = sections(image)?;
-    let rva = match sound::find(&sections, |rva, out| read(image, rva, out)) {
-        Err(Error::Scan(ScanError::Found(0))) => {
-            let patch = held(image, &sections, &sound::PATTERN);
-            return Err(patch.map_or(Error::Scan(ScanError::Found(0)), Error::Held));
-        }
-        found => found?,
-    };
-    let mut bytes = [0u8; CALL_LEN];
-    if !read(image, rva, &mut bytes) {
-        return Err(Error::Scan(ScanError::Unread(rva)));
+/// VISE has no `"hooks"`, the hook was set up before, or VISE refused it (the function no longer
+/// starts with the bytes read, another plugin hooks it, ...: VISE's log says why).
+pub fn hook(host: Host<'_>, found: Lookup, table: Table) -> Result<String, Error> {
+    if !host.has(HOOKS) {
+        return Err(Error::NoHooks);
     }
-    let call = Call::read(image.base + rva, bytes)?;
-    let start = target_start(image, call.target)?;
     let cars = table.len();
-    if TABLE.set(table).is_err() {
-        return Err(Error::Changed);
+    TABLE.set(table).map_err(|_| Error::Twice)?;
+    let rva = u64::try_from(found.rva).map_err(|_| Error::Elsewhere)?;
+    let detour: extern "win64" fn(usize, u32) -> usize = lookup;
+    // SAFETY: `lookup` has the game function's signature and convention and lives as long as the
+    // process (VISE keeps a module that hooked loaded); `ORIGINAL` is a static, written by VISE and
+    // read atomically.
+    let hooked = unsafe {
+        host.register_hook(
+            rva,
+            detour as *const c_void,
+            ORIGINAL.as_ptr(),
+            &found.expected,
+        )
+    };
+    match hooked {
+        Ok(_) => Ok(sound::hooked(&found, cars)),
+        Err(status) => Err(Error::Refused(status_name(status))),
     }
-    NEXT.store(call.target, Ordering::Release);
-    let own: Lookup = lookup;
-    let to = u64::try_from(own as usize).map_err(|_| Error::Far)?;
-    let stub = near(image, &sound::stub(to)).ok_or(Error::Far)?;
-    redirect(call, stub)?;
-    Ok(sound::hooked(rva, start, cars))
 }

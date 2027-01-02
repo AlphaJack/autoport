@@ -1,6 +1,6 @@
 [package]
 name = "vise-plugin"
-description = "The part of VISE's native plugin C ABI (sdk/include/vise.h) that Autoport uses"
+description = "The parts of VISE's native plugin C ABI (sdk/include/vise.h) that Autoport uses"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

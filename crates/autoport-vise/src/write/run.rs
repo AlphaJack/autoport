@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use autoport_core::cache::Cache;
 use autoport_core::log::{self, Row};
 use autoport_core::session::{self, Session};
-use autoport_core::sound::{self, Table};
+use autoport_core::sound::{self, Lookup, Table};
 use autoport_core::text::{MIB_SHIFT, filled_lines};
 use autoport_core::write::{addon_list, metadata, package};
 use autoport_io::Disk;
@@ -144,9 +144,12 @@ pub struct Done {
     /// The package was written anew or removed: a VISE that already read `packages/` reads it
     /// again only when told (PengVIn's port: `vise:rescan`).
     pub changed: bool,
-    /// The donor's engine sound of each add-on that loaded, for the host's hook
-    /// (`autoport_core::sound`).
+    /// The donor's engine sound of each add-on that loaded, for the hook VISE puts on the sound
+    /// lookup (`autoport_core::sound`).
     pub sounds: Table,
+    /// The sound lookup, when the host found it before VISE's init (`PengVIn`, from the game's own
+    /// bytes); on Windows the plugin finds it at init.
+    pub lookup: Option<Result<Lookup, sound::Error>>,
 }
 
 impl Done {
@@ -283,6 +286,7 @@ pub fn run_with(
         lines: host_lines(&capture.rows()),
         changed: launched.changed,
         sounds: launched.sounds,
+        lookup: None,
     }
 }
 

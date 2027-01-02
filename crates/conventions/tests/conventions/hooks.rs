@@ -1,8 +1,8 @@
 //! Autoport converts mods; VISE runs them. No crate patches or hooks the game's code: what a mod needs at
-//! runtime goes through VISE (its files, ranges, table merges, entries and Luau scripts), and what VISE can't
-//! do yet becomes a VISE issue or pull request (CONTRIBUTING.md). The calls that write the game's code are
-//! denied everywhere but in the files that still do it until VISE has the feature; each goes when it does,
-//! and the list only shrinks.
+//! runtime goes through VISE (its files, ranges, table merges, entries, Luau scripts and function hooks),
+//! and what VISE can't do yet becomes a VISE issue or pull request (CONTRIBUTING.md). The calls that write
+//! the game's code are denied everywhere but in the files that still do it until VISE has the feature; each
+//! goes when it does, and the list only shrinks.
 
 use syn::visit::{self, Visit};
 
@@ -17,11 +17,8 @@ const DENIED: [&str; 6] = [
 ];
 
 /// The files that still write the game's code, each until VISE does it (PLAN.md, "Pending on dependency
-/// updates"): the engine sound of the add-ons the merged `game_common.dat581.rel` misses until VISE #774.
-const TEMPORARY: [&str; 2] = [
-    "crates/autoport-pengvin/src/sound.rs",
-    "crates/autoport-vise/src/sound.rs",
-];
+/// updates"). None: the engine sound hook goes through VISE's `register_hook` on both hosts.
+const TEMPORARY: [&str; 0] = [];
 
 #[derive(Default)]
 struct Calls {
