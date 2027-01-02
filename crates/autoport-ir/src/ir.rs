@@ -323,6 +323,9 @@ pub enum TableId {
     Rig,
     /// The paint recipes (s21 part `tints`).
     Tints,
+    /// The live displays' list (s21 part `screens`): `data.rpf` entry `aa7997c3187b98b9`, a row
+    /// per model keyed by its 64-bit name code.
+    Screens,
     /// A table by the path a vicerpf mod names it with (`data.rpf/data/vehiclehandling.zmt`).
     Path(String),
     /// A V metadata file (`carvariations.meta`): rows `convert` reads that no game table takes

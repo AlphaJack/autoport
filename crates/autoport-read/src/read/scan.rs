@@ -80,9 +80,13 @@ const MAX_SCRIPT: u64 = 1 << 20;
 pub const VODKA_LOADER: &str = "vodka-carpacks.dll";
 pub const S21_LOADER: &str = "s21carloader.dll";
 pub const CZFT_LOADER: &str = "carloader.dll";
+/// The s21carloader Linux port's loader and builder (PengVIn's `s21carloader/` folder): its cars
+/// are s21 cars (`s21carloader/cars/<car>/s21car.json`).
+const S21_PORT_LOADER: &str = "libs21carloader.so";
+const S21_PORT_BUILDER: &str = "s21build";
 /// Loaders packs bundle: never loaded. VISE's own files too, which some packs ship (the Golf R's
 /// `ZoomStream`): the player's VISE loads Autoport's package.
-const LOADERS: [&str; 10] = [
+const LOADERS: [&str; 12] = [
     VODKA_LOADER,
     "lncarloader.dll",
     "hazeyloader.dll",
@@ -93,6 +97,8 @@ const LOADERS: [&str; 10] = [
     "vise_core.dll",
     "vise-vfs.asi",
     "vise-textures.asi",
+    S21_PORT_LOADER,
+    S21_PORT_BUILDER,
 ];
 /// VISE's settings file: a folder holding it is a VISE the pack bundles, whatever its core is named.
 const VISE_INI: &str = "vise.ini";
@@ -253,6 +259,14 @@ pub fn scan_with(
                     Skipped::Switch
                 } else {
                     Skipped::WindowsPlugin
+                };
+                skip(&mut pack, f, why);
+            }
+            (_, "so") | (S21_PORT_BUILDER, "") => {
+                let why = if bundled_loader(fs, f) {
+                    Skipped::BundledLoader
+                } else {
+                    Skipped::LinuxPlugin
                 };
                 skip(&mut pack, f, why);
             }

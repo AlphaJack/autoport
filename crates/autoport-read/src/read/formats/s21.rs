@@ -772,16 +772,10 @@ mod tests {
         assert_eq!(read(r#"{"name":"c"}"#).unwrap().like_donor(), None);
     }
 
-    /// Every s21 file kind is either named by the car (and read) or logged as left out; a part
-    /// kind's file is one of them.
+    /// Every s21 file kind is either named by the car (and read) or logged as left out; every part
+    /// kind's file, the Linux port's too, is read.
     #[test]
     fn no_s21_file_is_left_out_unsaid() {
-        for k in PartKind::ALL {
-            assert!(
-                S21File::of(&format!("{S21_EXT}{}", k.as_str())).is_some(),
-                "{k}: no s21 file kind"
-            );
-        }
         let names: Vec<String> = (S21File::ALL.iter())
             .map(|k| format!("x.{k}"))
             .chain(["x.s21new".to_owned(), "x.zft".to_owned()])
@@ -791,7 +785,7 @@ mod tests {
         assert_eq!(left.len(), S21File::ALL.len() + 1);
         assert!(left.iter().any(|l| l.starts_with("x.s21new: left out")));
         let parts: Vec<String> = (PartKind::ALL.iter())
-            .map(|k| format!(r#"{{"kind":"{k}","path":"x.s21{k}"}}"#))
+            .map(|k| format!(r#"{{"kind":"{k}","path":"x.{}"}}"#, k.file()))
             .collect();
         let all = read(&format!(
             r#"{{"name":"x","register":"x.s21reg","patches":["x.s21patch"],

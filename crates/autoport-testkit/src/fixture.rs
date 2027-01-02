@@ -11,6 +11,7 @@ use autoport_ir::audio::{self, ENGINE, GAME_OBJECTS, ITEMS, Key, LIST_HEAD, Sett
 use autoport_ir::files::{Files, Memory};
 use autoport_ir::game::{Archives, EXE, open_archive};
 use autoport_ir::hash::name_hash;
+use autoport_ir::ir::parts::SCREENS;
 use autoport_ir::ir::{DataRef, Range};
 use autoport_write::write::carcopy::Game;
 use autoport_write::write::catalogue::NAME as CATALOGUE;
@@ -83,6 +84,38 @@ pub fn add_trees(host: &Memory, dir: &Path) -> Fallible<()> {
         &file,
         archive(vec![entry("levels/vehicles/fast_bvh", NESTED, trees)])?,
     );
+    Ok(())
+}
+
+/// The class sheet the s21carloader Linux port's `furia_models` go in.
+pub const SUPER_SHEET: &str = "vehicles_cars_super";
+
+/// Puts the lists of the s21carloader Linux port's part kinds in the test game in `dir`, each a made-up car list
+/// (`car_list`) for the made-up rows to append to: the live displays' list (`screens`, its key in `data.rpf`) and the
+/// class sheet `SUPER_SHEET` (`furia_models`, in `levels.rpf`).
+///
+/// # Errors
+/// vicerpf does not read or write the archives.
+pub fn add_port_lists(host: &Memory, dir: &Path) -> Fallible<()> {
+    let screens = Change {
+        name: SCREENS,
+        ..entry("", TABLE, car_list())
+    };
+    add_entries(host, &dir.join("data.rpf"), vec![screens])?;
+    add_entries(
+        host,
+        &dir.join("levels.rpf"),
+        vec![entry(SUPER_SHEET, TABLE, car_list())],
+    )
+}
+
+/// The archive at `path` in `host` written again with `entries` added.
+fn add_entries(host: &Memory, path: &Path, entries: Vec<Change>) -> Fallible<()> {
+    let exe = exe();
+    let a = open_archive(&host.shared(), &exe, path)?;
+    let mut out = Vec::new();
+    rebuild(&exe, &a, entries, &mut out)?;
+    host.put(path, out);
     Ok(())
 }
 
