@@ -961,7 +961,7 @@ mod tests {
                 aspects: Aspects::of(Aspect::Models)
             }
         );
-        assert!(p.dropped.is_empty());
+        assert_eq!(p.dropped, []);
     }
 
     /// Two packs of ranges of one car's handling and of its catalogue both load; a third of its
@@ -990,7 +990,7 @@ mod tests {
         ];
         let p = plan(&packs);
         assert_eq!(p.kept, [at(0), at(1)]);
-        assert!(p.dropped.is_empty());
+        assert_eq!(p.dropped, []);
         assert_eq!(
             p.clashes,
             [Clash {
