@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use autoport_testkit::catalogue::synthetic;
 use autoport_testkit::forge_update::sample;
-use autoport_testkit::lncar::block;
+use autoport_testkit::lncar::{Textures, block};
 use autoport_testkit::unpack::zip;
 use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
@@ -43,10 +43,10 @@ pub(super) fn resource(body: &[u8]) -> Vec<u8> {
 /// A loose model whose shader names a texture of its own (`hi`, by name) and one of the game's
 /// (`vehshare_badge`): its virtual block as `LNbuild` walks it.
 fn textured(own: &[u8]) -> Vec<u8> {
-    let block = block(
-        hash::name_hash(&String::from_utf8_lossy(own)),
-        hash::name_hash("vehshare_badge"),
-    );
+    let block = block(Textures {
+        own: hash::name_hash(&String::from_utf8_lossy(own)),
+        external: hash::name_hash("vehshare_badge"),
+    });
     let virt = u32::try_from(block.len()).unwrap() | (SYS & 0xF);
     let mut b = b"RSC8\x62\x1f\x00\x00".to_vec();
     b.extend(virt.to_le_bytes());

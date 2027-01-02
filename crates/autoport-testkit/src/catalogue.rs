@@ -135,13 +135,13 @@ fn appearances() -> Vec<u8> {
 
 /// The model hashes of the two cars: `donor1` and `other`.
 #[derive(Clone, Copy)]
-struct Models {
+struct Cars {
     donor: u64,
     other: u64,
 }
 
-fn presets(models: Models) -> Vec<u8> {
-    let Models { donor: id, other } = models;
+fn presets(cars: Cars) -> Vec<u8> {
+    let Cars { donor: id, other } = cars;
     let mut pre = Vec::new();
     for (k, fam, m, parent) in [
         (0xB1, 0xF1, id, 0),
@@ -159,8 +159,8 @@ fn presets(models: Models) -> Vec<u8> {
     pre
 }
 
-fn groups(models: Models) -> Vec<u8> {
-    let Models { donor: id, other } = models;
+fn groups(cars: Cars) -> Vec<u8> {
+    let Cars { donor: id, other } = cars;
     let mut grp = Vec::new();
     for (fam, m) in [(0xF1, id), (0xF2, other)] {
         let mut r = vec![0u8; 208];
@@ -212,7 +212,7 @@ fn refs() -> Vec<u8> {
 
 /// The pools, numbered from 1: refs, strings, keys, appearances, presets, groups, models, a trailer.
 fn pools() -> Vec<(u32, Vec<u8>)> {
-    let models = Models {
+    let cars = Cars {
         donor: name_hash("donor1"),
         other: name_hash("other"),
     };
@@ -221,8 +221,8 @@ fn pools() -> Vec<(u32, Vec<u8>)> {
         (POOL_STRINGS, b"donor1\0other\0".to_vec()),
         (POOL_HASHES, keys()),
         (APPEARANCE, appearances()),
-        (PRESET, presets(models)),
-        (GROUP, groups(models)),
+        (PRESET, presets(cars)),
+        (GROUP, groups(cars)),
         (MODEL, models()),
         (0x1234_5678, vec![7u8; 100]),
     ]

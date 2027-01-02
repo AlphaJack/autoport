@@ -2,11 +2,17 @@
 
 use crate::words::len64;
 
-/// A model's virtual block: one shader of two textures.
-///
-/// One texture is of the model's own dictionary (key `own`), the other of the game's (key `external`).
+/// The keys of a shader's two textures: one of the model's own dictionary, one of the game's.
+#[derive(Debug, Clone, Copy)]
+pub struct Textures {
+    pub own: u64,
+    pub external: u64,
+}
+
+/// A model's virtual block: one shader of the two `textures`.
 #[must_use]
-pub fn block(own: u64, external: u64) -> Vec<u8> {
+pub fn block(textures: Textures) -> Vec<u8> {
+    let Textures { own, external } = textures;
     let mut b = vec![0u8; 0x1A0];
     let mut ptr = |at: usize, to: usize| {
         b[at..at + 8].copy_from_slice(&((5u64 << 28) | len64(to)).to_le_bytes());

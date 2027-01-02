@@ -1,4 +1,4 @@
-use autoport_testkit::lncar::block;
+use autoport_testkit::lncar::{Textures, block};
 use vicerpf_core::hash::joaat;
 
 use super::*;
@@ -88,9 +88,18 @@ fn switches_follow_the_loader() {
 /// Only the textures of the game a model's shaders name: not those of its own dictionary.
 #[test]
 fn a_model_needs_the_textures_it_does_not_hold() {
-    assert_eq!(external_textures(&block(7, 9)), [9]);
+    assert_eq!(
+        external_textures(&block(Textures {
+            own: 7,
+            external: 9,
+        })),
+        [9]
+    );
     assert_eq!(external_textures(&[]), Vec::<u64>::new());
-    let mut cut = block(7, 9);
+    let mut cut = block(Textures {
+        own: 7,
+        external: 9,
+    });
     cut.truncate(0x198);
     assert_eq!(external_textures(&cut), Vec::<u64>::new());
 }
