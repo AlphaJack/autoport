@@ -172,80 +172,28 @@ impl Sheet {
     ///
     /// # Errors
     /// The donor is not in this sheet, or its rows are not as expected.
-    #[expect(
-        clippy::too_many_lines,
-        reason = "one pass of LCK Car Maker's, kept in its order"
-    )]
-    #[expect(clippy::many_single_char_names, reason = "LCK Car Maker's names")]
     pub fn piece(&self, into: &Self, car: Renaming<'_>, grain: u32) -> Result<Vec<u8>, Refused> {
         let Renaming { donor, name } = car;
         let names: BTreeMap<u64, u64> = SUFFIXES
             .iter()
             .map(|s| (h64(&format!("{donor}{s}")), h64(&format!("{name}{s}"))))
             .collect();
-        let mut part: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
-        let mut fix: Vec<[usize; 4]> = Vec::new();
-        let mut items: Vec<At> = Vec::new();
-        let mut put = |ty: u32, bytes: &[u8]| -> Result<At, Refused> {
-            let b = into.of(ty)?;
-            let p = part.entry(b).or_default();
-            let at = p.len();
-            p.extend_from_slice(bytes);
-            Ok((b, at))
-        };
-        let mut point = |row: At, off: usize, to: At| fix.push([row.0, row.1 + off, to.0, to.1]);
+        let mut piece = Piece::new(into);
         let cars = self.block(CAR)?;
         let models = self.block(MODEL)?;
         let m = Self::row(models, MODEL_ROW, h64(donor))
             .ok_or_else(|| Refused::NotInSheet(donor.to_owned()))?;
         if let Some(c) = Self::row(cars, CAR_ROW, h64(donor)) {
-            let mut r = cut(
+            let row = cut(
                 cars,
                 Span {
                     at: c,
                     len: CAR_ROW,
                 },
-            )?
-            .to_vec();
-            let mut lists = Vec::new();
-            for (count, ptr, ty, size) in CAR_LISTS {
-                let n = u32_at(&r, count)? as usize;
-                lists.push(if n > 0 {
-                    Some(self.take(
-                        &r,
-                        Pointee {
-                            ptr,
-                            ty,
-                            bytes: n * size,
-                        },
-                    )?)
-                } else {
-                    None
-                });
-            }
-            put64(&mut r, NAME, h64(name))?;
-            for (_, ptr, _, _) in CAR_LISTS {
-                put64(&mut r, ptr, 0)?;
-            }
-            // The list number names an entry of the class folder the sheet lies in; a car with
-            // the switch on and a number that folder does not list shows its coarsest shell only.
-            if u32_at(&r, LIST_ON)? != 0 {
-                let id = u32_at(&r, LIST_ID)?;
-                if !into.lists(id)? {
-                    let fallback = into.list_id(FALLBACK)?;
-                    put32(&mut r, LIST_ID, fallback)?;
-                }
-            }
-            let me = put(CAR, &r)?;
-            items.push(me);
-            for ((_, ptr, ty, _), list) in CAR_LISTS.iter().zip(lists) {
-                if let Some(l) = list {
-                    let to = put(*ty, &l)?;
-                    point(me, *ptr, to);
-                }
-            }
+            )?;
+            self.car_row(&mut piece, row, name)?;
         }
-        let mut r = cut(
+        let row = cut(
             models,
             Span {
                 at: m,
@@ -253,21 +201,67 @@ impl Sheet {
             },
         )?
         .to_vec();
-        for z in UNKNOWN {
-            if u64_at(&r, z)? != 0 {
-                return Err(Refused::UnknownPart);
+        self.model_row(&mut piece, row, &Naming { name, names, grain })?;
+        piece.bytes()
+    }
+
+    /// The bytes of `row` that `of` says, when it says any.
+    fn take_any(&self, row: &[u8], of: Pointee) -> Result<Option<Vec<u8>>, Refused> {
+        if of.bytes == 0 {
+            return Ok(None);
+        }
+        self.take(row, of).map(Some)
+    }
+
+    /// The donor's car row `row` under `name` into `piece`, with its lists; its list number one
+    /// the compact class's folder lists.
+    fn car_row(&self, piece: &mut Piece<'_>, row: &[u8], name: &str) -> Result<(), Refused> {
+        let mut r = row.to_vec();
+        let mut lists = Vec::new();
+        for (count, ptr, ty, size) in CAR_LISTS {
+            let n = count_at(&r, count)?;
+            lists.push(self.take_any(
+                &r,
+                Pointee {
+                    ptr,
+                    ty,
+                    bytes: n * size,
+                },
+            )?);
+        }
+        put64(&mut r, NAME, h64(name))?;
+        for (_, ptr, _, _) in CAR_LISTS {
+            put64(&mut r, ptr, 0)?;
+        }
+        // The list number names an entry of the class folder the sheet lies in; a car with
+        // the switch on and a number that folder does not list shows its coarsest shell only.
+        if u32_at(&r, LIST_ON)? != 0 {
+            let id = u32_at(&r, LIST_ID)?;
+            if !piece.into.lists(id)? {
+                let fallback = piece.into.list_id(FALLBACK)?;
+                put32(&mut r, LIST_ID, fallback)?;
             }
         }
-        let n = |r: &[u8], at: usize| u32_at(r, at).map(|v| v as usize);
-        let lods = n(&r, LODS.0)?;
-        let (n1, n2, n3, n4) = (
-            n(&r, BYTES.0)?,
-            n(&r, SUBS.0)?,
-            n(&r, WIDE.0)?,
-            n(&r, LIGHTS.0)?,
-        );
-        let mut lod = self.take(
-            &r,
+        let me = piece.put(CAR, &r)?;
+        piece.items.push(me);
+        for ((_, ptr, ty, _), list) in CAR_LISTS.iter().zip(lists) {
+            if let Some(l) = list {
+                let to = piece.put(*ty, &l)?;
+                piece.point(me, *ptr, to);
+            }
+        }
+        Ok(())
+    }
+
+    /// The lists of the donor's model row `r`.
+    fn model_lists(&self, r: &[u8]) -> Result<ModelLists, Refused> {
+        let lods = count_at(r, LODS.0)?;
+        let bytes = count_at(r, BYTES.0)?;
+        let subs = count_at(r, SUBS.0)?;
+        let wide = count_at(r, WIDE.0)?;
+        let lights = count_at(r, LIGHTS.0)?;
+        let lod = self.take(
+            r,
             Pointee {
                 ptr: LODS.1,
                 ty: LODS.2,
@@ -275,56 +269,95 @@ impl Sheet {
             },
         )?;
         let a1 = self.take(
-            &r,
+            r,
             Pointee {
                 ptr: BYTES.1,
                 ty: BYTES.2,
-                bytes: n1,
+                bytes,
             },
         )?;
-        let mut a2 = self.take(
-            &r,
+        let a2 = self.take(
+            r,
             Pointee {
                 ptr: SUBS.1,
                 ty: SUBS.2,
-                bytes: n2 * SUBS.3,
+                bytes: subs * SUBS.3,
             },
         )?;
-        let a3 = if n3 > 0 {
-            Some(self.take(
-                &r,
-                Pointee {
-                    ptr: WIDE.1,
-                    ty: WIDE.2,
-                    bytes: n3 * WIDE.3,
-                },
-            )?)
-        } else {
-            None
-        };
-        let a4 = if n4 > 0 {
-            Some(self.take(
-                &r,
-                Pointee {
-                    ptr: LIGHTS.1,
-                    ty: LIGHTS.2,
-                    bytes: n4 * LIGHTS.3,
-                },
-            )?)
-        } else {
-            None
-        };
-        put64(&mut r, NAME, h64(name))?;
+        let a3 = self.take_any(
+            r,
+            Pointee {
+                ptr: WIDE.1,
+                ty: WIDE.2,
+                bytes: wide * WIDE.3,
+            },
+        )?;
+        let a4 = self.take_any(
+            r,
+            Pointee {
+                ptr: LIGHTS.1,
+                ty: LIGHTS.2,
+                bytes: lights * LIGHTS.3,
+            },
+        )?;
+        Ok(ModelLists {
+            lods: (lod, lods),
+            bytes: a1,
+            subs: (a2, subs),
+            wide: a3,
+            lights: a4,
+        })
+    }
+
+    /// The donor's model row `r` under the new name into `piece`, with its lists.
+    fn model_row(
+        &self,
+        piece: &mut Piece<'_>,
+        mut r: Vec<u8>,
+        naming: &Naming<'_>,
+    ) -> Result<(), Refused> {
+        for z in UNKNOWN {
+            if u64_at(&r, z)? != 0 {
+                return Err(Refused::UnknownPart);
+            }
+        }
+        let lists = self.model_lists(&r)?;
+        put64(&mut r, NAME, h64(naming.name))?;
         // The light count stays: the game crashes when a car comes without that list.
         for z in [LODS.1, BYTES.1, SUBS.1, LIGHTS.1, WIDE.1] {
             put64(&mut r, z, 0)?;
         }
-        let me = put(MODEL, &r)?;
-        items.push(me);
-        let mut keys = Vec::with_capacity(lods);
-        for i in 0..lods {
+        let me = piece.put(MODEL, &r)?;
+        piece.items.push(me);
+        self.put_lods(piece, me, lists.lods, &naming.names)?;
+        let to = piece.put(BYTES.2, &lists.bytes)?;
+        piece.point(me, BYTES.1, to);
+        self.put_subs(piece, me, lists.subs)?;
+        if let Some(a) = lists.wide {
+            let to = piece.put(WIDE.2, &a)?;
+            piece.point(me, WIDE.1, to);
+        }
+        if let Some(a) = lists.lights {
+            let to = piece.put(LIGHTS.2, &rounded(a, naming.grain))?;
+            piece.point(me, LIGHTS.1, to);
+        }
+        Ok(())
+    }
+
+    /// The detail levels `lods` (their rows and count) of the model row `me` into `piece`, their
+    /// model names renamed by `names`.
+    fn put_lods(
+        &self,
+        piece: &mut Piece<'_>,
+        me: At,
+        lods: (Vec<u8>, usize),
+        names: &BTreeMap<u64, u64>,
+    ) -> Result<(), Refused> {
+        let (mut lod, count_lods) = lods;
+        let mut keys = Vec::with_capacity(count_lods);
+        for i in 0..count_lods {
             let row = i * LODS.3;
-            let count = n(&lod, row + LOD_COUNT)?;
+            let count = count_at(&lod, row + LOD_COUNT)?;
             let mut k = self.take(
                 &lod,
                 Pointee {
@@ -341,19 +374,28 @@ impl Sheet {
             put64(&mut lod, row + LOD_KEYS, 0)?;
             keys.push(k);
         }
-        let l = put(LODS.2, &lod)?;
-        point(me, LODS.1, l);
+        let l = piece.put(LODS.2, &lod)?;
+        piece.point(me, LODS.1, l);
         for (i, k) in keys.iter().enumerate() {
-            let to = put(KEYS, k)?;
-            point(l, i * LODS.3 + LOD_KEYS, to);
+            let to = piece.put(KEYS, k)?;
+            piece.point(l, i * LODS.3 + LOD_KEYS, to);
         }
-        let to = put(BYTES.2, &a1)?;
-        point(me, BYTES.1, to);
-        let mut subs = Vec::with_capacity(n2);
+        Ok(())
+    }
+
+    /// The sub-parts `subs` (their rows and count) of the model row `me` into `piece`.
+    fn put_subs(
+        &self,
+        piece: &mut Piece<'_>,
+        me: At,
+        subs: (Vec<u8>, usize),
+    ) -> Result<(), Refused> {
+        let (mut a2, n2) = subs;
+        let mut parts = Vec::with_capacity(n2);
         for i in 0..n2 {
             let row = i * SUBS.3;
-            let count = n(&a2, row)?;
-            subs.push(self.take(
+            let count = count_at(&a2, row)?;
+            parts.push(self.take(
                 &a2,
                 Pointee {
                     ptr: row + SUB_AT,
@@ -363,20 +405,80 @@ impl Sheet {
             )?);
             put64(&mut a2, row + SUB_AT, 0)?;
         }
-        let s = put(SUBS.2, &a2)?;
-        point(me, SUBS.1, s);
-        for (i, sub) in subs.iter().enumerate() {
-            let to = put(SUB_PART, sub)?;
-            point(s, i * SUBS.3 + SUB_AT, to);
+        let s = piece.put(SUBS.2, &a2)?;
+        piece.point(me, SUBS.1, s);
+        for (i, sub) in parts.iter().enumerate() {
+            let to = piece.put(SUB_PART, sub)?;
+            piece.point(s, i * SUBS.3 + SUB_AT, to);
         }
-        if let Some(a) = a3 {
-            let to = put(WIDE.2, &a)?;
-            point(me, WIDE.1, to);
+        Ok(())
+    }
+}
+
+/// The word at `at` of `r` as a count.
+fn count_at(r: &[u8], at: usize) -> Result<usize, Refused> {
+    Ok(u32_at(r, at)? as usize)
+}
+
+/// What the donor's rows are named after: the new car's name, its models' names by the donor's,
+/// and the grain its light points are rounded to.
+struct Naming<'a> {
+    name: &'a str,
+    names: BTreeMap<u64, u64>,
+    grain: u32,
+}
+
+/// The lists of a model row: the detail levels and the sub-parts with their counts, the bytes,
+/// and the wide and light lists when it has them.
+struct ModelLists {
+    lods: (Vec<u8>, usize),
+    bytes: Vec<u8>,
+    subs: (Vec<u8>, usize),
+    wide: Option<Vec<u8>>,
+    lights: Option<Vec<u8>>,
+}
+
+/// An `S21PSIN1` piece being built for the sheet `into`: its bytes by block, its fix-ups and its
+/// records.
+struct Piece<'a> {
+    into: &'a Sheet,
+    part: BTreeMap<usize, Vec<u8>>,
+    fix: Vec<[usize; 4]>,
+    items: Vec<At>,
+}
+
+impl<'a> Piece<'a> {
+    const fn new(into: &'a Sheet) -> Self {
+        Self {
+            into,
+            part: BTreeMap::new(),
+            fix: Vec::new(),
+            items: Vec::new(),
         }
-        if let Some(a) = a4 {
-            let to = put(LIGHTS.2, &rounded(a, grain))?;
-            point(me, LIGHTS.1, to);
-        }
+    }
+
+    /// `bytes` appended to the block of type `ty`: where they start.
+    fn put(&mut self, ty: u32, bytes: &[u8]) -> Result<At, Refused> {
+        let b = self.into.of(ty)?;
+        let p = self.part.entry(b).or_default();
+        let at = p.len();
+        p.extend_from_slice(bytes);
+        Ok((b, at))
+    }
+
+    /// The pointer at `off` of `row` pointed at `to`.
+    fn point(&mut self, row: At, off: usize, to: At) {
+        self.fix.push([row.0, row.1 + off, to.0, to.1]);
+    }
+
+    /// The piece's bytes.
+    fn bytes(self) -> Result<Vec<u8>, Refused> {
+        let Self {
+            into,
+            part,
+            fix,
+            items,
+        } = self;
         let mut o = PIECE_MAGIC.to_vec();
         for v in [part.len(), fix.len(), 1, 0] {
             o.extend_from_slice(&le32(v));
