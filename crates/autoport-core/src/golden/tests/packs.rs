@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use autoport_testkit::catalogue::synthetic;
 use autoport_testkit::forge_update::sample;
 use autoport_testkit::lncar::block;
+use autoport_testkit::logos;
 use autoport_testkit::unpack::zip;
 use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
@@ -376,20 +377,14 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
 /// set aside; the texture pool its pictures are in, in the game.
 pub(super) fn logos(host: &Memory, game: &Path) {
     let dir = cars().join("logos").join("Vrais-Logos-Voitures-2.4");
-    host.put(
-        &dir.join("logos.pak"),
-        autoport_testkit::logos::pak().unwrap(),
-    );
+    host.put(&dir.join("logos.pak"), logos::pak().unwrap());
     host.put(&dir.join("logos-installer.exe"), b"MZ installer".as_slice());
     host.put(&dir.join("carswap.dll"), b"MZ loader".as_slice());
     host.put(
         &dir.join("Install.bat"),
         b"\"%~dp0logos-installer.exe\"".as_slice(),
     );
-    host.put(
-        &game.join(autoport_testkit::logos::POOL),
-        autoport_testkit::logos::pool(),
-    );
+    host.put(&game.join(logos::POOL), logos::pool());
 }
 
 /// An add-on as Vehicle Forge installs it (`package.json`) on its own body: attachments and the
