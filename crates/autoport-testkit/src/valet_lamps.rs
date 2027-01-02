@@ -138,7 +138,7 @@ fn resource(types: &[Type], pools: &[(u32, Vec<u8>)], root: u64) -> Vec<u8> {
 struct Pool(u64);
 
 /// A reference into pool `pool`, at `offset` in it.
-fn r(pool: Pool, offset: u64) -> u64 {
+const fn r(pool: Pool, offset: u64) -> u64 {
     (offset << 20) | pool.0
 }
 
