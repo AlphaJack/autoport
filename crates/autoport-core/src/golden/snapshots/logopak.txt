@@ -18,26 +18,29 @@
 [info +0.00s]       pictures replaced where they stand: 1 of data/ttdb/vehicles/ttdb_vehicles.ttpf
 [info +0.00s]   Windows plugins, not loaded: carswap.dll
 [info +0.00s]   2 installer file(s), never run
-[info +0.00s] package: 4 files in 1 packages; unchanged false, disabled false, linked 4, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-logos; removed 0, disabled [], linked 4, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/logos_8ec9de44/0x379807ff6b7c8887.zmt	1748	0
-    stream/logos_8ec9de44/fast_hi.zft	32	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
-packages/autoport/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
-packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508331f7f157112d7f59ef6
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
     {
-      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "2 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-logos/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
+packages/autoport-logos/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport-logos/vise.mod.json 178 1c8ca784aad5423bc27282b86e6f51fd6f88371f8a3dc0e7e139408bb201e1b5
+    {
+      "description": "2 files of the car pack logos, converted by Autoport",
+      "id": "autoport-logos",
+      "load_order": 1,
+      "name": "logos (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
@@ -49,6 +52,8 @@ packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508
 }
 # start 2
 ## log
+[info +0.00s] packages/autoport: removed; Autoport writes its packages anew at every start
+[info +0.00s] packages/autoport-logos: removed; Autoport writes its packages anew at every start
 [info +0.00s] logos / Vrais-Logos-Voitures-2.4: its changed entries made earlier
 [info +0.00s] logos / Vrais-Logos-Voitures-2.4: logos_planches.carpatch: 1 of 2 pictures left out; the game's bytes there are not those it was made for
 [info +0.00s] logos / Vrais-Logos-Voitures-2.4 tables: car copy made earlier
@@ -68,26 +73,29 @@ packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508
 [info +0.00s]       pictures replaced where they stand: 1 of data/ttdb/vehicles/ttdb_vehicles.ttpf
 [info +0.00s]   Windows plugins, not loaded: carswap.dll
 [info +0.00s]   2 installer file(s), never run
-[info +0.00s] package: 4 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 4 files in autoport, autoport-logos; removed 2, disabled [], linked 4, copied 0
 ## package
-packages/autoport/.autoport-stamp
-    {"description":"4 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-    stream/logos_8ec9de44/0x379807ff6b7c8887.zmt	1748	0
-    stream/logos_8ec9de44/fast_hi.zft	32	0
-    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
-    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
 packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
 packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 c1bd139edd3c2d488477de771b8a0eea4d45f3928781e0027b6f22c91a988a01
 packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
-packages/autoport/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
-packages/autoport/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
-packages/autoport/vise.mod.json 192 ca4de9773464d9c68d1b4ced7798c0e3429e8ecaa508331f7f157112d7f59ef6
+packages/autoport/vise.mod.json 192 76d52642952dd2ac1927c3f9a55144bbd74a5ca29fb4bc0e82fa45a74990d62e
     {
-      "description": "4 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "2 files Autoport shares among the car packs it loads",
       "entry": "scripts/main.luau",
       "id": "autoport",
+      "load_order": 0,
       "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+packages/autoport-logos/stream/logos_8ec9de44/0x379807ff6b7c8887.zmt 1748 2716e9a3cf6c8fc3489d75e7969fc4beb38d5d45efa8bd68e581f8e26d21c0d6
+packages/autoport-logos/stream/logos_8ec9de44/fast_hi.zft 32 5a8efb4ede5a1fb78055437fb8620153148f55839695d51b024b1c49cc87b4d7
+packages/autoport-logos/vise.mod.json 178 1c8ca784aad5423bc27282b86e6f51fd6f88371f8a3dc0e7e139408bb201e1b5
+    {
+      "description": "2 files of the car pack logos, converted by Autoport",
+      "id": "autoport-logos",
+      "load_order": 1,
+      "name": "logos (Autoport)",
       "schema": "vise.mod.v1",
       "version": "<version>"
     }
