@@ -1,8 +1,13 @@
 //! Which components load: packs in load order, each component kept unless its cars
-//! ([`Car::of`]) clash with those of one kept before it (same car, same bytes outside a table,
-//! same add-on name).
+//! ([`Car::of`]) clash with those of one kept before it (the same part of the same car, same bytes
+//! outside a table, same add-on name).
 //!
-//! A car is all or nothing, so a clash sets aside the whole component. A car copy's kit, shop
+//! Two replacements of one stock car clash only on what both change of it ([`Car::changes`], as
+//! their readers tell: models, sound, table rows, the rest; everything when a reader does not
+//! tell): a pack of the car's sounds and one of its models both load. A clash sets aside the whole
+//! component, but for one that only replaces models with files, whose cars' models can go alone
+//! (`drops`): it loads without what another pack changes first, and the report says what it left
+//! out. A car copy's kit, shop
 //! items and text code are named after its id (vicerpf `newcar.rs`: `<id>_kit`, `<id>_<item>`,
 //! `<id>_name`), so one id clash covers them; the game hashes names without case, so ids that
 //! differ only in case clash too. An s21 car's register records have names of their own (its
@@ -17,7 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::ir::Range;
-use crate::ir::{Car, Kind, ModelName};
+use crate::ir::{Aspect, Aspects, Car, Kind, ModelName};
 use crate::model::{Pack, Support};
 use crate::read::cars::CarOf;
 
@@ -57,8 +62,10 @@ fn order(packs: &[Pack]) -> Vec<usize> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Why {
-    /// Both replace this stock model.
+    /// Both replace this stock model, changing what of it no reader tells apart.
     SameModel(ModelName),
+    /// Both change these parts of this stock model.
+    SameParts { model: ModelName, aspects: Aspects },
     /// Both add a model with this name.
     SameAddon(ModelName),
     /// Both change these bytes of a game file.
@@ -71,6 +78,7 @@ impl fmt::Display for Why {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::SameModel(m) => write!(f, "both replace `{m}`"),
+            Self::SameParts { model, aspects } => write!(f, "both change `{model}` ({aspects})"),
             Self::SameAddon(m) => write!(f, "both add `{m}`"),
             Self::Bytes { file, at } => write!(f, "both change {file} at 0x{at:x}"),
             Self::SameRecord(n) => write!(
@@ -95,11 +103,14 @@ pub struct Clash {
     pub why: Why,
 }
 
-/// A car left out of a component that loads: a pack kept before it replaces the same stock model.
+/// A car, or a part of it, left out of a component that loads: a pack kept before it changes that
+/// of the same stock model.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Dropped {
     pub at: At,
     pub stock: ModelName,
+    /// The parts of the car left out; `None`: the whole car.
+    pub aspects: Option<Aspects>,
     pub kept: At,
 }
 
@@ -108,7 +119,8 @@ pub struct Plan {
     /// Components that load, in load order.
     pub kept: Vec<At>,
     pub clashes: Vec<Clash>,
-    /// Cars left out of kept components that only replace models with files (`drops`).
+    /// Cars, or their models, left out of kept components that only replace models with files
+    /// (`drops`).
     pub dropped: Vec<Dropped>,
     /// Understood but not loadable yet: they claim nothing, so they can't push out a car that loads.
     pub waiting: Vec<At>,
@@ -211,7 +223,15 @@ impl Cars for [Car] {
         let pairs = || a.iter().flat_map(|x| b.iter().map(move |y| (x, y)));
         let same = pairs().find_map(|(x, y)| match (&x.kind, &y.kind) {
             (Kind::Replace { stock: m }, Kind::Replace { stock: n }) if m == n => {
-                Some(Why::SameModel(m.clone()))
+                let both = x.changes.and(y.changes);
+                if both == Aspects::ALL {
+                    Some(Why::SameModel(m.clone()))
+                } else {
+                    (!both.is_empty()).then(|| Why::SameParts {
+                        model: m.clone(),
+                        aspects: both,
+                    })
+                }
             }
             (Kind::AddOn { .. }, Kind::AddOn { .. }) if x.id == y.id => {
                 Some(Why::SameAddon(x.id.clone()))
@@ -329,7 +349,7 @@ pub fn plan(packs: &[Pack]) -> Plan {
                 &mut out,
                 &mut claims,
                 packs,
-                &cars,
+                &mut cars,
                 At {
                     pack: p,
                     component: c,
@@ -337,48 +357,106 @@ pub fn plan(packs: &[Pack]) -> Plan {
             );
         }
     }
-    for d in &out.dropped {
-        cars[d.at.pack][d.at.component]
-            .retain(|c| !matches!(&c.kind, Kind::Replace { stock } if *stock == d.stock));
-    }
     out.cars = cars;
     out
 }
 
-/// The cars of `mine` (component `here`) that a component of another pack kept before replaces,
-/// when `mine` only replaces models with files (no bytes, no records), so each car can go alone:
-/// the rest of it still loads. `None` when it does not, or when none or all of its cars clash.
-fn drops(out: &Plan, claims: &Claims, mine: &[Car], here: At) -> Option<Vec<Dropped>> {
+/// The parts of a car that can be left out of a component that only replaces models with files,
+/// the rest of it loading: its models, the files named after it ([`assets`]).
+const SEPARATE: Aspects = Aspects::of(Aspect::Models);
+
+/// What the cars `of` (a component's) change of the stock model `stock`.
+fn changes_of(of: &[Car], stock: &ModelName) -> Aspects {
+    of.iter()
+        .filter(|c| matches!(&c.kind, Kind::Replace { stock: s } if s == stock))
+        .fold(Aspects::NONE, |a, c| a.or(c.changes))
+}
+
+/// What of the cars of `mine` (component `here`) components of other packs kept before change too,
+/// when `mine` only replaces models with files (no bytes, no records), so each car, or its models
+/// ([`SEPARATE`]), can go alone: the rest still loads. A car loses its models alone when they are
+/// all that is changed before of what it changes, and goes whole otherwise. `None` when it is not
+/// so, when nothing of it is changed before, or when every car goes whole.
+fn drops(
+    out: &Plan,
+    claims: &Claims,
+    cars: &[Vec<Vec<Car>>],
+    mine: &[Car],
+    here: At,
+) -> Option<Vec<Dropped>> {
     let files_only = mine.iter().all(|c| {
         matches!(c.kind, Kind::Replace { .. }) && c.raw.is_empty() && c.records.is_empty()
     });
     if !files_only {
         return None;
     }
-    let dropped: Vec<Dropped> = mine
-        .iter()
-        .filter_map(|c| {
-            let Kind::Replace { stock } = &c.kind else {
-                return None;
-            };
-            let kept = claims
-                .models
-                .get(stock)?
-                .iter()
-                .map(|&i| out.kept[i])
-                .find(|k| k.pack != here.pack)?;
-            Some(Dropped {
-                at: here,
-                stock: stock.clone(),
-                kept,
-            })
-        })
-        .collect();
-    (!dropped.is_empty() && dropped.len() < mine.len()).then_some(dropped)
+    let mut dropped = Vec::new();
+    let mut whole = 0;
+    for c in mine {
+        let Kind::Replace { stock } = &c.kind else {
+            continue;
+        };
+        let Some(kept) = claims.models.get(stock) else {
+            continue;
+        };
+        // the first kept component of another pack that changes a part of it, and what all of
+        // them change of it
+        let mut first = None;
+        let mut both = Aspects::NONE;
+        for k in kept
+            .iter()
+            .map(|&i| out.kept[i])
+            .filter(|k| k.pack != here.pack)
+        {
+            let theirs = changes_of(&cars[k.pack][k.component], stock).and(c.changes);
+            if !theirs.is_empty() {
+                first = first.or(Some(k));
+                both = both.or(theirs);
+            }
+        }
+        let Some(kept) = first else { continue };
+        let part = both != c.changes && both.within(SEPARATE);
+        whole += usize::from(!part);
+        dropped.push(Dropped {
+            at: here,
+            stock: stock.clone(),
+            aspects: part.then_some(both),
+            kept,
+        });
+    }
+    (!dropped.is_empty() && whole < mine.len()).then_some(dropped)
 }
 
-/// Keeps `here` unless it waits, is refused or clashes with a component kept before it.
-fn consider(out: &mut Plan, claims: &mut Claims, packs: &[Pack], cars: &[Vec<Vec<Car>>], here: At) {
+/// The cars of `mine` but what `dropped` leaves out of them: a car it drops whole goes, one it
+/// drops a part of stays without that part.
+fn left(mine: &[Car], dropped: &[Dropped]) -> Vec<Car> {
+    mine.iter()
+        .filter_map(|c| {
+            let d = dropped
+                .iter()
+                .find(|d| matches!(&c.kind, Kind::Replace { stock } if *stock == d.stock));
+            match d.map(|d| d.aspects) {
+                None => Some(c.clone()),
+                Some(None) => None,
+                Some(Some(part)) => {
+                    let mut c = c.clone();
+                    c.changes = c.changes.without(part);
+                    Some(c)
+                }
+            }
+        })
+        .collect()
+}
+
+/// Keeps `here` unless it waits, is refused or clashes with a component kept before it; of one
+/// kept without some of its cars or their parts ([`drops`]), its cars in `cars` lose them.
+fn consider(
+    out: &mut Plan,
+    claims: &mut Claims,
+    packs: &[Pack],
+    cars: &mut [Vec<Vec<Car>>],
+    here: At,
+) {
     let comp = &packs[here.pack].components[here.component];
     match comp.support {
         Support::Planned(_) => {
@@ -390,17 +468,10 @@ fn consider(out: &mut Plan, claims: &mut Claims, packs: &[Pack], cars: &[Vec<Vec
         _ => return,
     }
     let mine = &cars[here.pack][here.component];
-    if let Some(dropped) = drops(out, claims, mine, here) {
-        let left: Vec<Car> = mine
-            .iter()
-            .filter(|c| {
-                !dropped
-                    .iter()
-                    .any(|d| matches!(&c.kind, Kind::Replace { stock } if *stock == d.stock))
-            })
-            .cloned()
-            .collect();
-        claims.add(&left, out.kept.len());
+    if let Some(dropped) = drops(out, claims, cars, mine, here) {
+        let rest = left(mine, &dropped);
+        claims.add(&rest, out.kept.len());
+        cars[here.pack][here.component] = rest;
         out.kept.push(here);
         out.dropped.extend(dropped);
         return;
@@ -596,6 +667,7 @@ mod tests {
             [Dropped {
                 at: at(1),
                 stock: "comet7".into(),
+                aspects: None,
                 kept: at(0)
             }]
         );
@@ -608,6 +680,92 @@ mod tests {
         ];
         let p = plan(&one);
         assert_eq!((p.kept.len(), p.clashes.len()), (1, 1));
+    }
+
+    /// A pack of a car's sounds (ranges of `audio.rpf`) and one of its models both load; two of
+    /// its models clash, told by what both change.
+    #[test]
+    fn packs_changing_other_parts_of_a_car_both_load() {
+        let at = |pack| At { pack, component: 0 };
+        let audio = Range {
+            file: "audio.rpf".into(),
+            ..range(0, 4, true)
+        };
+        let mut models = comp(&["fast"], vec![range(0, 10, true)]);
+        let mut sounds = comp(&["fast", "akane"], vec![audio]);
+        // as their readers tell
+        for c in [&mut models, &mut sounds] {
+            c.changes = crate::read::formats::ranges::changes(&c.ranges);
+        }
+        let packs = vec![pack("a-models", models.clone()), pack("b-sounds", sounds)];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0), at(1)]);
+        assert_eq!((p.clashes.len(), p.dropped.len()), (0, 0));
+        let packs = vec![pack("a-models", models.clone()), pack("b-models", models)];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0)]);
+        assert_eq!(
+            p.clashes[0].why,
+            Why::SameParts {
+                model: "fast".into(),
+                aspects: Aspects::NOT_SOUND
+            }
+        );
+    }
+
+    /// A pack of files changing more of a car than its models loses only the models, when they
+    /// are all another pack kept before changes of it; a third pack of the models clashes with the
+    /// first.
+    #[test]
+    fn a_pack_of_files_loses_only_the_models_another_changes() {
+        let at = |pack| At { pack, component: 0 };
+        let models = Aspects::of(Aspect::Models);
+        let mut only_models = comp(&["fast"], Vec::new());
+        only_models.changes = models;
+        // fast's models and a table, as a `stream` folder with both (everything), and akane's
+        let more = comp(&["fast", "akane"], Vec::new());
+        let packs = vec![
+            pack("a-models", only_models.clone()),
+            pack("b-more", more),
+            pack("c-models", only_models),
+        ];
+        let p = plan(&packs);
+        assert_eq!(p.kept, [at(0), at(1)]);
+        assert_eq!(
+            p.dropped,
+            [Dropped {
+                at: at(1),
+                stock: "fast".into(),
+                aspects: Some(models),
+                kept: at(0)
+            }]
+        );
+        let changes: Vec<(&str, Aspects)> = (p.cars(at(1)).iter())
+            .map(|c| (c.id.as_str(), c.changes))
+            .collect();
+        assert_eq!(
+            changes,
+            [
+                ("fast", Aspects::ALL.without(models)),
+                ("akane", Aspects::ALL)
+            ]
+        );
+        assert_eq!(
+            p.clashes,
+            [Clash {
+                kept: at(0),
+                skipped: at(2),
+                why: Why::SameParts {
+                    model: "fast".into(),
+                    aspects: models
+                },
+            }]
+        );
+        let report = crate::report::render(&packs, &p);
+        assert!(
+            report.contains("left out: `fast` models, also changed by a-models / x, kept"),
+            "{report}"
+        );
     }
 
     #[test]

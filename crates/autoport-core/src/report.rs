@@ -162,12 +162,19 @@ fn component_lines(
     let state = state(packs, plan, place, at);
     writeln!(s, "  [{}] {} -> {state}", comp.format, comp.label).ok();
     for d in left_out {
-        writeln!(
-            s,
-            "      left out: `{}`, also replaced by {}, kept",
-            d.stock,
-            name(packs, d.kept)
-        )
+        let kept = name(packs, d.kept);
+        match d.aspects {
+            None => writeln!(
+                s,
+                "      left out: `{}`, also replaced by {kept}, kept",
+                d.stock
+            ),
+            Some(part) => writeln!(
+                s,
+                "      left out: `{}` {part}, also changed by {kept}, kept",
+                d.stock
+            ),
+        }
         .ok();
     }
     if !comp.replaces.is_empty() {

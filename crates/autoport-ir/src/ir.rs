@@ -19,6 +19,7 @@ use crate::files::Files;
 use crate::names::{HandlingName, MetaFile};
 use crate::span::Span;
 
+mod aspect;
 pub mod audio;
 pub mod car_recipe;
 pub mod catalogue;
@@ -47,6 +48,7 @@ pub mod vise;
 pub mod vise_package;
 pub mod vrv1;
 
+pub use aspect::{Aspect, Aspects};
 pub use name::{ModelName, Renaming};
 pub use source::{DataRef, FileStock, Format, Range};
 
@@ -151,6 +153,9 @@ pub struct Car {
     /// The 32-bit names of the records it puts in the game's vehicle register (its own kits,
     /// texts and the rest), compared for clashes (`plan.rs`).
     pub records: Vec<u32>,
+    /// What of it its component changes, as its reader tells ([`Aspects::ALL`] when it does not):
+    /// two replacements of one stock car clash only on what both change (`plan.rs`).
+    pub changes: Aspects,
     /// The stock car whose engine sound it takes, when its files name one (`crate::sound`).
     pub sound: Option<ModelName>,
     /// What its component changes in the game's sound objects, read off the whole
@@ -438,6 +443,7 @@ impl Car {
             raw: Vec::new(),
             needs: Vec::new(),
             records: Vec::new(),
+            changes: Aspects::ALL,
             sound: None,
             audio: None,
             runtime: None,

@@ -1745,6 +1745,23 @@ can't be merged (a car's is another size, or the merge doesn't fit its stock roo
 highest priority car's ranges of it. Kept in `cache/_tables/` until a car sharing a table, its files
 or the game's change.
 
+### Two packs changing one car
+
+Packs load in the order of their names and the first wins a clash (`plan.rs`). Two packs that replace
+one stock car clash only on what both change of it, as their readers tell (`ir/aspect.rs`): its models
+(and their textures), its sound, its table rows, or other files. Byte ranges of `audio.rpf` (the Ducati
+sound pack's `.dat`) change its sound; byte ranges of any other archive may change anything but the
+sound; a `stream` folder (or loose models, Czft's `carloader`) of model files only changes its models;
+hazey's own engine sound adds the sound. A reader that does not tell counts as changing everything. So
+a sound pack and a pack of the car's models both load; two packs of its models do not. Bytes (outside a
+table) and register records clash as before, whatever the parts.
+
+A pack that clashes is set aside whole, but for one that only replaces models with files: a car whose
+every changed part another pack kept before changes too goes from it, and one that changes more than its
+models loses only its models when they are all another pack changes of it; the rest loads. The report
+says what it left out: ``left out: `fast`, also replaced by <pack>, kept`` for a whole car,
+``left out: `fast` models, also changed by <pack>, kept`` for its models.
+
 ### Car recipe (`installer/car.json`)
 
 Seen in the BMW M2 and M5 1.3.0 (shapowed). The pack no longer ships the files of the game it changes:

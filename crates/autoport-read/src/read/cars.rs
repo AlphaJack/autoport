@@ -128,12 +128,13 @@ impl CarOf for Car {
 }
 
 /// Car `id` of component `c`, its rows the game's own, with the component's ranges, texture
-/// needs and records.
+/// needs, records and what it changes.
 fn from_component(id: &str, kind: Kind, c: &Component) -> Car {
     Car {
         raw: c.ranges.clone(),
         needs: c.requests.clone(),
         records: c.records.clone(),
+        changes: c.changes,
         sound: c.sound.as_deref().map(ModelName::new),
         engine: c.engine.clone(),
         handling: Rows::from(Base::Stock),
