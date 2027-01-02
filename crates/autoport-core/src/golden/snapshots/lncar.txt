@@ -29,7 +29,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"21 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+    scripts/main.luau	8c7846e00c66a50fcbf2019cebd87c373e55fb7f8392e0e349815290cca47b94
     ranges/11507a0e2f5e69d5.bin	3	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	414	0
@@ -76,7 +76,7 @@ packages/autoport/ranges/ranges.json 414 92c47ed08dc14136d62493aa947d488d8b1c05b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3302 85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+packages/autoport/scripts/main.luau 4001 8c7846e00c66a50fcbf2019cebd87c373e55fb7f8392e0e349815290cca47b94
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 23d1c3f4a9444fb29fd3c0209b0b7682fd0ea72c32163de7bcbcac03a52eb140
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
@@ -152,7 +152,7 @@ packages/autoport/vise.mod.json 193 630efd99424de68e7551e67968dab7b58c896a17b586
 ## package
 packages/autoport/.autoport-stamp
     {"description":"21 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+    scripts/main.luau	8c7846e00c66a50fcbf2019cebd87c373e55fb7f8392e0e349815290cca47b94
     ranges/11507a0e2f5e69d5.bin	3	0
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	414	0
@@ -199,7 +199,7 @@ packages/autoport/ranges/ranges.json 414 92c47ed08dc14136d62493aa947d488d8b1c05b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 3302 85d7d96ca77fc93f614432ad145620d200b28569fc9b3130feaafc7d1193dc27
+packages/autoport/scripts/main.luau 4001 8c7846e00c66a50fcbf2019cebd87c373e55fb7f8392e0e349815290cca47b94
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/_shared/vehiclecontent.zmt 980 23d1c3f4a9444fb29fd3c0209b0b7682fd0ea72c32163de7bcbcac03a52eb140
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 5dba09aaef37ed701b278f0198b8c3647da2aef8f34417d34f2da59418c08c7c
