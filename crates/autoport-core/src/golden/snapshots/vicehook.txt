@@ -15,13 +15,13 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	12e87f2ef73cc21985cea3d3ceddc2ae8ff5bf93d97aacf853ff4ddbbdd7cfdd
+    scripts/main.luau	7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
     stream/vicehook_car_d179594c/akane_hi.zft	48	0
     overrides/common/data/version.txt	1	0
     overrides/g/common/loose.txt	17	0
 packages/autoport/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
 packages/autoport/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
-packages/autoport/scripts/main.luau 4014 12e87f2ef73cc21985cea3d3ceddc2ae8ff5bf93d97aacf853ff4ddbbdd7cfdd
+packages/autoport/scripts/main.luau 3967 7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
 packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
 packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
     {
@@ -64,13 +64,13 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	12e87f2ef73cc21985cea3d3ceddc2ae8ff5bf93d97aacf853ff4ddbbdd7cfdd
+    scripts/main.luau	7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
     stream/vicehook_car_d179594c/akane_hi.zft	48	0
     overrides/common/data/version.txt	1	0
     overrides/g/common/loose.txt	17	0
 packages/autoport/overrides/common/data/version.txt 1 6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b
 packages/autoport/overrides/g/common/loose.txt 17 7a0ac8ffbc813aeea2075c26368d89e4b1bccb57567671a258ff73baed1d1467
-packages/autoport/scripts/main.luau 4014 12e87f2ef73cc21985cea3d3ceddc2ae8ff5bf93d97aacf853ff4ddbbdd7cfdd
+packages/autoport/scripts/main.luau 3967 7b846111c43541edd3d8362d6f052db328a436b23e55d0f37e12386a01d13521
 packages/autoport/stream/vicehook_car_d179594c/akane_hi.zft 48 4b4deaa816e09cd72feaf8084d47cf5bdfe193bf47bc208571778f2e67bdb547
 packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
     {

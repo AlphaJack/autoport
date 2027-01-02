@@ -1,6 +1,6 @@
 -- Autoport's VISE Menu page: a row that spawns each add-on that loaded, then each stock car a loaded
 -- pack replaces.
--- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).
+-- Written by Autoport at every start.
 
 local MenuBridge = require("menu_bridge")
 

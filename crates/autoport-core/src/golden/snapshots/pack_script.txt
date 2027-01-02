@@ -13,19 +13,19 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	feff633f768dbc2eb79f3fc0846b240403225edd76f283028676361d52275a4f
+    scripts/main.luau	8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
     stream/dash_59a54494/addon/dash.ztyp	48	0
     stream/dash_59a54494/addon/dash_needle.zdr	48	0
     stream/dash_59a54494/akane.zft	48	0
     stream/dash_59a54494/akane_hi.zft	48	0
     stream/dash_59a54494/akane_mid.zft	48	0
     assets/dash_59a54494/sounds/dash/idle.wav	12	0
-    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
     scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
 packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
 packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
-packages/autoport/scripts/main.luau 4067 feff633f768dbc2eb79f3fc0846b240403225edd76f283028676361d52275a4f
+packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport/scripts/main.luau 4020 8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
 packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
 packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
 packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
@@ -70,19 +70,19 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	feff633f768dbc2eb79f3fc0846b240403225edd76f283028676361d52275a4f
+    scripts/main.luau	8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
     stream/dash_59a54494/addon/dash.ztyp	48	0
     stream/dash_59a54494/addon/dash_needle.zdr	48	0
     stream/dash_59a54494/akane.zft	48	0
     stream/dash_59a54494/akane_hi.zft	48	0
     stream/dash_59a54494/akane_mid.zft	48	0
     assets/dash_59a54494/sounds/dash/idle.wav	12	0
-    scripts/lib/autoport_packs.luau	c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
+    scripts/lib/autoport_packs.luau	fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
     scripts/lib/autoport_pack_dash_59a54494_1.luau	dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
 packages/autoport/assets/dash_59a54494/sounds/dash/idle.wav 12 1fe5a351bf0314c8a1840b023fd1e4cab3f0f123468940c241bd7bf20e989ab8
 packages/autoport/scripts/lib/autoport_pack_dash_59a54494_1.luau 115 dca7880d8ac05d0a335f0c3063ab332f299552f1f0cd62484c1d73290a8b5606
-packages/autoport/scripts/lib/autoport_packs.luau 4961 c98fcab316be390115cc1d0d0eb2b9462d6ad24196f16c23ccf25578b5244814
-packages/autoport/scripts/main.luau 4067 feff633f768dbc2eb79f3fc0846b240403225edd76f283028676361d52275a4f
+packages/autoport/scripts/lib/autoport_packs.luau 4913 fe1612c42b8c16fe0e14fac67bc8baeb2cc86bab28c6e517555d88a5d5c53f4b
+packages/autoport/scripts/main.luau 4020 8f0477c471dd2ff87bd91397f65401e2a6a2337d90e9c8f80e33e4731ae2a4dd
 packages/autoport/stream/dash_59a54494/addon/dash.ztyp 48 379b2e75a9e55c8999d7e167777e228ed9bc0e1cdf2377bc3f7316fdbb7a679f
 packages/autoport/stream/dash_59a54494/addon/dash_needle.zdr 48 756ad85d369f56c8da6d3a4e7d26d6f15abda07c24fb8701c4e81d85bd659bbd
 packages/autoport/stream/dash_59a54494/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9

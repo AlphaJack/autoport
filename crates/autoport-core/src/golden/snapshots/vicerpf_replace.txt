@@ -15,12 +15,12 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	0c79cfff8557be119430d8df5be2351c9e5ed05de25b2f9170a769f0dbf1d29f
+    scripts/main.luau	d475d2e5e343d782ae48ab9a2f272fa37e4dc3ba91cb693021b7b1e72e088914
     overrides/platform/data/vehiclehandling.zmt	1620	0
     stream/_shared/akane_hi.zft	48	0
     stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
-packages/autoport/scripts/main.luau 3996 0c79cfff8557be119430d8df5be2351c9e5ed05de25b2f9170a769f0dbf1d29f
+packages/autoport/scripts/main.luau 3949 d475d2e5e343d782ae48ab9a2f272fa37e4dc3ba91cb693021b7b1e72e088914
 packages/autoport/stream/_shared/akane_hi.zft 48 b9b37318f7ceaba6f2383faa0cf119beb4071e4770b321a4c726a098cda149f4
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
 packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689
@@ -65,12 +65,12 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	0c79cfff8557be119430d8df5be2351c9e5ed05de25b2f9170a769f0dbf1d29f
+    scripts/main.luau	d475d2e5e343d782ae48ab9a2f272fa37e4dc3ba91cb693021b7b1e72e088914
     overrides/platform/data/vehiclehandling.zmt	1620	0
     stream/_shared/akane_hi.zft	48	0
     stream/_shared/vehiclehandling.zmt	1620	0
 packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
-packages/autoport/scripts/main.luau 3996 0c79cfff8557be119430d8df5be2351c9e5ed05de25b2f9170a769f0dbf1d29f
+packages/autoport/scripts/main.luau 3949 d475d2e5e343d782ae48ab9a2f272fa37e4dc3ba91cb693021b7b1e72e088914
 packages/autoport/stream/_shared/akane_hi.zft 48 b9b37318f7ceaba6f2383faa0cf119beb4071e4770b321a4c726a098cda149f4
 packages/autoport/stream/_shared/vehiclehandling.zmt 1620 886517ab77d93d72fa1f19162dc6085efd6a8c1b0a287e6644cb3f406ab6f43b
 packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c8cd6913a40cd6352f689

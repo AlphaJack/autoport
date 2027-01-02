@@ -16,14 +16,14 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	f7a4f57b2e25d3d4baace3f41224f611efe1049f5c9f6563cc169db5e23dbc37
+    scripts/main.luau	62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
     ranges/765c715def3d85d1.bin	22	0
     ranges/ranges.json	260	0
     assets/engine/8FBA3A05FB2E622E/high.wav	108	0
     assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
     assets/engine/8FBA3A05FB2E622E/low.wav	108	0
     assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
-    scripts/lib/autoport_engine.luau	8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+    scripts/lib/autoport_engine.luau	e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
 packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
 packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
 packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
@@ -42,8 +42,8 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_engine.luau 5003 8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
-packages/autoport/scripts/main.luau 4032 f7a4f57b2e25d3d4baace3f41224f611efe1049f5c9f6563cc169db5e23dbc37
+packages/autoport/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport/scripts/main.luau 3985 62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
 packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
     {
       "description": "6 files from the car packs Autoport loads; rebuilt when they change",
@@ -77,14 +77,14 @@ packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897
 ## package
 packages/autoport/.autoport-stamp
     {"description":"6 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	f7a4f57b2e25d3d4baace3f41224f611efe1049f5c9f6563cc169db5e23dbc37
+    scripts/main.luau	62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
     ranges/765c715def3d85d1.bin	22	0
     ranges/ranges.json	260	0
     assets/engine/8FBA3A05FB2E622E/high.wav	108	0
     assets/engine/8FBA3A05FB2E622E/idle.wav	108	0
     assets/engine/8FBA3A05FB2E622E/low.wav	108	0
     assets/engine/8FBA3A05FB2E622E/mid.wav	108	0
-    scripts/lib/autoport_engine.luau	8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
+    scripts/lib/autoport_engine.luau	e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
 packages/autoport/assets/engine/8FBA3A05FB2E622E/high.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
 packages/autoport/assets/engine/8FBA3A05FB2E622E/idle.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
 packages/autoport/assets/engine/8FBA3A05FB2E622E/low.wav 108 f56f9b11ecdfd0492bdd42e8d49d0c0e62fb218c2d35139437a248aefdc0e4e3
@@ -103,8 +103,8 @@ packages/autoport/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f3bc64f4b
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/lib/autoport_engine.luau 5003 8cc8d043449292f8929f9c5f639c27284ad89682dfcdf4a0eb8ea349129a63e6
-packages/autoport/scripts/main.luau 4032 f7a4f57b2e25d3d4baace3f41224f611efe1049f5c9f6563cc169db5e23dbc37
+packages/autoport/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport/scripts/main.luau 3985 62e76fe048b35ec757fe968b37576b9855f91738ccf1ed8baa7f90318c3619a4
 packages/autoport/vise.mod.json 192 534a1af61160405076b723bbc670d99089234dfbf897d3313aa02129558b68a9
     {
       "description": "6 files from the car packs Autoport loads; rebuilt when they change",

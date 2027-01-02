@@ -4,7 +4,7 @@
 --   keep: whether every breakable piece stays on in a crash (VISE::_SET_ENTITY_CAN_BREAK)
 -- Each vehicle is handled once, when a look at the vehicle pool (every SCAN_S seconds) first finds
 -- it. What this VISE lacks is logged once and left out.
--- Written by Autoport at every start (crates/autoport-core/src/write/runtime.rs), after Valet's
+-- Written by Autoport at every start, after Valet's
 -- dents.h and keep.h (H4zeyaf, https://github.com/H4zeyaf/Valet).
 
 local SCAN_S = 1 -- seconds between two looks at the vehicle pool

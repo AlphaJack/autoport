@@ -15,7 +15,7 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	997c0224af46946f1f03a0b12bcf8f98348ece4795871280bef1c8662deec6dc
+    scripts/main.luau	936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft	48	0
@@ -39,7 +39,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4011 997c0224af46946f1f03a0b12bcf8f98348ece4795871280bef1c8662deec6dc
+packages/autoport/scripts/main.luau 3964 936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
 packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c
@@ -87,7 +87,7 @@ packages/autoport/vise.mod.json 192 15d8eb261bae960f19a08ce5eb8c86d42b50fbbde0a8
 ## package
 packages/autoport/.autoport-stamp
     {"description":"8 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	997c0224af46946f1f03a0b12bcf8f98348ece4795871280bef1c8662deec6dc
+    scripts/main.luau	936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
     ranges/34572856d29eaa30.bin	44	0
     ranges/ranges.json	258	0
     stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft	48	0
@@ -111,7 +111,7 @@ packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport/scripts/main.luau 4011 997c0224af46946f1f03a0b12bcf8f98348ece4795871280bef1c8662deec6dc
+packages/autoport/scripts/main.luau 3964 936a4ce47d0ad0d974961114694f8be53c8d8d47389e4d4b950891e9d719aeea
 packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/lights_and_vehicleinfo.zmt 13456 d22861f13a8a6f277d682e98b4adb5f43657f576b82cb011d672dc2a839bd20c
 packages/autoport/stream/vcars_pack1_0207c296/gta5-pack1/vnew.zft 48 2c3741e7b12f8d55862bb37e4e173e27da44e7bd05c2c26bf9b64b864cc7131c

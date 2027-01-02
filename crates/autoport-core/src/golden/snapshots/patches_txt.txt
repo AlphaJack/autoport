@@ -9,9 +9,9 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
     stream/vida_4c10bce2/0x4a547df2f049a617.zft	32	0
-packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
 packages/autoport/stream/vida_4c10bce2/0x4a547df2f049a617.zft 32 f4efef328cfbb34884f09311f43bd28412874f49f21c4267da95a2d0d45f8cfa
 packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
     {
@@ -39,9 +39,9 @@ packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e
 ## package
 packages/autoport/.autoport-stamp
     {"description":"1 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+    scripts/main.luau	6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
     stream/vida_4c10bce2/0x4a547df2f049a617.zft	32	0
-packages/autoport/scripts/main.luau 212 6e6ad779bcb2021a141971c1771385f7d4895d39f02b54835952626a2f700e3a
+packages/autoport/scripts/main.luau 165 6172dc0f54234959290fc69004f00e1671f4b3ffe592109fef8678121c52360a
 packages/autoport/stream/vida_4c10bce2/0x4a547df2f049a617.zft 32 f4efef328cfbb34884f09311f43bd28412874f49f21c4267da95a2d0d45f8cfa
 packages/autoport/vise.mod.json 192 dec6ce890d9bfbbd013517b0e5d0b7b65647c203ff5e6001711e0d5556dfb21b
     {

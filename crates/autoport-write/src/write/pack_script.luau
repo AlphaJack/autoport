@@ -9,7 +9,7 @@
 --   its tick and unload handlers run from one of each per pack, as VISE takes 8 per script; one
 --     that fails is logged and stopped alone, as VISE does.
 -- run() requires each module, and logs one that fails to load.
--- Written by Autoport at every start (crates/autoport-core/src/write/pack_script.rs).
+-- Written by Autoport at every start.
 
 local real = vise
 local M = {}

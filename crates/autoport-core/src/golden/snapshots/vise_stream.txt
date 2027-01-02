@@ -17,13 +17,13 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	195c9fb50931703584c68aaec3023c058d5bb3d68d1c03b91631a0201c66ad66
+    scripts/main.luau	4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
     stream/celta_72359553/akane.zft	48	0
     stream/celta_72359553/akane_hi.zft	48	0
     stream/celta_72359553/akane_mid.zft	48	0
     stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
     textures/laferrari_c34b180b/laferrari.dgtex	64	0
-packages/autoport/scripts/main.luau 4068 195c9fb50931703584c68aaec3023c058d5bb3d68d1c03b91631a0201c66ad66
+packages/autoport/scripts/main.luau 4021 4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
 packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
@@ -72,13 +72,13 @@ packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805
 ## package
 packages/autoport/.autoport-stamp
     {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	195c9fb50931703584c68aaec3023c058d5bb3d68d1c03b91631a0201c66ad66
+    scripts/main.luau	4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
     stream/celta_72359553/akane.zft	48	0
     stream/celta_72359553/akane_hi.zft	48	0
     stream/celta_72359553/akane_mid.zft	48	0
     stream/laferrari_c34b180b/akane_wing_hi.zft	48	0
     textures/laferrari_c34b180b/laferrari.dgtex	64	0
-packages/autoport/scripts/main.luau 4068 195c9fb50931703584c68aaec3023c058d5bb3d68d1c03b91631a0201c66ad66
+packages/autoport/scripts/main.luau 4021 4db4314c030e6bc01e81b64c51f13a38ec940d3d0fae3f119db0caed48c9898e
 packages/autoport/stream/celta_72359553/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/celta_72359553/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/celta_72359553/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
