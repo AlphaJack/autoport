@@ -1,6 +1,8 @@
 //! Which components load: packs in load order, each component kept unless its cars
-//! ([`Car::of`]) clash with those of one kept before it (the same part of the same car, same bytes
-//! outside a table, same add-on name).
+//! ([`Car::of`]) clash with those of one kept before it.
+//!
+//! They clash on the same part of the same car, the same bytes outside a table or the same add-on
+//! name.
 //!
 //! Two replacements of one stock car clash only on what both change of it ([`Car::changes`], as
 //! their readers tell: models, sound, table rows, the rest; everything when a reader does not
