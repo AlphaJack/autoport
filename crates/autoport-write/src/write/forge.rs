@@ -15,8 +15,9 @@ use autoport_ir::names::FORGE_MANIFEST;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// The fields don't go in the copy's handling record.
-    #[error("{FORGE_MANIFEST}: handlingOverrides: {0}", FORGE_MANIFEST = FORGE_MANIFEST)]
+    /// The fields don't go in the copy's handling record (a Vehicle Forge add-on's
+    /// `handlingOverrides`, a Vehicle Workshop package's `rvr-ground.txt` and `rvr-vtol.txt`).
+    #[error("its own handling values: {0}")]
     Handling(#[source] HandlingError),
     /// The copy's labels don't read.
     #[error("{FORGE_MANIFEST}: {0}", FORGE_MANIFEST = FORGE_MANIFEST)]

@@ -17,9 +17,8 @@ use serde_json::json;
 pub const TEMPLATE: &str = "fast";
 /// The stock wheel its rims are made like.
 pub const RIM_LIKE: &str = "rim_sport_001";
-/// Its mass and steering lock (degrees), as `rvr-ground.txt` gives them.
+/// Its mass, as `rvr-ground.txt` gives it.
 pub const MASS: f32 = 1500.0;
-pub const STEERING_LOCK: f32 = 45.0;
 /// A value of `rvr-ground.txt` no field of Vehicle Workshop's is named.
 pub const UNKNOWN: &str = "fCamberStiffnesss";
 /// Its suspension raise, which only a car with hydraulics takes.
@@ -76,8 +75,7 @@ pub fn package(car: &str) -> Vec<(PathBuf, Vec<u8>)> {
         hex(&sha256(&wrap))
     );
     files.push(("rvr-package.ini".into(), ini.into_bytes()));
-    let ground = json!({"fMass": MASS, "fSteeringLock": STEERING_LOCK,
-        "fSuspensionRaise": RAISE, UNKNOWN: 0.0});
+    let ground = json!({"fMass": MASS, "fSuspensionRaise": RAISE, UNKNOWN: 0.0});
     files.push(("rvr-ground.txt".into(), ground.to_string().into_bytes()));
     let manifest = json!({"resources": {
             format!("rim_{car}"): {"reference": RIM_LIKE},

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use autoport_testkit::workshop::{MASS, RIM_LIKE, STEERING_LOCK, UNKNOWN, package};
+use autoport_testkit::workshop::{MASS, RIM_LIKE, UNKNOWN, package};
 use serde_json::json;
 
 use super::*;
@@ -29,13 +29,7 @@ fn a_package_s_handling_wheels_and_levels_of_detail() {
         .map(|f| (f.record, f.path.as_str(), f.values.as_slice()))
         .collect();
     // no hydraulics: no suspension value
-    assert_eq!(
-        fields,
-        [
-            (0xB4E0_F8B0, "23762435", &[MASS][..]),
-            (0xEDF4_8412, "d9cd734b", &[STEERING_LOCK.to_radians()][..]),
-        ]
-    );
+    assert_eq!(fields, [(0xB4E0_F8B0, "23762435", &[MASS][..])]);
     let places: Vec<&str> = r.workshop.files.iter().map(|(at, _)| at.as_str()).collect();
     assert_eq!(
         places,
@@ -86,7 +80,7 @@ fn a_wheel_not_as_listed_is_left_out() {
 #[test]
 fn hydraulics_vectors_and_the_gearbox() {
     let mut r = Read::default();
-    let ground = json!({"__hydraulics": 1.0, "fSuspensionCompDamp": 2.0,
+    let ground = json!({"__hydraulics": 1.0, "fSuspensionCompDamp": 2.0, "fSteeringLock": 45.0,
         "vecCentreOfMassOffset.x": 0.1, "vecCentreOfMassOffset.y": 0.2,
         "vecCentreOfMassOffset.z": 0.3, "vecInertiaMultiplier.y": 1.5,
         "gearCount": 2.0, "gearRatio.0": -3.0, "gearRatio.1": 3.0, "gearRatio.2": 1.5});
@@ -97,6 +91,7 @@ fn hydraulics_vectors_and_the_gearbox() {
     assert_eq!(
         got,
         [
+            ("d9cd734b", vec![45f32.to_radians()]),
             ("a7494918[0].efb55ba5", vec![0.2]),
             ("a7494918[1].efb55ba5", vec![0.2]),
             ("9044a6a6", vec![0.1, 0.2, 0.3]),
