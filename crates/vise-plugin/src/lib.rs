@@ -198,13 +198,6 @@ pub struct TargetImageInfoV1 {
     pub build: StrView,
 }
 
-/// `vise_host_compatible`: same major, a minor at least [`ABI_MINOR`] and a table at least as long
-/// as [`HostApiV1`].
-#[must_use]
-pub const fn host_compatible(size: u32, abi_major: u16, abi_minor: u16) -> bool {
-    abi_major == ABI_MAJOR && abi_minor >= ABI_MINOR && size as usize >= size_of::<HostApiV1>()
-}
-
 /// A checked host table.
 #[derive(Clone, Copy, Debug)]
 pub struct Host<'a> {
@@ -234,7 +227,10 @@ impl Host<'_> {
                 (&raw const (*ptr).ctx).read(),
             )
         };
-        host_compatible(size, major, minor).then_some(Self {
+        // `vise_host_compatible`: same major, a minor and a table at least ours
+        let compatible =
+            major == ABI_MAJOR && minor >= ABI_MINOR && size as usize >= size_of::<HostApiV1>();
+        compatible.then_some(Self {
             table: ptr,
             ctx,
             lives: PhantomData,
