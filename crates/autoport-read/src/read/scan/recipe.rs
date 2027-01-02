@@ -9,6 +9,7 @@ use crate::model::{Component, Pack, PackError, Support};
 use crate::read::formats::car_json;
 use autoport_ir::files::Files;
 use autoport_ir::ir::Format;
+use autoport_ir::ir::car_recipe::Recipe;
 
 /// Largest `installer/car.json` read; the M2's is 84 KB.
 const MAX_CAR_RECIPE: u64 = 16 << 20;
@@ -30,7 +31,7 @@ pub fn is_car_recipe(f: &Path) -> bool {
 /// # Errors
 /// The recipe can't be read, is too big or isn't one.
 #[doc(hidden)]
-pub fn car_recipe(fs: &dyn Files, f: &Path) -> Result<car_json::Recipe, ReadError> {
+pub fn car_recipe(fs: &dyn Files, f: &Path) -> Result<Recipe, ReadError> {
     if fs.meta(f).map_err(ReadError::Io)?.len > MAX_CAR_RECIPE {
         return Err(ReadError::TooBig);
     }
@@ -56,7 +57,7 @@ pub fn rel_path(root: &Path, rel: &str) -> PathBuf {
 }
 
 /// The pack's files a car recipe `f` lists, and the tables it builds, as paths.
-pub(super) fn recipe_files(f: &Path, r: &car_json::Recipe) -> Vec<PathBuf> {
+pub(super) fn recipe_files(f: &Path, r: &Recipe) -> Vec<PathBuf> {
     let root = recipe_root(f);
     (r.files.iter())
         .chain(r.tables.iter().map(|t| &t.file))

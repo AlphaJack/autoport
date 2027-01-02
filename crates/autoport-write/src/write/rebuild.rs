@@ -205,7 +205,7 @@ fn cached(fs: &dyn Files, out: &Path, inputs: &str) -> Option<Rebuilt> {
 /// The byte ranges the rebuild in `out` serves instead of loose files ([`SERVE`]); a file named
 /// otherwise is left out.
 #[doc(hidden)]
-pub fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Serve> {
+pub fn served(fs: &dyn Files, out: &Path) -> Vec<Serve> {
     let dir = out.join(SERVE);
     let mut found = files::files_under(fs, &dir);
     found.sort();
@@ -215,7 +215,7 @@ pub fn served(fs: &dyn Files, out: &Path) -> Vec<crate::write::apply::Serve> {
             let name = f.file_name()?.to_str()?;
             let (file, offset) = name.rsplit_once('@')?;
             let offset = u64::from_str_radix(offset, text::HEX).ok()?;
-            Some(crate::write::apply::Serve {
+            Some(Serve {
                 file: file.to_owned(),
                 offset,
                 bytes: fs.read(&f).ok()?,
@@ -255,7 +255,7 @@ fn write_entry(
         && untyped_ext(data).is_none()
         && let Some(rel) = game.rel_path(archive, entry, data)
     {
-        let path = out.join(crate::write::package::OVERRIDES).join(&rel);
+        let path = out.join(OVERRIDES).join(&rel);
         files::write(host, &path, data)?;
         // so another pack's ranges of the same file can be laid beside these (`overlay.rs`)
         let stock = game.read_entry(archive, entry)?;
@@ -297,11 +297,11 @@ fn write_entry(
 /// are the game's own.
 fn pool_textures(
     host: &dyn Host,
-    (serve, mut pools): (Vec<crate::write::apply::Serve>, Pools),
+    (serve, mut pools): (Vec<Serve>, Pools),
     out: &Path,
     done: &mut Rebuilt,
 ) -> Result<(), RebuildError> {
-    let mut by_file: BTreeMap<String, Vec<crate::write::apply::Serve>> = BTreeMap::new();
+    let mut by_file: BTreeMap<String, Vec<Serve>> = BTreeMap::new();
     for s in serve {
         by_file.entry(s.file.clone()).or_default().push(s);
     }
@@ -357,7 +357,7 @@ struct PoolChanges {
 fn changed_parts(
     pool: &ctex::Pool,
     file: &str,
-    serve: Vec<crate::write::apply::Serve>,
+    serve: Vec<Serve>,
 ) -> Result<PoolChanges, RebuildError> {
     let mut changed = PoolChanges::default();
     for s in serve {
@@ -583,7 +583,7 @@ pub fn rebuild_ranges(
     let game = open_game(host, game_dir, game)?;
     // the pack's bytes per entry
     let mut groups: Vec<(usize, Entry, Patches)> = Vec::new();
-    let mut pools: Vec<crate::write::apply::Serve> = Vec::new();
+    let mut pools: Vec<Serve> = Vec::new();
     for s in prepared.serve {
         // texture pools are no archives: their textures are staged for vise-textures
         if ctex::is_pool(&s.file) {
@@ -678,8 +678,10 @@ fn toc_patches(redirects: &[Redirect], id: u64) -> Vec<TocPatch<'_>> {
 
 use autoport_ir::files;
 use autoport_ir::game;
-pub use autoport_ir::ir::dfx2::FileEdits;
+use autoport_ir::ir::dfx2::FileEdits;
+use autoport_ir::ir::shared::Serve;
 use autoport_ir::text;
+use autoport_ir::vise::OVERRIDES;
 
 /// What an `OpenSix` Lite component's rebuild reads, as the stamp of its output: its list, the
 /// game's executable, each game file and the data appended to it, and the edits of that data.
@@ -1359,7 +1361,7 @@ mod tests {
             b.resize(stored, 0);
             b
         };
-        let serve = |offset: u64, bytes: Vec<u8>| crate::write::apply::Serve {
+        let serve = |offset: u64, bytes: Vec<u8>| Serve {
             file: file.to_owned(),
             offset,
             bytes: bytes.into(),

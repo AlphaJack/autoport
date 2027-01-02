@@ -9,9 +9,10 @@ use autoport_ir::text::lower_alnum;
 
 use super::donors::Donor;
 use super::sheet::Sheet;
-use super::words::{h32, h64, le32};
-use super::{Name, Refused, u64_at};
+use super::words::{h32, h64};
+use super::{Name, Refused};
 use autoport_ir::ir::Renaming;
+use autoport_ir::le::{le32, u64_at};
 
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
 /// game's `file`.

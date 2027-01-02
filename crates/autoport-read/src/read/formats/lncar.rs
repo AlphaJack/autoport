@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use autoport_ir::names::LncarKey as Key;
 
 use autoport_ir::ir::catalogue::{Rows, Set, Value as SetValue};
-pub use autoport_ir::ir::lncar::FILE;
+use autoport_ir::ir::lncar::FILE;
 use autoport_ir::ir::lncar::{AUDIO_FIELD, Lncar, Model, Tier};
 use autoport_ir::le;
 

@@ -16,11 +16,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::bytes::{
-    ALIGN, Error, R, U32, U64, bytes_at, pad, put16, put32, put64, rdn, span, u16_at, u32_at,
-    u32_of, u64_at, us,
-};
+use super::bytes::{ALIGN, Error, R, U32, U64, pad, rdn, span, u32_of, us};
 use autoport_ir::ir::s21::{Block, Fragment, Place, WALK_ENTRY, WalkEntry};
+use autoport_ir::le::{bytes_at, put16, put32, put64, u16_at, u32_at, u64_at};
 
 /// Where the resource's virtual block is mapped: an address is this plus the offset.
 const BASE: u64 = 0x5000_0000;

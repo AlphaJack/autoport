@@ -4,11 +4,13 @@
 
 use std::collections::BTreeMap;
 
-use super::words::{h64, le32};
+use super::words::h64;
 use autoport_ir::span::Span;
 
-use super::{Refused, SUFFIXES, cut, put32, put64, u32_at, u64_at};
+use super::{Refused, SUFFIXES};
 use autoport_ir::ir::Renaming;
+use autoport_ir::le::{le32, put32, put64, u32_at, u64_at};
+use autoport_write::write::register::cut;
 
 const MAGIC: &[u8] = b"PSIN";
 const PIECE_MAGIC: &[u8] = b"S21PSIN1";

@@ -2,9 +2,10 @@
 //! the `RSC8` head, and how many bytes are virtual. Ported from LCK Car Maker (`Model` in
 //! `CarCore.cs`, GPL-3.0).
 
-use super::{Refused, u16_at, u32_at, u64_at};
+use super::Refused;
 use crate::rsc8::Loose;
 use autoport_ir::ir::Renaming;
+use autoport_ir::le::{u16_at, u32_at, u64_at};
 
 /// Where the virtual and the physical section are mapped.
 const VIRTUAL: u64 = 0x5000_0000;

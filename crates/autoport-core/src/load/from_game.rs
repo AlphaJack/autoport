@@ -14,13 +14,14 @@ use autoport_ir::error::FileError;
 use autoport_ir::files;
 use autoport_ir::files::{Files, Host, Op};
 use autoport_ir::ir::Format;
+use autoport_ir::ir::car_recipe::Pair;
 use autoport_ir::ir::ctex;
+use autoport_ir::ir::shared::Serve;
 use autoport_read::model::{Component, Pack, Support};
-use autoport_read::read::formats::car_json::{self, Pair};
-use autoport_read::read::formats::{opensix, patches_txt};
+use autoport_read::read::formats::car_json;
+use autoport_read::read::formats::opensix;
 use autoport_read::read::from_game::{self as read, Archives, Bases, Built, PARTS_OUT};
 use autoport_read::read::scan;
-use autoport_write::write::apply::Serve;
 use autoport_write::write::from_game as write;
 use autoport_write::write::rebuild::{self, RebuildError, Rebuilt};
 
@@ -202,9 +203,7 @@ fn car_recipe(
     let inputs = read::recipe_inputs(archives, (&*c, &r), pair)?;
     let out = cache.keyed(Kept::CarRecipes, &c.path.to_string_lossy());
     let files_out = out.join(car_json::FILES);
-    let lists: Vec<&String> = (r.files.iter())
-        .filter(|f| read::last_part(f) == patches_txt::LIST)
-        .collect();
+    let lists = read::patch_lists(&r.files);
     if !read::fresh(host, &out, &inputs) {
         let built = Built {
             recipe: &r,

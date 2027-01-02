@@ -21,12 +21,11 @@
 
 use std::ops::Range;
 
-use super::bytes::{
-    Error as Bytes, R, U32, U64, put, rdn, span, u16_at, u32_at, u32_of, u64_at, us,
-};
+use super::bytes::{Error as Bytes, R, U32, U64, rdn, span, u32_of, us};
 use autoport_ir::ir::glow::{Bar, Glow};
 use autoport_ir::ir::s21::Append;
 use autoport_ir::le;
+use autoport_ir::le::{put, u16_at, u32_at, u64_at};
 
 /// The model item: its size, and where its model code, points and lamp groups are.
 const ITEM: usize = 0xb0;

@@ -16,9 +16,15 @@ use autoport_ir::le;
 use autoport_ir::names::CarJsonKey as Key;
 use autoport_ir::text::{SHA_LEN, hex_bytes, hex32};
 
-pub use autoport_ir::ir::car_recipe::{
-    Change, Pair, Part, PartPatch, Piece, Recipe, Sha, StockCopy, Stored, Table,
-};
+use autoport_ir::ir::car_recipe::Change;
+use autoport_ir::ir::car_recipe::Part;
+use autoport_ir::ir::car_recipe::PartPatch;
+use autoport_ir::ir::car_recipe::Piece;
+use autoport_ir::ir::car_recipe::Recipe;
+use autoport_ir::ir::car_recipe::Sha;
+use autoport_ir::ir::car_recipe::StockCopy;
+use autoport_ir::ir::car_recipe::Stored;
+use autoport_ir::ir::car_recipe::Table;
 
 /// The recipe's file name.
 pub const FILE: &str = "car.json";

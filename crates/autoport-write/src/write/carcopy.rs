@@ -24,7 +24,6 @@ use autoport_ir::ir::{Patch, RowSet, TableId, TableRows};
 pub mod labels;
 mod staging;
 
-pub use autoport_ir::ir::copy::record_path;
 use autoport_ir::names;
 use autoport_ir::text;
 use autoport_ir::vise;

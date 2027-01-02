@@ -4,9 +4,11 @@
 use vicerpf_core::hash::joaat;
 
 use super::super::body::{CHOICE, PART, VISUAL, WEIGHT};
-use super::super::words::{Pooled, pointer, put32, put64, reference};
+use super::super::words::{Pooled, pointer, reference};
 use super::super::*;
 use autoport_ir::ir::catalogue::Body;
+use autoport_ir::ir::catalogue::Value;
+use autoport_ir::le::{put32, put64};
 
 const ROOT_TAG: u32 = 0xD25F_FB01;
 const DEPS_TAG: u32 = 0xAFED_70FD;

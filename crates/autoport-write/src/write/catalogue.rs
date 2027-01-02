@@ -36,13 +36,14 @@ mod errors;
 mod record;
 mod vehicles;
 mod words;
+use autoport_ir::le::{u16_at, u32_at, u64_at};
 pub use clones::{Cloned, NoClone};
 pub use cloning::{extend, fragment};
 pub use errors::{Error, Readback};
 use record::field_hash;
 pub use record::{own_hashes, set_model_hash, set_own};
 pub use vehicles::{Vehicle, vehicle};
-use words::{align16, section_at, u16_at, u32_at, u64_at, usize_at, usize_of};
+use words::{align16, section_at, usize_at, usize_of};
 
 type R<T> = Result<T, Error>;
 /// A row: (pool index, offset in the pool, its bytes).
@@ -77,7 +78,8 @@ pub struct AddOn {
 
 use autoport_ir::files;
 use autoport_ir::game;
-pub use autoport_ir::ir::catalogue::{Rows, Set, Value};
+use autoport_ir::ir::catalogue::Rows;
+use autoport_ir::ir::catalogue::Set;
 
 /// The archive of the game that holds the table.
 pub const ARCHIVE: &str = "packs.rpf";

@@ -109,7 +109,7 @@ impl std::error::Error for Error {}
 use autoport_ir::files;
 use autoport_ir::game;
 use autoport_ir::hash;
-pub use autoport_ir::ir::shared::Serve;
+use autoport_ir::ir::shared::Serve;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Prepared {

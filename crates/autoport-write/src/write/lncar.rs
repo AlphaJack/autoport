@@ -10,10 +10,10 @@ use std::path::Path;
 
 use vicerpf_cars::write::{loose_resource, read_loose};
 
-use crate::write::carcopy;
 use crate::write::catalogue;
 use autoport_ir::error::{self, FileError};
 use autoport_ir::files;
+use autoport_ir::ir::copy::record_path;
 use autoport_ir::ir::lncar::{AUDIO_FIELD, FILE, Lncar, Model, Tier};
 use autoport_ir::names;
 use autoport_ir::vise::changeset::CarFile;
@@ -73,7 +73,7 @@ pub fn over_copy(
         files.insert(at, model);
     }
     if let Some(h) = car.audio_hash() {
-        let at = carcopy::record_path(CarFile {
+        let at = record_path(CarFile {
             car: &car.name,
             file: VEHICLEINFO,
         });

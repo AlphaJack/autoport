@@ -9,6 +9,7 @@ use super::*;
 use autoport_ir::files::{Files, Memory};
 use autoport_ir::game;
 use autoport_ir::hash::name_hash;
+use autoport_ir::ir::lamps::ENTRY;
 use autoport_ir::ir::s21car::Graft;
 use autoport_ir::ir::{Renaming, RowSet, TableId};
 use autoport_read::read::formats::s21;
@@ -18,7 +19,7 @@ use autoport_write::write::s21build::{lists, register};
 use autoport_write::write::s21cars::{
     Addons, Lamped, Like, addons, entry_name, handling_rows, lamp_files, loose_graft, own_lamps,
 };
-use autoport_write::write::valet_lamps::{self, Presets};
+use autoport_write::write::valet_lamps::Presets;
 use vicerpf_cars::write::read_loose;
 use vicerpf_core::hash::joaat;
 use vicerpf_core::rpf::Entry;
@@ -371,7 +372,7 @@ fn an_add_on_s_own_handling_row_appends_to_the_game_s_list() {
 #[test]
 fn a_car_with_lamps_gets_a_preset_file_of_its_own() {
     let entry = Entry {
-        name: valet_lamps::ENTRY,
+        name: ENTRY,
         hash32: None,
         ty: None,
         offset: 0,

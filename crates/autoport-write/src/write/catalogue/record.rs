@@ -3,13 +3,17 @@
 
 use vicerpf_cars::write::read_loose;
 
-use super::words::{section_at, u16_at, u32_at, usize_at};
+use super::words::{section_at, usize_at};
 use super::{
     DIR_ENTRY, DIR_POINTER, DIR_SIZE, DIRECTORY_AT, Error, FIELD, FIELD_OFFSET, FIELD_TYPE, MAGIC,
-    MAGIC_AT, MODEL, POOLS_AT, R, Rows, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
-    SCHEMA_ROWS_AT, SCHEMA_SIZE, Set, T_HASH, U32, Value,
+    MAGIC_AT, MODEL, POOLS_AT, R, SCHEMA_AT, SCHEMA_FIELD_COUNT, SCHEMA_FIELDS, SCHEMA_ROW,
+    SCHEMA_ROWS_AT, SCHEMA_SIZE, T_HASH, U32,
 };
 use autoport_ir::hash::joaat_exact;
+use autoport_ir::ir::catalogue::Rows;
+use autoport_ir::ir::catalogue::Set;
+use autoport_ir::ir::catalogue::Value;
+use autoport_ir::le::{u16_at, u32_at};
 use autoport_ir::text;
 
 /// Sets the 32-bit key field `field` (by its name in the resource's own schema) of every model

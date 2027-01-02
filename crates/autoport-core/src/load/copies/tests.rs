@@ -4,9 +4,18 @@ use std::path::PathBuf;
 use autoport_testkit::unpack::zip as zip_of;
 
 use super::*;
+use autoport_ir::cache::copy::ADDON;
+use autoport_ir::cache::copy::MOD;
+use autoport_ir::cache::copy::STAMP;
+use autoport_ir::cache::shared::CATALOGUE;
+use autoport_ir::cache::shared::LOG;
+use autoport_ir::cache::shared::SERVE;
 use autoport_ir::files::{Files as _, Memory};
 use autoport_ir::game;
 use autoport_ir::hash;
+use autoport_ir::ir::copy::Files;
+use autoport_ir::ir::copy::{own_model, record_path};
+use autoport_ir::ir::shared::Serve;
 use autoport_ir::ir::vise::{self, Located};
 use autoport_ir::ir::{RowSet, TableRows};
 use autoport_ir::vise::{Staged, changeset::CarFile};
@@ -16,10 +25,8 @@ use autoport_read::read::copies::{
 use autoport_read::read::formats::{s21, vicerpf};
 use autoport_read::read::{rows, scan};
 use autoport_testkit::fixture::TestGame as _;
-use autoport_write::write::apply::Serve;
-use autoport_write::write::copies::{ADDON, Files, MOD, STAMP, own_model};
 use autoport_write::write::s21cars::handling_rows;
-use autoport_write::write::shared::{CATALOGUE, LOG, SERVE, by_path};
+use autoport_write::write::shared::by_path;
 use autoport_write::write::{bikepack, gameconfig, multivia};
 use std::sync::Arc;
 use vicerpf_cars::newcar;
@@ -46,6 +53,8 @@ fn own_files_are_the_models_and_the_texture_dictionary() {
     }
 }
 use autoport_ir::ir::Format;
+use autoport_ir::names::FORGE_MANIFEST;
+use autoport_ir::vise::CATALOGUE as PACKAGE_CATALOGUE;
 use autoport_read::read;
 use autoport_read::read::cars::CarOf;
 use autoport_testkit::fixture;
@@ -82,7 +91,7 @@ fn copies_give_the_catalogue_donors_and_handling() {
         .join(ADDON)
         .join("withrow_handlinginfo.zmt");
     host.put(&info, *b"h");
-    let manifest = dir.join("withrow").join(read::forge::MANIFEST);
+    let manifest = dir.join("withrow").join(FORGE_MANIFEST);
     host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
     let kept = [&with, &without, &own];
     let game_dir = fixture::game_with_exe(&host, "catalogue_inputs").unwrap();
@@ -141,7 +150,7 @@ fn a_bikepack_s_models_over_the_copy() {
             .any(|k| k.contains("other") || k.contains("nothing"))
     );
     assert_eq!(
-        files[&carcopy::record_path(CarFile {
+        files[&record_path(CarFile {
             car: "mybike",
             file: "vehicleinfo"
         })],
@@ -300,7 +309,7 @@ fn a_forge_add_on_s_handling_overrides() {
         "handlingOverrides": {"fMass": 1234.5}, "labelVersion": 1,
         "identity": {"name": "Forge Car", "manufacturer": ""},
         "localization": {key("vsdk_name_forgecar"): "Forge Car", key("vsdk_make_forgecar"): ""}});
-    host.put(&car.join(read::forge::MANIFEST), manifest.to_string());
+    host.put(&car.join(FORGE_MANIFEST), manifest.to_string());
     let mut c = Component::new(Format::ViseStream, car, "forgecar");
     // decoded when scanned
     let manifest = read::forge::Manifest::from(manifest);
@@ -514,7 +523,7 @@ fn the_shared_tables_cache_reads_back() {
     assert_eq!(cached_log(&host, &dir).unwrap(), ["one", "two"]);
     assert_eq!(out.catalogue, None);
     // the s21 cars' catalogue staged: its decoded copy is wanted too
-    host.put(&dir.join(write::package::CATALOGUE), *b"c");
+    host.put(&dir.join(PACKAGE_CATALOGUE), *b"c");
     assert!(matches!(cached(&host, &dir), Err(ReadError::Io(_))));
     host.put(&dir.join(CATALOGUE), *b"decoded");
     assert_eq!(
@@ -641,7 +650,7 @@ fn an_installer_s_list_is_made_over_the_copy() {
     let host = Memory::new();
     let dir = fixture::game(&host, "copies_liste").unwrap();
     let made = copy_of_mine(&host, &dir);
-    let record = carcopy::record_path(CarFile {
+    let record = record_path(CarFile {
         car: "mine",
         file: "vehicleinfo",
     });
@@ -691,7 +700,7 @@ fn an_installer_s_list_that_does_not_match_is_refused() {
     use vicerpf_cars::newcar::HANDLING;
     let host = Memory::new();
     let dir = fixture::game(&host, "copies_liste_refused").unwrap();
-    let record = carcopy::record_path(CarFile {
+    let record = record_path(CarFile {
         car: "mine",
         file: "vehicleinfo",
     });

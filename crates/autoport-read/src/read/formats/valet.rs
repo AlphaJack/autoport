@@ -12,7 +12,11 @@
 use vicerpf_core::hash::joaat;
 
 use autoport_ir::ir::glow::{Bar, Glow, Point};
-pub use autoport_ir::ir::valet::{Ask, Error, FILE, GLOW, Item, LIGHTS, Shares, Valet};
+use autoport_ir::ir::valet::Ask;
+use autoport_ir::ir::valet::Error;
+use autoport_ir::ir::valet::Item;
+use autoport_ir::ir::valet::Shares;
+use autoport_ir::ir::valet::Valet;
 use autoport_ir::ir::valet::{BAR, CAR, CODE, WHOLE};
 use autoport_ir::text::{CHex, c_hex};
 

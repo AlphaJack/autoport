@@ -4,7 +4,7 @@ use autoport_testkit::catalogue::synthetic;
 
 use super::*;
 use autoport_ir::files::Memory;
-use autoport_ir::ir::catalogue::{Set, Value};
+use autoport_ir::ir::catalogue::{Rows, Set, Value};
 use autoport_read::read;
 use autoport_read::read::formats::lncar::catalogue_sets;
 use vicerpf_core::hash::joaat;
@@ -93,7 +93,7 @@ fn the_models_go_over_the_copy() {
     assert_eq!(
         catalogue_sets(&car),
         [Set {
-            rows: catalogue::Rows::Model,
+            rows: Rows::Model,
             field: AUDIO_FIELD.into(),
             value: Value::Hash(joaat("zentorno")),
         }]

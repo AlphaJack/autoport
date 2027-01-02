@@ -16,7 +16,7 @@ use autoport_ir::ir::HandlingField;
 use autoport_ir::names::{BikePackKey, MetaTag};
 use autoport_ir::xml;
 
-pub use autoport_ir::names::BIKEPACK_MANIFEST as MANIFEST;
+use autoport_ir::names::BIKEPACK_MANIFEST as MANIFEST;
 use autoport_ir::text;
 
 #[derive(Debug, thiserror::Error)]

@@ -142,7 +142,7 @@ fn an_opensix_list_with_edits_is_a_car_fix() {
     let dir = Path::new("fix").join("scripts");
     let record = "00".repeat(20);
     host.put(
-        &dir.join(opensix::LIST),
+        &dir.join(LIST),
         format!("# pack one\nredirect 00000000000000AB 10 - {record} 03 -\n"),
     );
     let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
@@ -157,7 +157,7 @@ fn an_opensix_list_with_edits_is_a_car_fix() {
         skipped: Vec::new(),
         errors: Vec::new(),
     };
-    read_opensix(&host, &mut pack, &dir.join(opensix::LIST));
+    read_opensix(&host, &mut pack, &dir.join(LIST));
     let c = &pack.components[0];
     assert_eq!((c.format, c.label.as_str()), (Format::OpenSixFix, "one"));
     assert!(

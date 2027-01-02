@@ -44,7 +44,7 @@ pub(super) const U64: usize = size_of::<u64>();
 pub(super) const ALIGN: usize = 16;
 
 use autoport_ir::le;
-pub(super) use autoport_ir::le::{bytes_at, put, put16, put32, put64, u16_at, u32_at, u64_at};
+use autoport_ir::le::u32_at;
 
 /// The `u32` at `at` as a size or offset.
 pub(super) fn rdn(d: &[u8], at: usize) -> R<usize> {

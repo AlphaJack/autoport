@@ -30,9 +30,14 @@ mod fold;
 use autoport_ir::audio;
 use autoport_ir::log;
 use autoport_ir::text;
+use autoport_ir::vise::NEEDS;
+use autoport_ir::vise::OVERRIDES;
+use autoport_ir::vise::ranges::BUDGET;
+use autoport_ir::vise::ranges::DIR;
 use autoport_read::read;
 use autoport_runtime::sound;
 use autoport_write::write;
+use autoport_write::write::shared::Shared;
 use fold::Folded;
 
 #[derive(Debug)]
@@ -48,7 +53,7 @@ pub struct Session {
     pub catalogue: Option<write::catalogue::Stock>,
     /// The game's tables with every kept new car, and the vehicle model pool raised
     /// (`copies.rs`).
-    pub shared: crate::load::copies::Shared,
+    pub shared: Shared,
     /// Where rebuilt files live; game files several packs change are merged under it.
     cache: PathBuf,
     /// The game folder, when known.
@@ -60,7 +65,7 @@ pub struct Session {
 
 /// The package's path of the game's sound objects, which the game opens by path.
 fn sounds_rel() -> String {
-    format!("{}/{}", package::OVERRIDES, audio::FILE)
+    format!("{OVERRIDES}/{}", audio::FILE)
 }
 
 /// What [`Session::write_package`] stages, before the packages are written.
@@ -192,7 +197,7 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     let tables = game.map_or_else(tables::Merged::default, |t| {
         tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
-    let mut shared = game.map_or_else(crate::load::copies::Shared::default, |t| {
+    let mut shared = game.map_or_else(Shared::default, |t| {
         crate::load::copies::shared(host, &kept(&packs, &plan), t, cache)
     });
     if game.is_none() {
@@ -341,7 +346,7 @@ impl Session {
         cache: Cache<'_>,
     ) -> Vec<String> {
         use autoport_write::write::ranges;
-        let budget_mib = ranges::BUDGET >> text::MIB_SHIFT;
+        let budget_mib = BUDGET >> text::MIB_SHIFT;
         let mut log = Vec::new();
         // every package's, for vise-vfs's budget over them all, and each package's
         let mut entries = Vec::new();
@@ -361,7 +366,7 @@ impl Session {
                 continue;
             };
             let (id, label) = (&self.packs[at.pack].id, &self.component(at).label);
-            if ranges::size(&entries) + ranges::size(&got) > ranges::BUDGET {
+            if ranges::size(&entries) + ranges::size(&got) > BUDGET {
                 log.push(format!(
                     "{id} / {label}: past vise-vfs's {budget_mib} MiB of byte ranges; rebuilt as files"
                 ));
@@ -377,7 +382,7 @@ impl Session {
             served.push(at);
         }
         match ranges::entries(host, game, &self.shared.serve) {
-            Ok(got) if ranges::size(&entries) + ranges::size(&got) <= ranges::BUDGET => {
+            Ok(got) if ranges::size(&entries) + ranges::size(&got) <= BUDGET => {
                 by_pack.entry(None).or_default().extend(got);
             }
             Ok(_) => log.push(format!(
@@ -388,7 +393,7 @@ impl Session {
         let made: package::Made = (by_pack.iter())
             .flat_map(|(pack, e)| package::made_for(pack.as_deref(), ranges::files(e)))
             .collect();
-        let (changes, staged) = package::made(host, &made, &cache.join(ranges::DIR));
+        let (changes, staged) = package::made(host, &made, &cache.join(DIR));
         match host.apply(&changes) {
             Ok(_) => {
                 self.loaded.extend(served);
@@ -396,7 +401,7 @@ impl Session {
                 log.extend(lines);
             }
             // the components are rebuilt as files instead
-            Err(e) => log.push(format!("{}: {e}", cache.join(ranges::DIR).display())),
+            Err(e) => log.push(format!("{}: {e}", cache.join(DIR).display())),
         }
         log
     }
@@ -425,12 +430,7 @@ impl Session {
         };
         let mut files = package::stage(&cars);
         let sidecars = package::needs(&cars, &files);
-        stage_made(
-            host,
-            &sidecars,
-            &self.cache.join(package::NEEDS),
-            &mut files,
-        )?;
+        stage_made(host, &sidecars, &self.cache.join(NEEDS), &mut files)?;
         log.extend(write::overlay::merge(
             host,
             &cars,

@@ -10,6 +10,7 @@
 
 use std::path::Path;
 
+use autoport_ir::cache::s21::STAMP;
 use autoport_ir::cache::{Cache, Kept};
 use autoport_ir::error::FileError;
 use autoport_ir::files;
@@ -20,7 +21,7 @@ use autoport_read::model::{Component, CopySource, Pack, Support};
 use autoport_read::read::s21cars::{self as read, Folders};
 use autoport_write::write::carcopy::{self, Edit, Game};
 use autoport_write::write::rebuild;
-use autoport_write::write::s21cars::{self as write, Opened, STAMP};
+use autoport_write::write::s21cars::{self as write, Opened};
 use autoport_write::write::shared;
 use autoport_write::write::valet;
 use autoport_write::write::valet_lamps::Request;

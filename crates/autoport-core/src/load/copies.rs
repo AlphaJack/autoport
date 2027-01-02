@@ -11,6 +11,8 @@
 use std::path::Path;
 
 use crate::{load::independent, load::s21cars};
+use autoport_ir::cache::copy::PIECE;
+use autoport_ir::cache::copy::RECORDS;
 use autoport_ir::cache::{Cache, Kept};
 use autoport_ir::error::FileError;
 use autoport_ir::files::Host;
@@ -22,13 +24,13 @@ use autoport_read::read::copies::{self as read, NewCars};
 use autoport_read::read::from_game::fresh;
 use autoport_write::write::carcopy::{self, Game};
 use autoport_write::write::catalogue;
-use autoport_write::write::copies::{self as write, Built, PIECE, RECORDS};
+use autoport_write::write::copies::{self as write, Built};
 use autoport_write::write::czft;
 use autoport_write::write::lncar;
 use autoport_write::write::oasis;
 use autoport_write::write::shared::{self, Room};
 
-pub use autoport_write::write::shared::Shared;
+use autoport_write::write::shared::Shared;
 
 mod sources;
 use autoport_ir::files;
@@ -158,7 +160,7 @@ fn find_donor(host: &dyn Host, g: &mut Game, c: &Component, copy: &mut CarCopy) 
         return Ok(());
     }
     let donor = match c.format {
-        Format::OasisAddon => oasis::donor(g, &c.path.join(oasis::RESOURCES), &copy.name),
+        Format::OasisAddon => oasis::donor(g, &oasis::resources(&c.path), &copy.name),
         Format::ViseStream => {
             let sheet = read::set_sheet(host, &c.path, &copy.name).ok_or(Error::NoDonor)?;
             oasis::nearest(g, &sheet)

@@ -12,7 +12,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::model::{Component, Pack, Support};
-use crate::read::formats::car_json::{self, Pair, PatchBytes, Piece};
+use crate::read::formats::car_json::{self, PatchBytes};
 use crate::read::formats::{ctex as read_ctex, dfx2, opensix, patches_txt, vrv1};
 use crate::read::scan::{self, Below as _};
 use autoport_ir::cache::from_game::{LEFT_OUT, NAMES, STAMP};
@@ -21,13 +21,21 @@ use autoport_ir::files;
 use autoport_ir::files::{Files, file_stamps};
 use autoport_ir::game::{find_game_file, stock};
 use autoport_ir::ir::car_recipe::Inputs;
+use autoport_ir::ir::car_recipe::Pair;
+use autoport_ir::ir::car_recipe::Piece;
+use autoport_ir::ir::car_recipe::Recipe as CarJsonRecipe;
 use autoport_ir::ir::ctex;
 use autoport_ir::ir::dfx2::FileEdits;
+use autoport_ir::ir::opensix::Appended;
+use autoport_ir::ir::opensix::Lite;
+use autoport_ir::ir::opensix::Section;
+use autoport_ir::ir::vrv1::Block;
+use autoport_ir::ir::vrv1::Op;
+use autoport_ir::ir::vrv1::Recipe as Vrv1Recipe;
 use autoport_ir::ir::{Format, Range};
 use autoport_ir::span::Span;
 use autoport_ir::text;
-#[doc(hidden)]
-pub use autoport_ir::text::last_part;
+use autoport_ir::text::last_part;
 
 #[derive(Debug)]
 pub enum Error {
@@ -125,6 +133,16 @@ pub fn stamp(fs: &dyn Files, paths: &[PathBuf]) -> String {
     file_stamps(fs, paths)
 }
 
+/// The files of a recipe that are patch lists (`patches.txt`), by their last part.
+#[must_use]
+#[doc(hidden)]
+pub fn patch_lists(files: &[String]) -> Vec<&String> {
+    files
+        .iter()
+        .filter(|f| last_part(f) == patches_txt::LIST)
+        .collect()
+}
+
 /// Whether the output in `out` was built from `inputs` (its stamp).
 #[doc(hidden)]
 pub fn fresh(fs: &dyn Files, out: &Path, inputs: &str) -> bool {
@@ -216,7 +234,7 @@ pub fn recipe_ids(fs: &dyn Files, packs: &[Pack]) -> BTreeSet<String> {
 #[doc(hidden)]
 pub fn recipe_inputs(
     archives: Archives<'_>,
-    (c, r): (&Component, &car_json::Recipe),
+    (c, r): (&Component, &CarJsonRecipe),
     pair: Pair,
 ) -> R<String> {
     let mut stamped = vec![c.path.clone()];
@@ -233,7 +251,7 @@ pub fn recipe_inputs(
 #[doc(hidden)]
 #[derive(Debug)]
 pub struct Built<'a> {
-    pub recipe: &'a car_json::Recipe,
+    pub recipe: &'a CarJsonRecipe,
     pub path: &'a Path,
     pub out: &'a Path,
 }
@@ -323,7 +341,7 @@ pub fn recipe_archive(fs: &dyn Files, c: &Component) -> R<String> {
 /// # Errors
 /// The recipe does not read.
 #[doc(hidden)]
-pub fn recipe_body(fs: &dyn Files, c: &Component) -> R<(vrv1::Recipe, vrv1::Body)> {
+pub fn recipe_body(fs: &dyn Files, c: &Component) -> R<(Vrv1Recipe, vrv1::Body)> {
     vrv1::open(fs, &c.path).map_err(Error::Recipe)
 }
 
@@ -336,7 +354,7 @@ pub fn recipe_body(fs: &dyn Files, c: &Component) -> R<(vrv1::Recipe, vrv1::Body
 pub fn recipe_stock(
     fs: &dyn Files,
     (archive, stock): (&str, &Path),
-    table: &vrv1::Recipe,
+    table: &Vrv1Recipe,
 ) -> R<Vec<u8>> {
     if let Err(source) = fs.meta(stock) {
         return Err(Error::Archive {
@@ -364,7 +382,7 @@ pub fn recipe_stock(
 /// # Errors
 /// The body is damaged.
 #[doc(hidden)]
-pub fn recipe_ops(body: &mut vrv1::Body, b: &vrv1::Block) -> R<Vec<vrv1::Op>> {
+pub fn recipe_ops(body: &mut vrv1::Body, b: &Block) -> R<Vec<Op>> {
     body.block(b).map_err(Error::Recipe)
 }
 
@@ -520,7 +538,7 @@ pub type Bases = BTreeMap<(PathBuf, String), Base>;
 
 /// What a section changes: its redirects' archives and records, and how many entries it adds. A
 /// fix's section and the pack's it fixes change the same, at other places of the data.
-fn changes(s: &opensix::Section) -> (BTreeSet<(u64, u32)>, usize) {
+fn changes(s: &Section) -> (BTreeSet<(u64, u32)>, usize) {
     let redirects = s
         .redirects
         .iter()
@@ -577,7 +595,7 @@ pub fn inputs(
     fs: &dyn Files,
     c: &Component,
     bases: &Bases,
-) -> R<(opensix::Lite, Vec<opensix::Appended>, Vec<FileEdits>)> {
+) -> R<(Lite, Vec<Appended>, Vec<FileEdits>)> {
     if c.format != Format::OpenSixFix {
         let mut lite = opensix::read(fs, &c.path, &c.outer).map_err(Error::OpenSix)?;
         let files = std::mem::take(&mut lite.files);

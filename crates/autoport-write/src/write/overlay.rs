@@ -12,12 +12,12 @@ use std::fmt::Write as _;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
-use crate::write::package::OVERRIDES;
 use autoport_ir::error::FileError;
 use autoport_ir::files;
 use autoport_ir::files::{Files, Host};
 use autoport_ir::ir::{Asset, Car};
 use autoport_ir::text::HEX;
+use autoport_ir::vise::OVERRIDES;
 use autoport_ir::vise::Staged;
 
 /// The cache folder merged files are written to.

@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 
 use vicerpf_core::hash::joaat;
 
-use crate::write::package::OVERRIDES;
 use autoport_ir::audio::{
     self, ENGINE, FILE, Index, KEY_LIST, Key, KeyList, Keys, Name, PLACE, Settings, ix,
 };
@@ -25,6 +24,7 @@ use autoport_ir::files;
 use autoport_ir::files::Host;
 use autoport_ir::hash::name_hash;
 use autoport_ir::ir::audio::{Edit, NameUse, Object, Sounds};
+use autoport_ir::vise::OVERRIDES;
 
 /// The file's name in the log.
 const SHOWN: &str = "game_common.dat581.rel";

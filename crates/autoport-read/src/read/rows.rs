@@ -9,13 +9,15 @@ use std::collections::BTreeMap;
 
 use bytes::Bytes;
 
-use crate::read::formats::s21::{self, DIFF_MAGIC};
+use crate::read::formats::s21;
+use autoport_ir::ir::s21::DIFF_MAGIC;
 use autoport_ir::vise::changeset::{CarFile, rename_paths};
 use vicerpf_cars::patch::SUFFIX;
 use vicerpf_cars::write::read_loose;
 use vicerpf_cars::{newcar, texttable};
 
 use autoport_ir::ir::parts::Merge;
+use autoport_ir::ir::s21car::Car as S21Car;
 use autoport_ir::ir::{Base, Car, RowSet, Rows, TableId, TableRows};
 use autoport_ir::names::{LANG, LIKE, STREAM, text_table};
 
@@ -30,7 +32,7 @@ use autoport_ir::names::{LANG, LIKE, STREAM, text_table};
 /// A file does not read.
 pub fn s21<E>(
     car: &mut Car,
-    s: &s21::Car,
+    s: &S21Car,
     mut read: impl FnMut(&str) -> Result<Vec<u8>, E>,
 ) -> Result<Vec<String>, E> {
     let name = s.name.to_ascii_lowercase();

@@ -33,6 +33,10 @@ use crate::read::formats::{
 };
 use autoport_ir::files::{Files, files_under};
 use autoport_ir::ir::Format;
+use autoport_ir::ir::lncar::FILE as LNCAR_FILE;
+use autoport_ir::ir::opensix::LIST;
+use autoport_ir::ir::s21car::Car;
+use autoport_ir::ir::s21car::MODEL_TYPE;
 use autoport_ir::names::BikePackKey;
 use autoport_ir::text;
 use deltas::{read_before_after, read_dat, read_patches, read_xor_delta};
@@ -220,7 +224,7 @@ pub fn scan_with(
             (patches_txt::LIST, _) if recipe_lists.contains(f) => {}
             (patches_txt::LIST, _) => read_patches(fs, &mut pack, f),
             (car_json::FILE, _) if is_car_recipe(f) => read_car_recipe(fs, &mut pack, f),
-            (opensix::LIST, _) => read_opensix(fs, &mut pack, f),
+            (LIST, _) => read_opensix(fs, &mut pack, f),
             (opensix::LINES, _) if opensix::is_lines(fs, f) => read_opensix(fs, &mut pack, f),
             (_, "dat") if sniff_magic(fs, f, b"MVP1") => read_build_recipe(fs, &mut pack, f),
             (_, "dat") => read_dat(fs, &mut pack, f, script_model.as_deref(), &scripts, memo),
@@ -229,7 +233,7 @@ pub fn scan_with(
             (vicehook::MANIFEST, _) => vicehook::read_package(fs, &mut pack, f),
             ("modifs.zip", _) => read_vicerpf_installer(fs, &mut pack, f, &scripts),
             ("car.txt", _) => read_czft_car_txt(fs, &mut pack, f),
-            (lncar::FILE, _) => lncar::read_lncar(fs, &mut pack, f, switches.as_ref()),
+            (LNCAR_FILE, _) => lncar::read_lncar(fs, &mut pack, f, switches.as_ref()),
             ("workshop.json", _) => generators::read_oasis(fs, &mut pack, f),
             (generators::FORGE_INSTALLED, _) => generators::read_forge_installed(fs, &mut pack, f),
             (_, "vmpatch") => generators::read_vmpatch(fs, &mut pack, f),
@@ -385,7 +389,7 @@ fn switched_off(fs: &dyn Files, dir: &Path) -> bool {
 fn s21_component(
     format: Format,
     at: &Path,
-    car: &s21::Car,
+    car: &Car,
     file_names: impl Iterator<Item = String>,
 ) -> Component {
     let mut c = Component::new(format, at.to_path_buf(), car.name.clone());
@@ -403,7 +407,7 @@ fn s21_component(
     let models = car
         .grafts
         .iter()
-        .filter(|g| g.ty == Some(s21::MODEL_TYPE))
+        .filter(|g| g.ty == Some(MODEL_TYPE))
         .count();
     c.notes.push(format!(
         "{} grafts ({models} models), donor entries cloned from the stock game",

@@ -1,5 +1,7 @@
 use super::*;
 use autoport_ir::files::Memory;
+use autoport_ir::ir::opensix::HEADER_LEN;
+use autoport_ir::ir::opensix::LIST;
 use autoport_read::read::formats::opensix;
 
 /// An `OpenSix` Lite pack whose `.o6tail` parts lie loose in the cars folder, beside the pack, reads
@@ -11,10 +13,10 @@ fn opensix_data_loose_in_the_cars_folder_is_found() {
     let list = cars.join("pack").join("mods");
     let record = "00".repeat(20);
     host.put(
-        &list.join(opensix::LIST),
+        &list.join(LIST),
         format!("# pack one\nredirect 00000000000000AB 10 - {record} 03 -\n"),
     );
-    let mut meta = vec![0u8; 0x68 + opensix::HEADER_LEN];
+    let mut meta = vec![0u8; 0x68 + HEADER_LEN];
     meta[..8].copy_from_slice(b"O6LITE1\0");
     meta[8..16].copy_from_slice(&0x5000u64.to_le_bytes());
     meta[24..32].copy_from_slice(&0x4000u64.to_le_bytes());

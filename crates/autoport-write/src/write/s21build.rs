@@ -15,8 +15,9 @@ pub mod register;
 
 use autoport_ir::hash::fnv;
 use autoport_ir::ir::s21::Diff;
+use autoport_ir::le::put;
+use bytes::us;
 pub use bytes::{Error, R};
-use bytes::{put, us};
 
 /// The stock entry `stock` with `diff`'s changes (s21build `main.rs` `diff_apply`).
 ///

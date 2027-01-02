@@ -10,11 +10,12 @@
 //! Mercedes A45 S) is found the same way ([`nearest`]), a few changed bytes allowed.
 
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::write::carcopy::{self, Game};
 use autoport_ir::error::{self, FileError};
 use autoport_ir::le::{u16_at, u32_at};
+use autoport_ir::names::OASIS_RESOURCES;
 
 /// The loose file's head (`RSC8`, version, flags, size words).
 const HEAD: usize = 16;
@@ -98,7 +99,11 @@ pub fn cleared(file: &[u8]) -> Option<Vec<u8>> {
     Some(body)
 }
 
-pub use autoport_ir::names::OASIS_RESOURCES as RESOURCES;
+/// The folder of a `.viCAR`'s models and data files in its package folder `pack`.
+#[must_use]
+pub fn resources(pack: &Path) -> PathBuf {
+    pack.join(OASIS_RESOURCES)
+}
 
 /// The stock car whose `vehicleinfostr` is the car's in `resources` (`<id>_vehicleinfostr.zmt`)
 /// with the owner slot cleared.
