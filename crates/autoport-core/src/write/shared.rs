@@ -25,7 +25,7 @@ use crate::ir::glow::Glow;
 use crate::ir::parts::Merge;
 use crate::ir::s21::{Append, Fragment};
 use crate::ir::vise::{self, Located};
-use crate::ir::vise_package;
+use crate::ir::vise_package::{self, StockEntry};
 use crate::ir::{Car, RowSet, TableId, TableRows};
 use crate::names::{PartKind, STREAM};
 use crate::vise::Staged;
@@ -478,22 +478,7 @@ pub fn tables(
             .collect();
         i.changed
     };
-    if let Some(json) = vise_package::entries_manifest(&entries) {
-        log.push(format!(
-            "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
-            vise_package::ENTRIES_DIR,
-            vise_package::ENTRIES_MANIFEST,
-            entries.len()
-        ));
-        files.insert(
-            format!(
-                "{}/{}",
-                vise_package::ENTRIES_DIR,
-                vise_package::ENTRIES_MANIFEST
-            ),
-            json,
-        );
-    }
+    files.extend(entries_file(&entries, log));
     let Room { added, roofs } = room;
     if added > 0 || roofs {
         let (path, a, e, mut raised, from) = pool(game, added)?;
@@ -518,11 +503,31 @@ pub fn tables(
         );
         changed.push((a, e, raised));
     }
-    let changes = Changes {
-        all: changed,
-        by_vise,
-    };
-    Ok((files, changes))
+    Ok((
+        files,
+        Changes {
+            all: changed,
+            by_vise,
+        },
+    ))
+}
+
+/// The VISE packages' stock `entries` as the package's `entries/entries.json`, by its path in it;
+/// none when there are none.
+fn entries_file(entries: &[StockEntry], log: &mut Vec<String>) -> Option<(String, Vec<u8>)> {
+    let json = vise_package::entries_manifest(entries)?;
+    log.push(format!(
+        "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
+        vise_package::ENTRIES_DIR,
+        vise_package::ENTRIES_MANIFEST,
+        entries.len()
+    ));
+    let at = format!(
+        "{}/{}",
+        vise_package::ENTRIES_DIR,
+        vise_package::ENTRIES_MANIFEST
+    );
+    Some((at, json))
 }
 
 /// The handling rows of a pack's copy of the game's handling list, as an `S21PSIN1` fragment.

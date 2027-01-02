@@ -11,12 +11,12 @@ use std::collections::BTreeSet;
 
 use vicerpf_core::hash::joaat;
 
+use crate::ir::s21::Fragment;
 use crate::ir::vise::PackageClone;
 use crate::ir::vise_package::{self, Package, Settled, StockDiff, StockEntry};
 use crate::ir::{Base, Car, RowSet, TableId};
 use crate::write::carcopy::{Game, Keyed};
-use crate::write::s21build;
-use crate::write::s21cars::fragment_names;
+use crate::write::s21build::{self, register};
 
 /// What of the VISE packages goes to vise-vfs as Autoport's package's rows, past the cars.
 #[derive(Debug, Default)]
@@ -39,12 +39,13 @@ pub struct Nested {
     pub models: Models,
 }
 
-/// The models the VISE packages add: the names (joaat) of their content list's cars, of their
-/// register clones and of their register fragments' records, and how many records of a fragment
-/// whose names do not read (the game's register does not).
+/// The models the VISE packages add.
 #[derive(Debug, Default)]
 pub struct Models {
+    /// The names (joaat) of their content list's cars, register clones and register fragments'
+    /// records.
     pub names: BTreeSet<u32>,
+    /// The records of fragments whose names do not read (the game's register does not).
     pub unnamed: usize,
 }
 
@@ -105,9 +106,9 @@ fn models(game: &mut Game, cars: &[Car], clones: &[(String, PackageClone)]) -> M
         let Base::Given(RowSet::Register(fragment)) = &car.catalogue.base else {
             continue;
         };
-        match fragment_names(game, fragment) {
-            Ok(names) => out.names.extend(names),
-            Err(_) => out.unnamed += fragment.records.len(),
+        match record_names(game, fragment) {
+            Some(names) => out.names.extend(names),
+            None => out.unnamed += fragment.records.len(),
         }
     }
     for (_, c) in clones {
@@ -116,6 +117,20 @@ fn models(game: &mut Game, cars: &[Car], clones: &[(String, PackageClone)]) -> M
         }
     }
     out
+}
+
+/// The names of the records `fragment` adds, by the schemas of the game's register; `None` when
+/// the register or the fragment does not read.
+fn record_names(game: &mut Game, fragment: &Fragment) -> Option<Vec<u32>> {
+    let at = Keyed {
+        file: super::PACKS,
+        archive: super::SHEETS,
+        key: super::REGISTER,
+    };
+    let (archive, entry) = game.keyed(at, None).ok()?;
+    let stock = game.archives().read_entry(archive, &entry).ok()?;
+    let schemas = register::schemas(&stock).ok()?;
+    register::record_names(&schemas, fragment).ok()
 }
 
 /// Why vise-vfs skips diff `d`, when it does: the game has no such entry, it is of another type
