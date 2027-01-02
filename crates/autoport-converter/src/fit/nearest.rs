@@ -84,8 +84,10 @@ impl Grid {
                 }
             });
             // Every point outside the rings seen lies at least `ring` whole cells away.
-            #[expect(clippy::cast_precision_loss, reason = "a ring count is small")]
-            let past = (ring as f32 * self.edge).powi(2);
+            let Ok(whole) = i16::try_from(ring) else {
+                continue;
+            };
+            let past = (f32::from(whole) * self.edge).powi(2);
             if best.is_some_and(|(b, _)| b <= past) {
                 break;
             }
