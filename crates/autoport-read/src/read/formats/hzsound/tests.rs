@@ -34,7 +34,7 @@ fn reads_what_the_car_adds_to_each_file() {
     assert_eq!(s.objects.names[0].hash, joaat("g87v_sounds"));
     assert_eq!(s.objects.named, [4]);
     assert_eq!(s.records.stock, Stock::of(RECORDS));
-    assert!(s.records.long.is_empty());
+    assert_eq!(s.records.long.len(), 0);
     assert_eq!(s.records.places, [vec![], vec![12], vec![]]);
     assert_eq!(s.bank.stock, Stock::of(BANK));
     assert_eq!(
