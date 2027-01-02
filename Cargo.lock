@@ -78,7 +78,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "autoport-cli"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "autoport-converter",
  "autoport-core",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-conventions"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -99,7 +99,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-converter"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "autoport-core",
  "bytes",
@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-core"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "base64",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-io"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "autoport-core",
  "bytes",
@@ -149,7 +149,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-pengvin"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "autoport-core",
  "autoport-vise",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "autoport-vise"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "autoport-core",
  "autoport-io",
@@ -184,7 +184,7 @@ checksum = "8d521509f38a9ab0fce76656a0416161ee5d42c1eab6672b958391e2ac7a0e31"
 
 [[package]]
 name = "bench-support"
-version = "0.0.2"
+version = "0.0.3"
 
 [[package]]
 name = "bit_field"
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "vise-plugin"
-version = "0.0.2"
+version = "0.0.3"
 
 [[package]]
 name = "wasm-bindgen"

@@ -1,5 +1,5 @@
 name = "Autoport"
-version = "0.0.2"
+version = "0.0.3"
 author = "AlphaJack"
 description = "The universal car mod loader."
 abi = "1.6"
