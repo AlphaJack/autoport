@@ -3,7 +3,7 @@
 [info +0.00s] valet / bcps: s21 car: 3 files
 [info +0.00s] bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
 [info +0.00s] bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
-[info +0.00s] bcps: valet.ini [part1] my_hood: left out; a mod shop item Valet adds as [item]'s
+[info +0.00s] bcps: valet.ini [part1] my_hood: a copy of ae64ac90 through VISE's mod shop items
 [info +0.00s] bcps: valet.ini [part2] my_wing: left out; it needs id, part and copy
 [info +0.00s] bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
 [info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
@@ -21,14 +21,14 @@
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: dials, vehicleinfo
 [info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 13 files in 1 packages; unchanged false, disabled false, linked 13, copied 0
+[info +0.00s] package: 14 files in 1 packages; unchanged false, disabled false, linked 14, copied 0
 [info +0.00s] game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of valet
 [info +0.00s] valet [s21carloader] bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
@@ -40,9 +40,22 @@ packages/autoport/.autoport-stamp
     stream/valet_e37a0e94/addon/bcps_hi.zft.like	19	0
     stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	28	0
     stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
+    modshop/bcps.modshop.json	120	0
     overrides/platform/data/gameconfig.zmt	44	0
     stream/_shared/gameconfig.zmt	44	0
     overrides/audio/config/game_common.dat581.rel	180	0
+packages/autoport/modshop/bcps.modshop.json 120 e8ac2f47c1f786d4348199de7baa2aa5feccf911b277d3e7412f11fe77b5c9e6
+    {
+      "id": "autoport.bcps",
+      "items": [
+        {
+          "copy": "0xae64ac90",
+          "item": "0x41e75bf4",
+          "kit": "0x1a2b3c4d"
+        }
+      ],
+      "schema": "vise.modshop.v1"
+    }
 packages/autoport/overrides/audio/config/game_common.dat581.rel 180 a97a7712eefeb6fa944e0448d4eb7d5d9923b764cb8ce5505e335c66741f851e
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
@@ -93,9 +106,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda05262169b2539fc3988d
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
-      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
@@ -122,7 +135,7 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 [info +0.00s] valet / bcps: s21 car built earlier (3 files)
 [info +0.00s] bcps: valet.ini [roof]: room for 64 convertible roofs in data/gameconfig
 [info +0.00s] bcps: valet.ini [item] my_item (95c2678b): left out; it needs code, kit and copy
-[info +0.00s] bcps: valet.ini [part1] my_hood: left out; a mod shop item Valet adds as [item]'s
+[info +0.00s] bcps: valet.ini [part1] my_hood: a copy of ae64ac90 through VISE's mod shop items
 [info +0.00s] bcps: valet.ini [part2] my_wing: left out; it needs id, part and copy
 [info +0.00s] bcps: valet.ini [spoiler]: left out; a spoiler turned with the speed (spoiler.h) needs Valet's own code in the game
 [info +0.00s] shared tables: vehicles, data.rpf/0xeefb18218a97912c, register merged by vise-vfs from tables/tables.json
@@ -141,14 +154,14 @@ packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda
 [info +0.00s]       adds: bcps
 [info +0.00s]       shared lists: dials, vehicleinfo
 [info +0.00s]       3 grafts (0 models), donor entries cloned from the stock game
-[info +0.00s] package: 13 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] package: 14 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
 [info +0.00s] game_common.dat581.rel: the game's with the sound objects of 0 pack(s) and 1 add-on engine sound(s), staged whole
 [info +0.00s] bcps: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
 [info +0.00s] add-on bcps shown None of valet
 [info +0.00s] valet [s21carloader] bcps: engine sound of fast (valet.ini [sound] like), from audio/config/game_common.dat581.rel
 ## package
 packages/autoport/.autoport-stamp
-    {"description":"13 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    {"description":"14 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
     scripts/main.luau	5a13adfeae5766d4ea50d3a36363d6a0483954c1f306aed0df8c467f08ae0bfd
     tables/diffs/0-eefb18218a97912c.s21diff	42	0
     tables/register.s21reg	56	0
@@ -160,9 +173,22 @@ packages/autoport/.autoport-stamp
     stream/valet_e37a0e94/addon/bcps_hi.zft.like	19	0
     stream/valet_e37a0e94/addon/bcps_vehicleinfo.zmt	28	0
     stream/valet_e37a0e94/addon/bcps_hi.zft.needs	17	0
+    modshop/bcps.modshop.json	120	0
     overrides/platform/data/gameconfig.zmt	44	0
     stream/_shared/gameconfig.zmt	44	0
     overrides/audio/config/game_common.dat581.rel	180	0
+packages/autoport/modshop/bcps.modshop.json 120 e8ac2f47c1f786d4348199de7baa2aa5feccf911b277d3e7412f11fe77b5c9e6
+    {
+      "id": "autoport.bcps",
+      "items": [
+        {
+          "copy": "0xae64ac90",
+          "item": "0x41e75bf4",
+          "kit": "0x1a2b3c4d"
+        }
+      ],
+      "schema": "vise.modshop.v1"
+    }
 packages/autoport/overrides/audio/config/game_common.dat581.rel 180 a97a7712eefeb6fa944e0448d4eb7d5d9923b764cb8ce5505e335c66741f851e
 packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
 packages/autoport/ranges/32ac70c033de8e92.bin 17 32ac70c033de8e92c2d458323a62895e18e580751b9e4d06f03598a59b6674b5
@@ -213,9 +239,9 @@ packages/autoport/tables/tables.json 268 2f73a058e88f929a20541cfdb5526a0e1af9cc9
         "bcps"
       ]
     }
-packages/autoport/vise.mod.json 193 708d53027c19704d27f539722dbacafb593d351d2dda05262169b2539fc3988d
+packages/autoport/vise.mod.json 193 cebe67071ae36b070545d45b1c0da46b093400eb95fac7456bf3bef7be89eed7
     {
-      "description": "13 files from the car packs Autoport loads; rebuilt when they change",
+      "description": "14 files from the car packs Autoport loads; rebuilt when they change",
       "entry": "scripts/main.luau",
       "id": "autoport",
       "name": "Autoport",
