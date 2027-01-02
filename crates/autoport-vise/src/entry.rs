@@ -86,16 +86,9 @@ pub unsafe extern "C" fn plugin_init(host: *const HostApiV1, info: *mut PluginIn
         let Some(checked) = (unsafe { Host::from_ptr(host) }) else {
             return ERR_ABI_MISMATCH;
         };
-        if let Some(line) = system::refused(host) {
-            checked.log(LogLevel::Error, &line);
-            return OK;
-        }
         let done = take().unwrap_or_else(system::late);
         for (level, line) in &done.lines {
             checked.log(*level, line);
-        }
-        for line in system::notes() {
-            checked.log(LogLevel::Info, &line);
         }
         OK
     }))
