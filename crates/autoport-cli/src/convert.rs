@@ -6,11 +6,10 @@ use std::time::Instant;
 use autoport_converter::fit::body::Fitting;
 use autoport_converter::fit::{lods, place as fit};
 use autoport_converter::read::archive;
-use autoport_converter::write::s21::car::{Entry, Game, check_name, make, model_entry};
+use autoport_converter::write::s21::car::{Entry, Game, check_name, model_entry};
 use autoport_converter::write::s21::donors::{Donor, donor, donors};
 use autoport_converter::write::s21::model::Model;
 use autoport_converter::write::s21::package::package;
-use autoport_converter::write::s21::switch::switch;
 use autoport_converter::write::s21::{Refused, SUFFIXES};
 use autoport_converter::{Error as Refusal, convert};
 use autoport_core::files::Files as _;
@@ -58,8 +57,7 @@ pub(super) struct ConvertArgs {
     /// the donor's.
     #[arg(long)]
     name: Option<String>,
-    /// The folder written: a VISE package, whose id is the folder's name (a folder holding
-    /// `mods/` for `s21-addon`).
+    /// The folder written: a VISE package, whose id is the folder's name.
     #[arg(long)]
     output_folder: PathBuf,
     /// How the body is placed over the donor.
@@ -74,9 +72,6 @@ enum Kind {
     /// A new car next to the donor: `vise.mod.json`, `stream/<name>*.zft`, `tables/` and
     /// `entries/`, which VISE 1.3.0 loads alone.
     Addon,
-    /// The add-on as an s21carloader car: `mods/<name>/` and `mods/<name>.dll`.
-    #[value(name = "s21-addon")]
-    S21Addon,
 }
 
 /// The donors, each with its class, doors and size.
@@ -316,7 +311,7 @@ fn ir_car(
                 stock: ModelName::new(d.name),
             },
         ),
-        Kind::Addon | Kind::S21Addon => (
+        Kind::Addon => (
             name.map_or(d.name, String::as_str),
             ir::Kind::AddOn {
                 donor: Some(ModelName::new(d.name)),
@@ -376,8 +371,8 @@ fn matched(model: &str, body: Option<Body>, d: &Donor) -> Result<(), Failure> {
     }
 }
 
-/// What of `car` the output of `kind` leaves out, for the log. An add-on's model values go in the
-/// register written for it (`make`), the rest as `ir::s21::parts` says.
+/// What of `car` the output of `kind` leaves out, for the log. An add-on's model values go in its
+/// register clone (`package`), the rest as `ir::s21::parts` says.
 fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
     match kind {
         Kind::Addon => {
@@ -393,13 +388,6 @@ fn unwritten(kind: Kind, car: &Car) -> Vec<String> {
                 ));
             }
             left
-        }
-        Kind::S21Addon => {
-            let mut rest = car.clone();
-            rest.catalogue
-                .fields
-                .retain(|s| s.rows != catalogue::Rows::Model);
-            ir::s21::parts(&rest).left
         }
         Kind::Replacement => {
             let unplaced = ir::vise::unplaced(car);
@@ -528,7 +516,7 @@ fn write_new(dir: &Path, files: &BTreeMap<PathBuf, Vec<u8>>) -> Result<(), Failu
 fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
     let d = donor(&args.donor).ok_or_else(|| Failure::NoDonor(args.donor.clone()))?;
     let name = args.name.as_ref().or(args.model.as_ref());
-    let addon = matches!(args.kind, Kind::Addon | Kind::S21Addon);
+    let addon = args.kind == Kind::Addon;
     if addon && name.is_none() {
         return Err(Failure::NeedsName);
     }
@@ -540,16 +528,13 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
     {
         return Err(Failure::Car(Refused::Name(why)));
     }
-    let id = match args.kind {
-        Kind::Replacement | Kind::Addon => Some(package_id(&args.output_folder)?),
-        Kind::S21Addon => None,
-    };
+    let id = package_id(&args.output_folder)?;
     let i = inputs(args)?;
     let told = v_meta::body(&i.car, &i.metas).map_err(Failure::Meta)?;
     matched(&i.car, told, &d)?;
     let (mut car, mut left) = ir_car(args, &d, name, &i)?;
     // a VISE package sets the values in a clone of the donor's handling row when it can
-    let cloned = args.kind == Kind::Addon && handling_set(&car.handling.fields).is_some();
+    let cloned = addon && handling_set(&car.handling.fields).is_some();
     if addon && !car.handling.fields.is_empty() && !cloned {
         own_handling(args, &mut car)?;
     }
@@ -573,7 +558,7 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
         donor: d.body,
         source: told,
     };
-    let stock = if args.kind == Kind::Addon {
+    let stock = if addon {
         Some(
             catalogue::Stock::from_game(&autoport_io::Disk, &args.game_folder)
                 .map_err(|e| Failure::Register(args.game_folder.clone(), e))?,
@@ -588,16 +573,14 @@ fn made(args: &ConvertArgs) -> Result<BTreeMap<PathBuf, Vec<u8>>, Failure> {
         std::slice::from_ref(&car),
         stock.as_ref(),
     )?;
-    if let Some(id) = id {
-        let what = match args.kind {
-            Kind::Addon => format!("{} (new car over {})", car.id, d.name),
-            _ => format!("{} (replaced)", d.name),
-        };
-        let manifest = format!(
-            "{{\"schema\": \"vise.mod.v1\", \"id\": \"{id}\", \"name\": \"{what}\", \"version\": \"1.0.0\"}}\n"
-        );
-        files.insert(PathBuf::from(MANIFEST), manifest.into_bytes());
-    }
+    let what = match args.kind {
+        Kind::Addon => format!("{} (new car over {})", car.id, d.name),
+        Kind::Replacement => format!("{} (replaced)", d.name),
+    };
+    let manifest = format!(
+        "{{\"schema\": \"vise.mod.v1\", \"id\": \"{id}\", \"name\": \"{what}\", \"version\": \"1.0.0\"}}\n"
+    );
+    files.insert(PathBuf::from(MANIFEST), manifest.into_bytes());
     Ok(files)
 }
 
@@ -655,7 +638,7 @@ fn is_dictionary(name: &str) -> bool {
 /// The files that put `cars` in the game, each from its assets (models over the donor `d`'s,
 /// fitted as `fitting` says, drawn with its texture dictionaries) and its rows: a replacement's
 /// models under the donor's names in `stream/`; an add-on as a VISE package with its rows cloned
-/// from the game's register `stock`, else (no `stock`) as an s21 car in `mods/`.
+/// from the game's register `stock`.
 fn written(
     fitting: Fitting,
     game: &mut Read,
@@ -675,33 +658,23 @@ fn written(
             _ => car.id.to_string(),
         };
         let models = converted(fitting, game, d, &written, &sources, &dictionaries)?;
-        match &car.kind {
-            ir::Kind::Replace { stock } => {
+        match (&car.kind, stock) {
+            (ir::Kind::Replace { stock }, _) => {
                 for (s, b) in models {
                     files.insert(PathBuf::from("stream").join(format!("{stock}{s}.zft")), b);
                 }
             }
-            ir::Kind::AddOn { .. } => {
+            (ir::Kind::AddOn { .. }, Some(stock)) => {
                 let mut taken = BTreeMap::new();
                 for (s, b) in &models {
                     taken.insert((*s).to_owned(), Model::loose(b).map_err(Failure::Car)?);
                 }
-                if let Some(stock) = stock {
-                    let p = package(game, car, &taken, Some(d.class), GRAIN, stock)
-                        .map_err(Failure::Car)?;
-                    for line in &p.left {
-                        println!("left out: {line}");
-                    }
-                    files.extend(p.files.into_iter().map(|(f, b)| (PathBuf::from(f), b)));
-                    continue;
+                let p = package(game, car, &taken, Some(d.class), GRAIN, stock)
+                    .map_err(Failure::Car)?;
+                for line in &p.left {
+                    println!("left out: {line}");
                 }
-                let made = make(game, car, &taken, Some(d.class), GRAIN).map_err(Failure::Car)?;
-                let name = car.id.to_string();
-                for (f, b) in made.files {
-                    files.insert(PathBuf::from(MODS).join(&name).join(f), b);
-                }
-                let dll = switch().map_err(|e| Failure::Car(e.into()))?;
-                files.insert(PathBuf::from(MODS).join(format!("{name}.dll")), dll);
+                files.extend(p.files.into_iter().map(|(f, b)| (PathBuf::from(f), b)));
             }
             _ => {
                 return Err(Failure::NoCar(car.id.to_string()));
@@ -710,9 +683,6 @@ fn written(
     }
     Ok(files)
 }
-
-/// The folder s21carloader reads cars from, which an add-on is written into.
-const MODS: &str = "mods";
 
 const MAX_ID: usize = 64;
 /// Folder names VISE does not take as a package id (`docs/modding-guide.md`, "One-Folder Packages").
