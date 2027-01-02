@@ -193,6 +193,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "patches_txt::read",
             "vrv1::open",
             "vrv1::read",
+            "workshop::read",
         ],
     ),
     (
