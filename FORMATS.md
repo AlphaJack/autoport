@@ -16,7 +16,7 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | Format | Vehicle Type | Installation Type | Example | Status |
 |---|---|---|---|---|
 | [VISE package (`vise.mod.json`, `tables/`, `entries/`)](#vise-packages-in-a-pack-packagesid) (recommended) | Add-on | Declarative | none found yet | 🟢 |
-| [VISE package (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
+| [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [s21carloader (`s21car.json`)](#s21carloader-s21carjson) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟢 [^s21] |
 | [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
