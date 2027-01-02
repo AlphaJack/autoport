@@ -7,6 +7,7 @@ use autoport_testkit::catalogue::synthetic;
 use autoport_testkit::forge_update::sample;
 use autoport_testkit::lncar::block;
 use autoport_testkit::unpack::zip;
+use autoport_testkit::workshop;
 use vicerpf_cars::newcar::Package;
 use vicerpf_cars::newcar::tests::{MASS, class_sheet, handled};
 
@@ -369,6 +370,16 @@ pub(super) fn forge(host: &Memory, _game: &Path) {
         "[package]\nname = fcar\ntemplate = fast\n[files]\ntemplate = no\n",
     );
     put_models(host, &dir.join("addon"), "fcar");
+}
+
+/// A Vehicle Workshop package in the runner's `mods/` as Vehicle Workshop installs it
+/// (`autoport_testkit::workshop`): its handling values, own wheels and a level of detail drawing
+/// another's model over the copy; its wrap and engine sound left out.
+pub(super) fn workshop(host: &Memory, _game: &Path) {
+    let mods = cars().join("workshop").join("mods");
+    for (at, bytes) in workshop::package("wcar") {
+        host.put(&mods.join(at), bytes);
+    }
 }
 
 /// An add-on as Vehicle Forge installs it (`package.json`) on its own body: attachments and the

@@ -47,6 +47,7 @@ pub mod valet;
 pub mod vise;
 pub mod vise_package;
 pub mod vrv1;
+pub mod workshop;
 
 pub use aspect::{Aspect, Aspects};
 pub use name::{ModelName, Renaming};

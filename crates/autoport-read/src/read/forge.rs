@@ -24,6 +24,7 @@ pub mod json;
 pub mod labels;
 pub mod package;
 pub mod update;
+pub mod workshop;
 
 /// The file of an installed add-on.
 pub use autoport_ir::names::FORGE_MANIFEST as MANIFEST;

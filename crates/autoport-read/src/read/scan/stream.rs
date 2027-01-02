@@ -10,6 +10,7 @@ use super::names::{
 use super::walk::{Below as _, is_resource, is_v_resource};
 use super::{COPY, CarTxt};
 use crate::model::{CarCopy, Component, CopySource, Pack, Refusal, StagedCopy, Support};
+use crate::read::forge::workshop;
 use autoport_ir::files::{Files, files_under};
 use autoport_ir::ir;
 use autoport_ir::ir::{Aspect, Aspects, Format};
@@ -60,6 +61,10 @@ pub(super) fn changes_of(files: &[PathBuf]) -> Aspects {
     }
 }
 
+/// The folder of the files Vehicle Workshop generates for all its cars (`package/install.rs`):
+/// its whole catalogue, scripts and wrap textures, beside `vehicles/`.
+const WORKSHOP_GENERATED: &str = "rvr_generated";
+
 /// Files no other component took: `.dgtex` textures by folder, and folders of resources named after
 /// stock models (an installer would copy them to vise-vfs' `stream`).
 pub(super) fn read_loose(
@@ -84,6 +89,8 @@ pub(super) fn read_loose(
         let Some(dir) = f.parent() else { continue };
         match ext(f).as_str() {
             "dgtex" if super::independent::is_badge(fs, f) => {}
+            // a Vehicle Workshop package's wrap livery, left out with its car (`read/forge/workshop.rs`)
+            "dgtex" if lower_name(dir) == WORKSHOP_GENERATED => {}
             "dgtex" => *textures.entry(dir.to_path_buf()).or_default() += 1,
             "zft" if is_resource(fs, f) => {
                 if let Some(m) = model_stem(f).filter(|m| stock_or_part(m)) {
@@ -275,9 +282,19 @@ fn read_forge(fs: &dyn Files, stream: &Path, adds: &BTreeSet<String>) -> Option<
         };
         let mut c = Component::new(Format::ViseStream, at, name.clone());
         c.adds.push(name.clone());
-        c.notes.push(format!(
-            "Vehicle Forge add-on, cloned from its template {template}: its own models and data files over the copy"
-        ));
+        if workshop::is_workshop(&text) {
+            let read = workshop::read(fs, dir, &name, workshop::Ini(&text));
+            c.notes.push(format!(
+                "Vehicle Workshop package, cloned from its template {template}: its own models, wheels and handling values over the copy"
+            ));
+            c.notes.extend(read.notes);
+            c.forge = Some(read.edits);
+            c.workshop = Some(read.workshop);
+        } else {
+            c.notes.push(format!(
+                "Vehicle Forge add-on, cloned from its template {template}: its own models and data files over the copy"
+            ));
+        }
         c.copy = Some(CarCopy {
             shown: name.clone(),
             name,
