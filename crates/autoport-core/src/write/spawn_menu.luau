@@ -39,13 +39,13 @@ for _, r in REPLACED do
     end
 end
 if #ADDONS > 0 then
-    heading("addons", "Add-on vehicles (" .. #ADDONS .. ")")
+    heading("addons", "--- Add-on vehicles (" .. #ADDONS .. ")")
 end
 for _, a in ADDONS do
     row(a.id, a.about, a.pack)
 end
 if #replacements > 0 then
-    heading("replacements", "Replacement vehicles (" .. #replacements .. ")")
+    heading("replacements", "--- Replacement vehicles (" .. #replacements .. ")")
 end
 for _, r in replacements do
     row(r.id, r.about, r.pack)
