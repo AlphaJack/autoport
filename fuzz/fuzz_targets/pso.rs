@@ -10,7 +10,8 @@ fuzz_target!(|data: &[u8]| {
     let Some((&pick, d)) = data.split_first() else {
         return;
     };
-    let virt = d.len() as u64;
+    // a loose resource's own data and virtual size, else the bytes as they are
+    let (virt, d) = write::read_loose(d).unwrap_or((d.len() as u64, d));
     let none = |_: u32| None;
     let dict = psin::Dict(&none);
     match pick % 8 {
