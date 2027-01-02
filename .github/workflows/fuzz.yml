@@ -84,38 +84,53 @@ jobs:
             -max_len="$max" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 -fork=4 \
             -ignore_crashes=1 -ignore_timeouts=1 -ignore_ooms=1 -artifact_prefix=artifacts/ \
             -print_final_stats=1 2>&1 | tail -n 400 || true
+      # What a crash prints tells it apart: the first of each panic message or sanitizer report
+      # is minimized (30 s, at most 12 kinds), shown and kept as min-*; the rest are uploaded as found.
       - name: Minimize and show
+        timeout-minutes: 20
         env:
           TARGET: ${{ matrix.target }}
           RUST_BACKTRACE: "1"
         run: |
           shopt -s nullglob
           found=0
+          declare -A seen
+          kinds=0
           for f in artifacts/crash-* artifacts/oom-* artifacts/timeout-* artifacts/slow-unit-*; do
             found=1
+            out=$(timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "$f" 2>&1 || true)
+            key=$(grep -m1 -E "panicked at|ERROR: AddressSanitizer|ERROR: libFuzzer|out-of-memory|timeout after" <<< "$out" | sed -E 's/0x[0-9a-f]+//g; s/==[0-9]+==//g' || true)
+            key=${key:-$(basename "$f" | cut -d- -f1)}
+            [ -n "${seen[$key]:-}" ] && continue
+            seen[$key]=1
+            kinds=$((kinds + 1))
+            [ "$kinds" -gt 12 ] && continue
             name=$(basename "$f")
-            echo "::group::$name"
-            "bin/$TARGET" -minimize_crash=1 -max_total_time=120 -rss_limit_mb=2048 -malloc_limit_mb=2048 \
+            echo "::group::$name: $key"
+            timeout 60 "bin/$TARGET" -minimize_crash=1 -max_total_time=30 -rss_limit_mb=2048 -malloc_limit_mb=2048 \
               -timeout=10 -exact_artifact_path="artifacts/min-$name" "$f" > /dev/null 2>&1 || true
             [ -f "artifacts/min-$name" ] || cp "$f" "artifacts/min-$name"
             xxd "artifacts/min-$name" | head -n 40
-            "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "artifacts/min-$name" 2>&1 | tail -n 80 || true
+            timeout 30 "bin/$TARGET" -rss_limit_mb=2048 -malloc_limit_mb=2048 -timeout=10 "artifacts/min-$name" 2>&1 | tail -n 60 || true
             echo "::endgroup::"
           done
-          echo "found=$found" >> "$GITHUB_ENV"
+          echo "found: $found, kinds: $kinds"
       - name: Upload artifacts
-        if: env.found == '1'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-artifacts-${{ matrix.target }}
           path: artifacts
           retention-days: 14
+          if-no-files-found: ignore
       - name: Upload corpus
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fuzz-corpus-${{ matrix.target }}
           path: corpus
           retention-days: 14
       - name: Fail on findings
-        if: env.found == '1'
-        run: exit 1
+        if: always()
+        run: |
+          if compgen -G "artifacts/*" > /dev/null; then exit 1; fi
