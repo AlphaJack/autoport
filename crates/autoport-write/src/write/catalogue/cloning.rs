@@ -7,7 +7,7 @@ use vicerpf_core::hash::joaat;
 
 use super::added::{Additions, Room, new_keys, present};
 use super::body;
-use super::vehicles::{apply, dependency_arrays, find_vehicle};
+use super::vehicles::{Vehicle, apply, dependency_arrays, find_vehicle};
 use super::words::{Pooled, align16, pointer, put32, put64, reference, u32_at, u64_at, usize_of};
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, ARRAY_COUNT, ARRAY_REF, ARRAY_WORDS, AddOn,
@@ -120,12 +120,157 @@ fn clone_model(
     adds.add_row(t, to.model, &model, &refs)
 }
 
+/// Fails unless `name` is a valid name whose hashes no row of the table has yet.
+fn check_name(t: &Table<'_>, name: &str) -> R<()> {
+    if !crate::vise::changeset::valid_name(name) {
+        return Err(Error::InvalidName(name.to_owned()));
+    }
+    let key = name_hash(name).to_le_bytes();
+    if t.b.windows(key.len()).any(|w| w == key)
+        || !present(t.b, &BTreeSet::from([joaat(name)])).is_empty()
+    {
+        return Err(Error::HashTaken(name.to_owned()));
+    }
+    Ok(())
+}
+
+/// The donor rows an add-on clones, each with the offsets of its references to new bytes, and
+/// the references of the new rows of its own body.
+struct DonorRows {
+    refs: Vec<u64>,
+    appearances: Vec<body::Fixed>,
+    presets: Vec<body::Fixed>,
+    group: body::Fixed,
+}
+
+/// The donor rows `add` clones: `from`'s, or those of its own body (see [`body::own`]), whose
+/// new keys go in `known`'s map.
+fn donor_rows(
+    t: &Table<'_>,
+    to: &Targets,
+    add: &AddOn,
+    from: &Vehicle,
+    adds: &mut Additions,
+    known: (&mut BTreeMap<u32, u32>, &BTreeSet<u32>),
+) -> R<DonorRows> {
+    let (ids, reserved) = known;
+    // each row with the offsets of its references to new bytes
+    let no_refs = |rows: &[Vec<u8>]| -> Vec<body::Fixed> {
+        rows.iter().map(|r| (r.clone(), Vec::new())).collect()
+    };
+    match (body_of(add), &to.body) {
+        (None, _) => Ok(DonorRows {
+            refs: Vec::new(),
+            appearances: no_refs(&from.appearances),
+            presets: no_refs(&from.presets),
+            group: (from.group.clone(), Vec::new()),
+        }),
+        (Some(b), Some(pools)) => {
+            let owned = body::own(
+                t,
+                (pools, to.hashes),
+                body::Inputs {
+                    add,
+                    body: b,
+                    donor: from,
+                    ids,
+                    reserved,
+                },
+                adds,
+            )?;
+            Ok(DonorRows {
+                refs: owned.refs,
+                appearances: vec![owned.appearance],
+                presets: owned.presets,
+                group: owned.group,
+            })
+        }
+        (Some(_), None) => Err(Error::OwnBody("no pools of its rows")),
+    }
+}
+
+/// What the cloned rows of one add-on take: its new keys, its family's key, its model hash and
+/// its handling's.
+struct Cloning<'a> {
+    add: &'a AddOn,
+    ids: BTreeMap<u32, u32>,
+    family: u32,
+    id: u64,
+    handling: Handling,
+}
+
+/// The donor's handling key and the add-on's own.
+struct Handling {
+    donor: u32,
+    own: u32,
+}
+
+impl Cloning<'_> {
+    /// The new key of the donor's `key`.
+    fn key(&self, key: u32) -> u32 {
+        self.ids[&key]
+    }
+
+    /// The handling key at `at` in `row`, the donor's (or `wrong`), set to the add-on's own when
+    /// it has one.
+    fn own_handling(&self, row: &mut [u8], at: usize, wrong: fn(String) -> Error) -> R<()> {
+        if self.add.handling {
+            if u32_at(row, at)? != self.handling.donor {
+                return Err(wrong(self.add.donor.clone()));
+            }
+            put32(row, at, self.handling.own)?;
+        }
+        Ok(())
+    }
+}
+
+/// A cloned appearance row added: its new keys and handling, the add-on's sets applied.
+fn add_appearance(
+    t: &Table<'_>,
+    to: &Targets,
+    cloning: &Cloning<'_>,
+    adds: &mut Additions,
+    donor_row: &body::Fixed,
+) -> R<u64> {
+    let (row, fixes) = donor_row;
+    let mut row = row.clone();
+    cloning.own_handling(&mut row, APPEARANCE_HANDLING, Error::AppearanceHandling)?;
+    let key = cloning.key(u32_at(&row, KEY)?);
+    put32(&mut row, KEY, key)?;
+    put32(&mut row, APPEARANCE_FAMILY, cloning.key(cloning.family))?;
+    apply(
+        t,
+        &APPEARANCE,
+        Rows::Appearances,
+        &cloning.add.sets,
+        &mut row,
+    )?;
+    adds.add_row(t, to.appearance, &row, fixes)
+}
+
+/// A cloned preset row added: its new keys, handling, model and parent.
+fn add_preset(
+    t: &Table<'_>,
+    to: &Targets,
+    cloning: &Cloning<'_>,
+    adds: &mut Additions,
+    donor_row: &body::Fixed,
+) -> R<u64> {
+    let (row, fixes) = donor_row;
+    let mut row = row.clone();
+    cloning.own_handling(&mut row, PRESET_HANDLING, Error::PresetHandling)?;
+    let key = cloning.key(u32_at(&row, KEY)?);
+    put32(&mut row, KEY, key)?;
+    put32(&mut row, PRESET_FAMILY, cloning.key(cloning.family))?;
+    put64(&mut row, PRESET_MODEL, cloning.id)?;
+    if let Some(&parent) = cloning.ids.get(&u32_at(&row, PRESET_PARENT)?) {
+        put32(&mut row, PRESET_PARENT, parent)?;
+    }
+    adds.add_row(t, to.preset, &row, fixes)
+}
+
 /// Clones `add`'s donor rows into `adds` (its own body's, when it has one), returning the new
 /// rows' references and how many appearances and presets it has.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one add-on's rows, each kind in turn"
-)]
 fn clone_vehicle(
     t: &Table<'_>,
     to: &Targets,
@@ -134,16 +279,7 @@ fn clone_vehicle(
     reserved: &mut BTreeSet<u32>,
 ) -> R<(Vec<u64>, Shape)> {
     let (name, donor) = (add.name.as_str(), add.donor.as_str());
-    if !crate::vise::changeset::valid_name(name) {
-        return Err(Error::InvalidName(name.to_owned()));
-    }
-    let id = name_hash(name);
-    let key = id.to_le_bytes();
-    if t.b.windows(key.len()).any(|w| w == key)
-        || !present(t.b, &BTreeSet::from([joaat(name)])).is_empty()
-    {
-        return Err(Error::HashTaken(name.to_owned()));
-    }
+    check_name(t, name)?;
     let (from, _) = find_vehicle(t, donor).map_err(|e| Error::Donor {
         donor: donor.to_owned(),
         error: Box::new(e),
@@ -155,84 +291,43 @@ fn clone_vehicle(
         .map(|r| u32_at(r, KEY).map_err(Error::from))
         .collect::<R<_>>()?;
     let mut ids = new_keys(t.b, name, &keys, reserved)?;
-    let handling_id = (joaat(donor), joaat(name));
-    let mut refs = Vec::new();
-    // each row with the offsets of its references to new bytes
-    let no_refs = |rows: &[Vec<u8>]| -> Vec<body::Fixed> {
-        rows.iter().map(|r| (r.clone(), Vec::new())).collect()
-    };
-    let (appearances, presets, group) = match (body_of(add), &to.body) {
-        (None, _) => (
-            no_refs(&from.appearances),
-            no_refs(&from.presets),
-            (from.group.clone(), Vec::new()),
-        ),
-        (Some(b), Some(pools)) => {
-            let owned = body::own(
-                t,
-                (pools, to.hashes),
-                body::Inputs {
-                    add,
-                    body: b,
-                    donor: &from,
-                    ids: &mut ids,
-                    reserved,
-                },
-                adds,
-            )?;
-            refs.extend(owned.refs);
-            (vec![owned.appearance], owned.presets, owned.group)
-        }
-        (Some(_), None) => return Err(Error::OwnBody("no pools of its rows")),
-    };
-    let key = |k: u32| ids[&k];
+    let DonorRows {
+        mut refs,
+        appearances,
+        presets,
+        group,
+    } = donor_rows(t, to, add, &from, adds, (&mut ids, &*reserved))?;
     let shape = Shape {
         appearances: appearances.len(),
         presets: presets.len(),
     };
-
-    for (r, fixes) in &appearances {
-        let mut r = r.clone();
-        if add.handling {
-            if u32_at(&r, APPEARANCE_HANDLING)? != handling_id.0 {
-                return Err(Error::AppearanceHandling(donor.to_owned()));
-            }
-            put32(&mut r, APPEARANCE_HANDLING, handling_id.1)?;
-        }
-        let k = key(u32_at(&r, KEY)?);
-        put32(&mut r, KEY, k)?;
-        put32(&mut r, APPEARANCE_FAMILY, key(family))?;
-        apply(t, &APPEARANCE, Rows::Appearances, &add.sets, &mut r)?;
-        refs.push(adds.add_row(t, to.appearance, &r, fixes)?);
+    let cloning = Cloning {
+        add,
+        ids,
+        family,
+        id: name_hash(name),
+        handling: Handling {
+            donor: joaat(donor),
+            own: joaat(name),
+        },
+    };
+    for row in &appearances {
+        refs.push(add_appearance(t, to, &cloning, adds, row)?);
     }
-    for (r, fixes) in &presets {
-        let mut r = r.clone();
-        if add.handling {
-            if u32_at(&r, PRESET_HANDLING)? != handling_id.0 {
-                return Err(Error::PresetHandling(donor.to_owned()));
-            }
-            put32(&mut r, PRESET_HANDLING, handling_id.1)?;
-        }
-        let k = key(u32_at(&r, KEY)?);
-        put32(&mut r, KEY, k)?;
-        put32(&mut r, PRESET_FAMILY, key(family))?;
-        put64(&mut r, PRESET_MODEL, id)?;
-        if let Some(&p) = ids.get(&u32_at(&r, PRESET_PARENT)?) {
-            put32(&mut r, PRESET_PARENT, p)?;
-        }
-        refs.push(adds.add_row(t, to.preset, &r, fixes)?);
+    for row in &presets {
+        refs.push(add_preset(t, to, &cloning, adds, row)?);
     }
     let (mut group, fixes) = group;
-    put32(&mut group, KEY, key(family))?;
-    put64(&mut group, GROUP_MODEL, id)?;
+    put32(&mut group, KEY, cloning.key(family))?;
+    put64(&mut group, GROUP_MODEL, cloning.id)?;
     refs.push(adds.add_row(t, to.group, &group, &fixes)?);
 
     refs.push(clone_model(t, to, add, &from.model, adds)?);
 
-    if ids.values().any(|v| reserved.contains(v)) {
+    if cloning.ids.values().any(|v| reserved.contains(v)) {
         return Err(Error::KeyShared(name.to_owned()));
     }
-    reserved.extend(ids.values());
+    reserved.extend(cloning.ids.values());
     Ok((refs, shape))
 }
 
