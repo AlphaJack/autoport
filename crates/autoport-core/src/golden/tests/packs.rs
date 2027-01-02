@@ -268,7 +268,7 @@ fn s21_patch(file: &str, stock: &[u8], at: usize, new: &[u8]) -> Vec<u8> {
     }
     b.extend(0u32.to_le_bytes());
     b.extend(0u32.to_le_bytes());
-    b.extend(crate::write::s21build::fnv(old).to_le_bytes());
+    b.extend(crate::hash::fnv(old).to_le_bytes());
     b.extend(new);
     b
 }
