@@ -19,7 +19,7 @@ pub fn models() -> impl Iterator<Item = &'static str> {
 }
 
 #[must_use]
-pub fn count() -> usize {
+pub const fn count() -> usize {
     VEHICLES.len()
 }
 
