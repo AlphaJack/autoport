@@ -1,11 +1,11 @@
-//! A made-up Vehicle Workshop package, as Vehicle Workshop installs it in a VISE runner's `mods/`
-//! (joe85/vehicle-workshop `c893f72`, `crates/rageconv/src/package/install.rs`, `wheels.rs`,
-//! `handling.rs`, `livery.rs`, `native_audio.rs`).
+//! A made-up Vehicle Workshop package, as Vehicle Workshop installs it in a VISE runner's `mods/`.
 //!
-//! `stream/vehicles/<car>/`: `rvr-package.ini` (`converter = rageconv`, `[files]` with the SHA-256
-//! of the models), `addon/` with the car's models (its base level drawing the `_mid` model,
-//! `body_lods`) and its own wheels, `rvr-wheels.txt` listing them, `rvr-ground.txt`, the wrap's
-//! pixels and the engine recording; `stream/rvr_generated/` with the wrap's texture.
+//! After joe85/vehicle-workshop `c893f72` (`crates/rageconv/src/package/install.rs`, `wheels.rs`,
+//! `handling.rs`, `livery.rs`, `native_audio.rs`). `stream/vehicles/<car>/`: `rvr-package.ini`
+//! (`converter = rageconv`, `[files]` with the SHA-256 of the models), `addon/` with the car's
+//! models (its base level drawing the `_mid` model, `body_lods`) and its own wheels,
+//! `rvr-wheels.txt` listing them, `rvr-ground.txt`, the wrap's pixels and the engine recording;
+//! `stream/rvr_generated/` with the wrap's texture.
 
 use std::path::PathBuf;
 
@@ -58,12 +58,13 @@ pub fn package(car: &str) -> Vec<(PathBuf, Vec<u8>)> {
         format!("tyre_{car}_hi.zdr"),
     ];
     let wrap = b"wrap pixels".to_vec();
-    let mut listed = String::new();
+    let mut lines = Vec::new();
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     for (name, bytes) in &models {
-        listed.push_str(&format!("{name} = {}\n", hex(&sha256(bytes))));
+        lines.push(format!("{name} = {}\n", hex(&sha256(bytes))));
         files.push((format!("addon/{name}"), bytes.clone()));
     }
+    let listed = lines.concat();
     let mut hashes = serde_json::Map::new();
     for name in &wheels {
         let bytes = resource(name.as_bytes());

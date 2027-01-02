@@ -1,6 +1,6 @@
-//! What a Vehicle Workshop package gives its car copy beyond a Vehicle Forge package's
-//! (`read/forge/workshop.rs`): files beside its models, and where its handling values go.
+//! What a Vehicle Workshop package gives its car copy beyond a Vehicle Forge package's.
 //!
+//! Read by `read/forge/workshop.rs`: files beside its models, and where its handling values go.
 //! Vehicle Workshop (joe85/vehicle-workshop, `crates/rageconv/src/package/`) writes its packages in
 //! Vehicle Forge's layout (`rvr-package.ini` with `converter = rageconv`, `addon/`) and adds its
 //! own files to them. `FORMATS.md`, "Vehicle Workshop".

@@ -1,6 +1,6 @@
-//! A Vehicle Workshop package: a Vehicle Forge package (`rvr-package.ini`, `addon/`) written by
-//! Vehicle Workshop (joe85/vehicle-workshop), with its own files beside it.
+//! A Vehicle Workshop package: Vehicle Forge's layout with files of its own beside it.
 //!
+//! Written by Vehicle Workshop (joe85/vehicle-workshop): `rvr-package.ini`, `addon/` and more.
 //! Its `rvr-package.ini` says `converter = rageconv`. The car is a car copy of its `template`,
 //! as a Vehicle Forge package's; what Vehicle Workshop adds is read here
 //! (`crates/rageconv/src/package/`, `c893f72`):
