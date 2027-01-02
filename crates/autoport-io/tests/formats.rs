@@ -16,7 +16,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use autoport_core::plan::{assets, plan};
+use autoport_core::plan::{Plan, assets, plan};
 use autoport_core::{load_packs, rebuild_decoded};
 use autoport_io::Disk;
 use autoport_ir::cache::Cache;
@@ -237,10 +237,8 @@ fn game_with(w: &World, file: &str, bytes: &[u8]) -> PathBuf {
     game
 }
 
-/// One pack per layout. Range packs change disjoint bytes, except `zz-clash`, which replaces the
-/// same car as `kagasaki` and must lose to it.
-#[expect(clippy::too_many_lines, reason = "one pack per layout, in one place")]
-fn build(w: &World) {
+/// The range packs (E): `.dat`s with and without a header, AUTOPAK1, XOR deltas, before/after blocks.
+fn range_packs(w: &World) {
     let p = &w.packs;
     // E: Kagasaki range .dat with header and credits.
     let mut dat = b"M4CYMOD1".to_vec();
@@ -301,7 +299,11 @@ fn build(w: &World) {
     write(p, "m1000rr/luzes/1280.bmw", b"0123456789");
     write(p, "m1000rr/BMW.py", "LEVELS=GAME/'levels.rpf'");
     write(p, "m1000rr/modelos/alvinov1_hi.zft", rsc("bike"));
+}
 
+/// The packs of models (D, A, `CarsVIMod`, OASIS, VI-VehicleMods): streamed, loose, Czft, with their textures.
+fn model_packs(w: &World) {
+    let p = &w.packs;
     // D: vise-vfs stream replacement, and an add-on with a new name.
     write(p, "celta/mods/stream/celta/akane_hi.zft", rsc("akane"));
     write(p, "bmw320/mods/stream/bmw320d_hi.zft", rsc("new car"));
@@ -375,7 +377,11 @@ fn build(w: &World) {
     write(p, "vmods/mycar.vmpatch", vm);
     // a .ctex with no model of its own waits with the pack's add-on car
     write(p, "bugatti/carloader/vitello.ctex", ctex());
+}
 
+/// The add-ons and their kin (B, C, I): a Czft add-on, a `.bikepack`, s21 cars, `patches.txt`.
+fn addon_packs(w: &World) {
+    let p = &w.packs;
     // B: Czft add-on, .bikepack.
     write(
         p,
@@ -409,7 +415,11 @@ fn build(w: &World) {
         "vida/cars/Made-up/patches.txt",
         "levels.rpf\t0x800\t4\tcar\\elegy_hi_cpu0.bin\n",
     );
+}
 
+/// The packs recognised, not loaded yet, or refused: vicerpf mods, recipes, Vehicle Forge and OASIS projects.
+fn recognised_packs(w: &World) {
+    let p = &w.packs;
     // Recognised, not loaded yet, or refused.
     // G: a vicerpf mod adding a car; one replacing a stock model by name only (as a VISE package, `stream/`).
     write(
@@ -454,7 +464,11 @@ fn build(w: &World) {
     write(p, "oasisopen/project.json", oasis);
     write(p, "oasisopen/source.glb", b"glTF");
     write(p, "celta/project.json", r#"{"version":1,"module":"peds"}"#);
+}
 
+/// The nested packs: a folder holding a zip, a zip holding a zip.
+fn nested_packs(w: &World) {
+    let p = &w.packs;
     // Nested: a folder holding a zip; a zip holding a zip; a 7z fixture.
     let inner = |model: &str| {
         let path = w.dir.join(format!("{model}.zip"));
@@ -472,13 +486,28 @@ fn build(w: &World) {
             ("inner/the-car.zip", &inner("ruiner")),
         ],
     );
+}
 
+/// A clash: the same car as `kagasaki`, lower in name order.
+fn clash_pack(w: &World) {
+    let p = &w.packs;
     // A clash: the same car as `kagasaki`, lower in name order.
     let mut clash = b"REVUMOD1".to_vec();
     clash.extend(1i32.to_le_bytes());
     clash.extend(range_records(&w.levels, &[(0x1000, b"other")]));
     clash.extend(b"\r\nAnother car (replaces cypher)\r\n");
     write(p, "zz-clash/other.dat", &clash);
+}
+
+/// One pack per layout. Range packs change disjoint bytes, except `zz-clash`, which replaces the
+/// same car as `kagasaki` and must lose to it.
+fn build(w: &World) {
+    range_packs(w);
+    model_packs(w);
+    addon_packs(w);
+    recognised_packs(w);
+    nested_packs(w);
+    clash_pack(w);
 }
 
 fn find<'a>(packs: &'a [Pack], id: &str, f: Format) -> &'a Component {
@@ -494,79 +523,66 @@ fn find<'a>(packs: &'a [Pack], id: &str, f: Format) -> &'a Component {
         .unwrap_or_else(|| panic!("{id}: no {f}: {:?} {:?}", pack.components, pack.errors))
 }
 
-#[test]
-#[expect(clippy::too_many_lines, reason = "one pipeline, step by step")]
-fn every_layout_end_to_end() {
-    let w = world("all");
-    build(&w);
-    let mut packs = load_packs(&Disk, &w.packs, Cache(&w.dir.join("cache")));
+/// The range packs are read as their formats.
+fn ranges_are_recognised(packs: &[Pack]) {
     let ready = Support::Ready;
-
-    // patches.txt resources are rebuilt from the game's archives: the stand-in game has no
-    // executable to read them with, so the component is refused, saying why.
-    assert!(matches!(
-        find(&packs, "vida", Format::PatchesTxt).support,
-        Support::Planned(_)
-    ));
-    let log = rebuild_decoded(&Disk, &mut packs, &w.game, Cache(&w.dir.join("cache")));
-    assert!(
-        matches!(&find(&packs, "vida", Format::PatchesTxt).support,
-            Support::Refused(why) if why.to_string().contains("game_scarlett_master.exe")),
-        "{log:?}"
-    );
-
     // Recognition and readiness, per layout.
     assert_eq!(
-        find(&packs, "kagasaki", Format::RangeDat).replaces,
+        find(packs, "kagasaki", Format::RangeDat).replaces,
         ["cypher"]
     );
     assert_eq!(
-        find(&packs, "ducati.zip", Format::RangeDat).ranges[0].file,
+        find(packs, "ducati.zip", Format::RangeDat).ranges[0].file,
         "audio.rpf"
     );
-    assert_eq!(find(&packs, "hazey", Format::AutoPak).replaces, ["comet7"]);
-    assert_eq!(find(&packs, "saveiro", Format::XorDelta).support, ready);
+    assert_eq!(find(packs, "hazey", Format::AutoPak).replaces, ["comet7"]);
+    assert_eq!(find(packs, "saveiro", Format::XorDelta).support, ready);
     assert_eq!(
-        find(&packs, "trailblazer", Format::XorDelta).ranges[0].file,
+        find(packs, "trailblazer", Format::XorDelta).ranges[0].file,
         "packs.rpf"
     );
     assert_eq!(
-        find(&packs, "m1000rr", Format::BeforeAfter).ranges[0].offset,
+        find(packs, "m1000rr", Format::BeforeAfter).ranges[0].offset,
         1280
     );
     assert_eq!(
-        find(&packs, "m1000rr", Format::LooseModels).replaces,
+        find(packs, "m1000rr", Format::LooseModels).replaces,
         ["alvinov1"]
     );
-    assert_eq!(find(&packs, "celta", Format::ViseStream).support, ready);
+}
+
+/// The packs of models are read as their formats, the OASIS add-on as one component.
+fn models_are_recognised(packs: &[Pack]) {
+    let ready = Support::Ready;
+    assert_eq!(find(packs, "celta", Format::ViseStream).support, ready);
     assert!(matches!(
-        find(&packs, "bmw320", Format::ViseStream).support,
+        find(packs, "bmw320", Format::ViseStream).support,
         Support::Planned(_)
     ));
     assert_eq!(
-        find(&packs, "laferrari", Format::LooseModels).replaces,
+        find(packs, "laferrari", Format::LooseModels).replaces,
         ["furia"]
     );
     assert_eq!(
-        find(&packs, "laferrari", Format::ViseTextures).support,
+        find(packs, "laferrari", Format::ViseTextures).support,
         ready
     );
-    assert_eq!(find(&packs, "czft", Format::CzftReplace).support, ready);
+    assert_eq!(find(packs, "czft", Format::CzftReplace).support, ready);
     assert!(matches!(
-        &find(&packs, "charger", Format::CzftReplace).support,
+        &find(packs, "charger", Format::CzftReplace).support,
         Support::Refused(why) if why.to_string().contains("texture pools")
     ));
     assert!(matches!(
-        find(&packs, "bugatti", Format::CzftReplace).support,
+        find(packs, "bugatti", Format::CzftReplace).support,
         Support::Planned(_)
     ));
     assert_eq!(
-        find(&packs, "carsvi", Format::CzftReplace).replaces,
+        find(packs, "carsvi", Format::CzftReplace).replaces,
         ["baller2"]
     );
-    assert_eq!(find(&packs, "carsvi", Format::CzftReplace).support, ready);
-    assert_eq!(find(&packs, "oasisrep", Format::ViseStream).support, ready);
-    let oasis = find(&packs, "oasisadd", Format::OasisAddon);
+    assert_eq!(find(packs, "carsvi", Format::CzftReplace).support, ready);
+    assert_eq!(find(packs, "oasisrep", Format::ViseStream).support, ready);
+    let oasis = find(packs, "oasisadd", Format::OasisAddon);
     assert_eq!(oasis.adds, ["aeone"]);
     // a car copy of the donor its vehicleinfostr names, made at start; the fixture has no game
     assert!(
@@ -586,22 +602,26 @@ fn every_layout_end_to_end() {
         1,
         "the add-on's resources are not read again as loose models"
     );
-    let vm = find(&packs, "vmods", Format::VmPatch);
+}
+
+/// The add-ons, s21 cars, vicerpf mods and recipes are read as their formats.
+fn addons_are_recognised(packs: &[Pack]) {
+    let vm = find(packs, "vmods", Format::VmPatch);
     assert_eq!(
         (vm.label.as_str(), vm.replaces.as_slice()),
         ("mycar", ["coquette_hatch".to_owned()].as_slice())
     );
     assert!(matches!(&vm.support, Support::Refused(why) if why.to_string().contains("PS5")));
-    assert_eq!(find(&packs, "fusion", Format::CzftAddon).adds, ["fusion16"]);
-    assert_eq!(find(&packs, "nr750", Format::BikePack).adds, ["h750"]);
-    assert_eq!(find(&packs, "golf", Format::S21).adds, ["golfgti"]);
-    let bullet = find(&packs, "bullet", Format::S21Dll);
+    assert_eq!(find(packs, "fusion", Format::CzftAddon).adds, ["fusion16"]);
+    assert_eq!(find(packs, "nr750", Format::BikePack).adds, ["h750"]);
+    assert_eq!(find(packs, "golf", Format::S21).adds, ["golfgti"]);
+    let bullet = find(packs, "bullet", Format::S21Dll);
     assert_eq!(
         (&bullet.adds[..], &bullet.tables[..]),
         (&["bullet350".to_owned()][..], &["lights".to_owned()][..])
     );
-    assert!(!find(&packs, "vida", Format::PatchesTxt).ranges[0].raw);
-    let leon = find(&packs, "leon", Format::Vicerpf);
+    assert!(!find(packs, "vida", Format::PatchesTxt).ranges[0].raw);
+    let leon = find(packs, "leon", Format::Vicerpf);
     assert_eq!(
         (leon.label.as_str(), &leon.adds[..]),
         ("Made-up Leon", &["leon".to_owned()][..])
@@ -614,16 +634,16 @@ fn every_layout_end_to_end() {
         leon.support
     );
     assert_eq!(
-        find(&packs, "vicestock", Format::ViseStream).replaces,
+        find(packs, "vicestock", Format::ViseStream).replaces,
         ["banshee"]
     );
-    let valoria = find(&packs, "valoria", Format::Recipe);
+    let valoria = find(packs, "valoria", Format::Recipe);
     assert!(
         matches!(&valoria.support, Support::Refused(why) if why.to_string().contains("not the stock")),
         "{:?}",
         valoria.support
     );
-    let multivia = find(&packs, "multivia", Format::BuildRecipe);
+    let multivia = find(packs, "multivia", Format::BuildRecipe);
     assert_eq!(multivia.adds, ["multivia"]);
     // built with `car copy`, as the Leon above: the stand-in game has no tables to copy from
     assert!(
@@ -631,14 +651,18 @@ fn every_layout_end_to_end() {
         "{:?}",
         multivia.support
     );
-    find(&packs, "forge", Format::VehicleForge);
+}
+
+/// The tools' projects and the nested packs are found, and no pack has an error.
+fn projects_are_recognised(packs: &[Pack]) {
+    find(packs, "forge", Format::VehicleForge);
     for id in ["oasisproj", "oasisopen"] {
-        let project = find(&packs, id, Format::OasisProject);
+        let project = find(packs, id, Format::OasisProject);
         assert_eq!(project.adds, ["tushek_aeon_e"]);
         assert!(matches!(project.support, Support::Planned(_)));
     }
     for id in ["vadd", "vaddopen"] {
-        let forge = find(&packs, id, Format::VehicleForge);
+        let forge = find(packs, id, Format::VehicleForge);
         assert_eq!(
             (forge.adds.as_slice(), &forge.support),
             (
@@ -656,9 +680,9 @@ fn every_layout_end_to_end() {
             .iter()
             .all(|c| !matches!(c.format, Format::VehicleForge | Format::OasisProject))
     );
-    find(&packs, "download-folder/the-car.zip", Format::ViseStream);
+    find(packs, "download-folder/the-car.zip", Format::ViseStream);
     find(
-        &packs,
+        packs,
         "zip-in-zip.zip/inner/the-car.zip",
         Format::ViseStream,
     );
@@ -667,13 +691,11 @@ fn every_layout_end_to_end() {
         "{:?}",
         packs.iter().map(|p| (&p.id, &p.errors)).collect::<Vec<_>>()
     );
+}
 
-    // The plan: everything loads together except the clash.
-    let plan = plan(&packs);
-    assert_eq!(plan.clashes.len(), 1, "{:?}", plan.clashes);
-    let clash = &plan.clashes[0];
-    assert_eq!(packs[clash.skipped.pack].id, "zz-clash");
-
+/// Checked against the stand-in game: every ready range component serves the pack's bytes, and a game that is not the stock one stops it.
+fn ranges_are_served(w: &World, packs: &[Pack], plan: &Plan) {
+    let ready = Support::Ready;
     // Checked against the stand-in game: every ready range component serves the pack's bytes.
     let cache = w.dir.join("cache");
     let mut served = Vec::new();
@@ -713,8 +735,8 @@ fn every_layout_end_to_end() {
     assert!(
         apply::prepare(
             &Disk,
-            &find(&packs, "kagasaki", Format::RangeDat).ranges,
-            &game_with(&w, "levels.rpf", &changed),
+            &find(packs, "kagasaki", Format::RangeDat).ranges,
+            &game_with(w, "levels.rpf", &changed),
             Cache(&cache)
         )
         .is_err()
@@ -724,15 +746,18 @@ fn every_layout_end_to_end() {
     assert!(
         apply::prepare(
             &Disk,
-            &find(&packs, "trailblazer", Format::XorDelta).ranges,
-            &game_with(&w, "packs.rpf", &other),
+            &find(packs, "trailblazer", Format::XorDelta).ranges,
+            &game_with(w, "packs.rpf", &other),
             Cache(&cache)
         )
         .is_err()
     );
+}
 
+/// The VISE package of the plan's kept cars.
+fn package_is_written(w: &World, packs: &[Pack], plan: &Plan) {
     // The VISE package: stream files by pack, textures apart, nothing that waits.
-    let staged = package::stage(&assets::cars(&Disk, &packs, &plan));
+    let staged = package::stage(&assets::cars(&Disk, packs, plan));
     let names: Vec<&str> = staged
         .iter()
         .map(|s| s.rel.rsplit('/').next().unwrap())
@@ -780,7 +805,10 @@ fn every_layout_end_to_end() {
         assert!(id.starts_with("autoport-"), "{id}");
         assert!(vise.join(id).join("vise.mod.json").is_file());
     }
+}
 
+/// `cars-metadata.json` of the plan.
+fn metadata_lists_the_cars(plan: &Plan) {
     // cars-metadata.json: the stock cars replaced, once each.
     let doc: serde_json::Value =
         serde_json::from_str(&metadata::render(&plan.listed(&plan.kept))).unwrap();
@@ -793,6 +821,40 @@ fn every_layout_end_to_end() {
     for want in ["cypher", "comet7", "akane", "furia"] {
         assert!(models.contains(&want), "{want} not listed: {models:?}");
     }
+}
+
+#[test]
+fn every_layout_end_to_end() {
+    let w = world("all");
+    build(&w);
+    let mut packs = load_packs(&Disk, &w.packs, Cache(&w.dir.join("cache")));
+
+    // patches.txt resources are rebuilt from the game's archives: the stand-in game has no
+    // executable to read them with, so the component is refused, saying why.
+    assert!(matches!(
+        find(&packs, "vida", Format::PatchesTxt).support,
+        Support::Planned(_)
+    ));
+    let log = rebuild_decoded(&Disk, &mut packs, &w.game, Cache(&w.dir.join("cache")));
+    assert!(
+        matches!(&find(&packs, "vida", Format::PatchesTxt).support,
+            Support::Refused(why) if why.to_string().contains("game_scarlett_master.exe")),
+        "{log:?}"
+    );
+
+    ranges_are_recognised(&packs);
+    models_are_recognised(&packs);
+    addons_are_recognised(&packs);
+    projects_are_recognised(&packs);
+    // The plan: everything loads together except the clash.
+    let plan = plan(&packs);
+    assert_eq!(plan.clashes.len(), 1, "{:?}", plan.clashes);
+    let clash = &plan.clashes[0];
+    assert_eq!(packs[clash.skipped.pack].id, "zz-clash");
+
+    ranges_are_served(&w, &packs, &plan);
+    package_is_written(&w, &packs, &plan);
+    metadata_lists_the_cars(&plan);
     fs::remove_dir_all(&w.dir).ok();
 }
 
