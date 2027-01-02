@@ -1,12 +1,10 @@
 //! The game's audio settings files (`.dat<n>.rel`): a stock one and a pack's, read and compared as
 //! a pack's sounds are. The first two bytes are the stock file's length.
-#![no_main]
 
 use autoport_core::audio;
 use autoport_core::read::audio::{Pair, diff};
-use libfuzzer_sys::fuzz_target;
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     if data.len() < 2 {
         return;
     }
@@ -25,4 +23,4 @@ fuzz_target!(|data: &[u8]| {
         stock: &stock,
         pack: &pack,
     });
-});
+}

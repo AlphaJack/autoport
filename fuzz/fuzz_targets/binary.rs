@@ -1,16 +1,14 @@
 //! The binary mod formats read without a game: OpenSix DFX2 edits, Czft `.ctex` files and `.ttpf`
 //! pools, MVP1 and vicerpf build recipes, range `.dat` and AUTOPAK files, WAV sounds, LNcar texture
 //! blocks. The first byte picks the reader.
-#![no_main]
 
 use std::io::Cursor;
 use std::path::Path;
 
 use autoport_core::read::formats::{ctex, dfx2, lncar, mvp1, ranges, vicerpf};
 use autoport_core::wav;
-use libfuzzer_sys::fuzz_target;
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {
         return;
     };
@@ -71,4 +69,4 @@ fuzz_target!(|data: &[u8]| {
             let _ = lncar::external_textures(d);
         }
     }
-});
+}

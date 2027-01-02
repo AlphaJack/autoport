@@ -1,12 +1,10 @@
 //! The s21 formats: `S21DIFF1`, `S21REG01`, `S21PSIN1`, walk entries, tints, `S21PTCH1`, the DLL
 //! record table and `s21car.json`/`shared.json`. The first byte picks the reader; what decodes is
 //! encoded again.
-#![no_main]
 
 use autoport_core::read::formats::s21;
-use libfuzzer_sys::fuzz_target;
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {
         return;
     };
@@ -54,4 +52,4 @@ fuzz_target!(|data: &[u8]| {
             }
         }
     }
-});
+}

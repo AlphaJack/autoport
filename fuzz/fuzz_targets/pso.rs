@@ -1,12 +1,10 @@
 //! vicerpf's data files (vendored `vicerpf-cars`): PSO resources and PSIN files to XML and an XML
 //! edit put back, text tables, loose resources. The first byte picks the reader; for `apply` the
 //! next two bytes are the data's length, the rest the XML.
-#![no_main]
 
-use libfuzzer_sys::fuzz_target;
 use vicerpf_cars::{modpack, psin, pso, texttable, write};
 
-fuzz_target!(|data: &[u8]| {
+pub fn run(data: &[u8]) {
     let Some((&pick, d)) = data.split_first() else {
         return;
     };
@@ -56,4 +54,4 @@ fuzz_target!(|data: &[u8]| {
             let _ = modpack::resource_file(d.to_vec());
         }
     }
-});
+}

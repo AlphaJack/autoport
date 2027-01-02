@@ -1,8 +1,8 @@
-"""Seed corpora and a dictionary for the fuzz targets, from the string and byte literals of the
+"""Seed corpus and a dictionary for the `all` fuzz target, from the string and byte literals of the
 workspace's sources (its tests' inputs): nothing from a mods folder, nothing committed.
 
 Usage: python3 -I fuzz/seeds.py <repo root> <out dir>
-Writes <out>/<target>/<n> seeds and <out>/fuzz.dict.
+Writes <out>/all/<sha1> seeds, each a family's seed behind its selector byte, and <out>/fuzz.dict.
 """
 
 import hashlib
@@ -34,6 +34,9 @@ MAGICS = [
     b"PE\0\0",
 ]
 
+
+# the selector byte of each family: the order of `FAMILIES` in fuzz_targets/all.rs
+FAMILIES = ["archive", "folder", "s21", "binary", "text", "audio", "pso", "rpf"]
 
 JSON_EXTS = (".json", ".o6mod", ".o6veh", ".vehicle", ".oasis", ".vmpatch")
 
@@ -106,7 +109,7 @@ def main():
     json = [x for x in lits if is_json(x)]
     ini = [x for x in lits if is_ini(x) and not is_json(x)]
     binary = [x for x in lits if any(x.startswith(m) for m in MAGICS)]
-    seeds = {t: set() for t in ("text", "s21", "binary", "folder", "archive", "audio", "pso", "rpf")}
+    seeds = {t: set() for t in FAMILIES}
     for x in json:
         for pick in some(x, range(16), 3):
             seeds["text"].add(bytes([pick]) + x)
@@ -155,19 +158,20 @@ def main():
             with zipfile.ZipFile(buf, "w", method) as z:
                 z.writestr("car/" + name.decode(), body)
             seeds["archive"].add(buf.getvalue())
-    for target, items in seeds.items():
-        d = out / target
-        d.mkdir(parents=True, exist_ok=True)
+    d = out / "all"
+    d.mkdir(parents=True, exist_ok=True)
+    for family, items in seeds.items():
+        pick = bytes([FAMILIES.index(family)])
         for s in items:
-            (d / hashlib.sha1(s).hexdigest()).write_bytes(s)
+            (d / hashlib.sha1(pick + s).hexdigest()).write_bytes(pick + s)
     words = set(MAGICS) | {n.encode().rsplit(b"/", 1)[-1] for n in NAMES}
     for x in json:
         words |= set(re.findall(rb'"([A-Za-z_][A-Za-z0-9_]{1,30})"\s*:', x))
     with open(out / "fuzz.dict", "w") as f:
         for w in sorted(words):
             f.write('"' + "".join(f"\\x{b:02x}" for b in w) + '"\n')
-    for target, items in seeds.items():
-        print(target, len(items))
+    for family, items in seeds.items():
+        print(family, len(items))
 
 
 main()

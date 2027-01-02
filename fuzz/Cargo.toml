@@ -1,6 +1,6 @@
-# A one-off fuzz campaign over the readers of untrusted input (packs, archives, mod formats).
-# Not a workspace member and not built by CI: run by hand through `.github/workflows/fuzz.yml`
-# (`workflow_dispatch` only), or locally with `cargo +nightly fuzz run <target>`.
+# Fuzzing of the readers of untrusted input (packs, archives, mod formats). Not a workspace member:
+# CI's `fuzz` job builds it and runs it for a minute and a half on every push with a random seed;
+# `.github/workflows/fuzz.yml` runs it longer by hand; locally `cargo +nightly fuzz run all`.
 [package]
 name = "autoport-fuzz"
 version = "0.0.0"
@@ -26,63 +26,15 @@ members = ["."]
 [profile.release]
 debug = 1
 
+# Every family of readers in one target: the first byte picks the family (`fuzz_targets/all.rs`).
 [[bin]]
-name = "archive"
-path = "fuzz_targets/archive.rs"
+name = "all"
+path = "fuzz_targets/all.rs"
 test = false
 doc = false
 bench = false
 
-[[bin]]
-name = "folder"
-path = "fuzz_targets/folder.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "s21"
-path = "fuzz_targets/s21.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "binary"
-path = "fuzz_targets/binary.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "audio"
-path = "fuzz_targets/audio.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "pso"
-path = "fuzz_targets/pso.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "rpf"
-path = "fuzz_targets/rpf.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "text"
-path = "fuzz_targets/text.rs"
-test = false
-doc = false
-bench = false
-
-# Seeds for `rpf` and `pso` (not a fuzz target).
+# Seeds of the `rpf` and `pso` families (not a fuzz target).
 [[bin]]
 name = "seeds"
 path = "seeds.rs"
