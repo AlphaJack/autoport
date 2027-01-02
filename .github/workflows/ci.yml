@@ -273,6 +273,9 @@ jobs:
     env:
       # Over rust-toolchain.toml, for every cargo call here, the cache's included.
       RUSTUP_TOOLCHAIN: nightly-2026-12-30
+      # Freshness by the files' checksums, not their times, which a checkout resets: the cached build of the core's crates
+      # is used again when they didn't change.
+      CARGO_UNSTABLE_CHECKSUM_FRESHNESS: "true"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -290,15 +293,16 @@ jobs:
         with:
           key: fuzz
           workspaces: fuzz -> target
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          # the fuzz target too, not only the crates it depends on
+          cache-workspace-crates: "true"
+          save-if: true
       - name: Install cargo-fuzz
         uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
           tool: cargo-fuzz@0.13.2
-      # cargo-fuzz's release binary is a musl one, whose own target it would build for otherwise. 16 codegen units build
-      # the target in about half the time of cargo-fuzz's default, 1, for somewhat fewer runs a second.
+      # cargo-fuzz's release binary is a musl one, whose own target it would build for otherwise.
       - name: Build
-        run: cargo fuzz build --target x86_64-unknown-linux-gnu --codegen-units 16
+        run: cargo fuzz build --target x86_64-unknown-linux-gnu
       - name: Seeds
         run: |
           python3 -I fuzz/seeds.py . "$RUNNER_TEMP/seeds"
