@@ -15,8 +15,6 @@ default = []
 full = ["write", "dep:num-bigint", "dep:sha2", "dep:rayon", "dep:serde_json"]
 # Autoport: rebuilding archives (`write`) alone
 write = ["dep:zlib-rs"]
-# Autoport: each range read appended to `<file>.reads` where that file exists
-reads = []
 
 # Vendored: kept as upstream wrote it (no clippy or rustfmt changes), so updates stay a plain diff.
 [lints.clippy]

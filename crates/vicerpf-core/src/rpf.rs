@@ -47,16 +47,6 @@ fn bytes_at(path: &Path, off: u64, len: usize) -> Result<Vec<u8>> {
             }
         }
     };
-    // Autoport: the ranges a test reads, for the title's pieces it needs
-    #[cfg(feature = "reads")]
-    {
-        use std::io::Write;
-        let mut log = path.as_os_str().to_owned();
-        log.push(".reads");
-        if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(&log) {
-            writeln!(f, "{off}\t{len}").with_context(|| format!("writing {}", Path::new(&log).display()))?;
-        }
-    }
     let start = usize::try_from(off)?;
     let b = map.get(start..start.checked_add(len).context("range overflow")?);
     Ok(b.with_context(|| format!("0x{off:X}+0x{len:X} is past the end of {}", path.display()))?.to_vec())
