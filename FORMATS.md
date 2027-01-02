@@ -977,9 +977,11 @@ sidecars (the stock texture keys a prop holds, 5 for the Golf, 8 for the R34, un
 line), staged beside the props as the pack ships them, and use `vise.storage`;
 the R34 loads VISE's shared module `world_helpers`.
 
-Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it
-(no native of 1.0.2.1 turns a vehicle's engine sound off, and no field of the audio objects is known
-to), as in the pack's own install, where the new model gets the game's spare sound. So the car keeps
+Engine sound: the wav engine plays over the game's engine sound of the car and does not silence it,
+as in the pack's own install, where the new model gets the game's spare sound: no native of 1.0.2.1
+turns a vehicle's engine sound off, no field of the audio objects is known to, and VISE's
+`mute_stock_engine` is not in a release yet ([PLAN](PLAN.md#pending-on-dependency-updates), VISE
+[#793](https://github.com/letilav0/VISE/issues/793)). So the car keeps
 its donor's engine object in the merged `game_common.dat581.rel`
 ([below](#engine-sound-of-new-cars)), under the wavs, as any add-on. The pack's own copy in VISE's
 `scripts/` folder, if left there beside Autoport, runs too: two engine sounds and two dashboards.
@@ -1169,8 +1171,11 @@ in load order plays; its files and the packs' own scripts with theirs stay withi
 a package whose files outside its asset folders pass 32 MiB); a car past that is left out, logged. Left out, logged: the gear shift
 sounds, as VISE gives a script no vehicle's gear (a `vise.vehicle` gear read, or a gear change
 event, would let the module play them). The game's own sound of the car stays as it was (an
-add-on's donor's, [above](#engine-sound-of-new-cars)), heard where VISE's audio does not play: other
-vehicles of the model than the player's, or a VISE without its Luau plugin.
+add-on's donor's, [above](#engine-sound-of-new-cars)): under the recorded engine on the player's
+vehicle, as VISE's `mute_stock_engine` is not in a release yet
+([PLAN](PLAN.md#pending-on-dependency-updates), VISE [#793](https://github.com/letilav0/VISE/issues/793)),
+and alone where VISE's audio does not play: other vehicles of the model than the player's, or a VISE
+without its Luau plugin.
 
 ### Own sound in the game's audio (hazey's `.hzsound`)
 
