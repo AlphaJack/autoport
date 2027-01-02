@@ -374,8 +374,8 @@ fn changes_of(of: &[Car], stock: &ModelName) -> Aspects {
 
 /// What of the cars of `mine` (component `here`) components of other packs kept before change too,
 /// when `mine` only replaces models with files (no bytes, no records), so each car, or its models
-/// ([`SEPARATE`]), can go alone: the rest still loads. A car loses its models alone when they are
-/// all that is changed before of what it changes, and goes whole otherwise. `None` when it is not
+/// ([`SEPARATE`]), can go alone: the rest still loads. A car whose reader tells what it changes
+/// loses its models alone when they are all that is changed before of it, and goes whole otherwise. `None` when it is not
 /// so, when nothing of it is changed before, or when every car goes whole.
 fn drops(
     out: &Plan,
@@ -415,7 +415,9 @@ fn drops(
             }
         }
         let Some(kept) = first else { continue };
-        let part = both != c.changes && both.within(SEPARATE);
+        // a car whose reader does not tell what it changes may have its models elsewhere than
+        // in the files named after it (a vicerpf mod's entries, built for the shared files)
+        let part = c.changes != Aspects::ALL && both != c.changes && both.within(SEPARATE);
         whole += usize::from(!part);
         dropped.push(Dropped {
             at: here,
@@ -722,8 +724,9 @@ mod tests {
         let models = Aspects::of(Aspect::Models);
         let mut only_models = comp(&["fast"], Vec::new());
         only_models.changes = models;
-        // fast's models and a table, as a `stream` folder with both (everything), and akane's
-        let more = comp(&["fast", "akane"], Vec::new());
+        // fast's models and table rows, and akane's
+        let mut more = comp(&["fast", "akane"], Vec::new());
+        more.changes = models.with(Aspect::Tables);
         let packs = vec![
             pack("a-models", only_models.clone()),
             pack("b-more", more),
@@ -746,8 +749,8 @@ mod tests {
         assert_eq!(
             changes,
             [
-                ("fast", Aspects::ALL.without(models)),
-                ("akane", Aspects::ALL)
+                ("fast", Aspects::of(Aspect::Tables)),
+                ("akane", models.with(Aspect::Tables))
             ]
         );
         assert_eq!(

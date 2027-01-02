@@ -1757,8 +1757,9 @@ a sound pack and a pack of the car's models both load; two packs of its models d
 table) and register records clash as before, whatever the parts.
 
 A pack that clashes is set aside whole, but for one that only replaces models with files: a car whose
-every changed part another pack kept before changes too goes from it, and one that changes more than its
-models loses only its models when they are all another pack changes of it; the rest loads. The report
+every changed part another pack kept before changes too goes from it, and one whose reader tells it
+changes more than its models loses only its models when they are all another pack changes of it; the
+rest loads. The report
 says what it left out: ``left out: `fast`, also replaced by <pack>, kept`` for a whole car,
 ``left out: `fast` models, also changed by <pack>, kept`` for its models.
 
