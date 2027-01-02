@@ -82,7 +82,8 @@ fn copies_give_the_catalogue_donors_and_handling() {
     let manifest = dir.join("withrow").join(crate::read::forge::MANIFEST);
     host.put(&manifest, br#"{"vehicleClass": "SPORT"}"#.as_slice());
     let kept = [&with, &without, &own];
-    let mut stock = catalogue::Stock::synthetic(&[]);
+    let game_dir = crate::fixture::game_with_exe(&host, "catalogue_inputs").unwrap();
+    let mut stock = catalogue::Stock::from_game(&host, &game_dir).unwrap();
     catalogue_inputs(&host, &kept, &mut stock);
     assert_eq!(stock.donors["withrow"], "donor1");
     assert_eq!(stock.donors["norow"], "donor1");
