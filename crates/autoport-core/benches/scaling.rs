@@ -7,6 +7,7 @@
 //!   calls), package updates paired with their packages (`forge_update::pair`), turned into the
 //!   car IR (`Car::of`), the plan (`plan::plan`), the s21 cars' Valet runtime nodes (`session::valet_runtimes`), the staging of the kept components (their cars'
 //!   files, `assets::cars`, then `package::stage`), their runtime script (`runtime::script`), their
+//!   mod shop files (`modshop::files`), their
 //!   packs' own scripts (`pack_script::carry`), the VISE package written
 //!   through the host (`package::write`, with `package::package`, `package::fit` for VISE's caps
 //!   and `changeset::declare` for its add-ons), `cars-metadata.json` (`metadata::render`) and the report (`report::render`)
@@ -34,7 +35,7 @@ use autoport_core::plan::{self, assets};
 use autoport_core::read::unpack;
 use autoport_core::report;
 use autoport_core::session;
-use autoport_core::write::{metadata, pack_script, package, runtime, tables};
+use autoport_core::write::{metadata, modshop, pack_script, package, runtime, tables};
 use bench_support::{ExitCode, Phased, Work, callgrind, phase};
 
 /// The smallest input: small, so each function is judged on its own cost, which shows a quadratic
@@ -87,6 +88,7 @@ fn packs(n: usize) -> Work {
         let cars = phase(|| black_box(assets::cars(&host, &packs, &plan)))?;
         let files = phase(|| black_box(package::stage(&cars)))?;
         phase(|| black_box(runtime::script(&cars)))?;
+        phase(|| black_box(modshop::files(&cars)))?;
         phase(|| black_box(pack_script::carry(&host, &cars)))?;
         let packages = Path::new(shapes::PACKAGES);
         phase(|| black_box(package::write(&host, packages, &files, None, None).ok())).flatten()?;
@@ -130,6 +132,7 @@ const PATHS: &[Phased] = &[
             "stage",
             "cars",
             "script",
+            "modshop",
             "pack-scripts",
             "write",
             "metadata",

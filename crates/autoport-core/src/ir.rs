@@ -157,6 +157,9 @@ pub struct Car {
     pub audio: Option<audio::Sounds>,
     /// What it does as the game runs, which a script of the package applies.
     pub runtime: Option<runtime::Runtime>,
+    /// Catalogue items it adds (Valet's `[item]` and `[part<n>]`), which the package's
+    /// `modshop/` gives VISE (`write/modshop.rs`).
+    pub items: Vec<valet::Item>,
     /// Its own recorded engine sound, which a script of the package plays.
     pub engine: Option<engine::EngineSound>,
     /// Points of light it adds to its lamps, which the s21 writer puts in its model item.
@@ -437,6 +440,7 @@ impl Car {
             sound: None,
             audio: None,
             runtime: None,
+            items: Vec::new(),
             engine: None,
             glow: None,
             script: None,

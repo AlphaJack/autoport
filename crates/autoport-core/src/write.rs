@@ -15,6 +15,7 @@ pub mod from_game;
 pub mod gameconfig;
 pub mod lncar;
 pub mod metadata;
+pub mod modshop;
 pub mod multivia;
 pub mod oasis;
 pub mod overlay;

@@ -15,8 +15,10 @@
 //!   (`s21build/glow.rs`), as Valet puts them in the game's memory;
 //! - `valet_lights.txt`: a light preset of the car's own, made with the car's files at start
 //!   (`write/valet_lamps.rs`, from `s21cars.rs`);
-//! - the rest needs Valet's own code in the game: the catalogue item and mod shop parts (the
-//!   game's item, price and unlock lists in memory), and the moving spoiler.
+//! - `[item]` and `[part1..24]`: the car's [`Car::items`], which the package gives VISE as mod shop
+//!   items (`write/modshop.rs`, VISE #792): the item, price and unlock rows of a stock item copied
+//!   under the new one; the game's index of internal names Valet also fills gets none;
+//! - the rest needs Valet's own code in the game: the moving spoiler.
 //!
 //! An s21 car's `"live_dials"` (zVipeer's cars, which his `0-zvipeer-cars.dll` lists at start) gets
 //! the same row as `[gauges]`: its main model's donor's, under its main model's key.
@@ -228,26 +230,47 @@ fn registered(car: &Car, item: &Item) -> bool {
     (r.blocks.iter()).any(|b| b.bytes.windows(code.len()).any(|w| w == code))
 }
 
-/// The lines for what needs Valet's own code in the game.
+/// The catalogue items of `v` Valet would add (no fault): `[item]`, then the parts.
+#[must_use]
+pub fn items(v: &Valet) -> Vec<Item> {
+    (v.item.iter().chain(&v.parts))
+        .filter(|i| i.fault.is_none())
+        .cloned()
+        .collect()
+}
+
+/// The lines for the catalogue items, and for what needs Valet's own code in the game.
 fn left_out(car: &Car, found: &Found) -> Vec<String> {
     let v = &found.valet;
     let code = "needs Valet's own code in the game";
     let mut out = Vec::new();
+    let names = "the game's index of internal names gets none, as VISE has no way to add one";
     if let Some(item) = &v.item {
-        let why = item.fault.unwrap_or("Valet adds it to the game's item, price, award and unlock lists and internal names in memory (features.c f_items); VISE merges none of them, and its vise.item.register_wheel_item fills four of the lists from one template, without the kit, the other prices, the award, the unlock or the name");
+        let what = item.fault.map_or_else(
+            || {
+                format!(
+                    "a copy of {:08x} through VISE's mod shop items; {names}",
+                    item.copy
+                )
+            },
+            |why| format!("left out; {why}"),
+        );
         let check = if registered(car, item) {
             "; the car's register names it: check registering and the mod shop in the game"
         } else {
             ""
         };
         out.push(format!(
-            "[item] {} ({:08x}): left out; {why}{check}",
+            "[item] {} ({:08x}): {what}{check}",
             item.id, item.code
         ));
     }
     for p in &v.parts {
-        let why = p.fault.unwrap_or("a mod shop item Valet adds as [item]'s");
-        out.push(format!("[{}] {}: left out; {why}", p.section, p.id));
+        let what = p.fault.map_or_else(
+            || format!("a copy of {:08x} through VISE's mod shop items", p.copy),
+            |why| format!("left out; {why}"),
+        );
+        out.push(format!("[{}] {}: {what}", p.section, p.id));
     }
     if v.wants(Ask::Spoiler) {
         out.push(format!(
@@ -329,10 +352,11 @@ pub fn runtime(id: &str, v: &Valet) -> (Option<Runtime>, Vec<String>) {
 }
 
 /// Gives `car`, the first car of an s21 component whose `valet.ini` is `v`, its [`Runtime`] node
-/// when `v` asks for dents or kept parts. Lines for the log, each `<car>: valet.ini ...`.
+/// when `v` asks for dents or kept parts, and its catalogue items ([`items`]). Lines for the log, each `<car>: valet.ini ...`.
 pub fn put_runtime(car: &mut Car, v: &Valet) -> Vec<String> {
     let (node, lines) = runtime(&car.id, v);
     car.runtime = node;
+    car.items = items(v);
     let id = &car.id;
     lines
         .into_iter()
@@ -530,9 +554,14 @@ mod tests {
         };
         let lines = left_out(&car, &found);
         assert_eq!(lines.len(), 3, "{lines:?}");
-        assert!(lines.iter().all(|l| l.contains("left out")));
         assert!(lines[0].contains("register names it"), "{}", lines[0]);
-        assert!(lines[0].contains("register_wheel_item"), "{}", lines[0]);
+        assert!(lines[0].contains("VISE's mod shop items"), "{}", lines[0]);
+        assert!(lines[0].contains("internal names"), "{}", lines[0]);
+        assert!(lines[1].contains("VISE's mod shop items"), "{}", lines[1]);
+        assert!(lines[2].contains("left out"), "{}", lines[2]);
+        let added = items(&found.valet);
+        assert_eq!(added.len(), 2, "{added:?}");
+        assert_eq!((added[1].section.as_str(), added[1].kit), ("part1", 1));
     }
 
     /// Valet's sample: 40% of a dent at the ends, 80% at the doors.
