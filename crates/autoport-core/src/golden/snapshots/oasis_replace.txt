@@ -10,11 +10,11 @@
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	adede1baa810267ecce761b56398bf81ce0cf298056fd005f260a9bc991833a8
+    scripts/main.luau	7ac63f571202e2af88f35092fb5c26342088fc469bc51a7d912ef46781702fec
     stream/akane_vicar_8a4d2d16/akane/akane.zft	48	0
     stream/akane_vicar_8a4d2d16/akane/akane_hi.zft	48	0
     stream/akane_vicar_8a4d2d16/akane/akane_mid.zft	48	0
-packages/autoport/scripts/main.luau 3307 adede1baa810267ecce761b56398bf81ce0cf298056fd005f260a9bc991833a8
+packages/autoport/scripts/main.luau 4012 7ac63f571202e2af88f35092fb5c26342088fc469bc51a7d912ef46781702fec
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
@@ -54,11 +54,11 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## package
 packages/autoport/.autoport-stamp
     {"description":"3 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
-    scripts/main.luau	adede1baa810267ecce761b56398bf81ce0cf298056fd005f260a9bc991833a8
+    scripts/main.luau	7ac63f571202e2af88f35092fb5c26342088fc469bc51a7d912ef46781702fec
     stream/akane_vicar_8a4d2d16/akane/akane.zft	48	0
     stream/akane_vicar_8a4d2d16/akane/akane_hi.zft	48	0
     stream/akane_vicar_8a4d2d16/akane/akane_mid.zft	48	0
-packages/autoport/scripts/main.luau 3307 adede1baa810267ecce761b56398bf81ce0cf298056fd005f260a9bc991833a8
+packages/autoport/scripts/main.luau 4012 7ac63f571202e2af88f35092fb5c26342088fc469bc51a7d912ef46781702fec
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane.zft 48 227a175a8d93b649628e7d90359a9204601f407f557c3f2c8bd9b1c1d2aa6dd9
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_hi.zft 48 49c58029d3d47f0ff4e951ee8bd2d26136920516a3aa467726b61858f160959e
 packages/autoport/stream/akane_vicar_8a4d2d16/akane/akane_mid.zft 48 49ef79c128aa45605aaf76b439acbf70b5c3573b3e869b8592eb87b7167dda4d
