@@ -231,17 +231,46 @@ pub(super) fn bikepack(host: &Memory, _game: &Path) {
 }
 
 /// An `LNcarLoader` add-on of `fast` with its three models, one headed and two by `virt`.
-pub(super) fn lncar(host: &Memory, _game: &Path) {
+pub(super) fn lncar(host: &Memory, game: &Path) {
     let dir = cars().join("lncar").join("mods").join("mycar");
     host.put(
         &dir.join("lncar.json"),
         r#"{"name": "mycar", "displayName": "My Car", "baseCar": "fast", "audio": "",
-            "rtMode": "full", "models": {"hi": "mycar_hi.zft",
+            "rtMode": "full", "patches": ["livery.s21patch"], "models": {"hi": "mycar_hi.zft",
             "mid": {"path": "m/mid.zft", "virt": 16}, "low": {"path": "mycar.zft", "virt": 16}}}"#,
     );
     host.put(&dir.join("mycar_hi.zft"), textured(b"hi"));
     host.put(&dir.join("m").join("mid.zft"), [2u8; 48]);
     host.put(&dir.join("mycar.zft"), [3u8; 32]);
+    let stock = [5u8; 64];
+    host.put(&game.join(PATCHED).join("livery.bin"), stock);
+    host.put(
+        &dir.join("livery.s21patch"),
+        s21_patch(&format!("{PATCHED}/livery.bin"), &stock, 16, b"new"),
+    );
+}
+
+/// The game folder of the file [`lncar`]'s texture patch changes.
+const PATCHED: &str = "data";
+
+/// An `S21PTCH1` texture patch (`FORMATS.md`, "s21 shared lists") of the game's file `file`,
+/// `stock`, writing `new` at `at`: one part, no starts.
+fn s21_patch(file: &str, stock: &[u8], at: usize, new: &[u8]) -> Vec<u8> {
+    let old = &stock[at..at + new.len()];
+    let mut b = crate::read::formats::s21::PATCH_MAGIC.to_vec();
+    b.extend(0u32.to_le_bytes());
+    b.extend(1u32.to_le_bytes());
+    b.extend(u64::try_from(stock.len()).unwrap().to_le_bytes());
+    b.extend(u32::try_from(file.len()).unwrap().to_le_bytes());
+    b.extend(file.as_bytes());
+    for v in [at, new.len(), new.len()] {
+        b.extend(u64::try_from(v).unwrap().to_le_bytes());
+    }
+    b.extend(0u32.to_le_bytes());
+    b.extend(0u32.to_le_bytes());
+    b.extend(crate::hash::fnv(old).to_le_bytes());
+    b.extend(new);
+    b
 }
 
 /// An `OpenSix` package holding a vehicle pack of `fast`, with lamp moves and wheel sizes for its

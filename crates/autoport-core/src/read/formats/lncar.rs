@@ -32,15 +32,17 @@ pub enum Error {
     /// A model's path leaves the car's folder.
     #[error("{FILE}: model `{0}`: a file of the car's folder only", FILE = FILE)]
     Path(String),
+    /// A texture patch is not a file of the car's folder.
+    #[error("{FILE}: patch `{0}`: a file of the car's folder only", FILE = FILE)]
+    Patch(String),
 }
 
 /// The keys of a manifest with a `baseCar` that Autoport reads but does not load.
-const LEFT_OUT: [Key; 5] = [
+const LEFT_OUT: [Key; 4] = [
     Key::Raytracing,
     Key::RtMode,
     Key::ModelsPart,
     Key::ModelsDonor,
-    Key::Patches,
 ];
 
 /// The catalogue value of the add-on `car`: its sound.
@@ -69,9 +71,12 @@ pub fn read(json: &[u8]) -> Result<Lncar, Error> {
         return Err(Error::Name(name.to_owned()));
     }
     let donor = text(Key::BaseCar).map(str::to_ascii_lowercase);
-    let models = match &donor {
-        Some(_) => models(&v)?,
-        None => Vec::new(),
+    let (models, patches) = if donor.is_some() {
+        let models = models(&v)?;
+        let patches = patches(&v)?;
+        (models, patches)
+    } else {
+        (Vec::new(), Vec::new())
     };
     let left_out = LEFT_OUT
         .into_iter()
@@ -84,8 +89,29 @@ pub fn read(json: &[u8]) -> Result<Lncar, Error> {
         audio: text(Key::Audio).map(str::to_owned),
         enabled: v.get(Key::Enabled.as_str()).and_then(Value::as_bool) != Some(false),
         models,
+        patches,
         left_out,
     })
+}
+
+/// The texture patches of `patches`, each a file of the car's folder (the builder refuses `..`,
+/// `/`, `\` and `:` in one).
+fn patches(v: &Value) -> Result<Vec<String>, Error> {
+    let Some(list) = v.get(Key::Patches.as_str()).filter(|p| !p.is_null()) else {
+        return Ok(Vec::new());
+    };
+    let list = list.as_array().ok_or(Error::Key(Key::Patches))?;
+    list.iter()
+        .map(|p| {
+            let p = p.as_str().ok_or(Error::Key(Key::Patches))?;
+            let inside = !p.is_empty() && !p.contains("..") && !p.contains(['/', '\\', ':']);
+            if inside {
+                Ok(p.to_owned())
+            } else {
+                Err(Error::Patch(p.to_owned()))
+            }
+        })
+        .collect()
 }
 
 /// The three models of `models` (the builder's key), or of `zfts` (its README's).

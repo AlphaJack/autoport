@@ -80,9 +80,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     [#784](https://github.com/letilav0/VISE/issues/784) and are left out, each named in the log
     ([details](#oasis-independent-install-vi-workshop-independent)). Built and checked in tests
     only; not yet tried in the game.
-[^lncar]: The car loads, built on the stock car it names; its texture patches (`patches`) and its
-    models list part (`modelsPart`) are left out, logged ([details](#lncarloader-lncarjson)). Built and
-    checked in tests only; not yet tried in the game.
+[^lncar]: The car loads, built on the stock car it names, with its texture patches; its models list
+    part (`modelsPart`) is left out, logged ([details](#lncarloader-lncarjson)). Built and checked in
+    tests only; not yet tried in the game.
 [^opensix]: The replaced cars load, and new parts the pack adds (`add` lines) load by key (VISE
     [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1); a second-form pack's painted
     designs (`stickers.bin`) are left out ([details](#opensix-lite-opensix-litetxt)).
@@ -742,7 +742,7 @@ rename it. Made into a car copy of `baseCar` named `name` ([below](#new-cars-vic
 | (models' textures) | the model's external texture keys plus the stock model's list, as the new entries' list | the stock model's list (`.like`), and the keys of the textures of the game the models' shaders name outside their own dictionary (`inspect_zft`, read from each model's virtual block) in a `.needs` sidecar beside each model: vise-vfs holds those while the model is loaded |
 | `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` as they are (`full`: each tier's; else `_hi` and the low one) | not cloned (logged): the stock car's tree as it is, which the game has no use for on another model, as an s21 car's donor copy ([above](#s21carloader-s21carjson)): the game builds a model's tree from the model when it has none |
 | `modelsPart`, `modelsDonor` | an `S21PSIN1` models list part, renamed | left out (logged): the copy's models list names its models |
-| `patches` | `.s21patch` files for the plugin | left out (logged) |
+| `patches` | `S21PTCH1` files (`.s21patch`), made `CARPATCH` files for the plugin | read as an s21 car's ([below](#s21-shared-lists-s21diff)): same-length byte ranges of the game's files, each checked against the game's bytes; a texture pool's made `.dgtex` replaces |
 | `enabled` | `false`: off | `false`: off |
 
 `mods/LNcarLoader/cars.json` (`enabled`, `disabled`, `auto_enable_new`) turns cars on and off: a car

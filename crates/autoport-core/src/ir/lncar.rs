@@ -104,6 +104,8 @@ pub struct Lncar {
     pub enabled: bool,
     /// Its models, hi, mid, low (empty without a `donor`).
     pub models: Vec<Model>,
+    /// Its `S21PTCH1` texture patches (`patches`), files of its folder (empty without a `donor`).
+    pub patches: Vec<String>,
     /// The keys it sets that Autoport does not load.
     pub left_out: Vec<Key>,
 }
@@ -132,12 +134,11 @@ impl Lncar {
 const fn why_left_out(k: Key) -> &'static str {
     match k {
         Key::Raytracing | Key::RtMode => {
-            "a car copy has no ray-tracing shapes of its own; the game's are its donor's"
+            "the stock car's ray-tracing shapes as they are, of no use on another model; the game builds the car's from its model"
         }
         Key::ModelsPart | Key::ModelsDonor => {
             "a car copy's models list already names its three models"
         }
-        Key::Patches => "patches for LNcarLoader's own plugin",
         _ => "not used",
     }
 }
