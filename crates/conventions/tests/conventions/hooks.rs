@@ -17,12 +17,9 @@ const DENIED: [&str; 6] = [
 ];
 
 /// The files that still write the game's code, each until VISE does it (PLAN.md, "Pending on dependency
-/// updates"): the archive signature check until VISE #675 is released, and the engine sound of the add-ons
-/// the merged `game_common.dat581.rel` misses until VISE #774.
-const TEMPORARY: [&str; 4] = [
-    "crates/autoport-pengvin/src/signature.rs",
+/// updates"): the engine sound of the add-ons the merged `game_common.dat581.rel` misses until VISE #774.
+const TEMPORARY: [&str; 2] = [
     "crates/autoport-pengvin/src/sound.rs",
-    "crates/autoport-vise/src/signature.rs",
     "crates/autoport-vise/src/sound.rs",
 ];
 

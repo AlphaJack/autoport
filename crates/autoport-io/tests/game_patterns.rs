@@ -19,8 +19,6 @@ use autoport_core::sound::{self, CALL_LEN, Call, PROLOGUE, Start};
 const EXE: &str = "AUTOPORT_GAME_EXE";
 /// 1.0.2.1's COFF time stamp, as VISE's profile of it has it.
 const STAMP: usize = 0x6AF7_83D4;
-/// Where the signature check's `sete dl` is in 1.0.2.1.
-const SIGNATURE_AT: usize = 0x8E_C205;
 /// Where the sound lookup's call is in 1.0.2.1, and where it goes.
 const SOUND_CALL_AT: usize = 0xDE_F2C3;
 const SOUND_LOOKUP_AT: usize = 0xDE_F480;
@@ -137,14 +135,6 @@ fn exe() -> Option<Exe> {
         path.display()
     );
     exe
-}
-
-#[test]
-fn the_signature_check_is_found_once_where_1_0_2_1_has_it() {
-    let Some(exe) = exe() else { return };
-    let rva = signature::find(&exe.code().unwrap(), |rva, out| exe.read(rva, out));
-    assert_eq!(rva, Ok(SIGNATURE_AT));
-    assert_eq!(exe.bytes(SIGNATURE_AT), Some(signature::ON));
 }
 
 #[test]

@@ -47,7 +47,7 @@ const LOADERS: [&str; 2] = [
 ];
 
 /// The core's modules that decode or encode bytes: audio settings, another mod's patch, the game's archives and
-/// stock names, the hashes, little-endian words, the names of metadata and JSON keys, the signature check, engine
+/// stock names, the hashes, little-endian words, the names of metadata and JSON keys, code found by its bytes, engine
 /// sounds, spans of bytes, text and hex, the VISE package's layout, WAV and XML.
 const CODECS: [&str; 13] = [
     "audio",

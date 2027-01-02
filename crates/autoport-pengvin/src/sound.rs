@@ -18,7 +18,7 @@ use autoport_core::sound::{self, CALL_LEN, Call, Error, PROLOGUE, SOUND_ID, Tabl
 use pengvin_mod::Host;
 use pengvin_mod::hooks::Regs;
 
-use crate::signature::{held, image, read, sections};
+use crate::image::{held, image, read, sections};
 
 static HOST: OnceLock<Host> = OnceLock::new();
 static TABLE: OnceLock<Table> = OnceLock::new();

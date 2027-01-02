@@ -34,13 +34,14 @@ use crate::vise::{model_len, short_folder};
 ///
 /// Byte ranges from `ranges/`, `.needs` sidecars, new streamed files by key (`addon/0x<key>`),
 /// shared-table rows from `tables/`, whose merged register it serves the game by name (VISE #686),
-/// and their `clone` rows, built from the stock register at each scan (VISE #673, 1.2.6).
-/// CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
-pub const MIN_VISE: [u32; 3] = [1, 2, 6];
+/// their `clone` rows, built from the stock register at each scan (VISE #673, 1.2.6), and
+/// `tints` parts, served in a `common.rpf` vise-vfs rebuilds when the player opts in (VISE #675,
+/// 1.3.0). CI's `vise-abi` job reads this line as it is written, to check the plugin against its `vise.h`.
+pub const MIN_VISE: [u32; 3] = [1, 3, 0];
 
 /// Whether VISE `version` is [`MIN_VISE`] or later; `None` when it is not a semantic version.
 ///
-/// Only the release numbers count: `PengVIn`'s port `1.2.6-pengvin.1` is VISE 1.2.6, though
+/// Only the release numbers count: `PengVIn`'s port `1.3.0-pengvin.1` is VISE 1.3.0, though
 /// semantic versioning orders a pre-release before its release.
 #[must_use]
 pub fn vise_supported(version: &str) -> Option<bool> {

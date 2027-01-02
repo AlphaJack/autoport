@@ -1,11 +1,7 @@
-//! Turns the game's archive signature check off through `PengVIn`'s mod ABI.
-//!
-//! As s21carloader's loader does on Windows (`signature_check_off`, s21carloader by S21, MIT): the
-//! pattern found once in the game image's executable sections (`autoport_core::signature`), read
-//! as its executable holds them (`detours_more.original_bytes`) where the regions query says they
-//! are committed, then a pre-boot patch with the expected bytes (`stage_patch`, during init). When
-//! another mod has the place (staging refused, or other bytes there), it is left to that mod: two
-//! writers of one place make `PengVIn` drop every mod. The log then says what is there (`held`).
+//! The game image's own bytes through `PengVIn`'s mod ABI, for finding code in it
+//! (`autoport_core::signature`): its executable sections, read as its executable holds them
+//! (`detours_more.original_bytes`) where the regions query says they are committed, and what holds
+//! a place another mod patched (`held`).
 
 use autoport_core::foreign::{self, Held, Kind, Patch};
 use autoport_core::signature::{self, Error, Section};
@@ -53,26 +49,6 @@ fn committed(host: Host, span: Span) -> bool {
         p = next;
     }
     true
-}
-
-/// Stages [`signature::OFF`] at `addr` over [`signature::ON`].
-///
-/// # Errors
-/// [`Error::Taken`]: `PengVIn` refused it, another mod having staged a patch there.
-#[expect(
-    unsafe_code,
-    reason = "the ABI's patch call, given the bytes found there"
-)]
-fn write(host: Host, addr: usize) -> Result<(), Error> {
-    // SAFETY: `sete dl` -> `xor dl,dl; nop`, three bytes for three, checked against ON first.
-    if unsafe {
-        host.hooks()
-            .stage_patch(addr, &signature::ON, &signature::OFF)
-    } {
-        Ok(())
-    } else {
-        Err(Error::Taken)
-    }
 }
 
 /// What memory `addr` is in, as the regions query tells it; `None` when it is free or the host has
@@ -157,27 +133,4 @@ pub(crate) fn sections(host: Host) -> Result<Vec<Section>, Error> {
         return Err(Error::Unread(0));
     }
     signature::executable_sections(&headers)
-}
-
-/// Turns the check off in the game image: a line for the log, or why it was left on.
-///
-/// # Errors
-/// No image, the pattern is not there exactly once, it can't be read, or another mod has the
-/// place ([`Error::Held`]).
-pub fn off(host: Host) -> Result<String, Error> {
-    let sections = sections(host)?;
-    let rva = signature::find(&sections, |rva, out| read(host, rva, out))?;
-    let base = host.title_base();
-    let mut now = [0u8; signature::ON.len()];
-    if !host.memory().read(base + rva, &mut now) {
-        return Err(Error::Unread(rva));
-    }
-    match signature::live(now) {
-        Ok(signature::Live::Off) => Ok(signature::found_off(rva)),
-        Ok(signature::Live::On) => {
-            write(host, base + rva).map_err(|_| Error::Held(held(host, rva)))?;
-            Ok(signature::turned_off(rva))
-        }
-        Err(_) => Err(Error::Held(held(host, rva))),
-    }
 }

@@ -10,7 +10,6 @@ use std::time::{Duration, Instant};
 use autoport_core::cache::Cache;
 use autoport_core::log::{self, Row};
 use autoport_core::session::{self, Session};
-use autoport_core::signature;
 use autoport_core::sound::{self, Table};
 use autoport_core::text::{MIB_SHIFT, filled_lines};
 use autoport_core::write::{addon_list, metadata, package};
@@ -169,9 +168,6 @@ pub struct Process {
     pub image: Option<PathBuf>,
     pub exe: Option<PathBuf>,
     pub cwd: Option<PathBuf>,
-    /// The game's signature check turned off in memory at start (a line for the log), or why
-    /// not; `None`: not tried. Game files rebuilt whole load only with it off.
-    pub signature: Option<Result<String, signature::Error>>,
     /// The game's build, when the host gives it (VISE's early call).
     pub build: Option<String>,
 }
@@ -321,7 +317,7 @@ fn launch(
     let game = find_game(layout, process, env);
     let cache = data.join("cache");
     let mut s = session::open(&Disk, &cars, Cache(&cache), game.as_deref().ok());
-    opened(&mut s, process);
+    opened(&s);
     if let Ok(t) = &game {
         let mut lines = s.ranges_in_package(&Disk, t, Cache(&cache));
         // what vise-vfs does not take as ranges: archive entries rebuilt as loose files
@@ -351,22 +347,10 @@ fn launch(
     Some(launched)
 }
 
-/// The opened session's lines; then the game files rebuilt whole staged, or left out, by whether
-/// `process` turned the game's signature check off (`Session::unsigned`).
-fn opened(s: &mut Session, process: &Process) {
+/// The opened session's lines.
+fn opened(s: &Session) {
     for line in &s.log {
         info!("{line}");
-    }
-    let check = process
-        .signature
-        .clone()
-        .unwrap_or(Err(signature::Error::NoImage));
-    if let Some(line) = s.unsigned(&check) {
-        if check.is_ok() {
-            info!("{line}");
-        } else {
-            warn!("{line}");
-        }
     }
 }
 
@@ -620,7 +604,7 @@ mod tests {
         assert!(log[0].starts_with("Autoport "), "{log:#?}");
         assert!(
             log[0].ends_with(&format!(
-                " started 2026-12-31 09:05:07; VISE 1.2.6 (runner {}); game build unknown",
+                " started 2026-12-31 09:05:07; VISE 1.3.0 (runner {}); game build unknown",
                 runner.display()
             )),
             "{log:#?}"
@@ -634,7 +618,7 @@ mod tests {
             "{log:#?}"
         );
         assert!(
-            !log[1..].iter().any(|l| l.contains("VISE 1.2.6")),
+            !log[1..].iter().any(|l| l.contains("VISE 1.3.0")),
             "{log:#?}"
         );
         text
@@ -648,7 +632,7 @@ mod tests {
         fs::write(runner.join("plugins").join("vise_table_merge.dll"), b"MZ").unwrap();
         fs::write(
             runner.join("vise-bundle.json"),
-            r#"{"version":"1.2.6","features":["packages"]}"#,
+            r#"{"version":"1.3.0","features":["packages"]}"#,
         )
         .unwrap();
         let stream = runner

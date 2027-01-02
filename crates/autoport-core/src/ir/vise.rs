@@ -5,14 +5,14 @@
 //!
 //! vise-vfs merges every package's rows into the stock tables and serves each merged table in place
 //! of the stock entry, over any package's whole copy of it. It takes car names for the content list,
-//! `S21PSIN1` fragments of the models, rims and handling lists, walk and rig items, one register
-//! fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
+//! `S21PSIN1` fragments of the models, rims and handling lists, walk, rig and tint items, one
+//! register fragment (`S21REG01`) and `S21DIFF1` diffs of stock entries. [`tables`] hands it a table only
 //! when it takes every row Autoport puts in that table, so the two never both change one entry;
 //! the register's fragment is made by the caller ([`Tables::hand_register`]), with the add-ons'
 //! catalogue rows added by the package (`catalogue.rs`): as [`CloneRow`]s vise-vfs builds from the
-//! stock register (VISE 1.2.6), else in the fragment. Autoport stages the others whole, as
-//! before:
-//! - the tints, which vise-vfs does not serve
+//! stock register (VISE 1.2.6), else in the fragment. The tints vise-vfs serves in a `common.rpf`
+//! it rebuilds, only when the player sets `allow_unsigned_archives = 1` (VISE 1.3.0). Autoport
+//! stages the others whole, as before:
 //! - a table that a vicerpf patch or an entry replaced by its path changes too: Autoport applies
 //!   them over its own merge, and a path it cannot tell apart from the lists' counts for each
 //! - an entry replaced whole, or by a diff that changes its virtual size or of a type not known
@@ -51,7 +51,7 @@ pub const REGISTER_FILE: &str = "lights_and_vehicleinfo.zmt";
 pub const REGISTER_DATA: &str = "register.s21reg";
 /// The manifest's key of the register fragment.
 const REGISTER_KEY: &str = "register";
-/// The tints, which vise-vfs does not serve.
+/// The tint list, which vise-vfs serves only with its opt-in ([`TINTS_OPT_IN`]).
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 /// The walk list, which a clone may add a row to.
 const WALK: u64 = 0x9cb6_b7b0_81fc_d2d2;
@@ -202,9 +202,8 @@ struct Table {
     takes: Takes,
 }
 
-/// The tables vise-vfs merges and serves (`table_merge.hpp`, `kTables`), but the register and the
-/// tints.
-static TABLES: [Table; 6] = [
+/// The tables vise-vfs merges and serves (`table_merge.hpp`, `kTables`), but the register.
+static TABLES: [Table; 7] = [
     Table {
         key: 0xfbdb_cf41_2c1e_487f,
         takes: Takes::Names,
@@ -229,7 +228,15 @@ static TABLES: [Table; 6] = [
         key: 0xffa8_4d3f_6db6_3be3,
         takes: Takes::Items(PartKind::Handling),
     },
+    // served only with vise-vfs's opt-in `allow_unsigned_archives = 1` ([`TINTS_OPT_IN`])
+    Table {
+        key: TINTS,
+        takes: Takes::Items(PartKind::Tints),
+    },
 ];
+
+/// The log line when the tints go to vise-vfs: it serves them only when the player opts in.
+pub const TINTS_OPT_IN: &str = "shared tables: tints served by VISE only with `allow_unsigned_archives = 1` in vise-vfs.ini (VISE then rebuilds common.rpf and turns the game's signature check off); without it the cars' paint tints are left out";
 
 impl Table {
     /// Its name in the manifest.
@@ -648,12 +655,6 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
         Some(why) => out.held.push((REGISTER_KEY.to_owned(), why)),
         None => out.register = Some(given.frags.clone()),
     }
-    if given.items.contains_key(&PartKind::Tints) {
-        out.held.push((
-            PartKind::Tints.as_str().to_owned(),
-            Why("vise-vfs does not serve them"),
-        ));
-    }
     for t in &TABLES {
         list(&given, t, &mut manifest, &mut out);
     }
@@ -792,7 +793,7 @@ fn diff(
 }
 
 /// The rows of `car` that vise-vfs's merge has no place for: vicerpf patches, entries replaced
-/// whole, tint items, V metadata, labels, fields set over a donor's rows and rows cloned from it.
+/// whole, V metadata, labels, fields set over a donor's rows and rows cloned from it.
 #[must_use]
 pub fn unplaced(car: &Car) -> Vec<String> {
     let mut out = Vec::new();
@@ -800,7 +801,6 @@ pub fn unplaced(car: &Car) -> Vec<String> {
         let what = match t.rows {
             RowSet::XmlPatch(_) => "a vicerpf patch",
             RowSet::Whole { .. } => "a whole entry",
-            RowSet::Tints(_) => "tint items",
             RowSet::Xml(_) => "V metadata",
             RowSet::Labels(_) => "labels",
             _ => continue,
@@ -994,7 +994,6 @@ mod tests {
         a.catalogue.base = Base::Given(RowSet::Register(Fragment::default()));
         a.shared = vec![
             part(PartKind::Handling, vec![1]),
-            part(PartKind::Tints, vec![2]),
             rows(TableId::Handling, RowSet::XmlPatch("{}".into())),
             rows(
                 TableId::Content,
@@ -1034,17 +1033,56 @@ mod tests {
         assert_eq!(
             why,
             [
-                "shared tables: tints",
                 "shared tables: vehicles",
                 "shared tables: handling",
                 "shared tables: a.rpf/0x0000000000000001",
                 "shared tables: b.rpf/0x0000000000000002",
             ]
         );
-        assert!(t.left[2].ends_with(PATCHED.0), "{}", t.left[2]);
-        assert!(t.left[4].ends_with("its type is not known"));
+        assert!(t.left[1].ends_with(PATCHED.0), "{}", t.left[1]);
+        assert!(t.left[3].ends_with("its type is not known"));
         // nothing else changes the register: its fragments may go to vise-vfs
         assert_eq!(t.register, Some(vec![Fragment::default()]));
+    }
+
+    #[test]
+    fn tint_items_go_to_vise_vfs_unless_a_graft_replaces_the_list() {
+        let tints = 0x2479_39e0_c7e0_3c72;
+        let mut a = car("one");
+        a.shared = vec![part(PartKind::Tints, b"<Item />".to_vec())];
+        let t = tables(std::slice::from_ref(&a), &mut no_type);
+        assert!(t.left.is_empty(), "{:?}", t.left);
+        assert_eq!(t.merged, ["tints"]);
+        assert_eq!(
+            manifest(&t)["parts"],
+            serde_json::json!([{ "table": "tints", "data": "parts/tints-0.bin" }])
+        );
+        assert_eq!(t.files["tables/parts/tints-0.bin"], b"<Item />");
+        assert!(t.serves("0x247939e0c7e03c72.zmt"));
+        // a car's graft of the list itself: the tints stay with Autoport
+        a.shared.push(rows(
+            TableId::Entry {
+                file: "common.rpf".into(),
+                archive: 0,
+                key: tints,
+            },
+            RowSet::Whole {
+                bytes: vec![1].into(),
+                virt: 0,
+            },
+        ));
+        let t = tables(&[a], &mut no_type);
+        assert!(t.merged.is_empty());
+        assert_eq!(
+            t.left,
+            [
+                left("tints", GRAFTED),
+                left(
+                    "common.rpf/0x247939e0c7e03c72",
+                    Why("replaced whole, and vise-vfs takes diffs only")
+                ),
+            ]
+        );
     }
 
     #[test]

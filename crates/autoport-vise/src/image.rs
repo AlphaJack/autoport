@@ -1,19 +1,13 @@
-//! Turns the game's archive signature check off in memory on Windows.
-//!
-//! As s21carloader's loader does (`signature_check_off`, s21carloader by S21, MIT): the pattern
-//! found once in the game image's executable sections (`autoport_core::signature`), made
-//! writable, written, protected again and the instruction cache flushed. Done in
-//! `vise_plugin_start_early`, before the game reads its archives. Bytes another loader turned off
-//! the same way already (vicerpf's `vicerpf_mods.dll`, which ViceHook installs) are left as they are
-//! and logged as theirs. Another mod's patch over the game's code where a pattern is not found is
-//! read and the module it leads into named (`held`).
+//! The game image's bytes as they are in memory on Windows, for finding code in it
+//! (`autoport_core::signature`): its executable sections, a read where it is committed, and another
+//! mod's patch over code that is not found, with the module it leads into (`held`).
 
 use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 
 use autoport_core::foreign::{self, Held};
-use autoport_core::signature::{self, Error, Live, Section};
+use autoport_core::signature::{self, Error, Section};
 use autoport_core::span::Span;
 
 /// The game image VISE matched, from `vise_plugin_start_early`.
@@ -40,15 +34,11 @@ struct MemoryInfo {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn VirtualQuery(address: *const c_void, info: *mut MemoryInfo, length: usize) -> usize;
-    fn VirtualProtect(address: *mut c_void, size: usize, protect: u32, old: *mut u32) -> i32;
-    fn FlushInstructionCache(process: *mut c_void, address: *const c_void, size: usize) -> i32;
-    fn GetCurrentProcess() -> *mut c_void;
     fn GetModuleHandleExW(flags: u32, address: *const u16, module: *mut *mut c_void) -> i32;
     fn GetModuleFileNameW(module: *mut c_void, file: *mut u16, size: u32) -> u32;
 }
 
 const MEM_COMMIT: u32 = 0x1000;
-const PAGE_EXECUTE_READWRITE: u32 = 0x40;
 const FROM_ADDRESS: u32 = 0x4;
 const UNCHANGED_REFCOUNT: u32 = 0x2;
 /// UTF-16 units first lent for a module's file name; more when it does not fit.
@@ -168,34 +158,4 @@ pub(crate) fn held(image: Image, sections: &[Section], pattern: &[u8]) -> Option
         .and_then(Path::file_name)
         .map(|n| n.to_string_lossy().into_owned());
     Some(Held { rva, patch, module })
-}
-
-/// Turns the check off in `image`: a line for the log, or why it was left on. Off already (another
-/// loader was first): left so, and said.
-///
-/// # Errors
-/// The pattern is not there exactly once, on or off, a section can't be read, or `VirtualProtect`
-/// fails.
-pub fn off(image: Image) -> Result<String, Error> {
-    let sections = sections(image)?;
-    let (rva, now) = signature::find_live(&sections, |rva, out| read(image, rva, out))?;
-    if now == Live::Off {
-        return Ok(signature::found_off(rva));
-    }
-    let at = (image.base + rva) as *mut c_void;
-    let len = signature::OFF.len();
-    let mut old = 0u32;
-    // SAFETY: `at..at + len` is in the image's committed code (`find` read it there above);
-    // `old` is a live out value.
-    if unsafe { VirtualProtect(at, len, PAGE_EXECUTE_READWRITE, &raw mut old) } == 0 {
-        return Err(Error::Refused("VirtualProtect"));
-    }
-    // SAFETY: `at..at + len` was made writable just above and cannot overlap `OFF`, a constant of
-    // the same length; its old protection is put back and the cache flushed for the same range.
-    unsafe {
-        std::ptr::copy_nonoverlapping(signature::OFF.as_ptr(), at.cast::<u8>(), len);
-        VirtualProtect(at, len, old, &raw mut old);
-        FlushInstructionCache(GetCurrentProcess(), at, len);
-    }
-    Ok(signature::turned_off(rva))
 }

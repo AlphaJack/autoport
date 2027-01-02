@@ -8,7 +8,6 @@ use std::sync::Arc;
 use vicerpf_core::crypto::ctr_stripes;
 use vicerpf_core::exe::{Exe, MAGIC_ENC};
 use vicerpf_core::rpf::{Archive, Entry, Source, TocPatch, added_entry};
-use vicerpf_core::write::{Change, rebuild};
 
 use crate::cache::Cache;
 use crate::error::{self, FileError};
@@ -115,37 +114,6 @@ impl Archives {
             return Err(RewriteError::ReadBack { name });
         }
         Ok((file, patches))
-    }
-
-    /// The game file of the top-level archive `archive` rebuilt whole (vicerpf `rebuild`), with
-    /// `changes` (entry, new decoded bytes) in place of those entries' contents, of any size.
-    /// Its table is written anew, in the clear: the game loads it only with its signature check
-    /// off (`signature.rs`). Returns the file's name and bytes.
-    ///
-    /// # Errors
-    /// `archive` is nested, or vicerpf can't rebuild it.
-    pub fn rebuild_file(
-        &self,
-        archive: usize,
-        changes: Vec<(Entry, Vec<u8>)>,
-    ) -> Result<(String, Vec<u8>), Error> {
-        let ar = &self.opened[archive];
-        if ar.label.contains('/') || ar.base != 0 {
-            return Err(Error::Nested(ar.label.clone()));
-        }
-        let changes = changes
-            .into_iter()
-            .map(|(e, bytes)| Change {
-                name: e.name,
-                hash32: e.hash32,
-                ty: e.ty,
-                bytes,
-                raw: false,
-            })
-            .collect();
-        let mut out = Vec::new();
-        rebuild(&self.exe, ar, changes, &mut out).map_err(Error::Archive)?;
-        Ok((ar.label.clone(), out))
     }
 }
 
@@ -1224,40 +1192,6 @@ mod tests {
         assert_eq!((again.cached, again.ranges), (true, built.ranges));
     }
 
-    /// A game file rebuilt whole takes an entry of another size, and keeps the others.
-    #[test]
-    fn a_file_rebuilt_whole_takes_any_size() {
-        let host = Memory::new();
-        let dir = crate::fixture::game(&host, "rebuild_file");
-        let mut game = Archives::with_exe(&host, &dir, crate::fixture::exe());
-        let key = crate::hash::name_hash(crate::write::gameconfig::NAME);
-        let (a, e) = game.find("data.rpf", key).unwrap();
-        let handling = crate::hash::name_hash("data/vehiclehandling");
-        let (h, he) = game.find("data.rpf", handling).unwrap();
-        let stock = game.read_entry(h, &he).unwrap();
-        let new = vec![7u8; usize::try_from(e.size).unwrap() + 100_000];
-        let (file, bytes) = game.rebuild_file(a, vec![(e, new.clone())]).unwrap();
-        assert_eq!(file, "data.rpf");
-        let rebuilt = dir.join("rebuilt");
-        host.put(&rebuilt.join(&file), bytes);
-        let mut again = Archives::with_exe(&host, &rebuilt, crate::fixture::exe());
-        let (a, e) = again.find("data.rpf", key).unwrap();
-        assert_eq!(again.read_entry(a, &e).unwrap(), new);
-        let (h, he) = again.find("data.rpf", handling).unwrap();
-        assert_eq!(again.read_entry(h, &he).unwrap(), stock);
-        // a nested archive is not a file of its own (both languages have the table: take the first)
-        let lang = crate::hash::name_hash("global");
-        let (n, ne) = again
-            .entries("data.rpf")
-            .unwrap()
-            .into_iter()
-            .find(|(_, e)| e.name == lang)
-            .unwrap();
-        assert!(matches!(
-            again.rebuild_file(n, vec![(ne, Vec::new())]),
-            Err(Error::Nested(_))
-        ));
-    }
     /// The loose files a rebuild wrote into `out`, but Autoport's own.
     fn written(host: &Memory, out: &Path) -> Vec<PathBuf> {
         crate::files::files_under(host, out)

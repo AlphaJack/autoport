@@ -4,8 +4,7 @@
 //! - ViceHook loads an `.asi` from its own mods folder and, when it exports `vise_plugin_init`, calls
 //!   only that, on its own VISE host table (`src/visehost.cpp`, `viseLoad`). It never calls
 //!   `vise_plugin_start_early` (`docs/wiki/cpp-compatibility.md`) and has no vise-vfs, so on that
-//!   host no archive signature check is turned off early and no `packages\` folder is served: the
-//!   cars would not reach the game. Autoport says so and does nothing there.
+//!   host no `packages\` folder is served: the cars would not reach the game. Autoport says so and does nothing there.
 //! - With VISE in the process, ViceHook leaves a VISE plugin in VISE's plugins folder to VISE
 //!   (`src/core.cpp`, `viseModLoads`), and skips a copy in its mods folder of the same name as one
 //!   VISE runs (`viseRuns`): Autoport runs once, on VISE.
@@ -35,7 +34,7 @@ pub fn hosts(module: &Path) -> bool {
 pub fn refusal() -> String {
     "autoport: started by ViceHook's VISE host, which has no early start and no vise-vfs: nothing \
      loaded, as the cars would not reach the game; put autoport.asi in VISE's plugins folder (VISE \
-     1.2.6 or later) and take it out of ViceHook's mods folder (ViceHook itself can stay)"
+     1.3.0 or later) and take it out of ViceHook's mods folder (ViceHook itself can stay)"
         .to_owned()
 }
 

@@ -26,7 +26,7 @@ use crate::write::oasis;
 use crate::write::shared::{self, Room};
 use crate::{load::independent, load::s21cars, read::cars::valet_roofs};
 
-pub use crate::write::shared::{Shared, Unsigned, whole_file};
+pub use crate::write::shared::Shared;
 
 mod sources;
 use sources::{mod_files, no_car_mod};
@@ -264,7 +264,6 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
             serve: cached.serve,
             log,
             catalogue: cached.catalogue,
-            unsigned: cached.unsigned,
             rows,
         };
     }
@@ -272,10 +271,9 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         let mut game = Game::open(host, game_dir)?;
         let (files, changed) = tables(&mut game, &cars, added.len(), &mut out.log)?;
         out.catalogue = shared::catalogue_of(&changed);
-        let rebuilt = shared::ranges(&game, game_dir, changed, &mut out);
-        let ops = shared::cache_ops(&dir, [&files, &rebuilt], &out, &inputs);
+        shared::ranges(&game, changed, &mut out);
+        let ops = shared::cache_ops(&dir, &files, &out, &inputs);
         crate::files::apply(host, &dir, ops)?;
-        out.unsigned = read::unsigned(host, &dir.join(shared::UNSIGNED));
         out.staged = shared::staged_in(&dir, &files);
         Ok(())
     })();
@@ -283,7 +281,6 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
         out.log.push(format!("new cars' shared tables: {e}"));
         out.staged.clear();
         out.serve.clear();
-        out.unsigned.clear();
     } else {
         out.rows = rows;
     }
