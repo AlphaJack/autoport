@@ -5,10 +5,13 @@
 //! merged file takes over: ranges in the entry's stored bytes would no longer be read. So each
 //! car's ranges there are laid over the archive's stored bytes and the entry is read as the game
 //! reads it (decompressed and decrypted, [`Archives::read_patched`]); what that changes in the
-//! game's file goes on the car ([`Car::audio`]), merged in load order with the other packs'
-//! changes. Its ranges elsewhere in `audio.rpf` are served as they are. FORMATS.md -> "Sound
-//! banks".
+//! game's file joins the car's [`Car::audio`] ([`Folded::sounds`]), merged in load order with the
+//! other packs' changes, when a merged file is written without them ([`Folded::laid_in`]). Else
+//! no merged file is written for them alone: the ranges stay the pack's own, in its package. Its
+//! ranges elsewhere in `audio.rpf` are served as they are. FORMATS.md -> "Sound banks".
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
@@ -19,10 +22,11 @@ use autoport_ir::cache::Cache;
 use autoport_ir::files::Host;
 use autoport_ir::game::{self, Archives, Hit, OpenError, Patches};
 use autoport_ir::hash::name_hash;
-use autoport_ir::ir::audio::Sounds;
+use autoport_ir::ir::audio::{Edit, Sounds};
 use autoport_ir::ir::{Car, Range};
 use autoport_read::read::audio::{Pair, Unread, diff};
 use autoport_write::write::apply;
+use autoport_write::write::audio::{Donor, Source, merge};
 
 /// The game folder and the cache, for the ranges' checks against the game's bytes.
 #[derive(Debug, Clone, Copy)]
@@ -38,6 +42,38 @@ pub(super) struct Folded {
     pub(super) laid: Vec<String>,
     /// The cars whose ranges of `audio.rpf` the whole file may hide, and why.
     pub(super) hidden: Vec<String>,
+    /// The cars whose ranges in the file stay their own, for when no merged file is written.
+    pub(super) kept: Vec<String>,
+    /// What each car's ranges change in the file, by its place in the cars.
+    pub(super) edits: BTreeMap<usize, Vec<Edit>>,
+}
+
+impl Folded {
+    /// Each of `cars`' sound changes ([`Car::audio`]), with what its ranges change in the file
+    /// when `laid`.
+    pub(super) fn sounds<'a>(&self, cars: &'a [Car], laid: bool) -> Vec<Option<Cow<'a, Sounds>>> {
+        let own = |(i, c): (usize, &'a Car)| match self.edits.get(&i).filter(|_| laid) {
+            None => c.audio.as_ref().map(Cow::Borrowed),
+            Some(edits) => {
+                let mut s = c.audio.clone().unwrap_or_default();
+                s.edits.extend(edits.iter().cloned());
+                Some(Cow::Owned(s))
+            }
+        };
+        cars.iter().enumerate().map(own).collect()
+    }
+
+    /// Whether the ranges' changes go into the merged file: whether one is written without them
+    /// (the game's file with `packs`' changes and `donors`' copies differs from `stock`). Else
+    /// they stay the packs' own ranges, as no file stands in for the game's.
+    pub(super) fn laid_in(
+        &self,
+        stock: &Settings,
+        packs: &[Source<'_>],
+        donors: &[Donor<'_>],
+    ) -> bool {
+        !self.edits.is_empty() && merge(stock, packs, donors).is_ok_and(|m| m.settings != *stock)
+    }
 }
 
 /// Why a car's ranges in the file are not read as changes to it.
@@ -72,12 +108,25 @@ impl fmt::Display for Unfolded {
 /// The file's name in the log.
 const SHOWN: &str = "game_common.dat581.rel";
 
+/// The packs of `sounds` ([`Folded::sounds`]) for the merge, by `labels`, the cars' in order.
+pub(super) fn sources<'a>(
+    sounds: &'a [Option<Cow<'_, Sounds>>],
+    labels: &'a [String],
+) -> Vec<Source<'a>> {
+    (sounds.iter().zip(labels))
+        .filter_map(|(s, label)| {
+            let sounds = s.as_deref()?;
+            Some(Source { label, sounds })
+        })
+        .collect()
+}
+
 /// Reads each of `cars`' ranges of `audio.rpf` that fall in the game's [`ENTRY`] (`stock`, read
-/// from `game`) as changes in place, and adds them to the car's [`Car::audio`]. Lines for the log.
-pub(super) fn fold(host: &dyn Host, cars: &mut [Car], stock: &Settings, game: Game<'_>) -> Folded {
+/// from `game`) as changes in place ([`Folded::edits`]), with lines for the log.
+pub(super) fn fold(host: &dyn Host, cars: &[Car], stock: &Settings, game: Game<'_>) -> Folded {
     let mut out = Folded::default();
     let mut archives: Option<Result<Archives, OpenError>> = None;
-    for car in cars.iter_mut() {
+    for (i, car) in cars.iter().enumerate() {
         let raw: Vec<&Range> = (car.raw.iter())
             .filter(|r| r.file.eq_ignore_ascii_case(ARCHIVE))
             .collect();
@@ -93,8 +142,11 @@ pub(super) fn fold(host: &dyn Host, cars: &mut [Car], stock: &Settings, game: Ga
             Ok(None) => {}
             Ok(Some(f)) => {
                 out.laid.push(f.line(&label));
-                let sounds = car.audio.get_or_insert_with(Sounds::default);
-                sounds.edits.extend(f.sounds.edits);
+                out.kept.push(format!(
+                    "{label}: {} byte range(s) of {ARCHIVE} in {SHOWN} kept in its package; no merged {SHOWN} is written",
+                    f.ranges
+                ));
+                out.edits.insert(i, f.sounds.edits);
             }
             Err(e) => out.hidden.push(format!(
                 "{label}: its byte ranges of {ARCHIVE} in {FILE} not laid into the merged one, which hides them; {e}"

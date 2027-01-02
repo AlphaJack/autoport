@@ -409,8 +409,8 @@ impl Session {
     /// The files the package stages, the kept components' cars and the log's lines of merged
     /// files. The game's sound objects are read when the game is known and a car changes them or
     /// is new; a car's whole `game_common.dat581.rel` then goes on it as changes
-    /// ([`autoport_read::read::audio::fill`]), and so do its byte ranges of `audio.rpf` that fall in that
-    /// file ([`fold::fold`]), merged by [`Session::stage_sounds`].
+    /// ([`autoport_read::read::audio::fill`]), and its byte ranges of `audio.rpf` that fall in that
+    /// file are read as changes too ([`fold::fold`]), merged by [`Session::stage_sounds`].
     fn stage_files(&self, host: &dyn Host) -> io::Result<Staging> {
         let mut cars = plan::assets::cars(host, &self.packs, &self.plan);
         let sounds = self.game_sounds(host, &cars);
@@ -424,7 +424,7 @@ impl Session {
                     dir,
                     cache: Cache(&self.cache),
                 };
-                fold::fold(host, &mut cars, s, game)
+                fold::fold(host, &cars, s, game)
             }
             _ => Folded::default(),
         };
@@ -496,8 +496,9 @@ impl Session {
 
     /// One `game_common.dat581.rel` with the packs' sound objects ([`Car::audio`]) and each new
     /// model's donor's engine sound ([`Session::donors`]), staged in `files`; the models it gives
-    /// one are kept ([`Session::sounds`] leaves them out of the hook). Lines for the log, with
-    /// those of `folded` when the file is staged.
+    /// one are kept ([`Session::sounds`] leaves them out of the hook). The packs' ranges in the file
+    /// (`folded`) join it only when it is written without them ([`Folded::laid_in`]); else they
+    /// stay in the packs' own packages. Lines for the log, with those of `folded`.
     fn stage_sounds(
         &mut self,
         host: &dyn Host,
@@ -506,16 +507,8 @@ impl Session {
         files: &mut Vec<Staged>,
         folded: Folded,
     ) -> Vec<String> {
-        use autoport_write::write::audio::{Donor, Inputs, Source};
+        use autoport_write::write::audio::{Donor, Inputs};
         let labels: Vec<String> = cars.iter().map(|c| c.from.name()).collect();
-        let packs: Vec<Source<'_>> = cars
-            .iter()
-            .zip(&labels)
-            .filter_map(|(c, label)| {
-                let sounds = c.audio.as_ref()?;
-                Some(Source { label, sounds })
-            })
-            .collect();
         let chosen = self.donors(host);
         let donors: Vec<Donor<'_>> = (chosen.iter())
             .map(|(_, model, c)| Donor {
@@ -523,6 +516,14 @@ impl Session {
                 donor: &c.donor,
             })
             .collect();
+        let bare = folded.sounds(cars, false);
+        let laid = folded.laid_in(stock, &fold::sources(&bare, &labels), &donors);
+        let sounds = if laid {
+            folded.sounds(cars, true)
+        } else {
+            bare
+        };
+        let packs = fold::sources(&sounds, &labels);
         let inputs = Inputs {
             stock,
             packs: &packs,
@@ -548,6 +549,8 @@ impl Session {
             });
             log.extend(folded.laid);
             log.extend(folded.hidden);
+        } else if !laid {
+            log.extend(folded.kept);
         }
         log
     }

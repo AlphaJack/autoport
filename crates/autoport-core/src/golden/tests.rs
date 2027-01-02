@@ -85,6 +85,7 @@ golden! {
     oasis_independent: S21, s21::independent;
     sound_banks: S21, ranges::sound_banks;
     sound_bank_and_addon: S21, ranges::sound_bank_and_addon;
+    sound_bank_beside_addon: S21, ranges::sound_bank_beside_addon;
     sound_and_models: S21, ranges::sound_and_models;
     met_sound: S21, ranges::met_sound;
     handling_and_catalogue: Cars, ranges::handling_and_catalogue;

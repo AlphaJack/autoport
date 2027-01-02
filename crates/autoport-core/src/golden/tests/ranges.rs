@@ -448,6 +448,14 @@ pub(super) fn sound_bank_and_addon(host: &Memory, game: &Path) {
     super::s21::valet(host, game);
 }
 
+/// The sound bank range of [`sound_bank_and_addon`] beside an add-on that takes no engine sound:
+/// no merged `game_common.dat581.rel` is written, so the range stays the sound pack's own and the
+/// pack's package holds all of it.
+pub(super) fn sound_bank_beside_addon(host: &Memory, game: &Path) {
+    sound_bank(host, game, ENGINE_BYTE);
+    super::s21::car(host, game);
+}
+
 /// Two packs changing one car, each a part of it the other does not: Kagasaki's models of `fast`,
 /// and a sound pack in the Ducati pack's format (ranges of `audio.rpf`) changing the engine sounds
 /// of `fast` and the Akane, its installer script naming the first as Kagasaki's do. The test game
