@@ -1,0 +1,51 @@
+# cargo-mutants runs one list of packages' tests for every mutant. A mutant of the IR, the runtime, a reader or a
+# writer is caught mostly by the core's golden tests, and a mutant of the core by the converter, the command line tool
+# and the hosts: each of Autoport's packages with tests, so every mutant meets the tests that use its code. Not
+# `autoport-conventions`: its tests read the sources, and a mutated source can break a convention without a bug.
+test_package = [
+  "autoport-ir",
+  "autoport-runtime",
+  "autoport-read",
+  "autoport-write",
+  "autoport-core",
+  "autoport-converter",
+  "autoport-io",
+  "autoport-cli",
+  "autoport-vise",
+  "autoport-pengvin",
+  "vise-plugin",
+]
+
+# Autoport's own code. Not the vendored `vicerpf-*` and `pengvin-mod`, the bench helpers or `fuzz/`.
+examine_globs = ["crates/autoport-*/src/**", "crates/vise-plugin/src/**"]
+
+# Mutants go to the shards one by one. Then the shards finish together.
+sharding = "round-robin"
+
+# A mutant whose build lasts three times as long as the unmutated one is stopped. Such a build does not end: a loop in a
+# `const fn` that never stops runs at compile time.
+build_timeout_multiplier = 3.0
+
+# Code behind a feature that no tested package turns on (`autoport-io`'s `reads`) is built and tested.
+all_features = true
+
+exclude_globs = [
+  # Built only for Windows. The ubuntu runner never compiles them, so every mutant is missed.
+  "crates/autoport-vise/src/image.rs",
+  "crates/autoport-vise/src/entry/windows.rs",
+  # The test game and helpers that other crates' tests take (`test-support`): test code, not what a start runs.
+  "crates/autoport-write/src/fixture.rs",
+  "crates/autoport-write/src/fixture/**",
+  "crates/autoport-*/src/**/tests.rs",
+  "crates/autoport-*/src/**/tests/**",
+  "crates/autoport-*/src/**/*_tests.rs",
+]
+
+# Mutants that change nothing a test can see, or that are not what a start runs.
+exclude_re = [
+  # The `test-support` helpers inside a file: `tests` modules and the constructors that only tests call.
+  '(replace | in )tests::',
+  ': replace (Archives::with_exe|Game::with_archives) -> ',
+  # `Debug` output: only shown, never compared.
+  'impl (std::)?fmt::Debug for ',
+]
