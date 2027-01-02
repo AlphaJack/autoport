@@ -1095,31 +1095,38 @@ the objects of type 9 of each loaded audio objects file, so a new model gets a s
   model in the file, no hook is put on. The log's line for a model in the file ends `, from
   audio/config/game_common.dat581.rel`. Not covered either way: a game that reads the audio
   objects before vise-vfs serves `overrides/` (PLAN.md, VISE issue) gets no copy; the hook no
-  longer stands in for those models. The hook is Autoport's only patch of the game's code, kept
-  until VISE [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model)
-  is released.
+  longer stands in for those models. VISE puts the hook on (its function hooks, `register_hook`,
+  ABI 1.6); Autoport writes no game code. It stays until VISE
+  [#774](https://github.com/letilav0/VISE/issues/774) (an engine sound alias per model) is
+  released.
 
 - **Donor**, per new model that loaded, the first of: the car's own (an s21 car's `"sound"`, Hazey's
   cars; or `"audio"`, LNcarLoader's, in `s21car.json` or `lncar.json`; `autoport convert` writes `"sound"` from the V mod's
   `vehicles.meta` `audioNameHash`), Valet's `[sound] like`, the stock car it is made from or like
   (a car copy's donor, an s21 car's model grafts' `like`), its catalogue rows' donor. Each is logged
   (`<car>: engine sound of <donor> (...)`). The sound id is the donor's name's `joaat`.
-- **Where**: one call to the game's sound lookup, `lookup(audio, spare)`, found by its bytes (the
-  code around it, as LNcarLoader's `k_car_audio` finds it; in 1.0.2.1 the call is at
+- **Where**: the game's sound lookup, `lookup(audio, spare)`, found through its one call by the
+  bytes around the call (as LNcarLoader's `k_car_audio` finds that code; in 1.0.2.1 the call is at
   `+0xDEF2C3` and the lookup at `+0xDEF480`). The lookup first takes the sound id at `audio + 0x62C`
   when not 0 (and clears it), then the model's name, then `spare`; an id with no sound falls through to
-  the model's name. Before the call, for a vehicle (`audio + 0xB0`) whose model (`+0x20`) has a name
-  hash (`+0x60`) of ours and an id of 0, the donor's id is written there. A set id is never
-  overwritten.
-- **Windows** (`autoport.asi`, `crates/autoport-vise/src/sound.rs`): after the launch's work, the
-  call's displacement is pointed, in one swap of its aligned 8 bytes, at a stub near the image that
-  jumps to Autoport's function, which then calls whatever the call went to: the game's lookup, or
-  another mod's detour of it (an engine swap mod), or another mod's redirect of the call.
-- **Linux** (`crates/autoport-pengvin/src/sound.rs`): a `PengVIn` call hook (`stage_call`) on that
-  call, staged in init; `PengVIn` chains several mods' hooks there and refuses one over another mod's
-  patch, which is left to it.
-- The code not found once, or the lookup starting with neither its own first bytes nor a jump (another
-  version of the game, or a mod that rewrote it, such as LNcarLoader's own fix): left alone, logged.
+  the model's name. VISE hooks the lookup at its entry (Hazey redirects the call; the arguments are
+  the same): for a vehicle (`audio + 0xB0`) whose model (`+0x20`) has a name hash (`+0x60`) of ours
+  and an id of 0, the hook writes the donor's id there, then calls the lookup as it was (VISE's
+  `original`). A set id is never overwritten. `expected` is the lookup's first 7 bytes as read: its
+  own (`push rsi; push rdi; push rbx; sub rsp,0x30`), or another mod's jump (an engine swap mod's
+  detour, which VISE chains after the hook) and the bytes after it.
+- **Windows** (`autoport.asi`, `crates/autoport-vise/src/sound.rs`): the lookup is found in the
+  image's memory after the launch's work on the early thread (else at init, in the image VISE's
+  `target_image` names); at init the plugin asks VISE for the hook.
+- **Linux** (`crates/autoport-pengvin/src/sound.rs`): the `PengVIn` mod finds the lookup in the
+  game's own bytes (`original_bytes`, under any other mod's patch) in its init; when the port starts
+  the plugin, the plugin asks the port's VISE for the hook, a link in `PengVIn`'s detour chain of the
+  lookup.
+- Left alone, logged: the code not found once (another version of the game, or a mod that rewrote it,
+  such as LNcarLoader's own fix; on Windows a patch over it is named with the module it leads into),
+  the call going out of the game (another mod redirected it, such as Hazey's loader before the
+  lookup was found), the lookup starting with neither its own first bytes nor a jump, a VISE
+  without `"hooks"`, or VISE refusing the hook (its log says why).
 
 ### Own engine sound (hazey's `SOUND/`)
 

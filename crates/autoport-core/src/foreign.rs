@@ -6,8 +6,9 @@
 //! A hook written over code changes a few bytes in a row and leaves the rest as it was: a pattern
 //! that is not in the game may be there with one short run changed ([`patched_run`],
 //! `signature::find_patched`). The bytes of that run are read as a patch ([`classify`]); one that
-//! leads out of the game's image, or an `int3`, is another mod's ([`Patch::foreign`]). The hosts
-//! read the memory and name the module a patch leads into.
+//! leads out of the game's image, or an `int3`, is another mod's ([`Patch::foreign`]). The VISE
+//! plugin on Windows reads the memory and names the module a patch leads into; on Linux the
+//! `PengVIn` mod reads the game's own bytes, under any patch.
 
 use std::fmt;
 
@@ -55,8 +56,6 @@ pub enum Kind {
     Absolute,
     /// `int3`: a hook run by the breakpoint's exception, or a debugger's breakpoint.
     Breakpoint,
-    /// A patch another mod staged with `PengVIn`, which refused ours over it.
-    Staged,
     /// Other bytes: another version of the game, or a patch not read here.
     Other,
 }
@@ -71,12 +70,12 @@ pub struct Patch {
 impl Patch {
     /// Whether it is another mod's.
     ///
-    /// An `int3`, a staged patch, or a jump or call out of `image` (or to an address not read)
+    /// An `int3`, or a jump or call out of `image` (or to an address not read)
     /// is; a jump into the game is the game's own code, of another version.
     #[must_use]
     pub fn foreign(&self, image: Span) -> bool {
         match self.kind {
-            Kind::Breakpoint | Kind::Staged => true,
+            Kind::Breakpoint => true,
             Kind::Other => false,
             Kind::Jump | Kind::Call | Kind::Indirect | Kind::Absolute => {
                 self.to.is_none_or(|to| to < image.at || to >= image.end())
@@ -93,7 +92,6 @@ impl fmt::Display for Patch {
             Kind::Indirect => "an indirect jump",
             Kind::Absolute => "an absolute jump",
             Kind::Breakpoint => "an int3 (a breakpoint hook)",
-            Kind::Staged => "a patch staged with PengVIn",
             Kind::Other => "other bytes",
         })?;
         match self.to {
@@ -268,11 +266,6 @@ mod tests {
         let other = classify(SITE, at(&[0x48, 0x8B]), read);
         assert_eq!(other.kind, Kind::Other);
         assert!(!other.foreign(IMAGE));
-        let staged = Patch {
-            kind: Kind::Staged,
-            to: None,
-        };
-        assert!(staged.foreign(IMAGE));
     }
 
     #[test]

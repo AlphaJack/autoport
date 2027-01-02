@@ -10,12 +10,26 @@ use std::path::{Path, PathBuf};
 use autoport_core::foreign::{self, Held};
 use autoport_core::signature::{self, Error, Section};
 use autoport_core::span::Span;
+use vise_plugin::TargetImageInfoV1;
 
 /// The game image VISE matched, from `vise_plugin_start_early`.
 #[derive(Debug, Clone, Copy)]
 pub struct Image {
     pub base: usize,
     pub size: usize,
+}
+
+impl Image {
+    /// The image VISE describes in `info`; `None` when its base or size is 0 or does not fit in an
+    /// address.
+    #[must_use]
+    pub fn of(info: &TargetImageInfoV1) -> Option<Self> {
+        let base = usize::try_from(info.base_address)
+            .ok()
+            .filter(|b| *b != 0)?;
+        let size = usize::try_from(info.image_size).ok().filter(|s| *s != 0)?;
+        Some(Self { base, size })
+    }
 }
 
 /// `MEMORY_BASIC_INFORMATION` (64-bit).

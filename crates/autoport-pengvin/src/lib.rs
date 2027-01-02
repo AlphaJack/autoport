@@ -4,10 +4,11 @@
 //! At init, before the game reads its archives, the mod does the launch's work of the VISE plugin
 //! (`autoport_vise::write::run`, the same as on Windows: packs, the VISE package with its byte
 //! ranges and `.needs` sidecars, the add-on list): the port has no `vise_plugin_start_early`. With
-//! add-ons that loaded, it then stages the call hook that gives them their donor's engine sound
-//! (`sound.rs`). Then it hands the plugin's `vise_plugin_init` to the port with
-//! `vise:register_plugin` (as `vise-bridge` mods do), which logs the work to VISE's log, and sends
-//! `vise:rescan` when the package changed after the port read `packages/`.
+//! add-ons that loaded, it then finds the sound lookup that VISE hooks to give them their donor's
+//! engine sound (`sound.rs`). Then it hands the plugin's `vise_plugin_init` to the port with
+//! `vise:register_plugin` (as `vise-bridge` mods do), which has VISE hook the lookup and logs the
+//! work to VISE's log, and sends `vise:rescan` when the package changed after the port read
+//! `packages/`.
 #![cfg(target_os = "linux")]
 #![deny(unsafe_code)]
 
@@ -154,12 +155,8 @@ impl Autoport {
         let layout = layout(host, &data);
         let mut done = run::run_with(&layout, &process, &none, &clock);
         if !done.sounds.is_empty() {
-            // during init too: a call hook is staged before the game runs
-            let hooked = sound::hook(host, done.sounds.clone());
-            if let Err(e) = &hooked {
-                host.log(LogLevel::Warn, &format!("{}engine sound: {e}", run::SOURCE));
-            }
-            done.sound(hooked);
+            // the plugin has VISE hook it at the port's init
+            done.lookup = Some(sound::locate(host));
         }
         host.log(
             LogLevel::Info,

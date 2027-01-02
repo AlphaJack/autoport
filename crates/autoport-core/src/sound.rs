@@ -5,16 +5,19 @@
 //! spare one. One call, in the code that sets a vehicle's audio up, goes to the function that looks
 //! the sound up (`lookup(audio, spare)`). That function first takes the sound id at
 //! `audio + 0x62C` when it is not 0 (and clears it), then the model's name, then `spare`.
-//! Redirected, the call first writes the donor's sound id there for our add-ons only, then goes on
-//! to whatever the call went to: the game's function, or another mod's in its place (an engine
-//! swap mod detours it). An id already set is never overwritten.
+//! Hazey redirects that call; Autoport has VISE hook the function itself at its entry
+//! (`register_hook`, ABI 1.6), which is the same: its arguments are the call's, and its own reads
+//! of the audio object are those the hook makes. The hook writes the donor's sound id there for
+//! our add-ons only, then calls the function as it was (VISE's `original`): the game's, or another
+//! mod's detour of it, which VISE chains after the hook. An id already set is never overwritten.
 //!
-//! The call is found by its bytes, as `LNcarLoader` finds the code around it (`k_car_audio` in its
-//! `src/loader/LNcarLoader.c`, cmury10, `446966e`), not by address: in 1.0.2.1 the pattern is at
-//! `+0xDEF295`, the call at `+0xDEF2C3` and the function at `+0xDEF480`. `LNcarLoader` rewrites the
-//! code around the call to look the sound up by the model's `audioNameHash`; Hazey's redirect of
-//! the call alone leaves that code to other mods and needs no data change. The hosts read and write
-//! the memory (the VISE plugin and the `PengVIn` mod); this module finds the place, picks each
+//! The function is found through its call, by the bytes around it, as `LNcarLoader` finds that
+//! code (`k_car_audio` in its `src/loader/LNcarLoader.c`, cmury10, `446966e`), not by address: in
+//! 1.0.2.1 the pattern is at `+0xDEF295`, the call at `+0xDEF2C3` and the function at `+0xDEF480`.
+//! `LNcarLoader` rewrites the code around the call to look the sound up by the model's
+//! `audioNameHash`; a hook on the function leaves that code to other mods and needs no data
+//! change. The hosts read the game's memory (the VISE plugin on Windows, the `PengVIn` mod on
+//! Linux) and the plugin asks VISE for the hook; this module finds the function, picks each
 //! add-on's donor and decides what the hook writes.
 
 use std::fmt;
@@ -22,6 +25,7 @@ use std::fmt;
 use crate::foreign::Held;
 use crate::hash::name_hash;
 use crate::signature::{self, Section};
+use crate::span::Span;
 use vicerpf_core::hash::joaat;
 
 /// The code around the call, ending with its `E8`.
@@ -53,11 +57,6 @@ pub const MODEL_HASH: usize = 0x60;
 /// In the audio object: the 32-bit sound id the lookup takes first.
 pub const SOUND_ID: usize = 0x62C;
 
-/// `mov rax, imm64; jmp rax`: the stub near the game that the call goes to, to reach the hook.
-const STUB_HEAD: [u8; 2] = [0x48, 0xB8];
-const STUB_TAIL: [u8; 2] = [0xFF, 0xE0];
-pub const STUB_LEN: usize = STUB_HEAD.len() + size_of::<u64>() + STUB_TAIL.len();
-
 /// Why add-on cars keep the game's spare sound.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
@@ -71,18 +70,19 @@ pub enum Error {
     /// The function the call goes to starts with these bytes, not the game's nor a jump.
     #[error("the sound lookup starts with {0:02x?}, neither the game's nor a jump; left alone")]
     Start([u8; PROLOGUE.len()]),
-    /// No memory for the stub within a call's reach.
-    #[error("no memory near the game for the hook")]
-    Far,
-    /// The call changed while it was being redirected.
-    #[error("the sound lookup's call changed meanwhile; left alone")]
-    Changed,
-    /// The host refused to write.
-    #[error("{0} failed")]
+    /// The call goes out of the game's image: another mod redirected it, and the function it
+    /// went to is not known.
+    #[error("the sound lookup's call goes out of the game, redirected by another mod; left to it")]
+    Elsewhere,
+    /// The hook was asked for twice in one process.
+    #[error("the engine sound hook is already set up")]
+    Twice,
+    /// The host's VISE has no function hooks (`"hooks"`, ABI 1.6).
+    #[error("this VISE has no function hooks (\"hooks\")")]
+    NoHooks,
+    /// VISE refused the hook, with this status; its log says why.
+    #[error("VISE refused the hook on the sound lookup ({0}); left alone")]
     Refused(&'static str),
-    /// Another mod patches the call: left to it.
-    #[error("another mod patches the sound lookup's call; left to it")]
-    Taken,
     /// The host gave no game image.
     #[error("the host gave no game image")]
     NoImage,
@@ -128,19 +128,6 @@ impl Call {
         let target = next.checked_add_signed(step).ok_or(Error::NotCall)?;
         Ok(Self { site, target, rel })
     }
-
-    /// The displacement that makes the call go to `to`; `None` out of reach.
-    #[must_use]
-    pub fn rel_to(&self, to: usize) -> Option<i32> {
-        let next = i128::try_from(self.site.checked_add(CALL_LEN)?).ok()?;
-        i32::try_from(i128::try_from(to).ok()? - next).ok()
-    }
-
-    /// Where its displacement is.
-    #[must_use]
-    pub const fn rel_at(&self) -> usize {
-        self.site + 1
-    }
 }
 
 /// What the function the call goes to starts with.
@@ -150,8 +137,6 @@ pub enum Start {
     Own,
     /// A jump: another mod detoured it (an engine swap mod).
     Detoured,
-    /// The call goes out of the game: another mod redirected it before.
-    Elsewhere,
 }
 
 /// What the function's first bytes, `now`, say.
@@ -166,37 +151,53 @@ pub fn start(now: [u8; PROLOGUE.len()]) -> Result<Start, Error> {
     }
 }
 
-/// The stub that jumps to `to`.
-#[must_use]
-pub fn stub(to: u64) -> [u8; STUB_LEN] {
-    let mut out = [0u8; STUB_LEN];
-    let (head, rest) = out.split_at_mut(STUB_HEAD.len());
-    head.copy_from_slice(&STUB_HEAD);
-    let (imm, tail) = rest.split_at_mut(size_of::<u64>());
-    imm.copy_from_slice(&to.to_le_bytes());
-    tail.copy_from_slice(&STUB_TAIL);
-    out
-}
-
-/// A call's displacement, changed.
+/// The sound lookup, found through its call: where VISE hooks it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Rel {
-    pub from: i32,
-    pub to: i32,
+pub struct Lookup {
+    /// The call's RVA.
+    pub call: usize,
+    /// The function's RVA: its entry, which VISE hooks.
+    pub rva: usize,
+    /// What it starts with.
+    pub start: Start,
+    /// Its first bytes as they are now, which the function must still start with when VISE hooks
+    /// it (`expected`): the game's own, or another mod's jump and the game's bytes after it.
+    pub expected: [u8; PROLOGUE.len()],
 }
 
-/// The aligned 8-byte word `word` with the displacement at byte `at` of it changed, so it can be
-/// swapped at once; `None` when it is not `change.from` there, or does not fit in the word.
-#[must_use]
-pub fn swapped(word: u64, at: usize, change: Rel) -> Option<u64> {
-    let mut b = word.to_le_bytes();
-    let end = at.checked_add(size_of::<i32>())?;
-    let place = b.get_mut(at..end)?;
-    if *place != change.from.to_le_bytes() {
-        return None;
+/// The sound lookup in the game image `image` (its base and size), whose executable sections are
+/// `sections`: found by its call. `read` as for [`signature::find_once`], by RVA.
+///
+/// # Errors
+/// The call is not found once or can't be read, is not a call, goes out of the image
+/// ([`Error::Elsewhere`]), or its function starts with unknown code ([`Error::Start`]).
+pub fn locate(
+    sections: &[Section],
+    image: Span,
+    mut read: impl FnMut(usize, &mut [u8]) -> bool,
+) -> Result<Lookup, Error> {
+    let at = find(sections, &mut read)?;
+    let mut bytes = [0u8; CALL_LEN];
+    if !read(at, &mut bytes) {
+        return Err(Error::Scan(signature::Error::Unread(at)));
     }
-    place.copy_from_slice(&change.to.to_le_bytes());
-    Some(u64::from_le_bytes(b))
+    let site = image.at.checked_add(at).ok_or(Error::NotCall)?;
+    let call = Call::read(site, bytes)?;
+    let rva = call
+        .target
+        .checked_sub(image.at)
+        .filter(|r| *r < image.len)
+        .ok_or(Error::Elsewhere)?;
+    let mut now = [0u8; PROLOGUE.len()];
+    if !read(rva, &mut now) {
+        return Err(Error::Scan(signature::Error::Unread(rva)));
+    }
+    Ok(Lookup {
+        call: at,
+        rva,
+        start: start(now)?,
+        expected: now,
+    })
 }
 
 /// Where a donor's name came from, in the order they are taken.
@@ -326,16 +327,18 @@ impl Table {
     }
 }
 
-/// The log line of the hook put on the call at `rva`, whose function `start` says, for `cars`
-/// add-ons.
+/// The log line of VISE's hook on `lookup`, for `cars` add-ons.
 #[must_use]
-pub fn hooked(rva: usize, start: Start, cars: usize) -> String {
-    let chain = match start {
+pub fn hooked(lookup: &Lookup, cars: usize) -> String {
+    let chain = match lookup.start {
         Start::Own => "",
         Start::Detoured => "; the lookup is another mod's detour, called after",
-        Start::Elsewhere => "; the call went to another mod's code, called after",
     };
-    format!("engine sound: {cars} add-on(s) take their donor's (game +0x{rva:x}){chain}")
+    format!(
+        "engine sound: {cars} add-on(s) take their donor's (VISE hook on game +0x{:x}, called at \
+         +0x{:x}){chain}",
+        lookup.rva, lookup.call
+    )
 }
 
 #[cfg(test)]
@@ -345,7 +348,6 @@ mod tests {
     use super::*;
     use crate::foreign::{self, Kind, LOOK};
     use crate::signature::tests::{image, reader};
-    use crate::span::Span;
 
     /// A made-up game: the pattern at 0x40 of its code, its call going to a function at 0x100.
     fn game(function: [u8; PROLOGUE.len()]) -> Vec<u8> {
@@ -364,31 +366,74 @@ mod tests {
         Call::read(rva, b[rva..rva + CALL_LEN].try_into().unwrap())
     }
 
+    fn locate_in(b: &[u8]) -> Result<Lookup, Error> {
+        let sections = signature::executable_sections(&b[..signature::HEADERS])?;
+        locate(
+            &sections,
+            Span {
+                at: 0,
+                len: b.len(),
+            },
+            reader(b),
+        )
+    }
+
     #[test]
-    fn the_call_is_found_by_its_code_and_goes_to_the_lookup() {
+    fn the_lookup_is_found_through_its_call() {
         let b = game(PROLOGUE);
         let call = call_in(&b).unwrap();
         assert_eq!(call.site, 0x2040 + CALL_AT);
         assert_eq!(call.target, 0x2100);
-        let now: [u8; PROLOGUE.len()] = b[call.target..call.target + PROLOGUE.len()]
-            .try_into()
-            .unwrap();
-        assert_eq!(start(now), Ok(Start::Own));
-        assert_eq!(call.rel_to(call.target), Some(call.rel));
-        assert_eq!(call.rel_at(), call.site + 1);
-        assert!(hooked(call.site, Start::Own, 3).contains("3 add-on(s)"));
+        let lookup = locate_in(&b).unwrap();
+        assert_eq!(
+            lookup,
+            Lookup {
+                call: call.site,
+                rva: 0x2100,
+                start: Start::Own,
+                expected: PROLOGUE,
+            }
+        );
+        assert_eq!(
+            hooked(&lookup, 3),
+            "engine sound: 3 add-on(s) take their donor's (VISE hook on game +0x2100, called at \
+             +0x206e)"
+        );
+        // at a base: the same RVAs
+        let sections = signature::executable_sections(&b[..signature::HEADERS]).unwrap();
+        assert_eq!(
+            locate(
+                &sections,
+                Span {
+                    at: 0x1_4000_0000,
+                    len: b.len()
+                },
+                reader(&b)
+            ),
+            Ok(lookup)
+        );
     }
 
-    /// Another mod's detour of the lookup is called after the hook; other code is left alone,
-    /// and so is a game without the code, or with it twice.
+    /// Another mod's detour of the lookup is chained after the hook, and its bytes are what VISE
+    /// checks; other code is left alone, and so is a call out of the game, a game without the
+    /// code, or with it twice.
     #[test]
     fn another_version_or_mod_is_refused_cleanly() {
-        let mut detour = [0u8; PROLOGUE.len()];
-        detour[0] = JMP;
+        let mut detour = PROLOGUE;
+        detour[..CALL_LEN].copy_from_slice(&[JMP, 0x10, 0, 0, 0]);
         assert_eq!(start(detour), Ok(Start::Detoured));
+        let lookup = locate_in(&game(detour)).unwrap();
+        assert_eq!((lookup.start, lookup.expected), (Start::Detoured, detour));
+        assert!(hooked(&lookup, 1).ends_with("another mod's detour, called after"));
         let other = [0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x90];
         assert_eq!(start(other), Err(Error::Start(other)));
+        assert_eq!(locate_in(&game(other)), Err(Error::Start(other)));
         assert!(Error::Start(other).to_string().contains("left alone"));
+        // the call redirected out of the image
+        let mut b = game(PROLOGUE);
+        let call = 0x2040 + CALL_AT;
+        b[call + 1..call + CALL_LEN].copy_from_slice(&0x1000_0000i32.to_le_bytes());
+        assert_eq!(locate_in(&b), Err(Error::Elsewhere));
         let mut text = vec![0u8; 0x200];
         assert_eq!(
             call_in(&image(&text)),
@@ -439,27 +484,15 @@ mod tests {
     }
 
     #[test]
-    fn the_displacement_is_swapped_in_its_word() {
+    fn a_call_goes_where_its_displacement_says() {
         let call = Call::read(0x1001, [CALL, 0x10, 0, 0, 0]).unwrap();
-        assert_eq!(call.target, 0x1016);
-        let word = u64::from_le_bytes([0xAA, 0xBB, CALL, 0x10, 0, 0, 0, 0xCC]);
-        let change = Rel {
-            from: call.rel,
-            to: -2,
-        };
-        let new = swapped(word, 3, change).unwrap();
+        assert_eq!((call.target, call.rel), (0x1016, 0x10));
+        let back = Call::read(0x1001, [CALL, 0xFB, 0xFF, 0xFF, 0xFF]).unwrap();
+        assert_eq!(back.target, 0x1001);
         assert_eq!(
-            new.to_le_bytes(),
-            [0xAA, 0xBB, CALL, 0xFE, 0xFF, 0xFF, 0xFF, 0xCC]
+            Call::read(0, [CALL, 0xF0, 0xFF, 0xFF, 0xFF]),
+            Err(Error::NotCall)
         );
-        // not there, or past the word
-        assert_eq!(swapped(new, 3, change), None);
-        assert_eq!(swapped(word, 5, change), None);
-        assert_eq!(call.rel_to(usize::MAX), None);
-        let s = stub(0x1122_3344_5566_7788);
-        assert_eq!(s[..2], STUB_HEAD);
-        assert_eq!(s[2..10], 0x1122_3344_5566_7788u64.to_le_bytes());
-        assert_eq!(s[10..], STUB_TAIL);
     }
 
     /// The car's own sound first, then Valet's, then its donor's; empty names don't count.
