@@ -8,7 +8,9 @@
 //! ([`Car::glow`]) go in its model item, in its models fragment, before that is merged.
 //!
 //! The new cars' tables ([`tables`]): those edits installed in the game's tables with the car
-//! copies', the tables vise-vfs merges handed to it, the vehicle model pool raised, and the
+//! copies', the rows of the tables vise-vfs merges handed to it in each pack's own package (its
+//! cars', and the clone rows and stock entries of the VISE packages in it), so that package stands
+//! alone, the vehicle model pool raised, and the
 //! changed entries as byte ranges of the game's files ([`ranges`]), kept in the cache
 //! ([`cache_ops`]). FORMATS.md -> "New cars (vicerpf's car copy)".
 
@@ -21,6 +23,7 @@ use vicerpf_core::rpf::Entry;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
 use crate::write::gameconfig;
+use crate::write::package::{Made, made_for};
 use crate::write::rebuild::Rebuild as _;
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, glow, lists, register};
@@ -400,8 +403,10 @@ pub type Files = BTreeMap<String, Vec<u8>>;
 const FOLDER: &str = "_shared";
 // What the shared tables' cache keeps: the stamp of their inputs, the byte ranges, the log
 // lines and `Shared::catalogue`.
+use autoport_ir::cache::shared::BY_PACK;
 use autoport_ir::cache::shared::CATALOGUE;
 use autoport_ir::cache::shared::LOG;
+use autoport_ir::cache::shared::PACK_ID;
 use autoport_ir::cache::shared::SERVE;
 use autoport_ir::cache::shared::STAMP;
 use autoport_ir::ir;
@@ -437,11 +442,13 @@ pub struct Room {
     pub roofs: bool,
 }
 
-/// The shared files by their path in the package, and the game entries they change ([`Changes`]).
+/// The files of the new cars' tables by their package (`None`: the shared one) and path in it,
+/// and the game entries they change ([`Changes`]).
 ///
 /// `cars` (the s21 cars', a pack's staged handling rows, the car copies', the VISE packages' in the
-/// packs, in that order) merged into the game's tables, those vise-vfs merges handed to it with
-/// the VISE packages' clones and stock entries (`carried`), and the vehicle model pool raised for
+/// packs, in that order) merged into the game's tables, staged in the shared package; the rows of
+/// those vise-vfs merges handed to it in each car's pack's package ([`Car::from`]), with the VISE
+/// packages' clones and stock entries (`carried`) in theirs; and the vehicle model pool raised for
 /// the `room` they need. The tints vise-vfs takes are not merged by Autoport too: they do not fit
 /// `common.rpf` as byte ranges. Lines for the log.
 ///
@@ -453,92 +460,180 @@ pub fn tables(
     carried: Carried,
     room: Room,
     log: &mut Vec<String>,
-) -> R<(Files, Changes)> {
-    let Carried { clones, entries } = carried;
-    let mut files = BTreeMap::new();
-    let mut by_vise = Vec::new();
-    let mut unnamed = Vec::new();
-    let mut changed = if cars.is_empty() {
-        Vec::new()
+) -> R<(Made, Changes)> {
+    let mut files = Made::new();
+    let mut changes = if cars.is_empty() {
+        Changes::default()
     } else {
-        let mut merged = merge(cars, log);
-        let mut to = Vec::new();
-        let mut handed = to_vise(game, cars, &mut to);
-        merged
-            .edits
-            .retain(|e| e.at.key != TINTS || !handed.merges(TINTS));
-        let i = carcopy::install_merged(game, cars, merged)?;
-        log.extend(i.left_out);
-        log.append(&mut to);
-        let offered = clones.len();
-        let taken = handed.carry_clones(clones);
-        log.append(&mut handed.left);
-        if offered > 0 {
-            log.push(format!(
-                "shared tables: {taken} of {offered} clone rows of the VISE packages in the packs handed to vise-vfs in {}/{}",
-                vise::DIR,
-                vise::MANIFEST
-            ));
-        }
-        for (name, b) in i.tables {
-            if !handed.serves(&name) {
-                files.insert(staged_path(&name), b);
-            }
-        }
-        files.append(&mut handed.files);
-        files.append(&mut by_path(&handed, i.overrides, log));
-        by_vise = (i.changed.iter())
-            .map(|(_, e, _)| e.name)
-            .filter(|&key| handed.merges(key))
-            .collect();
-        unnamed = i.unnamed;
-        i.changed
+        installed(game, cars, &carried, &mut files, log)?
     };
-    files.extend(entries_files(&entries, log));
-    let Room { added, roofs } = room;
-    if added > 0 || roofs {
-        let (path, a, e, mut raised, from) = pool(game, added)?;
-        if added > 0 {
-            log.push(format!(
-                "{}: {} pool {from} -> {}, for {added} added models",
-                gameconfig::NAME,
-                gameconfig::VEHICLE_POOL,
-                from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
-            ));
-            log.push(gameconfig::raise_fragments(&mut raised));
-        }
-        if roofs {
-            log.push(valet::raise_roofs(&mut raised));
-        }
-        let loose = game::loose(&e, &raised)?;
-        let name = path.rsplit('/').next().unwrap_or(&path);
-        files.insert(staged_path(name), loose.clone());
-        files.insert(format!("{OVERRIDES}/platform/{path}"), loose);
-        changed.push((a, e, raised));
+    files.extend(entries_files(&carried, log));
+    if let Some(raised) = raise_pool(game, room, &mut files, log)? {
+        changes.all.push(raised);
     }
-    Ok((
-        files,
-        Changes {
-            all: changed,
-            by_vise,
-            unnamed,
-        },
-    ))
+    Ok((files, changes))
 }
 
-/// The VISE packages' stock `entries` as the package's `entries/` files (the manifest and the
-/// diffs), by their path in it; none when there are none.
-fn entries_files(entries: &[StockEntry], log: &mut Vec<String>) -> Files {
-    let files = vise_package::entries_files(entries, PACKS_ENTRIES);
-    if !files.is_empty() {
+/// The shared package's files, as [`Made`].
+fn shared_files(files: Files) -> Made {
+    made_for(None, files)
+}
+
+/// `cars` merged into the game's tables ([`tables`]): the tables Autoport stages into `files`,
+/// the shared package's, and each pack's rows of the tables vise-vfs merges into its own package's
+/// ([`by_pack`]); the entries changed.
+fn installed(
+    game: &mut Game,
+    cars: &[Car],
+    carried: &Carried,
+    files: &mut Made,
+    log: &mut Vec<String>,
+) -> R<Changes> {
+    let mut merged = merge(cars, log);
+    let mut to = Vec::new();
+    let handed = to_vise(game, cars, &mut to);
+    merged
+        .edits
+        .retain(|e| e.at.key != TINTS || !handed.merges(TINTS));
+    let i = carcopy::install_merged(game, cars, merged)?;
+    log.extend(i.left_out);
+    log.append(&mut to);
+    files.append(&mut by_pack(&handed, cars, carried, log));
+    for (name, b) in i.tables {
+        if !handed.serves(&name) {
+            files.insert((None, staged_path(&name)), b);
+        }
+    }
+    files.append(&mut shared_files(by_path(&handed, i.overrides, log)));
+    let by_vise = (i.changed.iter())
+        .map(|(_, e, _)| e.name)
+        .filter(|&key| handed.merges(key))
+        .collect();
+    Ok(Changes {
+        all: i.changed,
+        by_vise,
+        unnamed: i.unnamed,
+    })
+}
+
+/// The package a car of `pack` puts its rows in: its pack's, the shared one for none.
+fn package_of(pack: &str) -> Option<String> {
+    (!pack.is_empty()).then(|| pack.to_owned())
+}
+
+/// Each pack's rows of the tables vise-vfs merges (`handed`, decided over all `cars`) in its own
+/// package's `tables/`, with the clone rows of the VISE packages in it (`carried`), so the pack's
+/// package stands alone; those of cars of no pack in the shared package's. vise-vfs merges the
+/// packages in their packs' order, as Autoport merged the cars. Lines for the log.
+fn by_pack(handed: &vise::Tables, cars: &[Car], carried: &Carried, log: &mut Vec<String>) -> Made {
+    let mut order: Vec<&str> = Vec::new();
+    let packs = (cars.iter().map(|c| c.from.pack.as_str()))
+        .chain(carried.clones.iter().map(|(id, _)| carried.pack_of(id)));
+    for p in packs {
+        if !order.contains(&p) {
+            order.push(p);
+        }
+    }
+    let (offered, mut taken) = (carried.clones.len(), 0);
+    let mut out = Made::new();
+    for pack in order {
+        let own: Vec<&Car> = cars.iter().filter(|c| c.from.pack == pack).collect();
+        let mut t = handed.of_pack(&own);
+        hand(&mut t, log);
+        let clones = (carried.clones.iter())
+            .filter(|(id, _)| carried.pack_of(id) == pack)
+            .cloned()
+            .collect();
+        taken += t.carry_clones(clones);
+        log.append(&mut t.left);
+        out.append(&mut made_for(package_of(pack).as_deref(), t.files));
+    }
+    if offered > 0 {
+        log.push(format!(
+            "shared tables: {taken} of {offered} clone rows of the VISE packages in the packs handed to vise-vfs in {}/{}",
+            vise::DIR,
+            vise::MANIFEST
+        ));
+    }
+    out
+}
+
+/// The cars' register fragments of `t` ([`vise::Tables::register`]) made one and handed to
+/// vise-vfs; when they can't be made one, a line why the register is not merged.
+fn hand(t: &mut vise::Tables, log: &mut Vec<String>) {
+    let Some(frags) = t.register.take() else {
+        return;
+    };
+    let one = if frags.is_empty() {
+        Ok(None)
+    } else {
+        register::combine(&frags).map(Some)
+    };
+    match one {
+        Ok(fragment) => t.hand_register(fragment.as_ref()),
+        Err(e) => log.push(format!(
+            "shared tables: register not merged by vise-vfs; {e}"
+        )),
+    }
+}
+
+/// The vehicle model pool raised for the `room` the new cars need, into the shared package's
+/// `files` (by its name and by its path): the entry changed; none when they need none.
+fn raise_pool(
+    game: &mut Game,
+    room: Room,
+    files: &mut Made,
+    log: &mut Vec<String>,
+) -> R<Option<Changed>> {
+    let Room { added, roofs } = room;
+    if added == 0 && !roofs {
+        return Ok(None);
+    }
+    let (path, a, e, mut raised, from) = pool(game, added)?;
+    if added > 0 {
+        log.push(format!(
+            "{}: {} pool {from} -> {}, for {added} added models",
+            gameconfig::NAME,
+            gameconfig::VEHICLE_POOL,
+            from.saturating_add(u32::try_from(added).unwrap_or(u32::MAX)),
+        ));
+        log.push(gameconfig::raise_fragments(&mut raised));
+    }
+    if roofs {
+        log.push(valet::raise_roofs(&mut raised));
+    }
+    let loose = game::loose(&e, &raised)?;
+    let name = path.rsplit('/').next().unwrap_or(&path);
+    files.insert((None, staged_path(name)), loose.clone());
+    files.insert((None, format!("{OVERRIDES}/platform/{path}")), loose);
+    Ok(Some((a, e, raised)))
+}
+
+/// The VISE packages' stock entries (`carried`) as the `entries/` files (the manifest and the
+/// diffs) of their packs' packages, by their package and path in it; none when there are none.
+fn entries_files(carried: &Carried, log: &mut Vec<String>) -> Made {
+    let mut by_pack: Vec<(Option<String>, Vec<StockEntry>)> = Vec::new();
+    for (id, e) in &carried.entries {
+        let pack = package_of(carried.pack_of(id));
+        match by_pack.iter_mut().find(|(p, _)| *p == pack) {
+            Some((_, l)) => l.push(e.clone()),
+            None => by_pack.push((pack, vec![e.clone()])),
+        }
+    }
+    let mut out = Made::new();
+    for (pack, entries) in by_pack {
+        let files = vise_package::entries_files(&entries, PACKS_ENTRIES);
+        out.append(&mut made_for(pack.as_deref(), files));
+    }
+    if !carried.entries.is_empty() {
         log.push(format!(
             "{}/{}: {} stock entries of the VISE packages in the packs, served by vise-vfs under their new keys",
             vise_package::ENTRIES_DIR,
             vise_package::ENTRIES_MANIFEST,
-            entries.len()
+            carried.entries.len()
         ));
     }
-    files
+    out
 }
 
 /// The handling rows of a pack's copy of the game's handling list, as an `S21PSIN1` fragment.
@@ -583,19 +678,7 @@ pub fn staged_path(name: &str) -> String {
 fn to_vise(game: &mut Game, cars: &[Car], log: &mut Vec<String>) -> vise::Tables {
     let mut handed = vise::tables(cars, &mut |at: Located<'_>| entry_ext(game, at));
     log.append(&mut handed.left);
-    if let Some(frags) = handed.register.take() {
-        let one = if frags.is_empty() {
-            Ok(None)
-        } else {
-            register::combine(&frags).map(Some)
-        };
-        match one {
-            Ok(fragment) => handed.hand_register(fragment.as_ref()),
-            Err(e) => log.push(format!(
-                "shared tables: register not merged by vise-vfs; {e}"
-            )),
-        }
-    }
+    hand(&mut handed, log);
     if !handed.merged.is_empty() {
         log.push(format!(
             "shared tables: {} merged by vise-vfs from {}/{}",
@@ -739,18 +822,33 @@ pub fn write_files<'a>(root: &'a Path, files: &'a Files) -> impl Iterator<Item =
     })
 }
 
-/// The shared tables' cache into `dir`, in place of what was there: the `tables` files (by their
-/// path in the package), `out`'s byte ranges, log and catalogue, and the stamp of their `inputs`
-/// last.
+/// The shared tables' cache into `dir`, in place of what was there: the `tables` files (the
+/// shared package's by their path in it, each pack's under [`BY_PACK`]), `out`'s byte ranges, log
+/// and catalogue, and the stamp of their `inputs` last.
 #[must_use]
-pub fn cache_ops(dir: &Path, tables: &Files, out: &Shared, inputs: &str) -> Vec<Op> {
+pub fn cache_ops(dir: &Path, tables: &Made, out: &Shared, inputs: &str) -> Vec<Op> {
     let ranges: Files = out
         .serve
         .iter()
         .map(|s| (format!("{}@{:x}", s.file, s.offset), s.bytes.to_vec()))
         .collect();
     let mut ops = vec![Op::Remove(dir.to_path_buf())];
-    ops.extend(write_files(dir, tables));
+    for (n, pack) in cached_packs(tables).into_iter().enumerate() {
+        ops.push(Op::Write {
+            at: dir.join(BY_PACK).join(format!("{n}.{PACK_ID}")),
+            bytes: bytes::Bytes::copy_from_slice(pack.as_bytes()),
+        });
+    }
+    ops.extend(staged_in(dir, tables).into_iter().map(|s| {
+        Op::Write {
+            bytes: tables
+                .get(&(s.pack, s.rel))
+                .cloned()
+                .unwrap_or_default()
+                .into(),
+            at: s.src,
+        }
+    }));
     ops.extend(write_files(&dir.join(SERVE), &ranges));
     ops.push(Op::Write {
         at: dir.join(LOG),
@@ -769,15 +867,32 @@ pub fn cache_ops(dir: &Path, tables: &Files, out: &Shared, inputs: &str) -> Vec<
     ops
 }
 
-/// The shared `files` cached in `dir`, staged by their path in the package.
+/// The packs of `files`' own packages, in their ids' order: their places under [`BY_PACK`].
+fn cached_packs(files: &Made) -> Vec<&str> {
+    let mut out: Vec<&str> = files.keys().filter_map(|(p, _)| p.as_deref()).collect();
+    out.dedup();
+    out
+}
+
+/// The shared tables' `files` cached in `dir`, staged by their package and path in it.
 #[must_use]
-pub fn staged_in(dir: &Path, files: &Files) -> Vec<Staged> {
+pub fn staged_in(dir: &Path, files: &Made) -> Vec<Staged> {
+    let packs = cached_packs(files);
     files
         .keys()
-        .map(|rel| Staged {
-            src: dir.join(rel),
-            rel: rel.clone(),
-            pack: None,
+        .map(|(pack, rel)| {
+            let at = pack
+                .as_deref()
+                .and_then(|p| packs.iter().position(|q| *q == p))
+                .map_or_else(
+                    || dir.to_path_buf(),
+                    |n| dir.join(BY_PACK).join(n.to_string()),
+                );
+            Staged {
+                src: at.join(rel),
+                rel: rel.clone(),
+                pack: pack.clone(),
+            }
         })
         .collect()
 }

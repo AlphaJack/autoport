@@ -100,10 +100,10 @@ pub struct Stock {
     /// Add-ons whose rows the shared tables already hold (s21 cars': `copies.rs`): in, with no
     /// row of their own here.
     pub covered: BTreeSet<String>,
-    /// The cars' register fragment staged as `tables/register.s21reg`
-    /// ([`autoport_ir::ir::vise::REGISTER_DATA`]), decoded by the session: the add-ons' rows go in
-    /// after it.
-    pub staged: Option<Fragment>,
+    /// The cars' register fragments staged as `tables/register.s21reg`
+    /// ([`autoport_ir::ir::vise::REGISTER_DATA`]), decoded by the session, by the pack whose
+    /// package has it (`None`: the shared one): the add-ons' rows of that package go in after it.
+    pub staged: BTreeMap<Option<String>, Fragment>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -172,7 +172,7 @@ impl Stock {
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
             covered: BTreeSet::new(),
-            staged: None,
+            staged: BTreeMap::new(),
         })
     }
 

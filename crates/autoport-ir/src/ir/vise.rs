@@ -26,6 +26,8 @@ use crate::ir::HandlingField;
 use crate::names::PartKind;
 use crate::text::{dot_or_empty, lower_alnum, short_list};
 
+mod by_pack;
+
 /// The package folder vise-vfs reads the rows from, and its manifest.
 pub const DIR: &str = "tables";
 pub const MANIFEST: &str = "tables.json";
@@ -300,6 +302,17 @@ pub struct Tables {
     whole: Vec<u64>,
     /// The tables left to Autoport and why, before [`tables`] makes them [`Self::left`].
     held: Vec<(String, Why)>,
+    /// The diffs vise-vfs merges, each the first car's of its entry, with the entry's type: a
+    /// pack's package takes one when its cars give the same ([`Tables::of_pack`]).
+    chosen: Vec<Chosen>,
+}
+
+/// A diff vise-vfs merges: its entry (file, nested archive, key), the rows, the entry's type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Chosen {
+    at: (String, u64, u64),
+    rows: RowSet,
+    ty: String,
 }
 
 impl Tables {
@@ -693,6 +706,12 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
         diff(&given, at, rows, ext, &mut manifest, &mut out);
     }
     out.left = grouped(std::mem::take(&mut out.held));
+    manifest_into(manifest, &mut out);
+    out
+}
+
+/// `manifest` as [`MANIFEST`] into `out`'s files, when it has rows.
+fn manifest_into(manifest: Manifest, out: &mut Tables) {
     let vehicles: Vec<serde_json::Value> = manifest.vehicles.into_iter().map(Into::into).collect();
     let lists: Vec<(&str, Vec<serde_json::Value>)> = [
         (VEHICLES, vehicles),
@@ -703,7 +722,7 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
     .filter(|(_, l)| !l.is_empty())
     .collect();
     if lists.is_empty() {
-        return out;
+        return;
     }
     let mut json = new_manifest();
     for (key, values) in lists {
@@ -713,7 +732,6 @@ pub fn tables(cars: &[Car], ext: &mut dyn FnMut(Located<'_>) -> Option<String>) 
         format!("{DIR}/{MANIFEST}"),
         serde_json::Value::Object(json).to_string().into_bytes(),
     );
-    out
 }
 
 /// Table `table` into `manifest` with the cars' rows, or left to Autoport with why.
@@ -745,9 +763,20 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
         out.whole.push(table.key);
         return;
     }
-    if table.takes == Takes::Names {
-        manifest.vehicles.clone_from(&given.names);
-    }
+    put_rows(given, table, manifest, out);
+    out.keys.push(table.key);
+    out.merged.push(table.name().to_owned());
+}
+
+/// The cars' rows of table `table` (`given`) into `manifest`, their data files into `out`.
+fn put_rows(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables) {
+    let items = match table.takes {
+        Takes::Names => {
+            manifest.vehicles.clone_from(&given.names);
+            return;
+        }
+        Takes::Items(kind) => given.items.get(&kind).map_or(&[][..], Vec::as_slice),
+    };
     for (i, item) in items.iter().enumerate() {
         let data = format!("parts/{}-{i}.bin", table.name());
         manifest
@@ -755,8 +784,6 @@ fn list(given: &Given, table: &Table, manifest: &mut Manifest, out: &mut Tables)
             .push(serde_json::json!({ "table": table.name(), "data": data }));
         out.files.insert(format!("{DIR}/{data}"), item.clone());
     }
-    out.keys.push(table.key);
-    out.merged.push(table.name().to_owned());
 }
 
 /// The entry `at` (file, nested archive, key) changed by `rows` into `manifest` as a diff,
@@ -802,6 +829,21 @@ fn diff(
         out.held.push((what, Why("its type is not known")));
         return;
     };
+    let chosen = Chosen {
+        at: at.clone(),
+        rows: rows.clone(),
+        ty,
+    };
+    put_diff(&chosen, bytes, manifest, out);
+    out.chosen.push(chosen);
+    out.keys.push(key);
+    out.merged.push(what);
+}
+
+/// The diff `c` (`bytes`, encoded) into `manifest`, its data file into `out`.
+fn put_diff(c: &Chosen, bytes: Vec<u8>, manifest: &mut Manifest, out: &mut Tables) {
+    let (file, archive, key) = (c.at.0.as_str(), c.at.1, c.at.2);
+    let ty = c.ty.as_str();
     let data = format!("diffs/{}-{key:016x}.s21diff", manifest.diffs.len());
     let mut entry = serde_json::json!({
         "entry": format!("0x{key:016x}"),
@@ -819,8 +861,6 @@ fn diff(
     }
     manifest.diffs.push(entry);
     out.files.insert(format!("{DIR}/{data}"), bytes);
-    out.keys.push(key);
-    out.merged.push(what);
 }
 
 /// The rows of `car` that vise-vfs's merge has no place for: vicerpf patches, entries replaced
@@ -895,7 +935,7 @@ mod tests {
     use crate::ir::{Format, Kind, Origin};
 
     /// An `S21DIFF1` putting `n` at the start of a stock entry of one byte.
-    fn one_byte(n: u8) -> Diff {
+    pub(super) fn one_byte(n: u8) -> Diff {
         Diff {
             size: 1,
             fnv: 0,
@@ -918,12 +958,12 @@ mod tests {
     }
 
     /// A new car `name` of an s21 component, with no rows yet.
-    fn car(name: &str) -> Car {
+    pub(super) fn car(name: &str) -> Car {
         Car::new(name, Kind::AddOn { donor: None }, from())
     }
 
     /// Items of `kind` with `bytes` in them: an append of a part, or the bytes merged.
-    fn part(kind: PartKind, bytes: Vec<u8>) -> TableRows {
+    pub(super) fn part(kind: PartKind, bytes: Vec<u8>) -> TableRows {
         kind.rows(match kind.how() {
             Merge::Psin => RowSet::PsinAppend(Append {
                 parts: vec![Part { block: 0, bytes }],
@@ -938,7 +978,7 @@ mod tests {
         })
     }
 
-    fn rows(table: TableId, rows: RowSet) -> TableRows {
+    pub(super) fn rows(table: TableId, rows: RowSet) -> TableRows {
         TableRows { table, rows }
     }
 

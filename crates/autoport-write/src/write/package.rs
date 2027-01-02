@@ -722,8 +722,8 @@ fn fitted(
 }
 
 /// Each of `groups`' add-on declarations and catalogue rows ([`catalogued`]), in its own package:
-/// the register fragment and `clone` rows of a pack's add-ons in its package's `tables/`, the
-/// shared package's with the cars' fragment staged there. When the register is staged whole
+/// the register fragment and `clone` rows of a pack's add-ons in its package's `tables/`, after the
+/// fragment of its cars staged there. When the register is staged whole
 /// ([`CATALOGUE`]), the rows of all go in it, in the package that stages it ([`whole`]).
 fn rows_by_package(
     host: &dyn Files,
@@ -740,9 +740,7 @@ fn rows_by_package(
     groups
         .iter()
         .map(|g| {
-            let staged = catalogue
-                .filter(|_| g.pack.is_none())
-                .and_then(|c| c.staged.as_ref());
+            let staged = catalogue.and_then(|c| c.staged.get(&g.pack));
             catalogued(host, &g.files, catalogue, &g.id, staged)
         })
         .collect()
@@ -757,8 +755,8 @@ fn whole(
     all: &[Staged],
     catalogue: Option<&crate::write::catalogue::Stock>,
 ) -> Vec<Catalogued> {
-    let staged = catalogue.and_then(|c| c.staged.as_ref());
-    let one = catalogued(host, all, catalogue, ID, staged);
+    let staged = catalogue.and_then(|c| all_staged(c, groups));
+    let one = catalogued(host, all, catalogue, ID, staged.as_ref());
     let owner = |rel: &str| {
         all.iter()
             .find(|f| f.rel == rel)
@@ -791,6 +789,21 @@ fn whole(
         shared.log = one.log;
     }
     out
+}
+
+/// The cars' register fragments staged in `groups`' packages ([`Stock::staged`]), in their order,
+/// made one; none when there are none or they can't be made one.
+///
+/// [`Stock::staged`]: crate::write::catalogue::Stock::staged
+fn all_staged(c: &crate::write::catalogue::Stock, groups: &[Group]) -> Option<Fragment> {
+    let all: Vec<Fragment> = (groups.iter())
+        .filter_map(|g| c.staged.get(&g.pack).cloned())
+        .collect();
+    match all.as_slice() {
+        [] => None,
+        [one] => Some(one.clone()),
+        _ => crate::write::s21build::register::combine(&all).ok(),
+    }
 }
 
 /// The ops that write package `dest` from `c` with its `manifest`.

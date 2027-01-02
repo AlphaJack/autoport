@@ -95,6 +95,11 @@ pub mod shared {
     pub const LOG: &str = ".log";
     /// The vehicle catalogue decoded, when s21 cars changed it.
     pub const CATALOGUE: &str = ".catalogue";
+    /// The files of the packs' own packages: `<n>/` each (its place among the packs, by their
+    /// ids' order), its pack's id in `<n>.id`.
+    pub const BY_PACK: &str = ".packs";
+    /// The extension of the file holding a pack's id beside its folder under [`BY_PACK`].
+    pub const PACK_ID: &str = "id";
 }
 
 /// What a pack only describes, built from the game (`write/from_game.rs`).

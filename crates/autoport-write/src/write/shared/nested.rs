@@ -7,7 +7,7 @@
 //! ([`vise_package::settle`]). The models they add are counted for the vehicle model pool
 //! ([`Nested::added_past`]).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use vicerpf_core::hash::joaat;
 
@@ -18,13 +18,23 @@ use autoport_ir::ir::vise::PackageClone;
 use autoport_ir::ir::vise_package::{self, Package, Settled, StockDiff, StockEntry};
 use autoport_ir::ir::{Base, Car, RowSet, TableId};
 
-/// What of the VISE packages goes to vise-vfs as Autoport's package's rows, past the cars.
+/// What of the VISE packages goes to vise-vfs in their packs' packages, past the cars.
 #[derive(Debug, Default)]
 pub struct Carried {
     /// Their `clone` rows, by package id ([`autoport_ir::ir::vise::Tables::carry_clones`]).
     pub clones: Vec<(String, PackageClone)>,
-    /// Their stock entries under new keys (`entries/entries.json`).
-    pub entries: Vec<StockEntry>,
+    /// Their stock entries under new keys (`entries/entries.json`), by package id.
+    pub entries: Vec<(String, StockEntry)>,
+    /// The pack of each package, by its id (its car's [`autoport_ir::ir::Origin::pack`]).
+    pub packs: BTreeMap<String, String>,
+}
+
+impl Carried {
+    /// The pack of the package `id`; empty when not known.
+    #[must_use]
+    pub fn pack_of(&self, id: &str) -> &str {
+        self.packs.get(id).map_or("", String::as_str)
+    }
 }
 
 /// The VISE packages, merged: their cars, what goes with them, and what was left out or joined.
@@ -64,6 +74,9 @@ impl Nested {
 pub fn nested(game: &mut Game, packages: Vec<Package>) -> Nested {
     let mut notes = Vec::new();
     let mut checked = Vec::new();
+    let packs = (packages.iter())
+        .map(|p| (p.id.clone(), p.car.from.pack.clone()))
+        .collect();
     for mut p in packages {
         let mut kept = Vec::new();
         for d in std::mem::take(&mut p.diffs) {
@@ -88,7 +101,11 @@ pub fn nested(game: &mut Game, packages: Vec<Package>) -> Nested {
     let models = models(game, &cars, &clones);
     Nested {
         cars,
-        carried: Carried { clones, entries },
+        carried: Carried {
+            clones,
+            entries,
+            packs,
+        },
         notes,
         models,
     }

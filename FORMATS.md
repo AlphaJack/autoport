@@ -876,10 +876,10 @@ it is. Its folders:
   `src/stock_entries.hpp`): a manifest that does not parse, is past 1 MiB, has a key it does not
   know, a path it does not take (empty, absolute, `.` or `..` segment, past 250 bytes, `:*?"<>|`),
   a list past 256 items or a value out of its limits is left out whole; a data file missing, past
-  64 MiB or that does not decode, alone; logged. Autoport writes one VISE package, so it merges the
-  packages' rows into its own `tables/` and `entries/` as vise-vfs merges packages
-  (`ir/vise_package.rs`), in VISE's package order `(load_order, id)` (their `vise.mod.json`), after
-  the packs' own cars, when the game folder is known:
+  64 MiB or that does not decode, alone; logged. Autoport writes the packages' rows into the
+  `tables/` and `entries/` of the package of the pack that ships them, settled as vise-vfs merges
+  packages (`ir/vise_package.rs`), in VISE's package order `(load_order, id)` (their
+  `vise.mod.json`), after the packs' own cars, when the game folder is known:
   - `register` (an `S21REG01` fragment), `vehicles` and `parts` go on a car of no name, merged with
     the other cars' rows: one register fragment, the names joined, each list's parts joined (the
     same part once), handed to vise-vfs or merged by Autoport as any car's
@@ -891,13 +891,13 @@ it is. Its folders:
     or made over other stock bytes, is left out. A diff of a shared table (`entry` a table's name
     or key) is left out: Autoport merges the tables' rows itself. An entry another car of the packs
     already changes keeps that car's (logged).
-  - `clone` rows: carried into Autoport's manifest. Of two clones of one name into one table the
+  - `clone` rows: carried into the manifest of their pack's package. Of two clones of one name into one table the
     earlier package's is kept; a clone of the register into the name of one of Autoport's add-ons
     (cloned first) is left out, as is one past 256 clones. A clone of a table Autoport stages whole
     (the register patched or built over a pack's catalogue, the walk list patched) is left out:
     vise-vfs's merge of that table would replace Autoport's copy. A register `set` number past 32
     bits leaves its clone out. A `handling` clone (VISE 1.3.0) keeps its `set` numbers as given.
-  - `entries`: joined into Autoport's `entries/entries.json`, each by its `key` or its `name` (VISE
+  - `entries`: joined into the `entries/entries.json` of their pack's package, each by its `key` or its `name` (VISE
     1.3.0; the name's hash counts as its key), with its `diff` (an `S21DIFF1` below `entries/`,
     staged in `entries/diffs/`; one missing or that does not decode leaves its entry out); of one
     key the earlier package's is kept, and those past 256 are left out.
@@ -1260,7 +1260,8 @@ One package per car pack, `packages/autoport-<pack>/`, and one shared package, `
 <data>/vise/packages/autoport-<pack>/overrides/<mount>/<path>    its whole game files ([ViceHook](#vicehook-package-vicemodjson), [VISE packages](#vise-packages-in-a-pack-packagesid))
 <data>/vise/packages/autoport-<pack>/patches/vehicles.vpatch.json   its add-ons' changeset declarations
 <data>/vise/packages/autoport-<pack>/patches/<folder>/...   the patches of the pack's VISE package (above)
-<data>/vise/packages/autoport-<pack>/tables/tables.json    its add-ons' catalogue rows: register fragment and clone rows (below)
+<data>/vise/packages/autoport-<pack>/tables/tables.json    its cars' rows of the tables new cars share, its add-ons' catalogue rows: register fragment and clone rows (below)
+<data>/vise/packages/autoport-<pack>/entries/entries.json  stock entries of the VISE packages in the pack
 <data>/vise/packages/autoport-<pack>/ranges/ranges.json    its byte ranges (below)
 <data>/vise/packages/autoport-<pack>/modshop/<car>.modshop.json   its cars' mod shop items ([Valet](#valet-valetini))
 <data>/vise/packages/autoport-<pack>/scripts/main.luau      its entry, when it has one of the modules below
@@ -1276,8 +1277,6 @@ One package per car pack, `packages/autoport-<pack>/`, and one shared package, `
 <data>/vise/packages/autoport/overrides/audio/config/game_common.dat581.rel   audio metadata, merged (above)
 <data>/vise/packages/autoport/overrides/<mount>/<path>   a game file several packs change by ranges, merged (the first pack's package keeps its own)
 <data>/vise/packages/autoport/stream/_shared/<table>     whole tables new cars share, and the raised vehicle model pool (below)
-<data>/vise/packages/autoport/tables/tables.json         rows of the tables new cars share (below)
-<data>/vise/packages/autoport/entries/entries.json       stock entries of the VISE packages in the packs
 <data>/vise/packages/autoport/stream/_tables/<table>     tables two cars change, merged (below)
 <data>/vise/packages/autoport/overrides/platform/data/<table>   the same, for data.rpf tables opened by path that vise-vfs does not merge
 <data>/vise/packages/autoport/ranges/ranges.json         the shared tables' byte ranges (below)
@@ -1309,10 +1308,11 @@ cannot yet take from several packages:
   (VISE #780, on main, not released).
 - The vehicle model pool raised in `data/gameconfig` for every pack's new models together
   ([New cars](#new-cars-vicerpfs-car-copy)): no VISE feature adds to a pool from several packages.
-- The shared tables Autoport merges for new cars ([New cars](#new-cars-vicerpfs-car-copy), and the
-  rows and stock entries of the VISE packages in the packs): vicerpf patches, labels and entries
-  replaced whole, and the tables two cars change ([Tables two cars change](#tables-two-cars-change)),
-  merged with the game's by Autoport, with their byte ranges.
+- The shared tables Autoport merges for new cars ([New cars](#new-cars-vicerpfs-car-copy)):
+  vicerpf patches, labels and entries replaced whole, and the tables two cars change
+  ([Tables two cars change](#tables-two-cars-change)), merged with the game's by Autoport, with
+  their byte ranges. The rows vise-vfs merges from several packages (register fragments, parts,
+  diffs, `clone` rows, stock entries) go in each pack's own package.
 - A game file several packs change by ranges, merged: of the packs' own whole files, one at a
   place, the first pack's package keeps its own, which loads without the shared package.
 - The VISE Menu page spawning the cars: optional.
@@ -1804,7 +1804,14 @@ Delivery, all in the package:
   whole: the register when a graft or a patch by path changes it (the add-ons' rows are
   then built over that copy, in its room), a table that a vicerpf patch or an entry replaced by its path may change (car copies'
   patches), entries replaced whole, and diffs that change an entry's virtual size or of a type the
-  game does not tell. The log names each.
+  game does not tell. The log names each. Which tables go there is decided over every pack's cars;
+  each pack's cars' rows of those then go in its own package's `tables/` (`ir/vise/by_pack.rs`),
+  each register fragment made of its cars' and add-ons' rows, so a pack's package stands alone.
+  vise-vfs merges the packages in `(load_order, id)` order, the packs' order, and takes a part or a
+  car name that two packages give once, so together they give what one manifest of all the cars
+  would. A diff of an entry goes only in the packages whose cars give the one kept for that entry
+  (the first car's), as vise-vfs would apply another on top of it. Autoport's cache keeps each
+  pack's files under `cache/carcopy/shared/.packs/<n>/`, its id in `<n>.id`.
 - `overrides/platform/data/`: `vehiclehandling` and `gameconfig` again, since the game may open
   `data.rpf` tables by path (`HANDLING_FILE` is `$(target)/data/vehiclehandling`); not
   `vehiclehandling` when vise-vfs merges it, as it serves its merge at that path itself

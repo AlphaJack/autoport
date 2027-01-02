@@ -8,6 +8,7 @@
 //! planning, [`shared()`] puts the kept ones into the game's tables together and raises the
 //! vehicle model pool (`write/shared.rs`). FORMATS.md -> "New cars (vicerpf's car copy)".
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::{load::independent, load::s21cars};
@@ -28,6 +29,7 @@ use autoport_write::write::copies::{self as write, Built};
 use autoport_write::write::czft;
 use autoport_write::write::lncar;
 use autoport_write::write::oasis;
+use autoport_write::write::package::{Made, made_for};
 use autoport_write::write::shared::{self, Room};
 
 use autoport_write::write::shared::Shared;
@@ -241,11 +243,19 @@ fn new_cars<'a>(kept: &[&'a Component]) -> (Vec<&'a str>, NewCars<'a>) {
 /// Puts the kept car-copy components in the game's tables together.
 ///
 /// Raises the vehicle model pool to the stock size plus every model the `kept` components (load
-/// order) add, the VISE packages in the packs' too. Written to `cache/carcopy/shared`.
+/// order, with their packs' ids) add, the VISE packages in the packs' too. Each car's rows that
+/// vise-vfs merges go in its pack's package. Written to `cache/carcopy/shared`.
 #[must_use]
-pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cache<'_>) -> Shared {
+pub fn shared(
+    host: &dyn Host,
+    kept: &[(&str, &Component)],
+    game_dir: &Path,
+    cache: Cache<'_>,
+) -> Shared {
     let mut out = Shared::default();
-    let (added, cars) = new_cars(kept);
+    let packs = Packs(kept.iter().map(|(p, c)| (c.path.as_path(), *p)).collect());
+    let kept: Vec<&Component> = kept.iter().map(|(_, c)| *c).collect();
+    let (added, cars) = new_cars(&kept);
     if added.is_empty() && cars.copies.is_empty() && cars.s21.is_empty() && cars.nested.is_empty() {
         return out;
     }
@@ -272,7 +282,7 @@ pub fn shared(host: &dyn Host, kept: &[&Component], game_dir: &Path, cache: Cach
     }
     let done = (|| -> R<()> {
         let mut game = Game::open(host, game_dir)?;
-        let (files, changes) = tables(&mut game, &cars, &added, &mut out.log)?;
+        let (files, changes) = tables(&mut game, (&cars, &packs), &added, &mut out.log)?;
         out.catalogue = shared::catalogue_of(&changes.all);
         shared::ranges(&game, changes, &mut out);
         let ops = shared::cache_ops(&dir, &files, &out, &inputs);
@@ -324,10 +334,10 @@ fn staged_handling(game: &mut Game, c: &Component, log: &mut Vec<String>) -> Opt
 /// the independent cars' own records.
 fn tables(
     game: &mut Game,
-    new: &NewCars<'_>,
+    (new, packs): (&NewCars<'_>, &Packs<'_>),
     added: &[&str],
     log: &mut Vec<String>,
-) -> R<(shared::Files, shared::Changes)> {
+) -> R<(Made, shared::Changes)> {
     let NewCars {
         copies,
         s21,
@@ -364,6 +374,10 @@ fn tables(
     // the VISE packages in the packs after the cars, as vise-vfs merges packages in turn
     let packages = (nested.iter())
         .filter_map(|c| c.vise.as_deref().cloned())
+        .map(|mut p| {
+            packs.mark(&mut p.car);
+            p
+        })
         .collect();
     let rows = shared::nested(game, packages);
     // the pool's room: the packs' add-ons, and the models the VISE packages add past them
@@ -373,9 +387,26 @@ fn tables(
     };
     log.extend(rows.notes);
     cars.extend(rows.cars);
+    for car in &mut cars {
+        packs.mark(car);
+    }
     let (mut files, changes) = shared::tables(game, &cars, rows.carried, room, log)?;
-    files.append(&mut records);
+    files.append(&mut made_for(None, records));
     Ok((files, changes))
+}
+
+/// The pack of each kept component, by its folder.
+struct Packs<'a>(BTreeMap<&'a Path, &'a str>);
+
+impl Packs<'_> {
+    /// `car`'s pack, when it has none, by the folder of the component it is read from.
+    fn mark(&self, car: &mut Car) {
+        if car.from.pack.is_empty()
+            && let Some(p) = self.0.get(car.from.path.as_path())
+        {
+            (*p).clone_into(&mut car.from.pack);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -39,7 +39,7 @@ impl Stock {
             handling: BTreeSet::new(),
             sets: BTreeMap::new(),
             covered: BTreeSet::new(),
-            staged: None,
+            staged: BTreeMap::new(),
         }
     }
 }

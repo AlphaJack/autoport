@@ -637,7 +637,7 @@ fn addon_rows_go_in_the_register_fragment() {
         });
     }
     let mut stock = crate::write::catalogue::Stock::synthetic(&[("mycar", "donor1")]);
-    stock.staged = Some(Fragment::default());
+    stock.staged.insert(None, Fragment::default());
     // more values than a clone takes: the rows go in the fragment
     let year = ir::catalogue::Set {
         rows: ir::catalogue::Rows::Model,
@@ -721,7 +721,7 @@ fn addon_rows_are_clone_rows() {
             pack: None,
         });
     }
-    stock.staged = Some(Fragment::default());
+    stock.staged.insert(None, Fragment::default());
     write(&host, packages, &files, Some(&stock), &Packs::default()).unwrap();
     let fragment = host.get(&tables.join("register.s21reg")).unwrap();
     assert!(fragment.starts_with(b"S21REG01") && fragment.len() == cars.len());

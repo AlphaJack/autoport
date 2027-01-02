@@ -17,7 +17,7 @@ use crate::read::formats::opensix_pack::{self, Place};
 use crate::read::formats::{lncar, s21};
 use crate::read::{rows, scan, unpack};
 use autoport_ir::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
-use autoport_ir::cache::shared::{CATALOGUE, LOG, SERVE};
+use autoport_ir::cache::shared::{BY_PACK, CATALOGUE, LOG, PACK_ID, SERVE};
 use autoport_ir::error::{self, FileError};
 use autoport_ir::files;
 use autoport_ir::files::{Files, file_stamps};
@@ -379,8 +379,7 @@ pub struct NewCars<'a> {
 
 /// The first line of the shared tables' stamp: how they are made. A cache made another way (byte
 /// ranges of entries vise-vfs merges too, a pool without the VISE packages' models) is remade.
-const SHARED_FORM: &str =
-    "form 2: no byte ranges of entries vise-vfs merges; the VISE packages' models in the pool\n";
+const SHARED_FORM: &str = "form 3: no byte ranges of entries vise-vfs merges; the VISE packages' models in the pool; each pack's rows vise-vfs merges in its package\n";
 
 /// What the new cars' shared tables are made from, to tell whether their cache is current.
 ///
@@ -435,19 +434,17 @@ pub fn shared_inputs(
 /// A file there does not read, or a byte range's name is not `<file>@<offset hex>`.
 #[doc(hidden)]
 pub fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
-    let mut out = Cached::default();
-    for f in files::files_under(fs, dir) {
-        let Ok(rel) = f.strip_prefix(dir) else {
-            continue;
+    let mut out = Cached {
+        staged: staged_under(fs, dir, None),
+        ..Cached::default()
+    };
+    let packs = dir.join(BY_PACK);
+    for n in 0.. {
+        let Ok(pack) = fs.read_string(&packs.join(format!("{n}.{PACK_ID}"))) else {
+            break;
         };
-        let rel = rel.to_string_lossy().replace('\\', "/");
-        if !rel.starts_with('.') {
-            out.staged.push(Staged {
-                src: f,
-                rel,
-                pack: None,
-            });
-        }
+        out.staged
+            .extend(staged_under(fs, &packs.join(n.to_string()), Some(pack)));
     }
     for (name, bytes) in read_files(fs, &dir.join(SERVE))? {
         let (file, offset) = name.rsplit_once('@').ok_or(Error::RangeName)?;
@@ -466,6 +463,26 @@ pub fn cached(fs: &dyn Files, dir: &Path) -> R<Cached> {
         out.catalogue = fs.read(&dir.join(CATALOGUE)).ok().map(Vec::from);
     }
     Ok(out)
+}
+
+/// The files cached under `dir` (none whose path starts with `.`), staged in the package of `pack`
+/// (`None`: the shared one) by their path under `dir`.
+fn staged_under(fs: &dyn Files, dir: &Path, pack: Option<String>) -> Vec<Staged> {
+    let mut out = Vec::new();
+    for f in files::files_under(fs, dir) {
+        let Ok(rel) = f.strip_prefix(dir) else {
+            continue;
+        };
+        let rel = rel.to_string_lossy().replace('\\', "/");
+        if !rel.starts_with('.') {
+            out.push(Staged {
+                src: f,
+                rel,
+                pack: pack.clone(),
+            });
+        }
+    }
+    out
 }
 
 /// The log lines the new cars' shared tables' cache in `dir` keeps.

@@ -431,7 +431,7 @@ fn no_game_no_car_copy_and_no_shared_tables() {
     assert!(log[0].starts_with("p / mine: no car copy: "), "{log:?}");
     assert!(log[0].contains(game::EXE), "{log:?}");
     // the model it adds still wants room in the pool: not made without the game
-    let kept = [&packs[0].components[0]];
+    let kept = [("p", &packs[0].components[0])];
     let out = shared(&host, &kept, &dir, Cache(&cache));
     assert!(
         out.log
@@ -464,7 +464,7 @@ fn a_kept_copy_s_shared_tables_are_staged_then_cached() {
     )])];
     let log = build(&host, &mut packs, &dir, Cache(&cache));
     assert!(packs[0].components[0].built.is_some(), "{log:?}");
-    let kept = [&packs[0].components[0]];
+    let kept = [("p", &packs[0].components[0])];
     let out = shared(&host, &kept, &dir, Cache(&cache));
     let models = fixture::VEHICLE_MODELS;
     let pool = format!(

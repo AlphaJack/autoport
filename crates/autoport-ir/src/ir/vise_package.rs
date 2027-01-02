@@ -5,10 +5,11 @@
 //! (`read/formats/vise_rows.rs`). FORMATS.md -> "VISE packages in a pack".
 //!
 //! VISE merges every package's rows (`plugins/vise-vfs/README.md`, "Shared tables",
-//! "Clones", "Stock entries under new keys"). Autoport writes one package, so it merges these into
-//! its own `tables/` and `entries/` as vise-vfs merges packages: the register fragment, the content
-//! list's names and the parts go on a car of no name ([`Package::car`]), merged with the other cars'
-//! rows (`ir/vise.rs`, `write/shared.rs`), after them. What two packages give for one place is
+//! "Clones", "Stock entries under new keys"). Autoport writes them into the `tables/` and
+//! `entries/` of the package of the pack that ships them, as vise-vfs merges packages: the register
+//! fragment, the content list's names and the parts go on a car of no name ([`Package::car`]),
+//! merged with the other cars' rows (`ir/vise.rs`, `write/shared.rs`), after them. What two packages
+//! give for one place is
 //! settled here ([`settle`]), in VISE's package order `(load_order, id)` then the manifest's:
 //! - diffs of one entry are applied in that order, the later winning where both change a byte;
 //!   one that names another place for the entry than the first is left out, as vise-vfs skips it
@@ -88,7 +89,8 @@ pub struct Settled {
     pub cars: Vec<Car>,
     /// The clones, by package id.
     pub clones: Vec<(String, PackageClone)>,
-    pub entries: Vec<StockEntry>,
+    /// The stock entries, by package id.
+    pub entries: Vec<(String, StockEntry)>,
     /// What was merged or left out when two packages give one place, for the log.
     pub notes: Vec<String>,
 }
@@ -126,7 +128,7 @@ pub fn settle(mut packages: Vec<Package>) -> Settled {
             }
         }
         for e in entries {
-            if out.entries.iter().any(|k| k.key == e.key) {
+            if out.entries.iter().any(|(_, k)| k.key == e.key) {
                 out.notes.push(format!(
                     "{id}: stock entry 0x{:016x} left out; an earlier package gives that key, and vise-vfs keeps the earlier package's",
                     e.key
@@ -137,7 +139,7 @@ pub fn settle(mut packages: Vec<Package>) -> Settled {
                     e.key
                 ));
             } else {
-                out.entries.push(e);
+                out.entries.push((id.clone(), e));
             }
         }
         out.cars.push(car);
@@ -335,7 +337,7 @@ mod tests {
             .map(|(id, c)| (id.as_str(), c.to()))
             .collect();
         assert_eq!(clones, [("zzz", "one"), ("aaa", "two")]);
-        let keys: Vec<u64> = out.entries.iter().map(|e| e.key).collect();
+        let keys: Vec<u64> = out.entries.iter().map(|(_, e)| e.key).collect();
         assert_eq!(keys, [1, 2, 3]);
         assert_eq!(out.notes.len(), 5, "{:?}", out.notes);
         assert!(out.notes[0].contains("applied after zzz's diff"));

@@ -3,7 +3,7 @@
 //! Read the packs, rebuild what needs the game, plan, stage the VISE package and say what loaded.
 //! Hosts (the VISE plugin, and on Linux the `PengVIn` mod around it) add their log.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -198,7 +198,7 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
         tables::merge(host, &mut table_sharers(&packs, &mut plan), t, cache)
     });
     let mut shared = game.map_or_else(Shared::default, |t| {
-        crate::load::copies::shared(host, &kept(&packs, &plan), t, cache)
+        crate::load::copies::shared(host, &kept_in_packs(&packs, &plan), t, cache)
     });
     if game.is_none() {
         nested_without_game(&kept_in_packs(&packs, &plan));
@@ -274,20 +274,25 @@ fn catalogue(
         .ok()
 }
 
-/// The cars' register fragment staged among `files` (`tables/register.s21reg`), decoded, for the
-/// package to add the add-ons' rows to; `None` when none is staged.
+/// The cars' register fragments staged among `files` (`tables/register.s21reg`), decoded, by the
+/// pack whose package has each (`None`: the shared one), for the package to add its add-ons' rows
+/// to.
 ///
 /// # Errors
-/// It does not read, or is not an `S21REG01` file (a damaged cache: Autoport wrote it).
-fn staged_register(fs: &dyn Files, files: &[Staged]) -> io::Result<Option<Fragment>> {
+/// One does not read, or is not an `S21REG01` file (a damaged cache: Autoport wrote it).
+fn staged_register(
+    fs: &dyn Files,
+    files: &[Staged],
+) -> io::Result<BTreeMap<Option<String>, Fragment>> {
     let at = format!("{}/{}", vise::DIR, vise::REGISTER_DATA);
-    let Some(f) = files.iter().find(|f| f.rel == at) else {
-        return Ok(None);
-    };
-    let file = fs.read(&f.src)?;
-    let fragment =
-        s21::fragment(&file).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-    Ok(Some(fragment))
+    let mut out = BTreeMap::new();
+    for f in files.iter().filter(|f| f.rel == at) {
+        let file = fs.read(&f.src)?;
+        let fragment =
+            s21::fragment(&file).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        out.entry(f.pack.clone()).or_insert(fragment);
+    }
+    Ok(out)
 }
 
 impl Session {
