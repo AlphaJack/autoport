@@ -165,6 +165,7 @@ const UNMEASURED: &[(&str, &[&str])] = &[
             "rebuild::rebuild_redirects",
             "report::refusal",
             "s21cars::build",
+            "s21cars::build_lncar_patches",
             "s21cars::stamps",
             "shared::merge",
             "shared::tables",
