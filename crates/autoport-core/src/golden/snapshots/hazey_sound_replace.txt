@@ -43,7 +43,7 @@ packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport-autopak/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport-autopak/scripts/lib/autoport_engine.luau 4546 bb85b0644f6b9f2ca5e7a5f36d39c1de5f28761c45aad4be9220848046f8a5e5
 packages/autoport-autopak/scripts/main.luau 29 a88ff9a6f51fd21d51ab42463326135d2f62f8494e9cdbf32a5fe3b05ad9d08c
 packages/autoport-autopak/vise.mod.json 212 55bb37075cd143b94375c2ba3e8b0a342fabbf4caf02b882f5a8c1918aaa12fa
     {
@@ -108,7 +108,7 @@ packages/autoport-autopak/ranges/ranges.json 260 3356664222bf47682c39fbb99469c0f
       ],
       "schema": "vise.byte_ranges.v1"
     }
-packages/autoport-autopak/scripts/lib/autoport_engine.luau 4954 e905d1d5bdb5a4c6ed77871bca68bf7bcb384c408933e02723acee896adaddaf
+packages/autoport-autopak/scripts/lib/autoport_engine.luau 4546 bb85b0644f6b9f2ca5e7a5f36d39c1de5f28761c45aad4be9220848046f8a5e5
 packages/autoport-autopak/scripts/main.luau 29 a88ff9a6f51fd21d51ab42463326135d2f62f8494e9cdbf32a5fe3b05ad9d08c
 packages/autoport-autopak/vise.mod.json 212 55bb37075cd143b94375c2ba3e8b0a342fabbf4caf02b882f5a8c1918aaa12fa
     {
