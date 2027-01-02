@@ -495,7 +495,8 @@ mod tests {
     #[test]
     fn handling_rows_as_the_fragment_that_appends_them() {
         use crate::ir::s21::{Append, Part};
-        use crate::write::s21build::lists::{psin_append, tests::car_list};
+        use crate::write::s21build::lists::psin_append;
+        use autoport_testkit::lists::car_list;
         let stock = car_list();
         let f = Append {
             parts: vec![Part {
@@ -526,7 +527,8 @@ mod tests {
 
     #[test]
     fn the_catalogue_s_own_records_as_a_piece() {
-        use crate::write::s21build::register::{merge, tests as made_up};
+        use crate::write::s21build::register::merge;
+        use autoport_testkit::register as made_up;
         let stock = made_up::synthetic();
         let piece = made_up::fragment(0x33);
         let pack = merge(&stock, std::slice::from_ref(&piece)).unwrap();

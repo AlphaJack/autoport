@@ -883,8 +883,6 @@ pub fn walk_merge(d: &[u8], entries: &[WalkEntry]) -> R<Vec<u8>> {
     unify(&out, d.len(), &[root + WALK_REF], &[WALK_TYPES[0]])
 }
 
-// The made-up register, for the s21 cars' tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
+#[cfg(test)]
 #[path = "register_tests.rs"]
-pub mod tests;
+mod tests;

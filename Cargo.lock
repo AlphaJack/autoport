@@ -115,6 +115,7 @@ dependencies = [
  "autoport-ir",
  "autoport-read",
  "autoport-runtime",
+ "autoport-testkit",
  "autoport-write",
  "bench-support",
  "flate2",
@@ -173,6 +174,7 @@ name = "autoport-read"
 version = "0.0.2"
 dependencies = [
  "autoport-ir",
+ "autoport-testkit",
  "autoport-write",
  "base64",
  "bytes",
@@ -199,6 +201,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "autoport-testkit"
+version = "0.0.2"
+dependencies = [
+ "autoport-ir",
+ "autoport-read",
+ "autoport-write",
+ "flate2",
+ "rawzip",
+ "serde_json",
+ "sha2 0.11.3",
+ "vicerpf-cars",
+ "vicerpf-core",
+]
+
+[[package]]
 name = "autoport-vise"
 version = "0.0.2"
 dependencies = [
@@ -218,6 +235,7 @@ dependencies = [
  "autoport-core",
  "autoport-ir",
  "autoport-read",
+ "autoport-testkit",
  "bytes",
  "flate2",
  "semver",

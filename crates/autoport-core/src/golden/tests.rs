@@ -143,10 +143,10 @@ pub(super) fn cars() -> PathBuf {
 /// The test game with its executable, in `host`.
 fn game(host: &Memory, game: Game) -> PathBuf {
     let dir = match game {
-        Game::Cars => fixture::game(host, "game"),
-        Game::S21 => fixture::s21_game(host, "game"),
+        Game::Cars => fixture::game(host, "game").unwrap(),
+        Game::S21 => fixture::s21_game(host, "game").unwrap(),
     };
-    host.put(&dir.join(EXE), fixture::tests::exe_file());
+    host.put(&dir.join(EXE), fixture::exe_file());
     dir
 }
 

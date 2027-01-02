@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use autoport_testkit::catalogue::synthetic;
+
 use super::*;
 use crate::files::Memory;
 use crate::ir::catalogue::{Set, Value};
@@ -97,6 +99,6 @@ fn the_models_go_over_the_copy() {
         }]
     );
     // no sound set in a record whose schema has no such field
-    let mut record = catalogue::tests::synthetic(0);
+    let mut record = synthetic(0);
     assert!(set_audio(&mut record, 1).is_err());
 }

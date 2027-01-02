@@ -40,9 +40,7 @@ vicerpf-cars = { path = "../vicerpf-cars" }
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
 
 [dev-dependencies]
-# The writers and the test game (`autoport_write::fixture`), for tests that read what they write.
-autoport-write = { path = "../autoport-write", features = ["test-support"] }
-
-[features]
-# The readers' test helpers, for the writers' and the core's tests.
-test-support = ["autoport-ir/test-support"]
+# The test game and the made-up packs the tests read.
+autoport-testkit = { path = "../autoport-testkit" }
+# The writers, for tests that read what they write.
+autoport-write = { path = "../autoport-write" }

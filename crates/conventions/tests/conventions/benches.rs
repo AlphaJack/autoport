@@ -6,7 +6,7 @@ use std::fs;
 
 use super::support::{all_sources, crate_dirs, root};
 
-/// Words of a bench that reads a game: the test game (`src/fixture.rs`) or the game's folder.
+/// Words of a bench that reads a game: the test game (`autoport_testkit::fixture`) or the game's folder.
 const GAME: [&str; 3] = ["fixture", "game_folder", "game_dir"];
 
 /// The `[[bench]]` targets of `manifest`: each one's name and its `harness` value, if set.

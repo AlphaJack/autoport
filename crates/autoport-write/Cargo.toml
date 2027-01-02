@@ -35,14 +35,12 @@ vicerpf-cars = { path = "../vicerpf-cars" }
 # The game's archives and the keys in its executable; `write` rebuilds a game file whole.
 vicerpf-core = { path = "../vicerpf-core", features = ["write"] }
 
-[features]
-# The test game (`fixture`) and the test helpers other crates' tests build on.
-test-support = ["autoport-ir/test-support", "vicerpf-cars/fixtures", "vicerpf-core/full"]
-
 [dev-dependencies]
 # Tests that write what a reader read, and that stage a load plan's cars.
 autoport-core = { path = "../autoport-core" }
-autoport-read = { path = "../autoport-read", features = ["test-support"] }
-# The test game (`src/fixture.rs`): plaintext archives written by vicerpf, holding vicerpf's test tables.
+autoport-read = { path = "../autoport-read" }
+# The test game and the made-up files the tests write over.
+autoport-testkit = { path = "../autoport-testkit" }
+# vicerpf's test tables and donor car, and its archive writer, for the tests' own files.
 vicerpf-cars = { path = "../vicerpf-cars", features = ["fixtures"] }
 vicerpf-core = { path = "../vicerpf-core", features = ["full"] }

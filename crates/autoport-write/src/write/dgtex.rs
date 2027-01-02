@@ -124,10 +124,9 @@ fn dgtex(
 mod tests {
     use super::*;
     use crate::le::u64_at;
-    use crate::read::formats::ctex::{
-        read, read_pool,
-        tests::{ctex, pool},
-    };
+    use autoport_testkit::textures::{ctex, pool};
+
+    use crate::read::formats::ctex::{read, read_pool};
 
     #[test]
     fn converts() {

@@ -503,8 +503,6 @@ pub fn rig_merge(base: &[u8], parts: &[Vec<u8>]) -> R<Vec<u8>> {
     Ok(out)
 }
 
-// The made-up car list, for the s21 cars' tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
+#[cfg(test)]
 #[path = "lists_tests.rs"]
-pub mod tests;
+mod tests;

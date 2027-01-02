@@ -275,7 +275,5 @@ pub fn external_textures(block: &[u8]) -> Vec<u64> {
     keys.into_iter().collect()
 }
 
-// A model's virtual block, for the golden packs; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests;
+#[cfg(test)]
+mod tests;

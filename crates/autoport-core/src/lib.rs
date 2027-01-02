@@ -14,7 +14,7 @@ pub use autoport_ir::{
 pub use autoport_read::{model, read};
 pub use autoport_runtime::{foreign, signature, sound};
 #[cfg(test)]
-use autoport_write::fixture;
+use autoport_testkit::fixture;
 pub use autoport_write::write;
 
 #[cfg(test)]

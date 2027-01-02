@@ -778,33 +778,13 @@ pub fn staged_in(dir: &Path, files: &Files) -> Vec<Staged> {
         .collect()
 }
 
-// A car's appended rows, for the golden scenario; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::lists::car_list;
+    use autoport_testkit::s21build::diff;
+    use autoport_testkit::shared::one_more_bytes;
 
     use super::*;
-    #[cfg(test)]
     use crate::read::formats::s21::diff as s21_diff;
 
     #[test]
@@ -816,7 +796,7 @@ pub mod tests {
             path: None,
         };
         let stock = b"0123".to_vec();
-        let bytes = s21build::tests::diff(&stock, 1, b"ab");
+        let bytes = diff(&stock, 1, b"ab");
         let e = whole_edit(
             at(),
             RowSet::Diff {
@@ -866,25 +846,7 @@ pub mod tests {
         assert_eq!(refused[0].1, RowSet::PsinAppend(stock));
     }
 
-    /// An `S21PSIN1` append of one more car, `bcps`, to the made-up car list's cars (block 4 at
-    /// 64), as `psin_diff`'s tests build it, before it is read.
-    #[must_use]
-    pub fn one_more_bytes() -> Vec<u8> {
-        let mut f = crate::ir::s21::APPEND_MAGIC.to_vec();
-        for v in [1u32, 1, 1, 0, 0, 8] {
-            f.extend(v.to_le_bytes());
-        }
-        f.extend([0u8; 8]);
-        for v in [0u32, 0, 0, 0, 4, 64, 16, 1] {
-            f.extend(v.to_le_bytes());
-        }
-        f.extend(b"bcps\0\0\0\0\0\0\0\0\0\0\0\x84");
-        f.extend(0u32.to_le_bytes());
-        f
-    }
-
     /// [`one_more_bytes`], read.
-    #[cfg(test)]
     fn one_more() -> Append {
         crate::read::formats::s21::append(&one_more_bytes()).unwrap()
     }
@@ -894,7 +856,6 @@ pub mod tests {
     #[test]
     fn appended_rows_of_the_car_list_and_a_class_sheet() {
         use crate::ir::{Kind, Origin, TableRows};
-        use crate::write::s21build::lists::tests::car_list;
         let stock = car_list();
         let edit = content_edit(vec!["zed".to_owned()], vec![one_more()]);
         let out = (edit.apply)(&stock).unwrap();

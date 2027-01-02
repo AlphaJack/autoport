@@ -57,24 +57,23 @@ pub(crate) fn all_sources() -> Vec<(String, String)> {
     found
 }
 
-/// A test or a bench: a file below a `tests` or `benches` folder or a `tests.rs`. Tests may repeat themselves, name
-/// numbers and fail with text.
+/// The crate of the tests' shared helpers (the test game, made-up files), which only tests take as a dev-dependency:
+/// its code is test code.
+const TEST_CRATE: &str = "crates/autoport-testkit/";
+
+/// A test or a bench: a file below a `tests` or `benches` folder or a `tests.rs`, or of the tests' own crate
+/// ([`TEST_CRATE`]). Tests may repeat themselves, name numbers and fail with text.
 pub(crate) fn is_test_file(file: &str) -> bool {
-    file.ends_with("tests.rs") || file.split('/').any(|c| c == "tests" || c == "benches")
+    file.starts_with(TEST_CRATE)
+        || file.ends_with("tests.rs")
+        || file.split('/').any(|c| c == "tests" || c == "benches")
 }
 
-/// `#[test]`, `#[cfg(test)]`, or `#[cfg(any(test, feature = "test-support"))]`: test helpers that other crates' tests
-/// take too.
+/// `#[test]` or `#[cfg(test)]`.
 pub(crate) fn is_test(attrs: &[syn::Attribute]) -> bool {
     attrs.iter().any(|a| match &a.meta {
         syn::Meta::Path(path) => path.is_ident("test"),
-        syn::Meta::List(list) => {
-            list.path.is_ident("cfg")
-                && matches!(
-                    list.tokens.to_string().as_str(),
-                    "test" | r#"any (test , feature = "test-support")"#
-                )
-        }
+        syn::Meta::List(list) => list.path.is_ident("cfg") && list.tokens.to_string() == "test",
         syn::Meta::NameValue(_) => false,
     })
 }

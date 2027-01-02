@@ -389,14 +389,16 @@ fn textures(
 mod tests {
     use std::path::PathBuf;
 
+    use autoport_testkit::textures::{ctex, pool};
+    use autoport_testkit::vrv1::sample as vrv1_sample;
+
     use super::*;
     use crate::files::{Changes, Memory};
-    use crate::read::formats::{ctex as read_ctex, vrv1};
 
     /// A pack with a recipe and a Czft folder with a `.ctex`, and a game with their stock blocks
     /// in `levels.rpf` and the texture pool. The `.ctex` texture's bytes.
     fn setup(host: &Memory, packs_dir: &Path, game_dir: &Path) -> Vec<u8> {
-        let (recipe, stored, _) = vrv1::tests::sample();
+        let (recipe, stored, _) = vrv1_sample().unwrap();
         let car = packs_dir.join("pack").join("cars").join("Valoria-X");
         host.put(&car.join("recipe.bin"), recipe);
         let carloader = packs_dir.join("pack").join("mods").join("carloader");
@@ -406,13 +408,10 @@ mod tests {
             .collect();
         host.put(
             &carloader.join("buffalo6.ctex"),
-            read_ctex::tests::ctex(0x20, &[(0x1000, 4096, 0), (0x1800, 8192, 4096)], &data),
+            ctex(0x20, &[(0x1000, 4096, 0), (0x1800, 8192, 4096)], &data),
         );
         let pools = game_dir.join("data").join("ttdb").join("vehicles");
-        host.put(
-            &pools.join("ttdb_vehicles_loose_0_1.ttpf"),
-            read_ctex::tests::pool(),
-        );
+        host.put(&pools.join("ttdb_vehicles_loose_0_1.ttpf"), pool());
         let mut levels = vec![0u8; 0x3000];
         for (at, z) in &stored {
             let at = usize::try_from(*at).unwrap();
@@ -477,7 +476,7 @@ mod tests {
             && Path::new(&s.rel).extension().is_some_and(|e| e == "dgtex")));
         assert!(files.iter().any(|s| s.rel.ends_with("buffalo6_hi.zft")));
         // another game's pool: refused, with the reason
-        let mut other = read_ctex::tests::pool();
+        let mut other = pool();
         other[16..24].copy_from_slice(&0u64.to_le_bytes());
         other.push(0);
         host.put(&pools.join("ttdb_vehicles_loose_0_1.ttpf"), other);

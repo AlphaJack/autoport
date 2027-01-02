@@ -1,0 +1,28 @@
+[package]
+name = "autoport-testkit"
+description = "The test game and the made-up files the tests of the core's crates share. Only tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+autoport-ir = { path = "../autoport-ir" }
+autoport-read = { path = "../autoport-read" }
+autoport-write = { path = "../autoport-write" }
+# zlib and deflated data in made-up packs. Its backend pinned: zlib-rs (see `autoport-read`).
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+# Made-up `.zip` packs.
+rawzip = "0.5.3"
+# The JSON of a made-up Vehicle Forge update.
+serde_json = "1.0.157"
+# The SHA-256 hashes made-up packs carry.
+sha2 = "0.11.3"
+# vicerpf's test tables and donor car, which the test game holds.
+vicerpf-cars = { path = "../vicerpf-cars", features = ["fixtures"] }
+# The test game's archives, written by vicerpf.
+vicerpf-core = { path = "../vicerpf-core", features = ["full"] }

@@ -434,6 +434,7 @@ pub fn add(game: &mut Game, car: &mut Car, found: &Found, own: OwnDials) -> Vec<
 
 #[cfg(test)]
 mod tests {
+    use autoport_testkit::gameconfig::table as gameconfig_table;
     use vicerpf_core::hash::joaat;
 
     use std::path::{Path, PathBuf};
@@ -527,11 +528,11 @@ mod tests {
 
     #[test]
     fn roofs_raise_their_pool_and_say_so() {
-        let mut d = gameconfig::tests::table(&[(ROOF_POOL, 11)]);
+        let mut d = gameconfig_table(&[(ROOF_POOL, 11)]);
         let line = raise_roofs(&mut d);
         assert!(line.contains("11 -> 64"), "{line}");
         assert_eq!(gameconfig::pool(&d, ROOF_POOL).unwrap().1, ROOFS);
-        let line = raise_roofs(&mut gameconfig::tests::table(&[(1, 2)]));
+        let line = raise_roofs(&mut gameconfig_table(&[(1, 2)]));
         assert!(line.contains("left out"), "{line}");
     }
 

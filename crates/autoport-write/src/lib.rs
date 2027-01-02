@@ -13,8 +13,7 @@ use autoport_ir::{
 };
 #[cfg(test)]
 use autoport_read::{model, read};
+#[cfg(test)]
+use autoport_testkit::fixture;
 
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod fixture;
 pub mod write;

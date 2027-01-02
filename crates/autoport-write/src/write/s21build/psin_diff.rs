@@ -429,7 +429,7 @@ mod tests {
     use super::*;
     use crate::ir::s21::APPEND_MAGIC;
     use crate::read::formats::s21::append;
-    use crate::write::s21build::lists::tests::car_list;
+    use autoport_testkit::lists::car_list;
 
     /// A fragment over the made-up car list: an 8-byte part of block 0 pointing at itself, and the
     /// cars' list (block 4 at 64) one item longer.

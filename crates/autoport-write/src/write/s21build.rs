@@ -35,48 +35,12 @@ pub fn apply_diff(diff: &Diff, stock: &[u8]) -> R<Vec<u8>> {
     Ok(out)
 }
 
-// The `S21DIFF1` writer, for the s21 cars' tests; other crates' tests take it too (`test-support`).
-#[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
-pub mod tests {
-    #![cfg_attr(
-        not(test),
-        allow(
-            dead_code,
-            unused_imports,
-            reason = "built without its tests for other crates' tests (`test-support`)"
-        )
-    )]
-    #![allow(
-        missing_debug_implementations,
-        clippy::expect_used,
-        clippy::missing_errors_doc,
-        clippy::missing_panics_doc,
-        clippy::must_use_candidate,
-        clippy::panic,
-        clippy::too_long_first_doc_paragraph,
-        clippy::unwrap_used,
-        clippy::wildcard_imports,
-        reason = "test helpers: built for other crates' tests too (`test-support`), where clippy does not take them for tests"
-    )]
+#[cfg(test)]
+mod tests {
+    use autoport_testkit::s21build::diff;
 
     use super::*;
-    use crate::ir::s21::DIFF_MAGIC;
-    #[cfg(test)]
     use crate::read::formats::s21::diff as decode;
-
-    /// An `S21DIFF1` of `stock` putting `new` at `at`.
-    pub fn diff(stock: &[u8], at: u32, new: &[u8]) -> Vec<u8> {
-        let mut d = DIFF_MAGIC.to_vec();
-        d.extend((stock.len() as u64).to_le_bytes());
-        d.extend(fnv(stock).to_le_bytes());
-        d.extend(1u32.to_le_bytes());
-        d.extend(0u32.to_le_bytes());
-        d.extend(at.to_le_bytes());
-        d.extend(u32::try_from(new.len()).unwrap().to_le_bytes());
-        d.extend(new);
-        d
-    }
 
     #[test]
     fn diff_applies_to_its_stock_entry_only() {
