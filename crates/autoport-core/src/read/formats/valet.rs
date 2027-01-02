@@ -30,6 +30,7 @@ const ITEM: &str = "item";
 const ID: &str = "id";
 const KIT: &str = "kit";
 const COPY: &str = "copy";
+const PRICES: &str = "prices";
 const PART: &str = "part";
 /// `[part1]` to `[part24]`.
 const PARTS: u32 = 24;
@@ -261,17 +262,22 @@ fn item(ini: &Ini) -> Option<Item> {
     let id = ini.get(of(ID))?.to_owned();
     let hash = joaat(&id);
     let given = ini.hex(of(CODE));
+    let (kit, copy) = (low32(ini.hex(of(KIT))), low32(ini.hex(of(COPY))));
     let fault = if given != 0 && given != u64::from(hash) {
         Some("its code is not the hash of its id")
-    } else if ini.hex(of(KIT)) == 0 || ini.hex(of(COPY)) == 0 {
+    } else if kit == 0 || copy == 0 {
         Some("it needs code, kit and copy")
     } else {
         None
     };
+    let prices = low32(ini.hex(of(PRICES)));
     Some(Item {
         section: ITEM.to_owned(),
         id,
         code: hash,
+        copy,
+        prices: (prices != 0).then_some(prices),
+        kit,
         fault,
     })
 }
@@ -286,11 +292,14 @@ fn parts(ini: &Ini) -> Vec<Item> {
                 key,
             };
             let id = ini.get(of(ID))?.to_owned();
-            let whole = ini.hex(of(PART)) != 0 && ini.hex(of(COPY)) != 0;
+            let (kit, copy) = (low32(ini.hex(of(PART))), low32(ini.hex(of(COPY))));
             Some(Item {
                 code: joaat(&id),
                 id,
-                fault: (!whole).then_some("it needs id, part and copy"),
+                copy,
+                prices: None,
+                kit,
+                fault: (kit == 0 || copy == 0).then_some("it needs id, part and copy"),
                 section,
             })
         })
@@ -312,6 +321,12 @@ fn texts(ini: &Ini) -> Vec<(u32, String)> {
             (!rest.is_empty()).then(|| (label, words(rest)))
         })
         .collect()
+}
+
+/// `v` cut to 32 bits, as Valet keeps a code (`uint32_t`).
+fn low32(v: u64) -> u32 {
+    let [a, b, c, d, ..] = v.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
 }
 
 /// `v` cut to 16 bits, as Valet keeps a bar's numbers (`uint16_t`).
@@ -487,8 +502,16 @@ print=66f3e931
         );
         let item = v.item.unwrap();
         assert_eq!((item.code, item.fault), (0xaa26_7395, None));
+        assert_eq!(
+            (item.copy, item.prices, item.kit),
+            (0x6f41_c811, None, 0xde04_b879)
+        );
         assert_eq!(v.parts.len(), 2);
         assert_eq!(v.parts[0].fault, None);
+        assert_eq!(
+            (v.parts[0].copy, v.parts[0].kit),
+            (0xae64_ac90, 0x1a2b_3c4d)
+        );
         assert!(v.parts[1].fault.is_some());
         assert_eq!(v.texts, [(0x1c09_46cd, "My Brand".to_owned())]);
     }
@@ -507,6 +530,12 @@ print=66f3e931
     fn an_item_whose_code_is_not_its_id_s_hash_is_none_of_its_own() {
         let v = read("[car]\ncode=1\n[item]\nid=x\ncode=1\nkit=1\ncopy=1", None).unwrap();
         assert!(v.item.unwrap().fault.is_some());
+        let v = read(
+            "[car]\ncode=1\n[item]\nid=x\nkit=1\ncopy=2\nprices=89218095",
+            None,
+        )
+        .unwrap();
+        assert_eq!(v.item.unwrap().prices, Some(0x8921_8095));
         assert_eq!(hex("12zz"), 0x12);
         assert_eq!(leading_int(" -3x"), -3);
         assert_eq!(words(&"\u{e9}".repeat(40)).len(), 62);
