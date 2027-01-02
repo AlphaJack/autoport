@@ -5,8 +5,8 @@ use std::fmt::{self, Write};
 
 use crate::plan::{At, Dropped, Plan, Why};
 use autoport_ir::files::Files;
-use autoport_ir::log;
 use autoport_ir::ir::{Aspects, Range};
+use autoport_ir::log;
 use autoport_ir::text::{MIB_SHIFT, short_list};
 use autoport_read::model::{Component, Failure, MadeOver, Pack, Refusal, Skipped, Support};
 use autoport_write::write::apply::new_hash;
