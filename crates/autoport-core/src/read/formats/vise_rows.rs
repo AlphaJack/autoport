@@ -413,12 +413,11 @@ fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     let entry = (item.get(Key::Entry.as_str()))
         .and_then(serde_json::Value::as_str)
         .ok_or_else(no_entry)?;
-    let (key, table) = match table_key(entry) {
-        Some(key) => (key, true),
-        None => {
-            let key = entry_number(entry).ok_or_else(no_entry)?;
-            (key, is_table(key))
-        }
+    let (key, table) = if let Some(key) = table_key(entry) {
+        (key, true)
+    } else {
+        let key = entry_number(entry).ok_or_else(no_entry)?;
+        (key, is_table(key))
     };
     let placed = [Key::File, Key::Archive]
         .iter()
@@ -526,7 +525,7 @@ fn sets(s: &serde_json::Value, at: &str) -> Result<Sets, Error> {
         {
             CloneValue::Name(n.to_owned())
         } else if v.is_i64() || v.is_u64() {
-            let Some(n) = v.as_i64().and_then(|n| i32::try_from(n).ok()) else {
+            let Some(n) = v.as_i64().map(i32::try_from).and_then(Result::ok) else {
                 wide.get_or_insert_with(|| field.clone());
                 continue;
             };
