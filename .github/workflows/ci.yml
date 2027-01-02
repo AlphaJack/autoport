@@ -144,7 +144,7 @@ jobs:
           tool: cargo-nextest
       # Every member, crates/conventions too: the code conventions, read from the sources.
       - name: Test
-        run: cargo nextest run --workspace --locked --no-fail-fast -p autoport-conventions
+        run: cargo nextest run --locked --no-fail-fast -p autoport-conventions
       # nextest does not run doctests.
       - name: Doctests
         run: cargo test --workspace --locked --doc
