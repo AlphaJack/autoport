@@ -1,6 +1,7 @@
-//! The game's tables and what of a car each entry holds, found by where a range's bytes are: a raw
-//! range of a pack that falls in a table is shared by every car that changes it, and a range tells
-//! what of its car it changes by the entry it falls in (`load::mark_tables`).
+//! The game's tables and what of a car each entry holds, found by where a range's bytes are.
+//!
+//! A raw range of a pack that falls in a table is shared by every car that changes it, and a range
+//! tells what of its car it changes by the entry it falls in (`load::mark_tables`).
 
 use std::path::Path;
 
@@ -69,7 +70,8 @@ impl Tables {
         if e.name == lamps::ENTRY {
             return Some(Aspect::Lamps);
         }
-        let ext = self.0.ext(e.ty?)?;
+        let ty = e.ty?;
+        let ext = self.0.ext(ty)?;
         MODELS.contains(&ext).then_some(Aspect::Models)
     }
 }
