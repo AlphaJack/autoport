@@ -602,6 +602,9 @@ pub struct Install {
     /// The game's entries changed, with their new decoded bytes: (archive, entry, bytes), for
     /// [`Rebuild::rewrite_entry`](crate::write::rebuild::Rebuild::rewrite_entry). A resource whose virtual block changes size is not among them.
     pub changed: Vec<(usize, Entry, Vec<u8>)>,
+    /// Those of `changed` with no name or type to stage them by (archive, entry key): byte
+    /// ranges are all that serves them.
+    pub unnamed: Vec<(usize, u64)>,
 }
 
 impl Game {

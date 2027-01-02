@@ -417,6 +417,9 @@ pub struct Changes {
     /// The keys of those vise-vfs serves from the package's `tables/`, its merge of the rows and
     /// diffs handed to it: [`ranges`] leaves them out, so each change reaches the game once.
     pub by_vise: Vec<u64>,
+    /// Those with no copy in the package by name or path (archive, key,
+    /// [`Install::unnamed`](crate::write::carcopy::Install::unnamed)): only byte ranges serve them.
+    pub unnamed: Vec<(usize, u64)>,
 }
 
 /// The room the new cars need in the vehicle model pool.
@@ -448,6 +451,7 @@ pub fn tables(
     let Carried { clones, entries } = carried;
     let mut files = BTreeMap::new();
     let mut by_vise = Vec::new();
+    let mut unnamed = Vec::new();
     let mut changed = if cars.is_empty() {
         Vec::new()
     } else {
@@ -481,6 +485,7 @@ pub fn tables(
             .map(|(_, e, _)| e.name)
             .filter(|&key| handed.merges(key))
             .collect();
+        unnamed = i.unnamed;
         i.changed
     };
     files.extend(entries_files(&entries, log));
@@ -513,6 +518,7 @@ pub fn tables(
         Changes {
             all: changed,
             by_vise,
+            unnamed,
         },
     ))
 }
@@ -678,12 +684,11 @@ pub fn catalogue_of(changed: &[Changed]) -> Option<Vec<u8>> {
 /// The ranges go to vise-vfs `ranges/`, over the stock bytes: no game file is staged whole with
 /// them. An entry vise-vfs serves from `tables/` ([`Changes::by_vise`]) is not served as ranges
 /// too: the game reads vise-vfs's merge in place of the stock entry, and one change must not reach
-/// it twice. An entry that does not fit its room is left out: the game loads an archive rebuilt
-/// whole only with its signature check off, which Autoport does not turn off (a line for each game
-/// file).
+/// it twice. An entry that does not fit its room is served by its copy in the package, by its name
+/// (`stream/`) or by the path the game opens it by (`overrides/`); one with no such copy
+/// ([`Changes::unnamed`]) is left out, with a line: the game loads an archive rebuilt whole only
+/// with its signature check off, which Autoport does not turn off.
 pub fn ranges(game: &Game, changes: Changes, out: &mut Shared) {
-    // the game files with an entry of their own (not of a nested archive) that does not fit its room
-    let mut outgrown = std::collections::BTreeSet::new();
     let mut merged = Vec::new();
     for (a, e, bytes) in changes.all {
         let label = game.archives().label(a);
@@ -691,11 +696,7 @@ pub fn ranges(game: &Game, changes: Changes, out: &mut Shared) {
             merged.push(format!("{label}/{:016x}", e.name));
             continue;
         }
-        let rewritten = game.archives().rewrite_entry(a, &e, &bytes);
-        if rewritten.is_err() && !label.contains('/') {
-            outgrown.insert(label.to_owned());
-        }
-        match rewritten {
+        match game.archives().rewrite_entry(a, &e, &bytes) {
             Ok((file, patches)) => {
                 out.log.push(format!(
                     "{label}/{:016x}: {} byte ranges",
@@ -709,13 +710,13 @@ pub fn ranges(game: &Game, changes: Changes, out: &mut Shared) {
                         bytes: bytes.into(),
                     }));
             }
-            Err(err) => out.log.push(format!("not served as byte ranges: {err}")),
+            Err(err) if changes.unnamed.contains(&(a, e.name)) => out.log.push(format!(
+                "left out: {err}; it has no name or type to stage it by, and the game loads an archive rebuilt whole only with its signature check off"
+            )),
+            Err(err) => out.log.push(format!(
+                "not served as byte ranges: {err}; its copy in the package by name or path serves it"
+            )),
         }
-    }
-    for file in outgrown {
-        out.log.push(format!(
-            "{file}: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off"
-        ));
     }
     if !merged.is_empty() {
         out.log.push(format!(

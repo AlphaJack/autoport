@@ -1655,7 +1655,8 @@ its stock one, a raw resource of another length that fails those checks or is to
 physical block, a raw model, texture dictionary, vertex buffer or clip of another length (vicerpf reads
 their parts with files not vendored here, so the check can't run), a path the game has no entry at and no
 `.like` for, and an
-entry with no name or type to stage it by in a game file over 64 MiB (vise-vfs serves it, as byte ranges).
+entry with no name or type to stage it by that does not fit its room as byte ranges
+([below](#whole-tables-as-byte-ranges)).
 
 vicerpf's loader `vicerpf_mods.dll`, which serves the archives vicerpf rebuilds from such a folder,
 turns the game's signature check off (`vicerpf_mods.cpp`, `patchSignatureCheck`) with the same bytes
@@ -1753,9 +1754,17 @@ size plus their number (never lowered; `gameconfig.rs`), the models the
 
 ### Whole tables as byte ranges
 
-For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them: an
-entry that does not fit its room is left out, with one line per game file; the tints go to vise-vfs,
-above). An entry vise-vfs merges from `tables/tables.json` (a table handed to it, an entry of its
+For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them; the
+tints go to vise-vfs, above). An entry that does not fit its room is served by its copy in the
+package: by its name in `stream/`, or by the path the game opens it by in `overrides/` (the tables
+of `data.rpf`, the audio metadata of `audio.rpf`), which the game files Autoport rebuilt whole
+before VISE 1.3.0 only repeated (the log says `not served as byte ranges: ...; its copy in the package by name or path
+serves it`). An entry with no copy, untyped and of no known path (a graft of `audio.rpf`'s list of
+metadata names, an untyped entry of `common.rpf` other than the tints), is left out, with a line
+(`left out: ...; it has no name or type to stage it by`): the game loads an archive rebuilt whole only
+with its signature check off. VISE [#808](https://github.com/letilav0/VISE/issues/808) proposes
+replacing such `common.rpf` entries in the `common.rpf` vise-vfs rebuilds for the tints.
+An entry vise-vfs merges from `tables/tables.json` (a table handed to it, an entry of its
 `diffs`) is not served as byte ranges too: vise-vfs serves its merge in place of the stock entry, so
 each change reaches the game once (one log line names them). Ranges stay for the entries vise-vfs
 does not merge: a table Autoport stages whole, `gameconfig`. An entry's chunks keep
