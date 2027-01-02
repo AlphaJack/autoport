@@ -2,8 +2,7 @@
 ## log
 [info +0.00s] e46 / nocar: car copy of a vicerpf mod: 0 add-on files
 [info +0.00s] data.rpf/data/nothing.zmt: no entry of the game by that path: the game has no data.rpf/data/nothing.zmt
-[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
-[info +0.00s] data.rpf: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == e46
 [info +0.00s]   [vicerpf mod] nocar -> loads
@@ -51,8 +50,7 @@ packages/autoport/vise.mod.json 192 685117b3f39a0cc3f67b5f4677c1c4053ff3b99b650c
 ## log
 [info +0.00s] e46 / nocar: car copy made earlier
 [info +0.00s] data.rpf/data/nothing.zmt: no entry of the game by that path: the game has no data.rpf/data/nothing.zmt
-[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change)
-[info +0.00s] data.rpf: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
 [info +0.00s] new cars' shared tables made earlier
 [info +0.00s] Autoport: 1 pack(s)
 [info +0.00s] == e46

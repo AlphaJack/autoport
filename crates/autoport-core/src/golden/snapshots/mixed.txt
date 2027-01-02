@@ -7,12 +7,11 @@
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change); its copy in the package by name or path serves it
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
-[info +0.00s] data.rpf: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off
 [info +0.00s] levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
 [info +0.00s] kagasaki / fastmod.dat: 1 byte ranges in the VISE package (0 already on disk)
 [info +0.00s] lncar / My Car texture patches: 1 byte ranges in the VISE package (0 already on disk)
@@ -237,12 +236,11 @@ packages/autoport/vise.mod.json 193 c49f3f51ae9a60066908a9510e75ce0c36f5748063f1
 [info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
 [info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 352, for 2 added models
 [info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
-[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change)
-[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change)
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1748 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 1076 bytes, the game's are 884 (the archive's chunk table would change); its copy in the package by name or path serves it
 [info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
-[info +0.00s] data.rpf: not rebuilt whole, the entries that outgrow their room left out: the game loads a rebuilt archive only with its signature check off
 [info +0.00s] new cars' shared tables made earlier
 [info +0.00s] levels.rpf/76df159be72a2623/f22c38d200a82dc3: a table changed by table-one / car.dat, table-two / car.dat: merged
 [info +0.00s] tables shared by cars merged earlier

@@ -1,0 +1,153 @@
+# start 1
+## log
+[info +0.00s] constellation / bcps: s21 car: 0 files
+[info +0.00s] shared tables: audio.rpf/0x2ee759d006ece0ca not merged by vise-vfs; replaced whole, and vise-vfs takes diffs only
+[info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] left out: audio.rpf/2ee759d006ece0ca: 4480 bytes, the game's are 35 (the archive's chunk table would change); it has no name or type to stage it by, and the game loads an archive rebuilt whole only with its signature check off
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08, packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: not as byte ranges; vise-vfs serves its merge from tables/tables.json in their place
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == constellation
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       1 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s] package: 5 files in 1 packages; unchanged false, disabled false, linked 5, copied 0
+[info +0.00s] add-on bcps shown None of constellation
+## package
+packages/autoport/.autoport-stamp
+    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
+    tables/tables.json	126	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 4015 04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649fafdf45112d5594e11c96415a
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805bef2856710a0c403f271
+    {
+      "description": "5 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "constellation",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] constellation / bcps: s21 car built earlier (0 files)
+[info +0.00s] shared tables: audio.rpf/0x2ee759d006ece0ca not merged by vise-vfs; replaced whole, and vise-vfs takes diffs only
+[info +0.00s] shared tables: vehicles merged by vise-vfs from tables/tables.json
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] left out: audio.rpf/2ee759d006ece0ca: 4480 bytes, the game's are 35 (the archive's chunk table would change); it has no name or type to stage it by, and the game loads an archive rebuilt whole only with its signature check off
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] packs.rpf/323df7ea46ec4c21/6c515f365f7bdf08, packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: not as byte ranges; vise-vfs serves its merge from tables/tables.json in their place
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] vehicle catalogue: lights_and_vehicleinfo: not a PSO resource (no 0DRP at +0x10)
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == constellation
+[info +0.00s]   [s21 add-on] bcps -> loads
+[info +0.00s]       adds: bcps
+[info +0.00s]       1 grafts (0 models), donor entries cloned from the stock game
+[info +0.00s] package: 5 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] add-on bcps shown None of constellation
+## package
+packages/autoport/.autoport-stamp
+    {"description":"5 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
+    tables/tables.json	126	0
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    stream/_shared/gameconfig.zmt	44	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 4015 04a067d16f82f0d98f0658ca4d9f750948611a514a3d3f52596d5fd66585abf9
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/tables/tables.json 126 021adc1e0b6aaa4b122b6ca8c3a6ac2330be649fafdf45112d5594e11c96415a
+    {
+      "description": "Autoport: the shared-table rows of the car packs it loads",
+      "schema": "vise.table_merge.v1",
+      "vehicles": [
+        "bcps"
+      ]
+    }
+packages/autoport/vise.mod.json 192 8bd328ef54719cfa31eee38020b2d893df7ebd0fb805bef2856710a0c403f271
+    {
+      "description": "5 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "s21 add-on",
+      "kind": "addon",
+      "label": "bcps",
+      "model": "bcps",
+      "pack": "constellation",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
