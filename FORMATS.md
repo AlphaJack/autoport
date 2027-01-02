@@ -80,9 +80,9 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     [#784](https://github.com/letilav0/VISE/issues/784) and are left out, each named in the log
     ([details](#oasis-independent-install-vi-workshop-independent)). Built and checked in tests
     only; not yet tried in the game.
-[^lncar]: The car loads, built on the stock car it names; its texture patches (`patches`) and its
-    models list part (`modelsPart`) are left out, logged ([details](#lncarloader-lncarjson)). Built and
-    checked in tests only; not yet tried in the game.
+[^lncar]: The car loads, built on the stock car it names, with its texture patches; its models list
+    part (`modelsPart`) is left out, logged ([details](#lncarloader-lncarjson)). Built and checked in
+    tests only; not yet tried in the game.
 [^opensix]: The replaced cars load, and new parts the pack adds (`add` lines) load by key (VISE
     [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1); a second-form pack's painted
     designs (`stickers.bin`) are left out ([details](#opensix-lite-opensix-litetxt)).
