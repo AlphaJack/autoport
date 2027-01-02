@@ -550,7 +550,7 @@ pub(super) fn recognised(host: &Memory, _game: &Path) {
     host.put(&cars().join("ps5").join("car.vmpatch"), head);
 }
 
-/// What `autoport convert --type addon` writes (`autoport-converter`'s `car/package.rs`), dropped
+/// What `autoport convert --type addon` writes (the converter's `s21/package.rs`), dropped
 /// in `cars/` as it is: a VISE package of a new car `myfa` over `fast`, its models with `.like`
 /// sidecars, its rows cloned from `fast`'s by `tables/tables.json` and its sheet served by
 /// `entries/entries.json`, all written by the IR's writers the converter uses.

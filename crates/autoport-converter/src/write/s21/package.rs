@@ -21,12 +21,17 @@ use autoport_core::read::formats::s21 as files;
 use autoport_core::vise::LIKE;
 use autoport_core::write::catalogue::Stock;
 
-use super::{COMPACT, HandlingRow, Identity, LOADED, MERGED, Reg, Sheet};
-use super::{
-    Change, Game, Model, PACKS, Refused, Renaming, SHAPE_FOLDER, SHAPE_VIRT, SHAPES, SHEETS,
-    SUFFIXES, VEHICLES, car_tints, car_walk, check_name, class_sheet, diff, find_class, h64, shape,
-    sheet_entry, swapped,
+use super::car::{
+    COMPACT, Change, Game, LOADED, MERGED, PACKS, SHAPE_FOLDER, SHAPE_VIRT, SHAPES, SHEETS,
+    VEHICLES, car_tints, car_walk, check_name, class_sheet, diff, find_class, shape, sheet_entry,
+    swapped,
 };
+use super::model::Model;
+use super::register::{HandlingRow, Identity, Reg};
+use super::sheet::Sheet;
+use super::words::h64;
+use super::{Refused, SUFFIXES};
+use autoport_core::ir::Renaming;
 
 /// The folder of the package's streamed files.
 const STREAM: &str = "stream";

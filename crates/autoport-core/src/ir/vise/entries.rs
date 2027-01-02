@@ -23,9 +23,10 @@ pub enum NewKey {
     Name(String),
 }
 
-/// A stock entry served as a new one: the entry `from` of `file`'s nested archive `archive` (0:
-/// the file's own), of the type `ext`, with the changes of the `S21DIFF1` file `diff` (a path
-/// under [`ENTRIES_DIR`]) when it has one.
+/// A stock entry served as a new one.
+///
+/// The entry `from` of `file`'s nested archive `archive` (0: the file's own), of the type `ext`,
+/// with the changes of the `S21DIFF1` file `diff` (a path under [`ENTRIES_DIR`]) when it has one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewEntry {
     pub key: NewKey,

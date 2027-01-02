@@ -26,8 +26,6 @@ use super::words::{h32, h64, le32};
 use super::{Name, Refused, SUFFIXES, u64_at};
 use autoport_core::ir::Renaming;
 
-pub mod package;
-
 /// An entry of the game: the entry `entry` of the archive `archive` (0: the file itself) of the
 /// game's `file`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +45,7 @@ pub trait Game {
 }
 
 /// The entry `key` of the car sheets' archive in `packs.rpf`.
-const fn sheet_entry(key: u64) -> Entry<'static> {
+pub(super) const fn sheet_entry(key: u64) -> Entry<'static> {
     Entry {
         file: PACKS,
         archive: SHEETS,
@@ -66,17 +64,17 @@ pub struct Car {
 }
 
 const LEVELS: &str = "levels.rpf";
-const PACKS: &str = "packs.rpf";
-const SHAPES: &str = "pack/core_bvh4/core_bvh4.rpf";
+pub(super) const PACKS: &str = "packs.rpf";
+pub(super) const SHAPES: &str = "pack/core_bvh4/core_bvh4.rpf";
 const NAVMESHES: &str = "navmeshes.rpf";
 const COMMON: &str = "common.rpf";
-const VEHICLES: &str = "levels/americas/vehicles/";
-const SHAPE_FOLDER: &str = "_bvh";
+pub(super) const VEHICLES: &str = "levels/americas/vehicles/";
+pub(super) const SHAPE_FOLDER: &str = "_bvh";
 /// The car sheets' archive in `packs.rpf`, and the game's merged register in it.
-const SHEETS: u64 = 0x323d_f7ea_46ec_4c21;
-const MERGED: u64 = 0x6c51_5f36_5f7b_df08;
+pub(super) const SHEETS: u64 = 0x323d_f7ea_46ec_4c21;
+pub(super) const MERGED: u64 = 0x6c51_5f36_5f7b_df08;
 /// The car files the car's record loads, `vehicleinfo` first.
-const LOADED: [&str; 5] = [
+pub(super) const LOADED: [&str; 5] = [
     "vehicleinfo",
     "handlinginfo",
     "lights",
@@ -92,13 +90,13 @@ const WALK_ROW: usize = 16;
 const TINTS: u64 = 0x2479_39e0_c7e0_3c72;
 const PLAIN: &str = "blista2";
 /// The compact class, whose sheet s21build adds the cars to.
-const COMPACT: &str = "vehicles_cars_compact";
+pub(super) const COMPACT: &str = "vehicles_cars_compact";
 /// Graft types: model, sheet, reflection shape.
 const MODEL_TYPE: u32 = 3;
 const SHEET_TYPE: u32 = 11;
 const SHAPE_TYPE: u32 = 17;
 /// The reflection shapes' virtual bytes, the same for every four-wheeled car LCK Car Maker saw.
-const SHAPE_VIRT: [usize; 3] = [352, 544, 208];
+pub(super) const SHAPE_VIRT: [usize; 3] = [352, 544, 208];
 const VIRTUAL: u64 = 0x5000_0000;
 const PHYSICAL: u64 = 0x6000_0000;
 /// The diff's magic, and how many equal bytes end a changed run.
@@ -184,7 +182,7 @@ pub fn check_name(car: Renaming<'_>) -> Option<Name> {
     None
 }
 
-fn class_sheet(g: &mut dyn Game, class: &str) -> Result<Vec<u8>, Refused> {
+pub(super) fn class_sheet(g: &mut dyn Game, class: &str) -> Result<Vec<u8>, Refused> {
     let at = Entry {
         file: LEVELS,
         archive: h64(&format!("{VEHICLES}{class}")),
@@ -350,7 +348,7 @@ pub fn tints(
 
 /// `d` with every 64-bit hash of the donor's name on a 4-byte line made the new car's, and how
 /// many.
-fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
+pub(super) fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
     let (was, now) = (h64(car.donor), h64(car.name));
     let mut hits = 0;
     let mut i = 0;
@@ -367,7 +365,7 @@ fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
 
 /// The donor's reflection shape of the model `<donor><suffix>` in the shapes folder `shapes`,
 /// checked to be of the kind a copy takes: no pointer past its `virt` virtual bytes.
-fn shape(
+pub(super) fn shape(
     g: &mut dyn Game,
     donor: &str,
     suffix: &str,
@@ -397,7 +395,7 @@ fn shape(
 
 /// The donor's paint recipes under the new car's name (else the plain car's), its styles
 /// `renamed`.
-fn car_tints(
+pub(super) fn car_tints(
     g: &mut dyn Game,
     car: Renaming<'_>,
     renamed: &BTreeMap<u32, String>,
@@ -424,7 +422,7 @@ fn car_tints(
 }
 
 /// The donor's walk row under the new car's name; none when the walk list has no row of it.
-fn car_walk(g: &mut dyn Game, car: Renaming<'_>) -> Result<Option<Vec<u8>>, Refused> {
+pub(super) fn car_walk(g: &mut dyn Game, car: Renaming<'_>) -> Result<Option<Vec<u8>>, Refused> {
     let walks = Entry {
         file: NAVMESHES,
         archive: WALK.0,
