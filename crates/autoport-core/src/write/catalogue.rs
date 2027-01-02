@@ -55,6 +55,13 @@ type Field = (usize, u32, u32);
 /// The table's name in `packs.rpf` (its key is [`name_hash`] of it).
 pub const NAME: &str = "lights_and_vehicleinfo";
 
+/// A value of the enum hashed `tag`.
+#[derive(Debug, Clone, Copy)]
+struct EnumValue {
+    tag: u32,
+    value: u32,
+}
+
 /// A new vehicle: `name` gets a copy of `donor`'s catalogue rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AddOn {
@@ -561,8 +568,8 @@ impl<'a> Table<'a> {
         }
     }
 
-    /// The value of entry `name` of the enum hashed `tag`.
-    fn enum_value(&self, tag: u32, name: &str) -> R<u32> {
+    /// The entries of the enum hashed `tag`: where they start, and how many there are.
+    fn enum_entries(&self, tag: u32) -> R<(usize, usize)> {
         let start = section_at(self.b, ENUMS_AT)?;
         let n = usize::from(u16_at(self.b, ENUM_ROWS_AT)?);
         let mut rows = Vec::new();
@@ -576,9 +583,15 @@ impl<'a> Table<'a> {
             return Err(Error::NoEnum(tag));
         };
         let at = section_at(self.b, row + ENUM_ENTRIES)?;
+        Ok((at, usize::from(u16_at(self.b, row + ENUM_COUNT)?)))
+    }
+
+    /// The value of entry `name` of the enum hashed `tag`.
+    fn enum_value(&self, tag: u32, name: &str) -> R<u32> {
+        let (at, count) = self.enum_entries(tag)?;
         let h = joaat_exact(name);
         let mut values = Vec::new();
-        for k in 0..usize::from(u16_at(self.b, row + ENUM_COUNT)?) {
+        for k in 0..count {
             let e = at + ENUM_ENTRY * k;
             if u32_at(self.b, e + ENUM_ENTRY_NAME)? == h {
                 values.push(u32_at(self.b, e)?);
@@ -589,6 +602,26 @@ impl<'a> Table<'a> {
             _ => Err(Error::NoEntry {
                 tag,
                 entry: name.to_owned(),
+            }),
+        }
+    }
+
+    /// The name hash of the one entry of the enum hashed `of.tag` whose value is `of.value`.
+    fn enum_entry(&self, of: EnumValue) -> R<u32> {
+        let EnumValue { tag, value } = of;
+        let (at, count) = self.enum_entries(tag)?;
+        let mut names = Vec::new();
+        for k in 0..count {
+            let e = at + ENUM_ENTRY * k;
+            if u32_at(self.b, e)? == value {
+                names.push(u32_at(self.b, e + ENUM_ENTRY_NAME)?);
+            }
+        }
+        match names.as_slice() {
+            [n] => Ok(*n),
+            _ => Err(Error::NoEntry {
+                tag,
+                entry: format!("of value {value}"),
             }),
         }
     }
