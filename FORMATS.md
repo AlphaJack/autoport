@@ -1939,7 +1939,8 @@ folder, so `data/g/common.rpf` is a whole archive). Streamed files go in `data/s
 with a game file's name replaces it, a new name is added. ViceHook's own code reads no car files:
 `src/addoncars.cpp` only guards the game's car register, and `src/rpfmods.cpp` runs vicerpf.
 
-Autoport reads what the package frames as the formats they are: `data/stream/` as
+Autoport reads the package itself, with no ViceHook installed, and what it frames as the formats
+they are: `data/stream/` as
 [vise-vfs files](#vise-vfs-files-stream-dgtex), a `data/` vicerpf mod as [vicerpf](#vicerpf-vicerpf-modjson-listetxt).
 `asi/` plugins and `scripts/` Lua mods are set aside, as in any pack. Loose files at other game paths
 are whole game files: Autoport's package serves each at `overrides/<mount>/<path>`, where vise-vfs's
