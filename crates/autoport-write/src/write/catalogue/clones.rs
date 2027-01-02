@@ -1,5 +1,5 @@
 //! Add-ons as `clone` rows of `tables.json`: vise-vfs copies their donors' rows from the player's
-//! own register at each scan (VISE #673, 1.2.6), so the package ships no rows made from the game.
+//! own register at each scan (VISE #673), so the package ships no rows made from the game.
 //!
 //! VISE's clone is a port of the same cloning as [`super::fragment`] (the same rows, the same new
 //! keys `joaat("<name>_<donor key>")`, the same sheet and handling links). A field set only in the

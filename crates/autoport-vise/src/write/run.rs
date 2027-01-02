@@ -688,7 +688,7 @@ mod tests {
         fs::create_dir_all(&stream).unwrap();
         fs::write(stream.join("akane.zft"), b"m").unwrap();
 
-        // An older VISE: nothing written there.
+        // A VISE older than `MIN_VISE`: nothing written there.
         fs::write(
             runner.join("vise-bundle.json"),
             r#"{"version":"1.2.5","features":["packages"]}"#,

@@ -4,7 +4,7 @@
 //! entries it has served under new keys (`entries/entries.json`, `vise.stock_entries.v1`), decoded
 //! (`read/formats/vise_rows.rs`). FORMATS.md -> "VISE packages in a pack".
 //!
-//! VISE 1.2.6 merges every package's rows (`plugins/vise-vfs/README.md`, "Shared tables",
+//! VISE merges every package's rows (`plugins/vise-vfs/README.md`, "Shared tables",
 //! "Clones", "Stock entries under new keys"). Autoport writes one package, so it merges these into
 //! its own `tables/` and `entries/` as vise-vfs merges packages: the register fragment, the content
 //! list's names and the parts go on a car of no name ([`Package::car`]), merged with the other cars'
