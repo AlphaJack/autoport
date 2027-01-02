@@ -12,8 +12,8 @@
 use super::vehicles::model_row;
 use super::words::u32_at;
 use super::{
-    APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, AddOn, KEY, MODEL, MODEL_HANDLING,
-    MODEL_NAME, Rows, Set, Spec, Stock, T_ENUM, T_HASH, T_I32, Table, Value,
+    APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, AddOn, EnumValue, KEY, MODEL,
+    MODEL_HANDLING, MODEL_NAME, Rows, Set, Spec, Stock, T_ENUM, T_HASH, T_I32, Table, Value,
 };
 use crate::hash::joaat_exact;
 use crate::ir::vise::{CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_CLONES, clone_name};
@@ -189,7 +189,10 @@ fn value(t: &Table<'_>, s: &Set) -> Result<(String, CloneValue), NoClone> {
                 T_HASH => Ok(hash(now)),
                 T_I32 => Ok(CloneValue::Number(i32::from_le_bytes(now.to_le_bytes()))),
                 // the entry by its name's hash, as VISE takes an enum entry
-                T_ENUM => Ok(hash(t.enum_entry(extra, now)?)),
+                T_ENUM => Ok(hash(t.enum_entry(EnumValue {
+                    tag: extra,
+                    value: now,
+                })?)),
                 _ => Err(NoClone::SameAs {
                     field: field.clone(),
                     model: model.clone(),

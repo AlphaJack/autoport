@@ -55,6 +55,13 @@ type Field = (usize, u32, u32);
 /// The table's name in `packs.rpf` (its key is [`name_hash`] of it).
 pub const NAME: &str = "lights_and_vehicleinfo";
 
+/// A value of the enum hashed `tag`.
+#[derive(Debug, Clone, Copy)]
+struct EnumValue {
+    tag: u32,
+    value: u32,
+}
+
 /// A new vehicle: `name` gets a copy of `donor`'s catalogue rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AddOn {
@@ -599,8 +606,9 @@ impl<'a> Table<'a> {
         }
     }
 
-    /// The name hash of the one entry of the enum hashed `tag` whose value is `value`.
-    fn enum_entry(&self, tag: u32, value: u32) -> R<u32> {
+    /// The name hash of the one entry of the enum hashed `of.tag` whose value is `of.value`.
+    fn enum_entry(&self, of: EnumValue) -> R<u32> {
+        let EnumValue { tag, value } = of;
         let (at, count) = self.enum_entries(tag)?;
         let mut names = Vec::new();
         for k in 0..count {
