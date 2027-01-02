@@ -1,6 +1,6 @@
-//! Real Car Logos' `logos.pak` (`LOGOPAK1`; robin00795/gta6-real-car-logos
-//! `src/installer/src/main.rs`, `make` and `open_pack`), read into [`LogoPak`].
+//! Real Car Logos' `logos.pak` (`LOGOPAK1`), read into [`LogoPak`].
 //!
+//! As robin00795/gta6-real-car-logos `src/installer/src/main.rs` writes it (`make`, `open_pack`).
 //! `"LOGOPAK1"`, the head's length (`u64`), the head (JSON: `{"patches": [...]}`), then the data
 //! the head points into. A patch of entries names an archive (`archive`, the nested archive in it,
 //! `nested`) and its `entries` (`name`, `virt`, `at` and `len` in the data, the SHA-256 of the
@@ -90,7 +90,7 @@ struct At<'a> {
     p: &'a Json,
 }
 
-impl At<'_> {
+impl<'a> At<'a> {
     fn missing(self, key: LogoKey) -> Error {
         Error::Key {
             patch: self.patch,

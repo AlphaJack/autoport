@@ -1,6 +1,7 @@
-//! Real Car Logos' `logos.pak` (`LOGOPAK1`, `read/formats/logos.rs`): one component, built from
-//! the game at start (`load/logos.rs`). Its installer (`logos-installer.exe`) and loader
-//! (`carswap.dll`) are set aside as the pack's other programs are.
+//! Real Car Logos' `logos.pak` (`LOGOPAK1`, `read/formats/logos.rs`): one component.
+//!
+//! Built from the game at start (`load/logos.rs`). Its installer (`logos-installer.exe`) and
+//! loader (`carswap.dll`) are set aside as the pack's other programs are.
 
 use std::path::Path;
 use std::sync::Arc;

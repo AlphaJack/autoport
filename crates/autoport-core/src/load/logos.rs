@@ -1,5 +1,6 @@
-//! Real Car Logos' `logos.pak` (`ir::logos`) built at start from the player's game, as its
-//! installer builds its patches (`write/logos.rs`), into `cache/rebuilt/<key>/`:
+//! Real Car Logos' `logos.pak` (`ir::logos`) built at start from the player's game.
+//!
+//! As its installer builds its patches (`write/logos.rs`), into `cache/rebuilt/<key>/`:
 //! - its changed entries: files staged as the component's own (`built`), which vise-vfs streams in
 //!   place of the game's
 //! - its changed shared tables and labels: a vicerpf mod of the tables and of the `global` text

@@ -1,5 +1,6 @@
-//! A made-up `logos.pak` (Real Car Logos, `LOGOPAK1`) of the test game's entries
-//! (`fixture::game`), in the layout its installer reads (robin00795/gta6-real-car-logos
+//! A made-up `logos.pak` (Real Car Logos, `LOGOPAK1`) of the test game's entries.
+//!
+//! Of `fixture::game`, in the layout its installer reads (robin00795/gta6-real-car-logos
 //! `src/installer/src/main.rs`, `make`): `"LOGOPAK1"`, the head's length, the head
 //! (`{"patches": [...]}`), then the diffs (zlib) and the pictures' bytes XOR the game's (zlib).
 //!

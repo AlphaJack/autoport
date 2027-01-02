@@ -1,6 +1,6 @@
-//! A `logos.pak` (`LOGOPAK1`), decoded: what Real Car Logos (robin00795/gta6-real-car-logos)
-//! changes in the game's files, and how, as its installer reads it (`src/installer/src/main.rs`).
+//! A `logos.pak` (`LOGOPAK1`), decoded: what Real Car Logos changes in the game's files.
 //!
+//! As its installer reads it (robin00795/gta6-real-car-logos `src/installer/src/main.rs`).
 //! It holds only differences from the game's own files: the stock entries it changes (models,
 //! sheets, text tables), each as a diff of the stock entry, and the pictures it replaces in the
 //! texture pools where they stand. Its installer builds `CARPATCH` files of them from the player's

@@ -169,7 +169,7 @@ impl Game {
     ///
     /// # Errors
     /// The game's archives do not read.
-    pub fn text_table(&mut self, language: &str) -> R<Option<Vec<u8>>> {
+    pub fn language_table(&mut self, language: &str) -> R<Option<Vec<u8>>> {
         let want = format!(
             "/{:016x}",
             name_hash(&format!("{ARCHIVE_NAME}{language}{ARCHIVE_END}"))

@@ -1,7 +1,8 @@
-//! What Real Car Logos' installer builds from a `logos.pak` (`ir::logos`), made for VISE from the
-//! player's game instead (robin00795/gta6-real-car-logos `src/installer/src/main.rs`,
-//! `build_one`): each changed entry as a file vise-vfs streams in place of the game's, a text
-//! table's changes as labels, the pictures as byte ranges of their texture pools.
+//! What Real Car Logos' installer builds from a `logos.pak` (`ir::logos`), made for VISE.
+//!
+//! From the player's game, as robin00795/gta6-real-car-logos `src/installer/src/main.rs`
+//! `build_one` does: each changed entry as a file vise-vfs streams in place of the game's or a
+//! table's, a text table's changes as labels, the pictures as byte ranges of their pools.
 //!
 //! The installer makes `CARPATCH` files of the same bytes for its own loader (`carswap.dll`): the
 //! changed entries written into their archive, the pictures over the game's bytes.
@@ -180,7 +181,7 @@ pub fn entry(fs: &dyn Files, game: &mut Game, e: &Entry) -> Result<Made, Error> 
 pub fn is_table(path: &str) -> bool {
     let name = path.rsplit_once(INNER).map_or(path, |(_, n)| n);
     !name.contains('/')
-        && std::path::Path::new(name)
+        && Path::new(name)
             .extension()
             .is_some_and(|e| e.eq_ignore_ascii_case(TABLE_EXT))
 }
@@ -226,7 +227,7 @@ fn labels(game: &mut Game, e: &Entry, diff: &Bytes, of: (&str, &str)) -> Result<
     if table != TEXT_TABLE {
         return Err(Error::NotGlobal);
     }
-    let stock = game.text_table(language)?.ok_or(Error::NotStock)?;
+    let stock = game.language_table(language)?.ok_or(Error::NotStock)?;
     if sha256(&stock) != e.old {
         return Err(Error::NotStock);
     }
