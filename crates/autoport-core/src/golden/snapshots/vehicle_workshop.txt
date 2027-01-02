@@ -1,0 +1,249 @@
+# start 1
+## log
+[info +0.00s] workshop / wcar: car copy of fast: 16 add-on files
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == workshop
+[info +0.00s]   [VISE package] wcar -> loads
+[info +0.00s]       adds: wcar
+[info +0.00s]       Vehicle Workshop package, cloned from its template fast: its own models, wheels and handling values over the copy
+[info +0.00s]       rvr-ground.txt: left out: fCamberStiffnesss
+[info +0.00s]       its own wheels: 4 drawable(s) staged, each made like the stock wheel it names; the car wears its donor's wheels, as the wheel parts and their choices are rows of the catalogue a copy does not clone
+[info +0.00s]       rvr-wrap.bin: its wrap livery left out; its texture has a key no stock model names, which vise-textures adds to no model, and its livery items are rows of the catalogue a copy does not clone
+[info +0.00s]       rvr-engine-source.bin: its own engine sound left out, it plays its donor's; Vehicle Workshop makes a sound bank and its sound objects from it with data of its own, which VISE serves no way to add
+[info +0.00s]       Vehicle Workshop's own catalogue edits left out: roof
+[info +0.00s] package: 25 files in 1 packages; unchanged false, disabled false, linked 25, copied 0
+[info +0.00s] rim_wcar.zdr, rim_wcar_hi.zdr, rim_wcar_mid.zdr, tyre_wcar_hi.zdr: not part of an add-on vehicle set
+[info +0.00s] wcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on wcar shown None of workshop
+[info +0.00s] workshop [VISE package] wcar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"25 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	5f473d808f50cc70049be364865995a416eb91933f8d784dd8d7b76d79c5ea44
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/workshop_84163b5d/addon/rim_wcar.zdr	28	0
+    stream/workshop_84163b5d/addon/rim_wcar.zdr.like	14	0
+    stream/workshop_84163b5d/addon/rim_wcar_hi.zdr	31	0
+    stream/workshop_84163b5d/addon/rim_wcar_hi.zdr.like	14	0
+    stream/workshop_84163b5d/addon/rim_wcar_mid.zdr	32	0
+    stream/workshop_84163b5d/addon/rim_wcar_mid.zdr.like	14	0
+    stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr	32	0
+    stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr.like	15	0
+    stream/workshop_84163b5d/addon/wcar.zft	24	0
+    stream/workshop_84163b5d/addon/wcar.zft.like	5	0
+    stream/workshop_84163b5d/addon/wcar_hi.zft	23	0
+    stream/workshop_84163b5d/addon/wcar_hi.zft.like	8	0
+    stream/workshop_84163b5d/addon/wcar_mid.zft	24	0
+    stream/workshop_84163b5d/addon/wcar_mid.zft.like	9	0
+    stream/workshop_84163b5d/addon/wcar_vehicleclass.zmt	1348	0
+    stream/workshop_84163b5d/addon/wcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 8d2c55d0d991830e5405d7ad8982eb926e5362dcf52d5626b354e2a4719704ce
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 8d2c55d0d991830e5405d7ad8982eb926e5362dcf52d5626b354e2a4719704ce
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 39afc9bdf4487ceb5d06923af2e86c6c01806b68ea42aeafe39cac09d6f8011c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3958 5f473d808f50cc70049be364865995a416eb91933f8d784dd8d7b76d79c5ea44
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 5974dcc217b491b8f40d4fa1149ab3217a62b6fc89cb1a644004e70da9f9a8a8
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 39afc9bdf4487ceb5d06923af2e86c6c01806b68ea42aeafe39cac09d6f8011c
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar.zdr 28 f67140b2b9c97423c7d164fdf8b91a670ffde4b5990a349afa85399f093e77cd
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_hi.zdr 31 d287d87de454f55ba7564e022677522b0c8d362256a50c5efe383ede7cfc06fc
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_hi.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_mid.zdr 32 3012a3122b846b748fbec1cfc1ba687de2e2617c7afeba1fff89f85051371afd
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_mid.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr 32 b0d8aad9a2b68b7dd3b84e6be7d7e0bcdde5aaa0a39bdd1e7e6cbef83b63a559
+packages/autoport/stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr.like 15 e53f5f293f08c7aea8a6135a425f7256593f49af30c3e27cca6d23f2a5a67fec
+    tyre_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/wcar.zft 24 adb9d256c0d60e927d08a8ce246201307008357f73b6283904a398b4dbbe80d4
+packages/autoport/stream/workshop_84163b5d/addon/wcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/workshop_84163b5d/addon/wcar_hi.zft 23 08a81f124cdd3fec59392d3d2f260f1742c86db6c159d6810cd96b3769efa654
+packages/autoport/stream/workshop_84163b5d/addon/wcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/workshop_84163b5d/addon/wcar_mid.zft 24 adb9d256c0d60e927d08a8ce246201307008357f73b6283904a398b4dbbe80d4
+packages/autoport/stream/workshop_84163b5d/addon/wcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/workshop_84163b5d/addon/wcar_vehicleclass.zmt 1348 1f395f1426d59e1b110078902aadce297a68be2b7eb065cf45f3267e07ebe51a
+packages/autoport/stream/workshop_84163b5d/addon/wcar_vehicleinfo.zmt 1764 869f28f5f18db6f386c7dcf7da509a11635c600b5ee1ecac557c3927a5d94446
+packages/autoport/vise.mod.json 193 329090ad05594ac5952f87ac75b381df31e1bf3d4b4ccc4189e679f628d496c8
+    {
+      "description": "25 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "VISE package",
+      "kind": "addon",
+      "label": "wcar",
+      "model": "wcar",
+      "pack": "workshop",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
+# start 2
+## log
+[info +0.00s] workshop / wcar: car copy made earlier
+[info +0.00s] text tables of 2 languages: staged whole; VISE merges no text labels, so another package's copy of one replaces these names
+[info +0.00s] data/gameconfig: CVehicleModelInfo pool 350 -> 351, for 1 added models
+[info +0.00s] FragmentStore: left as it is; data/gameconfig: no pool 3066500c row
+[info +0.00s] not served as byte ranges: data.rpf/8410e9bb60b98d7e/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/e545f7a2abc3d827/0691181643bace08: 65536 bytes, the game's are 480 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: data.rpf/ffa84d3f6db63be3: 1620 bytes, the game's are 1492 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] not served as byte ranges: packs.rpf/323df7ea46ec4c21/fbdbcf412c1e487f: 980 bytes, the game's are 884 (the archive's chunk table would change); its copy in the package by name or path serves it
+[info +0.00s] data.rpf/2a226ee66a346dc0: 1 byte ranges
+[info +0.00s] new cars' shared tables made earlier
+[info +0.00s] Autoport: 1 pack(s)
+[info +0.00s] == workshop
+[info +0.00s]   [VISE package] wcar -> loads
+[info +0.00s]       adds: wcar
+[info +0.00s]       Vehicle Workshop package, cloned from its template fast: its own models, wheels and handling values over the copy
+[info +0.00s]       rvr-ground.txt: left out: fCamberStiffnesss
+[info +0.00s]       its own wheels: 4 drawable(s) staged, each made like the stock wheel it names; the car wears its donor's wheels, as the wheel parts and their choices are rows of the catalogue a copy does not clone
+[info +0.00s]       rvr-wrap.bin: its wrap livery left out; its texture has a key no stock model names, which vise-textures adds to no model, and its livery items are rows of the catalogue a copy does not clone
+[info +0.00s]       rvr-engine-source.bin: its own engine sound left out, it plays its donor's; Vehicle Workshop makes a sound bank and its sound objects from it with data of its own, which VISE serves no way to add
+[info +0.00s]       Vehicle Workshop's own catalogue edits left out: roof
+[info +0.00s] package: 25 files in 1 packages; unchanged true, disabled false, linked 0, copied 0
+[info +0.00s] rim_wcar.zdr, rim_wcar_hi.zdr, rim_wcar_mid.zdr, tyre_wcar_hi.zdr: not part of an add-on vehicle set
+[info +0.00s] wcar: needs .zft, _hi.zft, _mid.zft and _vehicleinfostr.zmt
+[info +0.00s] add-on wcar shown None of workshop
+[info +0.00s] workshop [VISE package] wcar: engine sound of fast (its donor's)
+## package
+packages/autoport/.autoport-stamp
+    {"description":"25 files from the car packs Autoport loads; rebuilt when they change","entry":"scripts/main.luau","id":"autoport","name":"Autoport","schema":"vise.mod.v1","version":"<version>"}
+    scripts/main.luau	5f473d808f50cc70049be364865995a416eb91933f8d784dd8d7b76d79c5ea44
+    ranges/34572856d29eaa30.bin	44	0
+    ranges/ranges.json	258	0
+    stream/workshop_84163b5d/addon/rim_wcar.zdr	28	0
+    stream/workshop_84163b5d/addon/rim_wcar.zdr.like	14	0
+    stream/workshop_84163b5d/addon/rim_wcar_hi.zdr	31	0
+    stream/workshop_84163b5d/addon/rim_wcar_hi.zdr.like	14	0
+    stream/workshop_84163b5d/addon/rim_wcar_mid.zdr	32	0
+    stream/workshop_84163b5d/addon/rim_wcar_mid.zdr.like	14	0
+    stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr	32	0
+    stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr.like	15	0
+    stream/workshop_84163b5d/addon/wcar.zft	24	0
+    stream/workshop_84163b5d/addon/wcar.zft.like	5	0
+    stream/workshop_84163b5d/addon/wcar_hi.zft	23	0
+    stream/workshop_84163b5d/addon/wcar_hi.zft.like	8	0
+    stream/workshop_84163b5d/addon/wcar_mid.zft	24	0
+    stream/workshop_84163b5d/addon/wcar_mid.zft.like	9	0
+    stream/workshop_84163b5d/addon/wcar_vehicleclass.zmt	1348	0
+    stream/workshop_84163b5d/addon/wcar_vehicleinfo.zmt	1764	0
+    overrides/platform/data/gameconfig.zmt	44	0
+    overrides/platform/data/lang/american_final.rpf/global.zmt	65536	0
+    overrides/platform/data/lang/french_final.rpf/global.zmt	65536	0
+    overrides/platform/data/vehiclehandling.zmt	1620	0
+    stream/_shared/gameconfig.zmt	44	0
+    stream/_shared/vehiclecontent.zmt	980	0
+    stream/_shared/vehiclehandling.zmt	1620	0
+packages/autoport/overrides/platform/data/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/overrides/platform/data/lang/american_final.rpf/global.zmt 65536 8d2c55d0d991830e5405d7ad8982eb926e5362dcf52d5626b354e2a4719704ce
+packages/autoport/overrides/platform/data/lang/french_final.rpf/global.zmt 65536 8d2c55d0d991830e5405d7ad8982eb926e5362dcf52d5626b354e2a4719704ce
+packages/autoport/overrides/platform/data/vehiclehandling.zmt 1620 39afc9bdf4487ceb5d06923af2e86c6c01806b68ea42aeafe39cac09d6f8011c
+packages/autoport/ranges/34572856d29eaa30.bin 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/ranges/ranges.json 258 f5e04f8599b4bbe34ed5583eeb387a45b0aa183e460529f3abff899b61c4f47a
+    {
+      "description": "Autoport: byte ranges of the car packs it loads",
+      "ranges": [
+        {
+          "data": "34572856d29eaa30.bin",
+          "expect_sha256": "f87f964c465b8d5a01aac1c8ebbd6e60838a6e50093838ed3af22cacdc36002d",
+          "file": "data.rpf",
+          "offset": "0x1000"
+        }
+      ],
+      "schema": "vise.byte_ranges.v1"
+    }
+packages/autoport/scripts/main.luau 3958 5f473d808f50cc70049be364865995a416eb91933f8d784dd8d7b76d79c5ea44
+packages/autoport/stream/_shared/gameconfig.zmt 44 34572856d29eaa3066651dc1f92d8760d9203fa251a77fc19a4b3bdcb7bb09f9
+packages/autoport/stream/_shared/vehiclecontent.zmt 980 5974dcc217b491b8f40d4fa1149ab3217a62b6fc89cb1a644004e70da9f9a8a8
+packages/autoport/stream/_shared/vehiclehandling.zmt 1620 39afc9bdf4487ceb5d06923af2e86c6c01806b68ea42aeafe39cac09d6f8011c
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar.zdr 28 f67140b2b9c97423c7d164fdf8b91a670ffde4b5990a349afa85399f093e77cd
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_hi.zdr 31 d287d87de454f55ba7564e022677522b0c8d362256a50c5efe383ede7cfc06fc
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_hi.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_mid.zdr 32 3012a3122b846b748fbec1cfc1ba687de2e2617c7afeba1fff89f85051371afd
+packages/autoport/stream/workshop_84163b5d/addon/rim_wcar_mid.zdr.like 14 9a820645a70516823d7001b93ba7a1d815a810d9c53b17c94d4d716cb0bb9a91
+    rim_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr 32 b0d8aad9a2b68b7dd3b84e6be7d7e0bcdde5aaa0a39bdd1e7e6cbef83b63a559
+packages/autoport/stream/workshop_84163b5d/addon/tyre_wcar_hi.zdr.like 15 e53f5f293f08c7aea8a6135a425f7256593f49af30c3e27cca6d23f2a5a67fec
+    tyre_sport_001
+packages/autoport/stream/workshop_84163b5d/addon/wcar.zft 24 adb9d256c0d60e927d08a8ce246201307008357f73b6283904a398b4dbbe80d4
+packages/autoport/stream/workshop_84163b5d/addon/wcar.zft.like 5 f10264dbe79d60da1b1973f97059e082f740991b0ee07c519a86eaa5fe94c6ea
+    fast
+packages/autoport/stream/workshop_84163b5d/addon/wcar_hi.zft 23 08a81f124cdd3fec59392d3d2f260f1742c86db6c159d6810cd96b3769efa654
+packages/autoport/stream/workshop_84163b5d/addon/wcar_hi.zft.like 8 70e0dbc35c26e941739c7263e812130bf0a5edb0ecb539db76a465a9ed93fede
+    fast_hi
+packages/autoport/stream/workshop_84163b5d/addon/wcar_mid.zft 24 adb9d256c0d60e927d08a8ce246201307008357f73b6283904a398b4dbbe80d4
+packages/autoport/stream/workshop_84163b5d/addon/wcar_mid.zft.like 9 88a755f67fd461acefb22f806230456e2a235dbe6cc43c24932419990f092181
+    fast_mid
+packages/autoport/stream/workshop_84163b5d/addon/wcar_vehicleclass.zmt 1348 1f395f1426d59e1b110078902aadce297a68be2b7eb065cf45f3267e07ebe51a
+packages/autoport/stream/workshop_84163b5d/addon/wcar_vehicleinfo.zmt 1764 869f28f5f18db6f386c7dcf7da509a11635c600b5ee1ecac557c3927a5d94446
+packages/autoport/vise.mod.json 193 329090ad05594ac5952f87ac75b381df31e1bf3d4b4ccc4189e679f628d496c8
+    {
+      "description": "25 files from the car packs Autoport loads; rebuilt when they change",
+      "entry": "scripts/main.luau",
+      "id": "autoport",
+      "name": "Autoport",
+      "schema": "vise.mod.v1",
+      "version": "<version>"
+    }
+## cars-metadata.json
+{
+  "cars": [
+    {
+      "format": "VISE package",
+      "kind": "addon",
+      "label": "wcar",
+      "model": "wcar",
+      "pack": "workshop",
+      "stock_name": null
+    }
+  ],
+  "generator": "Autoport <version>",
+  "schema": "autoport.cars.v1"
+}
