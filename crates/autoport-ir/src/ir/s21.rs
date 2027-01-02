@@ -4,7 +4,8 @@
 //! records, and what `write::shared::merge` puts in the game's register and lists.
 //!
 //! Rows s21 has an encoding for go in: the pack's own catalogue records (`S21REG01`), `S21PSIN1`
-//! fragments of the models, rims and handling lists, walk, rig and tint items. Rows it has none
+//! fragments of the models, rims and handling lists (and of the Linux port's other class sheets and
+//! live displays), walk, rig and tint items. Rows it has none
 //! for (vicerpf patches, field sets, whole entries, diffs of other tables) are left out with why:
 //! the caller refuses the car or writes it without them.
 //!

@@ -35,17 +35,18 @@ use crate::write::table_diff::{self, List};
 use autoport_ir::game;
 use autoport_ir::hash::name_hash;
 use autoport_ir::ir::glow::Glow;
+use autoport_ir::ir::parts::SCREENS;
 use autoport_ir::ir::runtime::{Keep, Runtime};
 use autoport_ir::ir::s21car::{self as s21, MODEL_TYPE};
 use autoport_ir::ir::valet::{self, Ask, FILE, Found, GLOW, Item, Shares, Valet};
 use autoport_ir::ir::{Base, Car, RowSet, TableId, TableRows};
-use autoport_ir::names::PatchKey;
+use autoport_ir::names::{PartKind, PatchKey};
 use autoport_ir::text::hex64;
 use autoport_ir::xml::{self, element};
 
 /// The live displays' table: an entry of `data.rpf` known by key, its root's list of rows, and
 /// the field that keys each row, a model's 64-bit name code as its bytes are stored.
-pub const DIALS: u64 = 0xaa79_97c3_187b_98b9;
+pub const DIALS: u64 = SCREENS;
 const DIALS_FILE: &str = "data.rpf";
 const DIALS_LIST: &str = "_0x311423E5";
 const DIAL_MODEL: &str = "_0x0B939623";
@@ -162,7 +163,8 @@ fn dials_xml(game: &mut Game) -> Result<String, Error> {
     newcar::xml(&stock).map_err(Error::Vicerpf)
 }
 
-/// Whether the s21 car gives its own row of the live displays' table (a `dials.s21diff`).
+/// Whether the s21 car gives its own row of the live displays' table (a `dials.s21diff`, or the
+/// Linux port's `screens` part).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OwnDials(pub bool);
 
@@ -373,9 +375,13 @@ pub fn with_car(
     s: &s21::Car,
     found: Option<&Result<Found, valet::Error>>,
 ) -> Vec<String> {
-    let own = OwnDials(s.grafts.iter().any(|g| {
-        g.like.is_none() && g.file.eq_ignore_ascii_case(DIALS_FILE) && hex64(&g.name) == Some(DIALS)
-    }));
+    let own = OwnDials(
+        s.grafts.iter().any(|g| {
+            g.like.is_none()
+                && g.file.eq_ignore_ascii_case(DIALS_FILE)
+                && hex64(&g.name) == Some(DIALS)
+        }) || s.parts.iter().any(|p| p.kind == PartKind::Screens),
+    );
     let (mut lines, by_valet) = match found {
         None => (Vec::new(), false),
         Some(Err(e)) => (vec![format!("{}: {e}", car.id)], false),

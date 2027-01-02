@@ -37,6 +37,78 @@ pub(super) fn car(host: &Memory, _game: &Path) {
     bcps(host, "s21");
 }
 
+/// The s21carloader Linux port's pack (the F1 pack's layout, 1.3.0 for PengVIn).
+///
+/// The car in `s21carloader/cars/<car>/` beside the port's loader and builder, with the port's part
+/// kinds (`furia_models` and `screens`, `S21PSIN1` each) and a whole lights sheet (`lights.bin`, no
+/// `.s21diff`); a sound plugin of native code, a texture and a script of VISE's flat layout.
+pub(super) fn linux_port(host: &Memory, game: &Path) {
+    fixture::add_port_lists(host, game).unwrap();
+    let top = cars().join("f1").join("F1-cars-PengVIn");
+    let files = top.join("files");
+    let loader = files.join("s21carloader");
+    port_car(host, &loader.join("cars").join("bcps"));
+    let elf = b"\x7fELF".as_slice();
+    host.put(&loader.join("libs21carloader.so"), elf);
+    host.put(&loader.join("s21build"), elf);
+    host.put(
+        &loader.join("mod.toml"),
+        "name = \"s21 CarLoader (Linux port)\"\nlibrary = \"libs21carloader.so\"\n",
+    );
+    let sound = files.join("f1-sound");
+    host.put(&sound.join("libf1_sound.so"), elf);
+    host.put(
+        &sound.join("mod.toml"),
+        "name = \"F1 Sound\"\nlibrary = \"libf1_sound.so\"\n",
+    );
+    host.put(
+        &files.join("textures").join("ffffdb3db88137b9.dgtex"),
+        [7u8; 64].as_slice(),
+    );
+    host.put(
+        &files.join("scripts").join("car_names.luau"),
+        "--!nocheck\nvise.on_tick(function(dt: number) end)\n",
+    );
+    host.put(&top.join("install.sh"), "#!/bin/bash\n");
+}
+
+/// The Linux port's car `bcps` in `dir`.
+///
+/// A model like `fast_hi`, its vehicleinfo changed from `fast`'s, a whole lights sheet, a register
+/// fragment and the port's two parts. It ships no dials table: its row of the live displays is its
+/// `screens` part.
+fn port_car(host: &Memory, dir: &Path) {
+    let key = |n: &str| format!("{:016x}", name_hash(n));
+    let sheets = key("packs/base/data/vehicles/vehicle_metadata");
+    let json = serde_json::json!({
+        "name": "bcps",
+        "grafts": [
+            { "file": "levels.rpf", "archive": key("levels/vehicles/fast"),
+              "name": key("bcps_hi"), "ty": fixture::MODEL, "like": key("fast_hi"),
+              "virt": 0, "path": "bcps_hi.zft" },
+            { "file": "packs.rpf", "archive": sheets, "name": key("bcps/vehicleinfo"),
+              "ty": fixture::TABLE, "like": key("fast/vehicleinfo"), "path": "vehicleinfo.s21diff" },
+            { "file": "packs.rpf", "archive": sheets, "name": key("bcps/lights"),
+              "ty": fixture::TABLE, "like": key("fast/vehicleinfo"), "virt": 16, "path": "lights.bin" }
+        ],
+        "register": "bcps.s21reg",
+        "parts": [
+            { "kind": "furia_models", "path": "bcps.s21models" },
+            { "kind": "screens", "path": "bcps.s21screens" }
+        ]
+    });
+    host.put(&dir.join("s21car.json"), json.to_string());
+    host.put(&dir.join("bcps_hi.zft"), [7u8; 32]);
+    host.put(
+        &dir.join("vehicleinfo.s21diff"),
+        diff(fixture::S21_INFO, 0, b"bcps"),
+    );
+    host.put(&dir.join("lights.bin"), [7u8; 16]);
+    host.put(&dir.join("bcps.s21reg"), fragment(0x55).encode());
+    host.put(&dir.join("bcps.s21models"), one_more_bytes());
+    host.put(&dir.join("bcps.s21screens"), one_more_bytes());
+}
+
 /// Image base, section place and size of [`dll_bytes`].
 const BASE: u64 = 0x1_8000_0000;
 const RVA: u32 = 0x1000;

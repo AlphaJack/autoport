@@ -16,6 +16,7 @@
   - packs that ship or rebuild the catalogue whole (`over_changed`, `CATALOGUE`) as clones plus a register `diffs` entry: open as no test yet shows both give the same rows
 - [ ] Valet lamps ([details](FORMATS.md#lamps-valet_lightstxt)): if the in-game check below shows a lamp losing its kind (brake, turn) on the car's own preset, add the preset's key under its stock preset's kind in `platform:/data/lighting/vehiclelightdata`
 - [ ] Valet ([details](FORMATS.md#valet-valetini)): ask [VISE](https://github.com/letilav0/VISE/issues) for what its scripts lack, then use it in `write/runtime.luau` and `write/modshop.rs`: turning a vehicle joint with the speed (`[spoiler]`, left out), dent scales per area (`[dents]` `ends`, `middle`; one scale for the car today), keeping only the named joints (`[keep]`; every piece today), and the game's index of internal names for a new mod shop item
+- [ ] s21carloader Linux port's F1 pack ([details](FORMATS.md#s21carloader-linux-port)): play `f1-sound/libf1_sound.so`'s recordings through VISE as hazey's own engine sound is ([`write/engine_sound.rs`](crates/autoport-write/src/write/engine_sound.rs)), once the layout of its PCM (where each loop starts, its rate, the rpm it is for) is read from the library's code, which is never run; its `mod.toml` says its recordings are for private use only
 
 ## Pending on dependency updates
 
@@ -84,6 +85,7 @@ s21 cars:
 - With and without a donor ray-tracing tree: ray-traced reflections and shadows like a stock car's ([details](FORMATS.md#s21carloader-s21carjson))
 - VISE's merged models list by name (VISE [#785](https://github.com/letilav0/VISE/pull/785)): no `no stock asset` line, the car's parts present
 - Add-ons draw their donor's textures through `.like` ([#93](https://github.com/AlphaJack/autoport/pull/93)); [zVipeer F&F](https://github.com/dsvipeer/zVipeers-Fast-and-Furious-Pack-GTA6/releases/tag/v1.0) cars draw their embedded textures
+- s21carloader Linux port, the [F1 pack](https://github.com/Chicken-debug/f1-cars-gta6/releases/tag/v1.0.1) on PengVIn, its loader off: the three cars spawn and show in the super class, their dashboard screens live, `lights.bin` lamps, the pack's scripts run and its textures show ([details](FORMATS.md#s21carloader-linux-port))
 - Hazey [M3 CS](https://gta6-mods.fr/en/bmw-m3-cs-touring-standalone/), [M5 G99](https://gta6-mods.fr/en/2025-bmw-m5-touring-g99-standalone/) and [S65](https://gta6-mods.fr/en/mercedes-s65-amgreplaces-schafterv12/); s21 live dials ([#104](https://github.com/AlphaJack/autoport/pull/104))
 
 Valet ([details](FORMATS.md#valet-valetini)):

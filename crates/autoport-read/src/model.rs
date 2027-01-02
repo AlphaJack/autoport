@@ -222,6 +222,9 @@ pub enum Skipped {
     Switch,
     /// A Windows plugin (`.dll`, `.asi`) with code of its own: not loaded.
     WindowsPlugin,
+    /// A PengVIn plugin (`.so`) with code of its own, as the F1 pack's `libf1_sound.so`: not
+    /// loaded.
+    LinuxPlugin,
     /// A Luau script: runs under VISE when the user installs it there.
     Luau,
     /// A Luau script of VISE's flat layout, `scripts/<name>.luau`: the VISE package runs it with
@@ -230,8 +233,10 @@ pub enum Skipped {
     /// A `.lua` script: for another runtime (`FiveM`, `AmericasM`); VISE's script loader takes only
     /// `.luau` (vise-menu `is_valid_luau_filename`).
     Lua,
-    /// A Windows loader the pack bundles (`LOADERS` in `scan.rs`: VODKA-CarPacks, s21carloader and
-    /// its forks, carloader, an `xinput1_4.dll` proxy, VISE's own files or a VISE folder of its own).
+    /// A loader the pack bundles (`LOADERS` in `scan.rs`).
+    ///
+    /// VODKA-CarPacks, s21carloader, its forks and its Linux port, carloader, an `xinput1_4.dll`
+    /// proxy, VISE's own files or a VISE folder of its own.
     BundledLoader,
     /// A loose file of a ViceHook package below `data/` that vise-vfs serves at no game path, but
     /// vicerpf's loader (`vicerpf_mods.dll`) may: at the top of `data/`, in `data/textures/` or

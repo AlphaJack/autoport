@@ -115,13 +115,20 @@ names! {
 
 names! {
     /// An s21 part kind (`s21car.json` `parts`), in the order s21build edits its lists.
+    ///
+    /// The three other class sheets' models and `screens` are the s21carloader Linux port's
+    /// (1.3.0, its `s21build`'s `SHARED`).
     pub PartKind {
         Models = "models",
+        RaidenModels = "raiden_models",
+        FuriaModels = "furia_models",
+        SultanModels = "sultan_models",
         Walk = "walk",
         Tints = "tints",
         Rig = "rig",
         Rims = "rims",
         Handling = "handling",
+        Screens = "screens",
     }
 }
 
@@ -138,6 +145,7 @@ names! {
         Rig = "s21rig",
         Rims = "s21rims",
         Handling = "s21handling",
+        Screens = "s21screens",
     }
 }
 

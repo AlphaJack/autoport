@@ -389,7 +389,8 @@ name Autoport knows (`lights_and_vehicleinfo`, `vehiclecontent`, `common_vehicle
 
 ### s21carloader (`s21car.json`)
 
-A car is `mods/<car>/s21car.json`:
+A car is `mods/<car>/s21car.json` (in the Linux port's packs `s21carloader/cars/<car>/s21car.json`,
+[below](#s21carloader-linux-port)):
 
 ```json
 { "name": "golfgti",
@@ -407,8 +408,9 @@ A car is `mods/<car>/s21car.json`:
     ([below](#built-at-start-s21build)); `<car>.s21reg`: the register fragment;
   - `parts` (s21build `SHARED`), each merged into its shared list: `models` (`.s21models`,
     `S21PSIN1`), `walk` (`.s21walk`, `navmeshes.rpf`), `tints` (`.s21tints`, XML in `common.rpf`),
-    `rig`, `rims` (`.s21rims`, `S21PSIN1`) and `handling` (`.s21handling`, `S21PSIN1`); another kind is
-    left out (logged), as s21build refuses it;
+    `rig`, `rims` (`.s21rims`, `S21PSIN1`) and `handling` (`.s21handling`, `S21PSIN1`), and the Linux
+    port's four ([below](#s21carloader-linux-port)); another kind is left out (logged), as s21build
+    refuses it;
   - `vehicleinfo`, `handlinginfo`, `lights`, `hullinfo`, `vehicleinfostr` (`.s21diff` or a whole
     `.zmt`): grafts of type 11, the car's sheets;
   - `rt_<key>.s21diff`: a graft of type 17 into `pack/core_bvh4/core_bvh4.rpf`, its name the key of
@@ -430,7 +432,8 @@ A car is `mods/<car>/s21car.json`:
     adds to them there). The DLL is not run; Autoport copies the donor's row under the car's key as
     for Valet's `[gauges]` ([below](#valet-valetini)): the car's key is its model graft `<car>.zft`'s
     `name`, the donor's that graft's `like` (Gol G4: `94f2b19acf97833e` like `81c17fd1616d25f4`).
-    Not when the car ships a `dials.s21diff` or its `valet.ini` asks `[gauges]`; logged either way;
+    Not when the car ships a `dials.s21diff` or a `screens` part, or its `valet.ini` asks `[gauges]`;
+    logged either way;
   - hazey's standalone cars (`hazeyloader.dll` and `hazeyloader/hazeybuild.exe`, his fork of
     s21carloader 1.3, source in the pack): `"content": false` keeps the car off the car list
     (`vehiclecontent`), as hazeybuild does, since such a car has no `vehicleinfo` or `lights` sheets of
@@ -441,6 +444,32 @@ A car is `mods/<car>/s21car.json`:
     (`.asi`) and Luau scripts beside them are set aside too. A car's own recorded engine sound
     (`SOUND/` next to `mods/`, or `mods/<car>/hazey-sound/`) plays through VISE
     ([Own engine sound](#own-engine-sound-hazeys-sound)).
+
+#### s21carloader Linux port
+
+The s21carloader Linux port 1.3.0 for PengVIn (the F1 pack,
+[Chicken-debug/f1-cars-gta6](https://github.com/Chicken-debug/f1-cars-gta6); its source is not
+published) is a PengVIn mod, `s21carloader/` in PengVIn's mods folder: `libs21carloader.so`,
+`s21build` and `mod.toml` (abi 1.6), its cars in `s21carloader/cars/<car>/`, laid out as on Windows.
+Autoport reads them as any s21 car (a folder with `s21car.json`, wherever it is); the loader and the
+builder are a loader the pack bundles, not used. What the port adds (its `s21build`'s `SHARED`; the
+F1 cars' part files decode as Autoport reads `S21PSIN1`):
+
+| Part kind | File | List | What Autoport does |
+|---|---|---|---|
+| `raiden_models`, `furia_models`, `sultan_models` | `.s21models` (`S21PSIN1`) | the models list of the class sheet of the stock car each is named after: `vehicles_cars_electric`, `vehicles_cars_super`, `vehicles_cars_sedan` (keys `19722dfab6027c69`, `54c94199e39e395b`, `f2ca2e00dbf7dfeb` of `levels.rpf`, each in a nested archive of its own), as `models` is `vehicles_cars_compact`'s | appended to that sheet found by its name, as other class sheets' rows (`write/shared.rs`), staged as `stream/_shared/<sheet>.zmt` |
+| `screens` | `.s21screens` (`S21PSIN1`) | the live displays' list (`data.rpf` entry `aa7997c3187b98b9`, [above](#s21carloader-s21carjson)): the car's one `0x38`-byte row keyed by its model's key | appended to that list (`SHARED` in `ir/parts.rs`), staged as `stream/_shared/0xaa7997c3187b98b9.zmt`, as Valet's `[gauges]` row is; Valet's `[gauges]` and `"live_dials"` then add no row |
+
+- A graft's file need not be an `.s21diff` or a `.zmt`: the F1 cars' `lights.bin` (type 11, 4,064
+  bytes, no `RSC8` header) is the car's whole lights sheet, staged as `<car>_lights.zmt`. Their
+  ray-tracing grafts are `rt[_mid|_hi].s21diff` with a `from` in another archive of `core_bvh4.rpf`.
+- The pack's other files go as any pack's: `textures/*.dgtex` to vise-textures, `scripts/*.luau`
+  run from the VISE package with the pack's cars
+  ([as kiki's are](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)), `install.sh` never run. Its
+  `f1-sound/libf1_sound.so` is a PengVIn plugin (53 MB; exports `pengvin_mod_entry`; `src/engine.rs`
+  and "the game's rpm so far" in its strings; a 48 MB read-only segment, 16-bit PCM where sampled)
+  that makes the F1 cars sound like the Honda V6 of the RB16B from recordings, as its `mod.toml`
+  says: native code, left out (logged as a PengVIn plugin not loaded).
 
 #### s21 shared lists (`.s21diff`)
 

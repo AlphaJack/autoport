@@ -267,6 +267,15 @@ fn skipped_lines(s: &mut String, p: &Pack) {
     if !plugins.is_empty() {
         writeln!(s, "  Windows plugins, not loaded: {}", plugins.join(", ")).ok();
     }
+    let native = names(Skipped::LinuxPlugin);
+    if !native.is_empty() {
+        writeln!(
+            s,
+            "  PengVIn plugins (native code), not loaded: {}",
+            native.join(", ")
+        )
+        .ok();
+    }
     let loaders = names(Skipped::BundledLoader);
     if !loaders.is_empty() {
         writeln!(
