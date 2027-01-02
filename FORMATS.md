@@ -17,12 +17,12 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 |---|---|---|---|---|
 | [s21carloader (`s21car.json`)](#s21carloader-s21carjson) (recommended) | Add-on | Declarative | [Bugatti Chiron Pur Sport](https://gta6-mods.fr/en/bugatti-chiron-pur-sport/) | 🟡 [^s21] |
 | [vise-vfs files (`stream/`, `.dgtex`)](#vise-vfs-files-stream-dgtex) (recommended) | Replacement | Declarative | [2019 BMW M2 Competition](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
-| [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟡 [^ownrows] |
+| [vise-vfs new cars with their catalogue (`stream/`, `lights_and_vehicleinfo.zmt`)](#vise-vfs-files-stream-dgtex) | Add-on | Declarative | [V Cars Pack 1](https://gta6-mods.fr/en/v-cars-pack-1/) | 🟢 |
 | [AmericasM resource (`resource.toml`)](#americasm-resource-resourcetoml) | Replacement | Declarative | none found yet | 🟢 |
 | [AUTOPAK1 (`car.dat`)](#autopak1-cardat) | Replacement | Imperative | [Audi ABT RS7-R](https://gta6-mods.fr/en/audi-abt-rs7rreplaces-obey-animus/) | 🟢 |
 | [Before/after blocks (`.antes`)](#beforeafter-blocks-antes) | Replacement | Imperative | [BMW M 1000RR](https://gta6-mods.fr/en/bmw-m-1000rr/) | 🟢 |
 | [Bikepack (`.bikepack`)](#bikepack-bikepack) | Add-on | Imperative | [Holocatt's HD Electra Glide Police](https://gta6-mods.fr/en/holocatts-hd-flhtp-electra-glide-police/) | 🟢 |
-| [Car recipe (`installer/car.json`)](#car-recipe-installercarjson) | Replacement | Imperative | [BMW M2 1.3.0](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟡 [^untested] |
+| [Car recipe (`installer/car.json`)](#car-recipe-installercarjson) | Replacement | Imperative | [BMW M2 1.3.0](https://gta6-mods.fr/en/2019-bmw-m2-competition-f87-replace/) | 🟢 |
 | [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟡 [^carcopy] |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
@@ -33,7 +33,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟡 [^oasis] |
 | [OASIS independent install (`vi-workshop-independent/`)](#oasis-independent-install-vi-workshop-independent) | Add-on | Imperative | none found yet | 🟡 [^independent] |
 | [OpenSix Lite (`opensix-lite.txt`)](#opensix-lite-opensix-litetxt) | Replacement | Imperative | [Honda CR-X SiR](https://gta6-mods.fr/en/1991-honda-crx-si-r-blista-replacement-mods/) | 🟡 [^opensix] |
-| [OpenSix Lite car fix (`edits-*.bin`)](#opensix-lite-car-fix-edits-bin) | Replacement | Imperative | [Real Vehicles Pack Car Fix 2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) | 🟡 [^dfx2] |
+| [OpenSix Lite car fix (`edits-*.bin`)](#opensix-lite-car-fix-edits-bin) | Replacement | Imperative | [Real Vehicles Pack Car Fix 2.2](https://github.com/AyThunder13/GTA6-real-vehiclesv2.2) | 🟢 |
 | [OpenSix package (`.o6mod`, `.o6veh`)](#opensix-package-o6mod-o6veh) | Add-on | Imperative | [Kawasaki Ninja H2](https://libertycity.net/files/gta-6/252195-kawasaki-ninja-h2-add-on.html) | 🟡 [^o6veh] |
 | [Patch list (`patches.txt`)](#patch-list-patchestxt) | Replacement | Declarative | [BMW M3 Touring](https://gta6-mods.fr/en/bmw-m3-touringreplaces-all-jugular/) | 🟢 |
 | [s21 DLL (`.dll`)](#s21-dll-dll) | Add-on | Declarative | [Royal Enfield Bullet 350](https://gta6-mods.fr/en/royal-enfield-bullet-350-addon/) | 🟡 [^s21] |
@@ -42,7 +42,7 @@ just need a loader, "Imperative" when its own installer or tool has to run.
 | [Sound banks (`audio.rpf`)](#sound-banks-audiorpf) | Replacement | Imperative | [Ducati Streetfighter V4 S](https://gta6-mods.fr/en/ducati-streetfighter-v4-s-replaces-lectro/) | 🟢 |
 | [Valet (`valet.ini`)](#valet-valetini) | Add-on | Declarative | none found yet | 🟡 [^valet] |
 | [Valoria recipe (`recipe.bin`)](#valoria-recipe-recipebin) | Replacement | Imperative | [Valoria Real Vehicles Pack](https://gta6-mods.fr/en/valoria-gta-vi-real-vehicles-pack/) | 🟢 |
-| [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | [Lamborghini Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) | 🟡 [^carcopy] |
+| [Vehicle Forge (`rvr-package.ini`, `package.json`)](#vehicle-forge-rvr-packageini-packagejson) | Add-on | Imperative | [Lamborghini Revuelto](https://gta6-mods.fr/en/lamborghini-revuelto-add-on/) | 🟡 [^forge] |
 | [ViceHook package (`vicemod.json`)](#vicehook-package-vicemodjson) | Replacement | Imperative | none found yet | 🟡 [^vicehook] |
 | [vicerpf (`vicerpf-mod.json`, `liste.txt`)](#vicerpf-vicerpf-modjson-listetxt) | Add-on | Imperative | [SEAT Leon 1M TDI](https://gta6-mods.fr/en/seat-leon-1m-tdi/) | 🟢 |
 | [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟡 [^vicerpf] |
@@ -59,10 +59,17 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1), not yet checked in the game; the
     tint list needs the game's signature check off, which the plugin does at start until VISE
     [#675](https://github.com/letilav0/VISE/pull/675) serves tints itself ([details](#built-at-start-s21build)).
-[^carcopy]: The car loads, built on a stock car it copies. A few extras are left out: some class
-    fields of a Czft add-on ([details](#new-cars-vicerpfs-car-copy)).
-[^looseset]: The car loads, built on the stock car it copies; the pack's own VISE scripts run from
-    the VISE package with the sounds they play and the props they place, its plugin does not
+[^carcopy]: The car loads, built on a stock car it copies, with its own class items, handling row, lamps,
+    box and catalogue records. Left out, each logged when a pack has them (the Fusion has none): records
+    of the game's catalogue it changes or of a kind the game's register has none of, stock handling
+    rows it changes, and handling record types the copy lacks ([details](#czft-cartxt)).
+[^forge]: The car loads, built on the stock car it copies, on its own body (not yet tried in the game);
+    an update's edits of the car's catalogue record and handling (the Revuelto C69's four lamps) are
+    left out, logged: its models load ([details](#vehicle-forge-rvr-packageini-packagejson)).
+[^looseset]: The car loads, built on the stock car it copies, its catalogue rows cloned from that
+    car's; the pack's own VISE scripts run from the VISE package with the sounds they play and the props
+    they place. Its plugin, which only adds the car to the vehicle catalogue from changes of its own, is
+    not run: whatever those set otherwise than the clone is left out
     ([details](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt)).
 [^oasis]: The car loads, built on the stock car it was made from; its own handling file is left out
     ([details](#oasis-vicar)).
@@ -73,17 +80,16 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     [#784](https://github.com/letilav0/VISE/issues/784) and are left out, each named in the log
     ([details](#oasis-independent-install-vi-workshop-independent)). Built and checked in tests
     only; not yet tried in the game.
-[^lncar]: The car loads, built on the stock car it names; its ray-tracing shapes are left out
-    ([details](#lncarloader-lncarjson)).
-[^opensix]: The replaced cars load; new parts the pack adds (`add` lines, known only by key) go in
-    too and need a newer VISE ([details](#opensix-lite-opensix-litetxt)).
-[^dfx2]: The fixed cars load, built over the data of the pack the fix is for, which has to be in
-    `cars/` too (the fix ships none); that pack's own cars are set aside. As for that pack, new parts
-    (`add` lines) need a newer VISE ([details](#opensix-lite-car-fix-edits-bin)). Built and checked
+[^lncar]: The car loads, built on the stock car it names; its texture patches (`patches`) and its
+    models list part (`modelsPart`) are left out, logged ([details](#lncarloader-lncarjson)). Built and
+    checked in tests only; not yet tried in the game.
+[^opensix]: The replaced cars load, and new parts the pack adds (`add` lines) load by key (VISE
+    [#613](https://github.com/letilav0/VISE/pull/613), in VISE since 1.2.1); a second-form pack's painted
+    designs (`stickers.bin`) are left out ([details](#opensix-lite-opensix-litetxt)).
+[^o6veh]: The vehicle loads, built on its donor, which stays as it is, with its shown name, lamp moves,
+    size, shift and wheel sizes; `makeName`, `ownWheels`, `paints`, `rim`, `sirenMounts` and `seatMove`
+    are left out, each named in the log ([details](#opensix-package-o6mod-o6veh)). Built and checked
     in tests only; not yet tried in the game.
-[^o6veh]: The vehicle loads, built on its donor, which stays as it is; what the pack sets beyond
-    its models and shown name (lamp glow points, wheel sizes, paints, seat) is left out
-    ([details](#opensix-package-o6mod-o6veh)). Built and checked in tests only; not yet tried in the game.
 [^valet]: The s21 car loads with its texts, its needles on the dials, room for more convertible
     roofs, the points of light of its `valet_glow.txt` ([details](#points-of-light-valet_glowtxt);
     not yet tried in the game) and the engine sound it asks for
@@ -102,13 +108,11 @@ just need a loader, "Imperative" when its own installer or tool has to run.
     files at other game paths (`data/<mount>/<path>`) as whole game files; those vise-vfs serves at
     no game path are left out, each named in the log ([details](#vicehook-package-vicemodjson)).
 
-[^ownrows]: Built and checked in tests only; not yet tried in the game.
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
     from a stock car's): nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
 [^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
 [^ps5]: Made for the PS5 version of the game, whose files differ from the PC's.
-[^untested]: Built and checked in tests only; not yet tried in the game.
 
 ## Pack formats
 
@@ -736,7 +740,7 @@ rename it. Made into a car copy of `baseCar` named `name` ([below](#new-cars-vic
 | `audio` | `joaat(audio)` (default `baseCar`) as `audioNameHash` (`e59aa857` +0x0fc) | the same, by the field's name, in the catalogue row and the copy's `vehicleinfo`; `""` keeps the stock car's; the game looks the sound up by the model's name, so `audio` is also set in its memory ([Engine sound](#engine-sound-of-new-cars)) |
 | `models.hi`, `.mid`, `.low` | a path, or `{ "path", "virt" }` | over the copy's `<car>_hi.zft`, `_mid`, `<car>.zft`; with its `RSC8` header as it is, else under the copy's model's header with its own sizes (`virt`) |
 | (models' textures) | the model's external texture keys plus the stock model's list, as the new entries' list | the stock model's list (`.like`), and the keys of the textures of the game the models' shaders name outside their own dictionary (`inspect_zft`, read from each model's virtual block) in a `.needs` sidecar beside each model: vise-vfs holds those while the model is loaded |
-| `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` (`full`: each tier's; else `_hi` and the low one) | left out (logged): a car copy adds none |
+| `raytracing` / `rtMode` | `core_bvh4.rpf` shapes cloned from `baseCar` as they are (`full`: each tier's; else `_hi` and the low one) | not cloned (logged): the stock car's tree as it is, which the game has no use for on another model, as an s21 car's donor copy ([above](#s21carloader-s21carjson)): the game builds a model's tree from the model when it has none |
 | `modelsPart`, `modelsDonor` | an `S21PSIN1` models list part, renamed | left out (logged): the copy's models list names its models |
 | `patches` | `.s21patch` files for the plugin | left out (logged) |
 | `enabled` | `false`: off | `false`: off |
@@ -892,8 +896,11 @@ Seen in the Mercedes A45 S (its page links Vehicle Forge) and the Ford Mustang G
 the catalogue's changes zlib-compressed in a form of its own (the Mustang's writes
 `mods/stream/lights_and_vehicleinfo.zmt`). That is all it does for the script: the Mustang V3's
 exports only `vise_plugin_init`, imports only file, path and hash calls (`KERNEL32`, `bcrypt`), and
-its texts are about the catalogue (strings read, not run). Autoport builds the car's rows itself
-(below), so the plugin is neither run nor shipped.
+its texts are about the catalogue (strings read, not run). The Mustang V2's holds those changes as
+two zlib streams (at file offsets `0x40c80` and `0x4d300`, 26,083,560 and 26,084,532 bytes inflated,
+the first naming `kiki_mustang`, the second `kiki_a45`; the game's catalogue is 26,083,328 bytes), in
+a layout not read yet. Autoport builds the car's rows itself (below), cloned from the donor's, so the
+plugin is neither run nor shipped.
 
 The pack's Luau script (`scripts/kiki_<car>.luau`) needs VISE alone. It finds the car by its model
 (`vise.mm3_64("kiki_<car>")`, the name of the copy below) and, with VISE's natives and `vise.*`:
