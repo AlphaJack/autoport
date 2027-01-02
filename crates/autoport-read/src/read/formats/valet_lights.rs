@@ -13,9 +13,10 @@
 
 use std::path::{Path, PathBuf};
 
-use super::valet::{Ini, Key, LIGHTS};
+use super::valet::{Ini, Key};
 use autoport_ir::files::Files;
 use autoport_ir::ir::lamps::{Lamp, Lamps, Size, Smoke};
+use autoport_ir::ir::valet::LIGHTS;
 use autoport_ir::text::{CHex, c_hex};
 
 /// Most groups and lamps Valet reads (features.c `F_GROUPS`, `F_LAMPS`), and the longest group

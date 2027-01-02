@@ -26,7 +26,7 @@ pub mod package;
 pub mod update;
 
 /// The file of an installed add-on.
-pub use autoport_ir::names::FORGE_MANIFEST as MANIFEST;
+use autoport_ir::names::FORGE_MANIFEST as MANIFEST;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

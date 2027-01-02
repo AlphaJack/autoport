@@ -28,6 +28,7 @@ use autoport_ir::ir::parts::SHARED;
 use autoport_ir::ir::shared::{Cached, Serve};
 use autoport_ir::ir::{Asset, Base, Car, Format, Named, RowSet, Rows};
 use autoport_ir::names;
+use autoport_ir::names::FORGE_MANIFEST;
 use autoport_ir::names::{BIKEPACK_MANIFEST, OASIS_RESOURCES};
 use autoport_ir::text;
 use autoport_ir::vise::{CATALOGUE as PACKAGE_CATALOGUE, Staged, changeset::CarFile};
@@ -295,7 +296,7 @@ pub fn built_car(fs: &dyn Files, c: &Component, built: &Path) -> R<Car> {
     }
     // read when scanned, which refuses a manifest whose values don't read
     // (`read_forge_installed`)
-    let manifest = c.path.join(crate::read::forge::MANIFEST);
+    let manifest = c.path.join(FORGE_MANIFEST);
     let sets = fs
         .read(&manifest)
         .ok()

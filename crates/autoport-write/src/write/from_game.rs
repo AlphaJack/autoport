@@ -18,7 +18,9 @@ use autoport_ir::ir::vrv1::{self, Block, Op as ChunkOp};
 use autoport_ir::names::PATCHES_TXT;
 use autoport_ir::text::last_part;
 
-pub use autoport_ir::cache::from_game::{LEFT_OUT, NAMES, STAMP};
+use autoport_ir::cache::from_game::LEFT_OUT;
+use autoport_ir::cache::from_game::NAMES;
+use autoport_ir::cache::from_game::STAMP;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

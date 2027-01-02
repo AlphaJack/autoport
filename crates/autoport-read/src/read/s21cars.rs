@@ -19,6 +19,7 @@ use autoport_ir::game;
 use autoport_ir::hash::{fnv, sha256};
 use autoport_ir::ir::lamps::FILE as PRESETS;
 use autoport_ir::ir::s21::{DIFF_MAGIC, Fragment};
+use autoport_ir::ir::s21car::Car as S21Car;
 use autoport_ir::ir::s21car::{GraftFile, Over, Whole};
 use autoport_ir::ir::valet::{Error as ValetError, Found};
 use autoport_ir::ir::{Car, DataRef, FileStock, Format, Range};
@@ -121,11 +122,11 @@ impl Source {
 /// # Errors
 /// Its `s21car.json` (or `shared.json`) does not read or is not one.
 #[doc(hidden)]
-pub fn car_of(fs: &dyn Files, c: &Component) -> R<(s21::Car, Source)> {
+pub fn car_of(fs: &dyn Files, c: &Component) -> R<(S21Car, Source)> {
     let src = Source::of(fs, c)?;
     let car = if c.format == Format::S21Grafts {
         let json = src.read(s21::SHARED_JSON)?;
-        s21::Car {
+        S21Car {
             name: String::new(),
             grafts: s21::read_grafts(&String::from_utf8_lossy(&json))?,
             parts: Vec::new(),
@@ -156,7 +157,7 @@ pub struct Folders<'a> {
 #[doc(hidden)]
 #[derive(Debug)]
 pub struct Inputs {
-    pub car: s21::Car,
+    pub car: S21Car,
     pub src: Source,
     pub lamps: Option<valet_lights::Found>,
     pub stamp: String,
@@ -189,7 +190,7 @@ pub fn stamp_of(fs: &dyn Files, dir: &Path) -> String {
 }
 
 /// The game files a car reads: the executable and every file its grafts name.
-fn game_paths(game_dir: &Path, car: &s21::Car) -> Vec<PathBuf> {
+fn game_paths(game_dir: &Path, car: &S21Car) -> Vec<PathBuf> {
     let mut files: Vec<&str> = car.grafts.iter().map(|g| g.file.as_str()).collect();
     files.sort_unstable();
     files.dedup();
@@ -254,7 +255,7 @@ fn numbers<T: TryFrom<u64>>(text: &str) -> R<Vec<T>> {
 /// # Errors
 /// A graft's file does not read or decode.
 #[doc(hidden)]
-pub fn graft_files(car: &s21::Car, src: &Source, over: Over) -> R<Vec<Option<GraftFile>>> {
+pub fn graft_files(car: &S21Car, src: &Source, over: Over) -> R<Vec<Option<GraftFile>>> {
     let mut out = Vec::new();
     for g in &car.grafts {
         if over.takes(g) {
@@ -281,7 +282,7 @@ fn graft_file(file: Vec<u8>) -> R<GraftFile> {
 /// # Errors
 /// The fragment does not read or decode.
 #[doc(hidden)]
-pub fn register(car: &s21::Car, src: &Source) -> R<Option<Fragment>> {
+pub fn register(car: &S21Car, src: &Source) -> R<Option<Fragment>> {
     let Some(r) = &car.register else {
         return Ok(None);
     };
@@ -405,7 +406,7 @@ pub fn stamps(fs: &dyn Files, kept: &[&Component]) -> String {
 #[derive(Debug)]
 pub struct Read {
     pub car: Car,
-    pub s21: s21::Car,
+    pub s21: S21Car,
     pub valet: Option<Result<Found, ValetError>>,
     pub wholes: Vec<Whole>,
     /// What of its rows is left out, for the log.

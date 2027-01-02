@@ -2,13 +2,17 @@
 
 use std::collections::BTreeSet;
 
-use super::words::{Pooled, put32, reference, u32_at, u64_at};
+use super::words::{Pooled, reference};
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, ARRAY_COUNT, ARRAY_REF, Array, DEPENDENCIES, Error, GROUP,
     GROUP_MODEL, KEY, MODEL, MODEL_NAME, POOL_HASHES, PRESET, PRESET_FAMILY, PRESET_MODEL, R, RGB,
-    Row, Rows, Set, Spec, T_COLOUR, T_ENUM, T_HASH, T_I32, Table, U32, U64, Value,
+    Row, Spec, T_COLOUR, T_ENUM, T_HASH, T_I32, Table, U32, U64,
 };
 use autoport_ir::hash::name_hash;
+use autoport_ir::ir::catalogue::Rows;
+use autoport_ir::ir::catalogue::Set;
+use autoport_ir::ir::catalogue::Value;
+use autoport_ir::le::{put32, u32_at, u64_at};
 
 /// A vehicle's rows as the table holds them.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -51,8 +51,8 @@ mod tests {
 
     use super::*;
     use autoport_ir::files::Memory;
+    use autoport_ir::ir::opensix::LIST;
     use autoport_read::model::Component;
-    use autoport_read::read::formats::opensix;
     use autoport_read::read::from_game::inputs;
 
     /// A list of one section, `one`, redirecting the record at `record_at` of archive `AB`.
@@ -77,14 +77,14 @@ mod tests {
     fn a_fix_is_paired_with_the_pack_it_fixes() {
         let host = Memory::new();
         let (base, fix) = (Path::new("base"), Path::new("fix"));
-        host.put(&base.join(opensix::LIST), list("10", 1));
+        host.put(&base.join(LIST), list("10", 1));
         let mut meta = vec![0u8; 0xA8];
         meta[..8].copy_from_slice(b"O6LITE1\0");
         meta[8..16].copy_from_slice(&0x5000u64.to_le_bytes());
         meta[0x18..0x20].copy_from_slice(&0x4000u64.to_le_bytes());
         host.put(&base.join("levels.o6meta"), meta);
         host.put(&base.join("levels.o6tail"), [0u8; 16]);
-        host.put(&fix.join(opensix::LIST), list("10", 2));
+        host.put(&fix.join(LIST), list("10", 2));
         host.put(&fix.join("edits-1.bin"), no_edits());
         let comp = |format, dir: &Path| {
             let mut c = Component::new(format, dir.to_path_buf(), "one");
@@ -121,7 +121,7 @@ mod tests {
             (edits[0].file.as_str(), edits[0].edits.blocks.is_empty()),
             ("levels.rpf", true)
         );
-        host.put(&fix.join(opensix::LIST), list("24", 2));
+        host.put(&fix.join(LIST), list("24", 2));
         let mut other = packs();
         let (bases, _) = pair(&host, &mut other);
         assert!(bases.is_empty());

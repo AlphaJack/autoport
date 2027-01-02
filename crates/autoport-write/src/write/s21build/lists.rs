@@ -19,10 +19,8 @@ use vicerpf_core::hash::joaat;
 
 use autoport_ir::ir::s21::{self, Append, Place};
 
-use super::bytes::{
-    ALIGN, Error, R, U32, U64, bytes_at, list_check, pad, put, rdn, span, u32_at, u32_of, u64_at,
-    us,
-};
+use super::bytes::{ALIGN, Error, R, U32, U64, list_check, pad, rdn, span, u32_of, us};
+use autoport_ir::le::{bytes_at, put, u32_at, u64_at};
 
 const MAGIC: &[u8] = b"PSIN";
 /// The file's length (`u32` BE) after the magic; the block rows from there.

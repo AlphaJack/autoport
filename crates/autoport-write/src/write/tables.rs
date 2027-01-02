@@ -18,7 +18,6 @@ use std::path::{Path, PathBuf};
 
 use vicerpf_core::rpf::Entry;
 
-use crate::write::apply::Serve;
 use crate::write::overlay::{Change, Owners, changed};
 use crate::write::rebuild::Rebuild as _;
 use crate::write::rebuild::RewriteError;
@@ -29,6 +28,7 @@ use autoport_ir::files::{Files, Host, Op};
 use autoport_ir::game;
 use autoport_ir::game::Error as GameError;
 use autoport_ir::game::{Archives, Hit, Patches, TABLE, loose};
+use autoport_ir::ir::shared::Serve;
 use autoport_ir::ir::{Car, Range};
 use autoport_ir::vise::Staged;
 

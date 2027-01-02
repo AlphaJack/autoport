@@ -4,13 +4,13 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::write::package::OVERRIDES;
 use autoport_ir::audio::{GAME_OBJECTS, ITEMS, LIST_HEAD, read};
 use autoport_ir::files::Memory;
 use autoport_ir::ir;
 use autoport_ir::ir::Format;
 use autoport_ir::ir::Kind;
 use autoport_ir::ir::{Asset, Car};
+use autoport_ir::vise::OVERRIDES;
 use autoport_read::model::Component;
 use autoport_read::read::audio::{Pair, Unread, diff, fill};
 use autoport_read::read::cars::OriginOf;

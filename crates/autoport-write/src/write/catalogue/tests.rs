@@ -1,11 +1,13 @@
 use autoport_testkit::catalogue::{CLASS_AT, COLOUR_AT, LAYOUT_AT, NAME_AT, YEAR_AT, synthetic};
 use vicerpf_core::hash::joaat;
 
-use super::words::{pointer, put32, put64, section};
+use super::words::{pointer, section};
 use super::*;
 use autoport_ir::files;
 use autoport_ir::game;
+use autoport_ir::ir::catalogue::Value;
 use autoport_ir::ir::s21::Place;
+use autoport_ir::le::{put32, put64};
 use autoport_testkit::fixture;
 
 impl Stock {

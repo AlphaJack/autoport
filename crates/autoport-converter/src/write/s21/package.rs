@@ -29,11 +29,11 @@ use super::car::{
     swapped,
 };
 use super::model::Model;
-use super::register::{HandlingRow, Identity, Reg};
 use super::sheet::Sheet;
 use super::words::h64;
 use super::{Refused, SUFFIXES};
 use autoport_ir::ir::Renaming;
+use autoport_write::write::register::{HandlingRow, Identity, Reg};
 
 /// The folder of the package's streamed files.
 const STREAM: &str = "stream";

@@ -17,13 +17,14 @@ use crate::write::bikepack::{patch_path, set_handling};
 use crate::write::carcopy::{self, Game, Keyed};
 use crate::write::s21build::psin_diff::{Against, psin_fragment};
 use crate::write::s21build::{self, register};
-use crate::write::shared::{PACKS, REGISTER, SHARED, SHEETS};
+use crate::write::shared::{PACKS, REGISTER, SHEETS};
 use crate::write::valet_lamps::{self, Presets, Request};
 use autoport_ir::error::HandlingError;
 use autoport_ir::files::Op;
 use autoport_ir::game;
 use autoport_ir::hash::name_hash;
 use autoport_ir::ir::Renaming;
+use autoport_ir::ir::parts::SHARED;
 use autoport_ir::ir::s21::{Diff, Fragment};
 use autoport_ir::ir::s21car::{self as s21, Graft, GraftFile, Over, Whole};
 use autoport_ir::ir::valet::LIGHTS;
@@ -63,7 +64,12 @@ pub enum Error {
 
 // What a build leaves in a car's folder: `Addons::requests` and its register records' names
 // with the stamp of its inputs.
-pub use autoport_ir::cache::s21::{RECORDS, REQUESTS, STAMP};
+use autoport_ir::cache::s21::RECORDS;
+use autoport_ir::cache::s21::REQUESTS;
+use autoport_ir::cache::s21::STAMP;
+use autoport_ir::ir::lamps::ARCHIVE;
+use autoport_ir::ir::lamps::ENTRY;
+use autoport_ir::ir::lamps::FILE;
 use autoport_ir::text;
 use autoport_ir::vise;
 /// Where built add-on files go in a car's folder (staged under the pack's `stream/` folder).
@@ -406,9 +412,9 @@ const SHEET_EXT: &str = "zmt";
 /// The game's light presets (`am_lights_proxy.ztyp`), checked.
 fn read_presets(game: &mut Game) -> R<Lamped> {
     let at = Keyed {
-        file: valet_lamps::FILE,
-        archive: valet_lamps::ARCHIVE,
-        key: valet_lamps::ENTRY,
+        file: FILE,
+        archive: ARCHIVE,
+        key: ENTRY,
     };
     let (a, entry) = game.keyed(at, None)?;
     let bytes = game.archives().read_entry(a, &entry)?;
@@ -428,7 +434,7 @@ pub fn own_lamps(
         Ok(lamped) => lamp_files(lamped, want, &mut made.files),
         Err(e) => vec![format!(
             "left out; the game's light presets ({}): {e}",
-            valet_lamps::FILE
+            FILE
         )],
     };
     made.notes

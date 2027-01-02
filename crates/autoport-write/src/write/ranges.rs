@@ -12,15 +12,17 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::write::apply::Serve;
 use autoport_ir::error;
 use autoport_ir::error::FileError;
 use autoport_ir::files::Files;
 use autoport_ir::game;
+use autoport_ir::ir::shared::Serve;
 use autoport_ir::text::SHA_LEN;
 use autoport_ir::text::hex_text;
+use autoport_ir::vise::ranges::MAX_DATA;
+use autoport_ir::vise::ranges::SCHEMA;
 use autoport_ir::vise::ranges::{self as vfs, Refused};
-pub use autoport_ir::vise::ranges::{BUDGET, DIR, MANIFEST, MAX_DATA, MAX_PATH, SCHEMA};
+use autoport_ir::vise::ranges::{DIR, MANIFEST};
 
 /// Hex digits of a data file's SHA-256 in its name.
 const NAME_HEX: usize = 16;
@@ -135,6 +137,7 @@ pub fn files(entries: &[Entry]) -> BTreeMap<String, Vec<u8>> {
 mod tests {
     use super::*;
     use autoport_ir::files::Memory;
+    use autoport_ir::vise::ranges::MAX_PATH;
 
     #[test]
     fn takes_game_paths_but_pools() {

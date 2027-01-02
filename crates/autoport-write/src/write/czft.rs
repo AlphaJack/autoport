@@ -24,7 +24,6 @@ use crate::write::table_diff::{self, Change, List, Step, Versions};
 use autoport_ir::ir::Renaming;
 use autoport_ir::ir::s21::Fragment;
 use autoport_ir::ir::{RowSet, TableId, TableRows};
-pub use autoport_ir::names::CZFT_CATALOGUE as CATALOGUE;
 use autoport_ir::names::{CZFT_HANDLING as HANDLING, MetaTag, PatchKey};
 use autoport_ir::text;
 
@@ -409,6 +408,7 @@ fn own_values(row: Versions<'_>) -> Result<Own, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use autoport_ir::names::CZFT_CATALOGUE as CATALOGUE;
 
     /// The car of the class tests and its donor.
     const CZCAR: Renaming<'static> = Renaming {

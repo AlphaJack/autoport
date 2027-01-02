@@ -8,17 +8,19 @@ use vicerpf_core::hash::joaat;
 use super::added::{Additions, Room, new_keys, present};
 use super::body;
 use super::vehicles::{Vehicle, apply, dependency_arrays, find_vehicle};
-use super::words::{Pooled, align16, pointer, put32, put64, reference, u32_at, u64_at, usize_of};
+use super::words::{Pooled, align16, pointer, reference, usize_of};
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, ARRAY_COUNT, ARRAY_REF, ARRAY_WORDS, AddOn,
     DIR_ENTRY, DIR_POINTER, DIR_SIZE, Error, GROUP, GROUP_MODEL, KEY, MODEL, MODEL_HANDLING,
     MODEL_NAME, POOL_HASHES, POOL_STRINGS, PRESET, PRESET_FAMILY, PRESET_HANDLING, PRESET_MODEL,
-    PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR, Readback, Rows, Table, U32, U64,
-    Value,
+    PRESET_PARENT, R, REF_OFFSET_SHIFT, REF_POOL, ROOT_VECTOR, Readback, Table, U32, U64,
 };
 use autoport_ir::hash::name_hash;
 use autoport_ir::ir::catalogue::Body;
+use autoport_ir::ir::catalogue::Rows;
+use autoport_ir::ir::catalogue::Value;
 use autoport_ir::ir::s21::{Block, Fragment, Place};
+use autoport_ir::le::{put32, put64, u32_at, u64_at};
 use autoport_ir::vise;
 
 /// The pools the writer appends to; those of an own body only when an add-on has one.

@@ -18,7 +18,6 @@ use std::path::Path;
 use vicerpf_cars::newcar;
 use vicerpf_core::rpf::Entry;
 
-use crate::write::apply::Serve;
 use crate::write::carcopy::{self, Apply, Edit, Game, Merged, Target, Virt};
 use crate::write::czft;
 use crate::write::gameconfig;
@@ -32,6 +31,7 @@ use autoport_ir::hash::name_hash;
 use autoport_ir::ir::glow::Glow;
 use autoport_ir::ir::parts::Merge;
 use autoport_ir::ir::s21::{Append, Fragment};
+use autoport_ir::ir::shared::Serve;
 use autoport_ir::ir::vise::{self, Located};
 use autoport_ir::ir::vise_package::{self, StockEntry};
 use autoport_ir::ir::{Car, RowSet, TableId, TableRows};
@@ -49,8 +49,8 @@ pub(crate) const REGISTER: u64 = 0x6c51_5f36_5f7b_df08;
 const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
 const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
 
+use autoport_ir::ir::parts::SHARED;
 use autoport_ir::ir::parts::TINTS;
-pub use autoport_ir::ir::parts::{SHARED, SharedList};
 
 /// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
 /// the stock one), the car.
@@ -400,9 +400,13 @@ pub type Files = BTreeMap<String, Vec<u8>>;
 const FOLDER: &str = "_shared";
 // What the shared tables' cache keeps: the stamp of their inputs, the byte ranges, the log
 // lines and `Shared::catalogue`.
-pub use autoport_ir::cache::shared::{CATALOGUE, LOG, SERVE, STAMP};
+use autoport_ir::cache::shared::CATALOGUE;
+use autoport_ir::cache::shared::LOG;
+use autoport_ir::cache::shared::SERVE;
+use autoport_ir::cache::shared::STAMP;
 use autoport_ir::ir;
 use autoport_ir::text;
+use autoport_ir::vise::OVERRIDES;
 
 /// What Autoport's `entries/entries.json` says of itself.
 const PACKS_ENTRIES: &str =
@@ -509,10 +513,7 @@ pub fn tables(
         let loose = game::loose(&e, &raised)?;
         let name = path.rsplit('/').next().unwrap_or(&path);
         files.insert(staged_path(name), loose.clone());
-        files.insert(
-            format!("{}/platform/{path}", crate::write::package::OVERRIDES),
-            loose,
-        );
+        files.insert(format!("{OVERRIDES}/platform/{path}"), loose);
         changed.push((a, e, raised));
     }
     Ok((
@@ -629,7 +630,7 @@ pub fn by_path(handed: &vise::Tables, overrides: Files, log: &mut Vec<String>) -
                 "{rel}: not staged whole by its path; vise-vfs serves its merge there"
             ));
         } else {
-            out.insert(format!("{}/{rel}", crate::write::package::OVERRIDES), b);
+            out.insert(format!("{OVERRIDES}/{rel}"), b);
         }
     }
     if languages > 0 {

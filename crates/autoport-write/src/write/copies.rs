@@ -27,8 +27,13 @@ use autoport_ir::ir::class_shape::ClassShape;
 use autoport_ir::ir::installer::{Installer, Make, Patch, Piece};
 use autoport_ir::ir::recipe::Build;
 
-pub use autoport_ir::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
-pub use autoport_ir::ir::copy::{Files, Records, own_at, own_model, own_record};
+use autoport_ir::cache::copy::ADDON;
+use autoport_ir::cache::copy::MOD;
+use autoport_ir::cache::copy::PIECE;
+use autoport_ir::cache::copy::RECORDS;
+use autoport_ir::cache::copy::STAMP;
+use autoport_ir::ir::copy::Files;
+use autoport_ir::names::CZFT_CATALOGUE;
 
 pub type R<T> = Result<T, Error>;
 
@@ -127,7 +132,7 @@ pub fn czft_records(game: &mut Game, files: &mut Files, pack: &[u8]) -> R<Vec<St
         stock: &stock,
         pack,
     };
-    let own = czft::catalogue(catalogues, czft::CATALOGUE).map_err(Error::Czft)?;
+    let own = czft::catalogue(catalogues, CZFT_CATALOGUE).map_err(Error::Czft)?;
     if let Some(p) = own.piece {
         files.insert(PIECE.to_owned(), p.encode());
         let names: Vec<String> = own.names.iter().map(u32::to_string).collect();

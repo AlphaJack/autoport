@@ -19,9 +19,10 @@
 //! fragment is checked to give the pack's table back over the game's, laid out that way, with
 //! each reference into the added bytes moved with them; any other change is refused.
 
-use super::bytes::{Error, R, U32, U64, list_check, rdn, span, u16_at, u32_of, u64_at, us};
+use super::bytes::{Error, R, U32, U64, list_check, rdn, span, u32_of, us};
 use super::lists::{self, LIST_REF, MOVED, Psin, REF_BLOCK, REF_SHIFT};
 use autoport_ir::ir::s21::{self, Append};
+use autoport_ir::le::{u16_at, u64_at};
 
 /// The alignments a moved array's new place is given, largest first; and the item sizes tried.
 const ALIGNS: [usize; 5] = [16, 8, 4, 2, 1];

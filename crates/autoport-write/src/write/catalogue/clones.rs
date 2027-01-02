@@ -10,15 +10,18 @@
 //! ([`Cloned::kept`], with why).
 
 use super::vehicles::model_row;
-use super::words::u32_at;
 use super::{
     APPEARANCE, APPEARANCE_FAMILY, APPEARANCE_HANDLING, AddOn, EnumValue, KEY, MODEL,
-    MODEL_HANDLING, MODEL_NAME, Rows, Set, Spec, Stock, T_ENUM, T_HASH, T_I32, Table, Value,
+    MODEL_HANDLING, MODEL_NAME, Spec, Stock, T_ENUM, T_HASH, T_I32, Table,
 };
 use autoport_ir::hash::joaat_exact;
+use autoport_ir::ir::catalogue::Rows;
+use autoport_ir::ir::catalogue::Set;
+use autoport_ir::ir::catalogue::Value;
 use autoport_ir::ir::vise::{
     CLONE_SET_NAME, CLONE_SETS, CloneRow, CloneValue, MAX_CLONES, clone_name,
 };
+use autoport_ir::le::u32_at;
 
 /// The sheets a clone names as the add-on's own: its `vehicleinfostr` always, its `handlinginfo`
 /// with a handling row of its own ([`AddOn::handling`]), as [`super::fragment`] links them.

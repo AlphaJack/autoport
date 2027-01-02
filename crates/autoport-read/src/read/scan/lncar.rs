@@ -15,7 +15,6 @@ use autoport_ir::ir::lncar::Lncar;
 
 use autoport_ir::files;
 use autoport_ir::le;
-pub(super) use lncar::FILE;
 
 /// The pack's `LNcarLoader/cars.json`, when it ships one that reads.
 pub(super) fn switches(fs: &dyn Files, files: &[PathBuf]) -> Option<Switches> {

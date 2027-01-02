@@ -5,7 +5,6 @@ pub mod car;
 pub mod donors;
 pub mod model;
 pub mod package;
-pub use autoport_write::write::register;
 pub mod sheet;
 mod words;
 
@@ -14,7 +13,5 @@ pub const SUFFIXES: [&str; 3] = ["_hi", "_mid", ""];
 
 mod refused;
 
-use autoport_ir::le::{put32, put64, u16_at, u32_at, u64_at};
-/// Why a car can't be made, and the readers of the game's little-endian words.
+/// Why a car can't be made.
 pub use refused::{Name, Refused};
-use register::cut;

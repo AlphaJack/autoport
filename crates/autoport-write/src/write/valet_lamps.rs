@@ -3,7 +3,8 @@
 //!
 //! A lamp row of a car's `lights.zmt` (type `ba860a07`) names, by its 64-bit key and a group, the
 //! light preset the game makes the lamp's lights from: an archetype of the game's
-//! `am_lights_proxy.ztyp` (`levels.rpf`, nested archive [`ARCHIVE`], entry [`ENTRY`]), whose light
+//! `am_lights_proxy.ztyp` (`levels.rpf`, nested archive [`ARCHIVE`](autoport_ir::ir::lamps::ARCHIVE), entry
+//! [`ENTRY`](autoport_ir::ir::lamps::ENTRY)), whose light
 //! extension (`7af058f7`) holds the groups, each with its light rows (`f54b227b`). Many cars share
 //! a preset, so Valet sets each light as the game makes it (`f_made`). Here, for a car with lamps
 //! ([`Lamps`]), [`apply`] copies the archetype its lamp rows name under a name of the car's own
@@ -34,7 +35,6 @@ use pso::{Pso, Spec, T_HASH, T_HASH64, T_VEC3, Want, Words};
 
 type R<T> = Result<T, Error>;
 
-pub use autoport_ir::ir::lamps::{ARCHIVE, ENTRY, FILE};
 /// The extension of a car's preset file.
 pub const EXT: &str = "ztyp";
 /// What ends the name of a car's preset, `<car>_valet_lamps`, and of its groups,

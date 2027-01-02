@@ -12,13 +12,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::added::{Additions, counts, new_keys};
 use super::vehicles::Vehicle;
-use super::words::{Pooled, put32, put64, reference, u32_at, u64_at, usize_at};
+use super::words::{Pooled, reference, usize_at};
 use super::{
     APPEARANCE, ARRAY_COUNT, ARRAY_REF, AddOn, Error, GROUP, KEY, Kind, POOL_HASHES, PRESET,
     PRESET_PARENT, R, Row, Spec, Table, U32,
 };
 use autoport_ir::hash::{joaat_exact, name_hash};
 use autoport_ir::ir::catalogue::{Body, Induction};
+use autoport_ir::le::{put32, put64, u32_at, u64_at};
 
 /// A body visual: its key, and the model it draws (64-bit name hash).
 pub(super) const VISUAL: Spec = Spec {

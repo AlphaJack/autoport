@@ -12,7 +12,9 @@ use autoport_ir::ir::s21::{
     FRAGMENT_RECORDS, FRAGMENT_TYPES, Fragment, Item, Items, Moved, Place, Reference, WALK_ENTRY,
     WalkEntry,
 };
-pub use autoport_ir::ir::s21car::{Car, Graft, MODEL_TYPE, Part};
+use autoport_ir::ir::s21car::Car;
+use autoport_ir::ir::s21car::Graft;
+use autoport_ir::ir::s21car::Part;
 use autoport_ir::le;
 use autoport_ir::names::{Name as _, PartKind, S21File, S21Key};
 
@@ -82,7 +84,7 @@ pub struct Patch {
 
 pub const PATCH_MAGIC: &[u8] = b"S21PTCH1";
 use autoport_ir::ir;
-pub use autoport_ir::ir::s21::DIFF_MAGIC;
+use autoport_ir::ir::s21::DIFF_MAGIC;
 const U32: usize = size_of::<u32>();
 /// `S21PTCH1` header fields (layout: `FORMATS.md`).
 const PATCH_PARTS: usize = 12;

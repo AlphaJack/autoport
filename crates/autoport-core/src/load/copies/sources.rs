@@ -7,12 +7,14 @@ use std::path::Path;
 use super::{Error, R};
 use autoport_ir::ir::Format;
 use autoport_ir::ir::Renaming;
+use autoport_ir::ir::copy::Files;
+use autoport_ir::ir::copy::Records;
 use autoport_read::model::{CarCopy, Component, CopySource};
 use autoport_read::read::copies as read;
 use autoport_read::read::czft;
 use autoport_read::read::formats::opensix_pack::Place;
 use autoport_write::write::carcopy::Game;
-use autoport_write::write::copies::{self as write, Files, NewCar, Records};
+use autoport_write::write::copies::{self as write, NewCar};
 use autoport_write::write::forge;
 use autoport_write::write::{lncar, oasis};
 
@@ -41,7 +43,7 @@ pub(super) fn mod_files(
         CopySource::ModFolder => Ok(read::folder_files(game.files(), &c.path)?),
         CopySource::Models => {
             let mut files = made(game)?;
-            let resources = c.path.join(oasis::RESOURCES);
+            let resources = oasis::resources(&c.path);
             // OASIS's data files are its donor's with a link cleared: the copy's are used
             let (dir, records) = if c.format == Format::OasisAddon {
                 (&resources, Records::Copy)

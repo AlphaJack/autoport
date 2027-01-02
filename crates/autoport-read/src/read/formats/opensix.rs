@@ -5,7 +5,13 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub use autoport_ir::ir::opensix::{Add, Appended, HEADER_LEN, LIST, Lite, Redirect, Section};
+use autoport_ir::ir::opensix::Add;
+use autoport_ir::ir::opensix::Appended;
+use autoport_ir::ir::opensix::HEADER_LEN;
+use autoport_ir::ir::opensix::LIST;
+use autoport_ir::ir::opensix::Lite;
+use autoport_ir::ir::opensix::Redirect;
+use autoport_ir::ir::opensix::Section;
 
 use autoport_ir::files::Files;
 use autoport_ir::le;

@@ -83,7 +83,7 @@ pub const ASSET_DIRS: [&str; 7] = [
     "overrides",
     "tables",
     ir::vise_package::ENTRIES_DIR,
-    crate::write::ranges::DIR,
+    DIR,
 ];
 
 /// A GiB, as a shift.
@@ -141,7 +141,7 @@ fn unit(rel: &str) -> &str {
     let Some((top, rest)) = rel.split_once('/') else {
         return rel;
     };
-    if top == crate::write::ranges::DIR || top == vise::DIR {
+    if top == DIR || top == vise::DIR {
         return top;
     }
     if top.eq_ignore_ascii_case("stream")
@@ -290,6 +290,7 @@ use autoport_ir::text;
 use autoport_ir::vise::PATCHES;
 use autoport_ir::vise::SIDECAR_MODELS;
 use autoport_ir::vise::changeset;
+use autoport_ir::vise::ranges::DIR;
 pub use autoport_ir::vise::{LIKE, NEEDS};
 /// vise-vfs's most texture keys in one `.needs` sidecar.
 pub const MAX_NEEDS: usize = 4096;

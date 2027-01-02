@@ -7,7 +7,7 @@ use autoport_ir::le;
 use autoport_read::model::Failure;
 
 use super::car::LONGEST;
-use super::register;
+use autoport_write::write::register;
 
 /// Why an s21 car can't be made over the donor.
 #[derive(Debug, Clone, PartialEq, Eq)]

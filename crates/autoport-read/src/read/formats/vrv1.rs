@@ -12,7 +12,9 @@ use flate2::read::DeflateDecoder;
 use sha2::{Digest, Sha256};
 
 use autoport_ir::files::{Files, ReadSeek};
-pub use autoport_ir::ir::vrv1::{Block, Op, Recipe};
+use autoport_ir::ir::vrv1::Block;
+use autoport_ir::ir::vrv1::Op;
+use autoport_ir::ir::vrv1::Recipe;
 
 /// The list of the built blocks, in the output.
 pub const LIST: &str = super::patches_txt::LIST;

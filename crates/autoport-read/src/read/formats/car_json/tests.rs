@@ -4,6 +4,7 @@ use std::io::Write as _;
 use base64::engine::general_purpose::STANDARD_NO_PAD;
 
 use super::*;
+use autoport_ir::ir::car_recipe::Pair;
 use autoport_write::write::from_game::{RecipeError, build_part, build_table};
 
 fn sha_hex(b: &[u8]) -> String {
