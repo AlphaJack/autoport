@@ -4,13 +4,19 @@
 //! A diff is checked as vise-vfs checks it: the game has its entry, of the type its `ext` names,
 //! and the entry is the one the diff was made for (its size and FNV-1a). One that fails is left
 //! out alone, with a line. What two packages give for one place is then settled
-//! ([`vise_package::settle`]).
+//! ([`vise_package::settle`]). The models they add are counted for the vehicle model pool
+//! ([`Nested::added_past`]).
 
-use crate::ir::Car;
+use std::collections::BTreeSet;
+
+use vicerpf_core::hash::joaat;
+
+use crate::ir::s21::Fragment;
 use crate::ir::vise::PackageClone;
 use crate::ir::vise_package::{self, Package, Settled, StockDiff, StockEntry};
+use crate::ir::{Base, Car, RowSet, TableId};
 use crate::write::carcopy::{Game, Keyed};
-use crate::write::s21build;
+use crate::write::s21build::{self, register};
 
 /// What of the VISE packages goes to vise-vfs as Autoport's package's rows, past the cars.
 #[derive(Debug, Default)]
@@ -29,6 +35,28 @@ pub struct Nested {
     pub carried: Carried,
     /// What was left out or joined, for the log.
     pub notes: Vec<String>,
+    /// The models they add ([`Models`]).
+    pub models: Models,
+}
+
+/// The models the VISE packages add.
+#[derive(Debug, Default)]
+pub struct Models {
+    /// The names (joaat) of their content list's cars, register clones and register fragments'
+    /// records.
+    pub names: BTreeSet<u32>,
+    /// The records of fragments whose names do not read (the game's register does not).
+    pub unnamed: usize,
+}
+
+impl Nested {
+    /// How many models the VISE packages add past `added` (the other add-ons' names), for the
+    /// vehicle model pool: each of [`Models`] once.
+    #[must_use]
+    pub fn added_past(&self, added: &[&str]) -> usize {
+        let others: BTreeSet<u32> = added.iter().map(|name| joaat(name)).collect();
+        self.models.names.difference(&others).count() + self.models.unnamed
+    }
 }
 
 /// `packages`, their diffs checked against `game`, settled.
@@ -57,11 +85,52 @@ pub fn nested(game: &mut Game, packages: Vec<Package>) -> Nested {
         notes: settled,
     } = vise_package::settle(checked);
     notes.extend(settled);
+    let models = models(game, &cars, &clones);
     Nested {
         cars,
         carried: Carried { clones, entries },
         notes,
+        models,
     }
+}
+
+/// The models the VISE packages' `cars` and `clones` add ([`Models`]).
+fn models(game: &mut Game, cars: &[Car], clones: &[(String, PackageClone)]) -> Models {
+    let mut out = Models::default();
+    for car in cars {
+        for t in &car.shared {
+            if let (TableId::Content, RowSet::Names(names)) = (&t.table, &t.rows) {
+                out.names.extend(names.iter().map(|name| joaat(name)));
+            }
+        }
+        let Base::Given(RowSet::Register(fragment)) = &car.catalogue.base else {
+            continue;
+        };
+        match record_names(game, fragment) {
+            Some(names) => out.names.extend(names),
+            None => out.unnamed += fragment.records.len(),
+        }
+    }
+    for (_, c) in clones {
+        if let PackageClone::Register(row) = c {
+            out.names.insert(joaat(&row.to));
+        }
+    }
+    out
+}
+
+/// The names of the records `fragment` adds, by the schemas of the game's register; `None` when
+/// the register or the fragment does not read.
+fn record_names(game: &mut Game, fragment: &Fragment) -> Option<Vec<u32>> {
+    let at = Keyed {
+        file: super::PACKS,
+        archive: super::SHEETS,
+        key: super::REGISTER,
+    };
+    let (archive, entry) = game.keyed(at, None).ok()?;
+    let stock = game.archives().read_entry(archive, &entry).ok()?;
+    let schemas = register::schemas(&stock).ok()?;
+    register::record_names(&schemas, fragment).ok()
 }
 
 /// Why vise-vfs skips diff `d`, when it does: the game has no such entry, it is of another type
@@ -94,4 +163,23 @@ enum Skip {
     Type(String),
     #[error("not the expected game entry (other game version?)")]
     Stock,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_packages_models_count_once_past_the_other_add_ons() {
+        let nested = Nested {
+            models: Models {
+                names: [joaat("vpa"), joaat("vpb")].into(),
+                unnamed: 1,
+            },
+            ..Nested::default()
+        };
+        // joaat takes no case: VPA is vpa
+        assert_eq!(nested.added_past(&["VPA", "other"]), 2);
+        assert_eq!(nested.added_past(&[]), 3);
+    }
 }

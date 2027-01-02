@@ -919,6 +919,11 @@ it is. Its folders:
     1.3.0; the name's hash counts as its key), with its `diff` (an `S21DIFF1` below `entries/`,
     staged in `entries/diffs/`; one missing or that does not decode leaves its entry out); of one
     key the earlier package's is kept, and those past 256 are left out.
+  - the models they add (the `vehicles` names, the names of the `register` fragment's records, the
+    `as` of `register` clones) count for the vehicle model pool of `gameconfig`, each once with the
+    packs' own add-ons.
+
+  With no game folder, all of this is left out, with one row per package (`reason`: no game folder).
 
 ### Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)
 
@@ -1743,13 +1748,17 @@ language, and `global` has the same name in each language archive, so a stream r
 could hit all of them.
 
 `gameconfig`: when kept components add models, the `CVehicleModelInfo` pool is raised to the stock
-size plus their number (never lowered; `gameconfig.rs`).
+size plus their number (never lowered; `gameconfig.rs`), the models the
+[VISE packages in the packs](#vise-packages-in-a-pack-packagesid) add counted with them, once each.
 
 ### Whole tables as byte ranges
 
 For the changed tables, written to `ranges/ranges.json` (no game file is staged whole with them: an
 entry that does not fit its room is left out, with one line per game file; the tints go to vise-vfs,
-above). An entry's chunks keep
+above). An entry vise-vfs merges from `tables/tables.json` (a table handed to it, an entry of its
+`diffs`) is not served as byte ranges too: vise-vfs serves its merge in place of the stock entry, so
+each change reaches the game once (one log line names them). Ranges stay for the entries vise-vfs
+does not merge: a table Autoport stages whole, `gameconfig`. An entry's chunks keep
 their stock stored + pad bytes: each changed chunk is recompressed (zlib best, else zopfli 15
 passes), padded to exactly its stored size, else to stored + pad, with empty non-final deflate
 blocks after the zlib header (5 bytes stored, 6 bytes fixed + stored; Vehicle Forge

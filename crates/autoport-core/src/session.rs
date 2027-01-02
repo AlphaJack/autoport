@@ -125,6 +125,27 @@ fn kept_in_packs<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<(&'p str, &'p Compon
         .collect()
 }
 
+/// Why the rows of the VISE packages in the packs are left out with no game folder.
+const NO_GAME_ROWS: &str = "no game folder: Autoport checks their diffs against the game's entries and merges their rows and stock entries into Autoport's package with the game's tables it reads there";
+
+/// A row for each of the `kept` components (with their pack's name) that is a VISE package in a
+/// pack with rows of the shared tables or stock entries: with no game folder they are left out
+/// (the scan's note only says they are handed to VISE).
+fn nested_without_game(kept: &[(&str, &Component)]) {
+    for (pack, c) in kept {
+        if c.vise.is_none() {
+            continue;
+        }
+        let _pack = crate::log::pack(pack).entered();
+        let _car = crate::log::car(c.format, &c.label).entered();
+        tracing::warn!(
+            file = %c.path.display(),
+            reason = NO_GAME_ROWS,
+            "its VISE package's rows of the shared tables and stock entries left out"
+        );
+    }
+}
+
 /// The kept components of `plan`, in load order.
 #[must_use]
 pub fn kept<'p>(packs: &'p [Pack], plan: &Plan) -> Vec<&'p Component> {
@@ -157,6 +178,9 @@ pub fn open(host: &dyn Host, cars: &Path, cache: Cache<'_>, game: Option<&Path>)
     let mut shared = game.map_or_else(crate::load::copies::Shared::default, |t| {
         crate::load::copies::shared(host, &kept(&packs, &plan), t, cache)
     });
+    if game.is_none() {
+        nested_without_game(&kept_in_packs(&packs, &plan));
+    }
     log.extend(shared.log.iter().cloned());
     log.extend(tables.log);
     shared.serve.extend(tables.serve);
@@ -690,5 +714,37 @@ impl Session {
         loaded.sort_by_key(|at| self.plan.kept.iter().position(|k| k == at));
         loaded.dedup();
         loaded
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::ir::vise_package::Package;
+    use crate::ir::{Format, Origin};
+
+    #[test]
+    fn a_vise_package_s_rows_with_no_game_are_left_out_with_a_row() {
+        let mut c = Component::new(Format::VisePackage, "cars/p/packages/aaa".into(), "aaa");
+        let plain = Component::new(Format::VisePackage, "cars/p/packages/bbb".into(), "bbb");
+        c.vise = Some(Arc::new(Package {
+            id: "aaa".into(),
+            load_order: 0,
+            car: Car::new("aaa", Kind::Unnamed, Origin::of(&c)),
+            diffs: Vec::new(),
+            clones: Vec::new(),
+            entries: Vec::new(),
+        }));
+        let rows = crate::log::capture(Arc::new(crate::log::Still));
+        nested_without_game(&[("p", &c), ("p", &plain)]);
+        let got: Vec<String> = rows.rows().iter().map(crate::log::Row::stamped).collect();
+        assert_eq!(
+            got,
+            [format!(
+                "[warn +0.00s] p [vise-vfs files] aaa: cars/p/packages/aaa: its VISE package's rows of the shared tables and stock entries left out; {NO_GAME_ROWS}"
+            )]
+        );
     }
 }
