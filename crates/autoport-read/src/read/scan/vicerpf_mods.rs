@@ -3,12 +3,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::names::{ext, folder_label, model_stem, stock_or_part};
 use super::walk::ancestor_named;
-use super::{COPY, ReadError, vice_city};
+use super::{COPY, ReadError};
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::{mvp1, vicerpf};
 use autoport_ir::files::{Files, Located as _, files_under};
@@ -136,7 +136,7 @@ pub(super) fn read_mod(fs: &dyn Files, dir: &Path, m: &vicerpf::Manifest) -> Com
         }
     }
     let label = vicerpf_label(m);
-    let addition = vice_city::addition(fs, dir, &files);
+    let addition = addition(fs, dir, &files);
     // only stock models by name: vise-vfs takes them as they are
     if let (Some(s), true, true, None) = (&stream, adds.is_empty(), entries.is_empty(), &addition) {
         let mut c = Component::new(Format::ViseStream, s.clone(), label);
@@ -173,6 +173,38 @@ pub(super) fn read_mod(fs: &dyn Files, dir: &Path, m: &vicerpf::Manifest) -> Com
         Support::Planned(GAME_ENTRIES)
     };
     c
+}
+
+/// The extension of the studio's changes of a game file.
+const ADDITION: &str = "vcsadd";
+/// The tags the studio's vicerpf reads at the end of a file, each 8 bytes and a u64.
+const TAGS: [&[u8]; 3] = [b"VCSVIRT\0", b"VCSLIKE\0", b"VCSDEP\0\0"];
+/// A tag's length with its u64.
+const TAG: usize = 16;
+
+/// The first of `files` of the mod folder `dir` made for Vice City Studio's own vicerpf ([`super::vice_city`]), as a path in
+/// the folder: a `.vcsadd`, or a file ending in one of its tags.
+pub(super) fn addition(fs: &dyn Files, dir: &Path, files: &[PathBuf]) -> Option<String> {
+    let tagged = |f: &Path| {
+        let len = fs.meta(f).map_or(0, |m| m.len);
+        let tag = u64::try_from(TAG).ok()?;
+        let at = len.checked_sub(tag)?;
+        let tail = fs.read_at(f, at, TAG).ok()?;
+        Some(TAGS.iter().any(|t| tail.starts_with(t)))
+    };
+    files
+        .iter()
+        .find(|f| {
+            f.extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case(ADDITION))
+                || tagged(f.as_path()) == Some(true)
+        })
+        .map(|f| {
+            f.strip_prefix(dir)
+                .unwrap_or(f)
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
 }
 
 /// `rel`, a path in a mod folder, as vicerpf names its files: `/` between its parts.

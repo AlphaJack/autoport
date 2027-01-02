@@ -5,7 +5,7 @@
 //! created, and the total size and entry count are bounded.
 
 use std::io::{self, Read, Write as _};
-use std::path::{Component as PathPart, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 /// Total bytes one archive may unpack to.
 pub const MAX_TOTAL: u64 = 16 << 30;
@@ -17,7 +17,10 @@ use autoport_ir::cache::Cache;
 use autoport_ir::error::FileError;
 use autoport_ir::files::{Changes, Files, Host, Op, ReadSeek, Sink};
 
+mod entry_name;
 mod one_file;
+
+use entry_name::{checked, safe_relative};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -193,11 +196,6 @@ pub fn entries(
     }
 }
 
-/// Only plain names: no root, no `..`, no drive.
-fn safe_relative(p: &Path) -> bool {
-    p.components().all(|c| matches!(c, PathPart::Normal(_))) && p.components().next().is_some()
-}
-
 /// Calls `f` with each entry of a zip: its path (unchecked), whether it is a folder, and a reader of
 /// its bytes that checks their CRC and size at the end. Links are left out. Stored and deflate only:
 /// what the packs use. `f` returns `false` to stop; its errors, and the zip's as [`Error`], are
@@ -256,14 +254,6 @@ pub(crate) fn zip_reader_entries<E: From<Error>>(
         }
     }
     Ok(())
-}
-
-/// A checked relative path of an entry named `name`.
-fn checked(name: &str, rel: PathBuf) -> Result<PathBuf, Error> {
-    if !safe_relative(&rel) || name.split(['/', '\\']).any(|p| p == "..") {
-        return Err(Error::UnsafeName(name.to_owned()));
-    }
-    Ok(rel)
 }
 
 /// Bytes unpacked so far, bounded by [`MAX_TOTAL`].

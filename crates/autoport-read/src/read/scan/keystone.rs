@@ -9,8 +9,7 @@ use std::path::{Path, PathBuf};
 
 use super::generators::json_of;
 use super::names::{ext, lower_name};
-use super::skip;
-use crate::model::{Component, Pack, PackError, Refusal, Skipped, Support};
+use crate::model::{Component, Pack, PackError, Refusal, Skipped, SkippedFile, Support};
 use crate::read::formats::vicerpf;
 use autoport_ir::files::Files;
 use autoport_ir::ir::Format;
@@ -73,7 +72,10 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             .push(PackError::unread(f, Error::NoPackage(entry.to_owned())));
     }
     match (zipped, turned_off(dir)) {
-        (true, false) => skip(pack, &at, Skipped::Wrapped),
+        (true, false) => pack.skipped.push(SkippedFile {
+            path: at,
+            why: Skipped::Wrapped,
+        }),
         (true, true) => {
             let id = text(doc.get(KeystoneKey::Id.as_str()))
                 .map_or_else(|| lower_name(dir), str::to_owned);

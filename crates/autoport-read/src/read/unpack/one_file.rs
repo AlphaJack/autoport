@@ -13,7 +13,8 @@
 use std::io::{self, BufReader, Read, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
 
-use super::{Error, MAX_ENTRIES, Total, checked};
+use super::entry_name::checked;
+use super::{Error, MAX_ENTRIES, Total};
 use autoport_ir::files::{Files, Sink};
 
 /// The trailer of a `.dll`: its mark, then five u64s.

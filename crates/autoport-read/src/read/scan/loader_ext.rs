@@ -10,10 +10,10 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::generators::json_of;
+use super::keystone;
 use super::names::{ext, lower_name};
 use super::vicehook::mounted_at;
-use super::{keystone, skip};
-use crate::model::{Component, LooseFile, Pack, Refusal, Skipped, Support};
+use crate::model::{Component, LooseFile, Pack, Refusal, Skipped, SkippedFile, Support};
 use autoport_ir::files::{Files, files_under};
 use autoport_ir::ir::Format;
 use autoport_ir::names::LoaderExtKey;
@@ -73,7 +73,10 @@ pub(super) fn read(fs: &dyn Files, pack: &mut Pack, roots: &BTreeSet<PathBuf>) {
                     let len = fs.meta(&path).map_or(0, |m| m.len);
                     loose.push(LooseFile { path, at, len });
                 }
-                None => skip(pack, &path, Skipped::MountedFile),
+                None => pack.skipped.push(SkippedFile {
+                    path,
+                    why: Skipped::MountedFile,
+                }),
             }
         }
         let mut c = Component::new(Format::LoaderExt, dir.clone(), label(fs, dir));

@@ -16,43 +16,12 @@ use crate::model::{Pack, Refusal, Support};
 use crate::read::formats::vicerpf::{self, Manifest, STUDIO_FOLDERS};
 use autoport_ir::files::{Files, files_under};
 
-/// The extension of the studio's changes of a game file.
-const ADDITION: &str = "vcsadd";
-/// The tags the studio's vicerpf reads at the end of a file, each 8 bytes and a u64.
-const TAGS: [&[u8]; 3] = [b"VCSVIRT\0", b"VCSLIKE\0", b"VCSDEP\0\0"];
-/// A tag's length with its u64.
-const TAG: usize = 16;
 /// The studio's own folder, which marks a mod's folder as `*.rpf` folders do.
 const STUDIO: &str = STUDIO_FOLDERS[0];
 /// The extension of a folder of the game's archives.
 const ARCHIVE: &str = "rpf";
 /// Files the system makes in any folder, which `mod init` leaves out.
 const SYSTEM_FILES: [&str; 3] = ["thumbs.db", "desktop.ini", ".ds_store"];
-
-/// The first of `files` of the mod folder `dir` made for the studio's own vicerpf, as a path in
-/// the folder: a `.vcsadd`, or a file ending in one of its tags.
-pub(super) fn addition(fs: &dyn Files, dir: &Path, files: &[PathBuf]) -> Option<String> {
-    let tagged = |f: &Path| {
-        let len = fs.meta(f).map_or(0, |m| m.len);
-        let tag = u64::try_from(TAG).ok()?;
-        let at = len.checked_sub(tag)?;
-        let tail = fs.read_at(f, at, TAG).ok()?;
-        Some(TAGS.iter().any(|t| tail.starts_with(t)))
-    };
-    files
-        .iter()
-        .find(|f| {
-            f.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case(ADDITION))
-                || tagged(f.as_path()) == Some(true)
-        })
-        .map(|f| {
-            f.strip_prefix(dir)
-                .unwrap_or(f)
-                .to_string_lossy()
-                .replace('\\', "/")
-        })
-}
 
 /// The folders below `root` of mods that have no `vicerpf-mod.json`, by the studio's rule: the
 /// folder above the first part of a file's path that is a `*.rpf` folder or `vcs`. Files in
