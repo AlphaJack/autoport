@@ -1,7 +1,7 @@
 name: Mutants
 
-# Lists the mutations of the core, the converter, the edge and the command line tool that no test catches. It runs
-# weekly, on Thursday at 01:00 UTC.
+# Lists the mutations of Autoport's crates that no test catches (which crates and tests: `.cargo/mutants.toml`). It
+# runs weekly, on Thursday at 01:00 UTC.
 on:
   schedule:
     - cron: "0 1 * * 4"
@@ -30,7 +30,7 @@ jobs:
     steps:
       - name: List the shards
         id: shards
-        run: echo "shards=$(jq -nc '[range(1; 11)]')" >> "$GITHUB_OUTPUT"
+        run: echo "shards=$(jq -nc '[range(1; 41)]')" >> "$GITHUB_OUTPUT"
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,9 +43,15 @@ jobs:
         uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
           # A cache whose key matches is never saved again: a new build command needs a new key.
-          shared-key: mutants
+          shared-key: mutants-nextest
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
+        with:
+          tool: cargo-nextest
+      # The packages and features of the baseline build of cargo-mutants (`test_package` and `all_features` in
+      # `.cargo/mutants.toml`): other packages or features build the dependencies again.
       - name: Build the tests
-        run: cargo test -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-converter -p autoport-io -p autoport-cli --locked --no-run
+        run: cargo nextest run -p autoport-ir -p autoport-runtime -p autoport-read -p autoport-write -p autoport-core -p autoport-converter -p autoport-io -p autoport-cli -p autoport-vise -p autoport-pengvin -p vise-plugin --all-features --locked --no-run
 
   mutants:
     name: mutants (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -54,6 +60,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      max-parallel: 20
       matrix:
         # Named from 1: cargo-mutants counts from 0.
         shard: ${{ fromJSON(needs.build.outputs.shards) }}
@@ -69,19 +76,19 @@ jobs:
       - name: Restore the dependencies built once
         uses: Swatinem/rust-cache@40880b8e0c0c94957362ab1608d2c2b424e2f026 # master
         with:
-          shared-key: mutants
+          shared-key: mutants-nextest
           save-if: false
-      - name: Install cargo-mutants
+      - name: Install cargo-nextest and cargo-mutants
         uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
-          tool: cargo-mutants
+          tool: cargo-nextest,cargo-mutants
       - name: Mutate
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
           # A mutant changes one function in place: the build reuses the rest of its crate.
           CARGO_INCREMENTAL: "1"
-        run: cargo mutants -p autoport-core -p autoport-ir -p autoport-read -p autoport-runtime -p autoport-write -p autoport-converter -p autoport-io -p autoport-cli -vV --in-place --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
+        run: cargo mutants --workspace -vV --in-place --test-tool nextest --shard "$((SHARD - 1))/$SHARDS" --no-shuffle
       - name: Upload what the tests missed
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
