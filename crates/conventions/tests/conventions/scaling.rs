@@ -40,8 +40,7 @@ fn input(ty: &syn::Type) -> bool {
 }
 
 /// The public free functions of one file of the core that take an input of a load, as
-/// `module::function`. One public only for the core's other crates (`#[doc(hidden)]`) is the core's own, as
-/// `pub(crate)` is.
+/// `module::function`.
 struct Readers<'a> {
     module: &'a str,
     found: Vec<String>,
@@ -60,11 +59,7 @@ impl<'ast> Visit<'ast> for Readers<'_> {
             .inputs
             .iter()
             .any(|a| matches!(a, syn::FnArg::Typed(t) if input(&t.ty)));
-        let hidden = f.attrs.iter().any(|a| {
-            a.path().is_ident("doc")
-                && matches!(&a.meta, syn::Meta::List(l) if l.tokens.to_string() == "hidden")
-        });
-        if matches!(f.vis, syn::Visibility::Public(_)) && reads && !hidden {
+        if matches!(f.vis, syn::Visibility::Public(_)) && reads {
             self.found.push(format!("{}::{}", self.module, f.sig.ident));
         }
         visit::visit_item_fn(self, f);
