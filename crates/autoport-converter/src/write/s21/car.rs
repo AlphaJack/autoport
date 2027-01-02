@@ -368,8 +368,8 @@ pub(super) fn swapped(d: &mut [u8], car: Renaming<'_>) -> usize {
 pub(super) fn shape(
     g: &mut dyn Game,
     donor: &str,
-    suffix: &str,
     virt: usize,
+    suffix: &str,
     shapes: u64,
 ) -> Result<Vec<u8>, Refused> {
     let was = format!("{donor}{suffix}");
@@ -530,7 +530,7 @@ pub fn make(
     }
     for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
         let was = format!("{donor}{s}");
-        let rt = shape(g, donor, s, virt, shapes)?;
+        let rt = shape(g, donor, virt, s, shapes)?;
         let own = h64(&format!("{name}{s}"));
         let path = format!("rt_{own:016x}.s21diff");
         files.insert(path.clone(), diff(Change { old: &rt, now: &rt })?);

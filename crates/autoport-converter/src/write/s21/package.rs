@@ -145,7 +145,7 @@ pub fn package(
     }
     let shapes = h64(&format!("{VEHICLES}{class}{SHAPE_FOLDER}"));
     for (s, virt) in SUFFIXES.iter().zip(SHAPE_VIRT) {
-        shape(g, donor, s, virt, shapes)?;
+        shape(g, donor, virt, s, shapes)?;
         entries.push(StockEntry {
             key: h64(&format!("{name}{s}")),
             name: None,
