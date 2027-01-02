@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use crate::model::{CarCopy, Component, CopySource};
 use crate::read::cars::CarOf;
 use crate::read::formats::opensix_pack::{self, Place};
-use crate::read::formats::{lncar, s21};
+use crate::read::formats::{lncar, s21, vicerpf};
 use crate::read::{rows, scan, unpack};
 use autoport_ir::cache::copy::{ADDON, MOD, PIECE, RECORDS, STAMP};
 use autoport_ir::cache::shared::{CATALOGUE, LOG, SERVE};
@@ -115,7 +115,8 @@ fn read_files(fs: &dyn Files, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     Ok(out)
 }
 
-/// A vicerpf mod folder's files; Autoport's own (`.autoport-unpacked`) are no part of the mod.
+/// A vicerpf mod folder's files; Autoport's own (`.autoport-unpacked`) and Vice City Studio's own
+/// folders ([`vicerpf::STUDIO_FOLDERS`]) are no part of the mod.
 ///
 /// # Errors
 /// A file does not read.
@@ -123,7 +124,7 @@ fn read_files(fs: &dyn Files, root: &Path) -> R<BTreeMap<String, Vec<u8>>> {
 pub fn folder_files(fs: &dyn Files, dir: &Path) -> R<BTreeMap<String, Vec<u8>>> {
     Ok(read_files(fs, dir)?
         .into_iter()
-        .filter(|(rel, _)| !rel.split('/').any(|p| p.starts_with('.')))
+        .filter(|(rel, _)| !rel.split('/').any(|p| p.starts_with('.')) && !vicerpf::studio_own(rel))
         .collect())
 }
 

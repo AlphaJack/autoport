@@ -324,6 +324,15 @@ fn skipped_lines(s: &mut String, p: &Pack) {
         )
         .ok();
     }
+    let wrapped = names(Skipped::Wrapped);
+    if !wrapped.is_empty() {
+        writeln!(
+            s,
+            "  mods in a file of their own, each read as a pack of its own: {}",
+            wrapped.join(", ")
+        )
+        .ok();
+    }
     let mounted = names(Skipped::MountedFile);
     if !mounted.is_empty() {
         writeln!(

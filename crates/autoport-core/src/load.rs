@@ -5,7 +5,7 @@ use autoport_ir::cache::{Cache, Kept};
 use autoport_ir::files;
 use autoport_ir::files::{Files, Host};
 use autoport_ir::ir::{Format, Range};
-use autoport_read::model::{Pack, PackError, Support};
+use autoport_read::model::{Pack, PackError, Skipped, Support};
 use autoport_read::read::formats::ctex::game_pools;
 use autoport_read::read::from_game::stock_models_in;
 use autoport_read::read::tables::Tables;
@@ -22,7 +22,8 @@ pub mod s21cars;
 /// Every pack in `dir`: folders as they are, archives unpacked into `cache` first.
 ///
 /// A folder or archive with no car files of its own but archives inside (a download folder, a zip
-/// in a zip) gives one pack per inner archive, one level deep.
+/// in a zip) gives one pack per inner archive, one level deep; one with car files gives one more
+/// pack per mod in a file of its own it holds ([`Skipped::Wrapped`]).
 #[must_use]
 pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
     let Ok(mut entries) = host.list(dir) else {
@@ -45,23 +46,23 @@ pub fn load_packs(host: &dyn Host, dir: &Path, cache: Cache<'_>) -> Vec<Pack> {
         for c in &mut pack.components {
             c.outer = vec![pack.root.clone(), dir.to_path_buf()];
         }
+        let root = pack.root.clone();
         let inner = if pack.components.is_empty() {
-            inner_archives(host, &pack.root)
+            inner_archives(host, &root)
         } else {
-            Vec::new()
+            wrapped(&pack)
         };
-        if inner.is_empty() {
+        if inner.is_empty() || !pack.components.is_empty() {
             packs.push(pack);
-            continue;
         }
         for a in inner {
-            let rel = a.strip_prefix(&pack.root).unwrap_or(&a);
+            let rel = a.strip_prefix(&root).unwrap_or(&a);
             let id = format!("{name}/{}", rel.to_string_lossy().replace('\\', "/"));
             let Some(mut inner) = open(host, &id, &a, cache, &mut memo) else {
                 continue;
             };
             for c in &mut inner.components {
-                c.outer = vec![inner.root.clone(), pack.root.clone(), dir.to_path_buf()];
+                c.outer = vec![inner.root.clone(), root.clone(), dir.to_path_buf()];
             }
             packs.push(inner);
         }
@@ -97,6 +98,15 @@ fn open(
 
 /// Archives an inner-archive note names at most.
 const MAX_INNER: usize = 16;
+
+/// The mods in a file of their own that `pack` holds beside its other files (at most [`MAX_INNER`]).
+fn wrapped(pack: &Pack) -> Vec<PathBuf> {
+    (pack.skipped.iter())
+        .filter(|s| s.why == Skipped::Wrapped)
+        .map(|s| s.path.clone())
+        .take(MAX_INNER)
+        .collect()
+}
 
 /// Archives inside a pack that has nothing else to load (at most [`MAX_INNER`]).
 fn inner_archives(fs: &dyn Files, root: &Path) -> Vec<PathBuf> {

@@ -27,8 +27,10 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | [Czft (`.zft`, `.ctex`)](#czft-zft-ctex) | Replacement | Declarative | [Dodge Charger 2018](https://gta6-mods.fr/en/dodge-charger-2018-replace/) | 🟢 |
 | [Czft (`car.txt`)](#czft-cartxt) | Add-on | Imperative | [Ford Fusion 2016](https://gta6-mods.fr/en/ford-fusion-2016/) | 🟢 |
 | [Kagasaki byte ranges (`.dat`)](#kagasaki-byte-ranges-dat) | Replacement | Imperative | [BMW M4 Competition](https://gta6-mods.fr/bmw-m4-competition-%e0%b9%81%e0%b8%97%e0%b8%99-cypher-v1-0/) | 🟢 |
+| [Keystone data mod (`mod.json`)](#keystone-data-mod-modjson) | Add-on | Declarative | none found yet | 🟢 |
 | [Loose add-on sets (`stream/addon/`, `_vehicleinfostr.zmt`)](#loose-add-on-sets-streamaddon-_vehicleinfostrzmt) | Add-on | Declarative | [Mercedes A45 S](https://gta6-mods.fr/en/mercedes-a45-s-en-4k/) | 🟢 |
 | [LNcarLoader (`lncar.json`)](#lncarloader-lncarjson) | Add-on | Declarative | none found yet | 🟢 |
+| [mod-loader-ext (`rpf/`, `files/`)](#mod-loader-ext-rpf-files) | Replacement | Declarative | none found yet | 🟡 [^loaderext] |
 | [Multivia recipe (`multivia.dat`)](#multivia-recipe-multiviadat) | Add-on | Imperative | [Principe Multivia 1200](https://gta6-mods.fr/en/principe-multivia-1200-add-on-based-on-ducati-multisr/) | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Replacement | Declarative | none found yet | 🟢 |
 | [OASIS (`.viCAR`)](#oasis-vicar) | Add-on | Declarative | none found yet | 🟢 |
@@ -49,10 +51,13 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 | [vicerpf (`vicerpf-mod.json`)](#vicerpf-vicerpf-modjson-listetxt) | Replacement | Imperative | none found yet | 🟢 |
 | [XOR delta (`.delta`, `.pmdelta`)](#xor-delta-delta-pmdelta) | Replacement | Imperative | [Saveiro](https://gta6-mods.fr/en/saveiro/) | 🟢 |
 | [AmericasM and vise-vfs new cars (`stream/`)](#americasm-resource-resourcetoml) | Add-on | Declarative | none found yet | 🔴 [^nodonor] |
+| [CarsVIMod showroom car (`index.json`, `.glb`)](#recognised-not-loaded) | Add-on | Imperative | [Datsun 240K GT 1972](https://github.com/Lqpv/CarsVIMod-Showroom) | 🔴 [^project] |
 | [OASIS project (`.oasis`)](#recognised-not-loaded) | Add-on | Imperative | none found yet | 🔴 [^project] |
 | [V resources (`.yft`, `.ytd`)](MODDING.md) | Replacement | Declarative | [Audi RS6 Avant GT](https://www.gta5-mods.com/vehicles/audi-rs6-avant-gt-2024) | 🔴 [^v] |
 | [Vehicle Forge project (`.vehicle`, `.vadd`)](#recognised-not-loaded) | Add-on | Imperative | none found yet | 🔴 [^project] |
 | [VI-VehicleMods car patch (`.vmpatch`)](#recognised-not-loaded) | Replacement | Imperative | none found yet | 🔴 [^ps5] |
+| [Vice City Studio mod (`vicerpf-mod.json`, `vcs/`)](#vice-city-studio-mod-vicerpf-modjson-vcs) | Add-on | Imperative | [Yamaha TMAX 560](https://vicecitymodz.com/assets/3) | 🔴 [^studio] |
+| [VICS one-file mod (`.dll`, `.so`)](#vics-one-file-mod-dll-so) | Add-on | Declarative | none found yet | 🔴 [^studio] |
 
 ## Notes
 
@@ -63,12 +68,18 @@ the mod's files just need a loader, "Imperative" when its own installer or tool 
 [^vicehook]: Loose files at the top of `data/` or under a folder vise-vfs keeps for itself
     (`textures/`, `.vise_cache/`, `patches`, `.disabled`) never load: vise-vfs serves no file there
     ([details](#vicehook-package-vicemodjson)).
+[^loaderext]: Files under a folder named `patches` or `.disabled` never load: vise-vfs serves no file
+    there ([details](#mod-loader-ext-rpf-files)).
 
 [^nodonor]: New cars with no stock car to build on (no catalogue, declaration or `vehicleinfostr` made
     from a stock car's): nothing gives them a place in the game's vehicle list.
 [^project]: A 3D project, not a finished mod: its own tool has to build it into a car first.
 [^v]: Cars made for V: convert them first ([MODDING.md](MODDING.md)).
 [^ps5]: Made for the PS5 version of the game, whose files differ from the PC's.
+[^studio]: Read as a vicerpf mod, and refused when it is made with Vice City Studio's additions to
+    vicerpf (`.vcsadd` changes, files ending in its `VCSVIRT`, `VCSLIKE` or `VCSDEP` tag), which only
+    the studio's own vicerpf applies. All 8 car mods of vicecitymodz.com checked (2027-01-02) have them;
+    a mod of vicerpf's own files loads ([details](#vice-city-studio-mod-vicerpf-modjson-vcs)).
 
 ## Pack formats
 
@@ -2100,6 +2111,97 @@ serving the same path, the first in priority order keeps it (`write/package.rs`,
 would refuse is an error for the pack. No car pack in this format was found on gta6-mods.fr or GitHub
 (code search for `vicemod.json`, 2026-12-31): the packages there are plugins.
 
+### VICS one-file mod (`.dll`, `.so`)
+
+VI Car Studio's export of a mod as one file (elmaleek03/VI-Car-Studio,
+`app/VICarStudio/Services/ModExport.cs`, `Pack`; read by its `pengvin/loader/src/carried.rs`): a `.dll`
+for the Windows launchers with a mods folder, a `.so` for PengVIn. The file is the loader's binary (on a
+`.dll`, then vicerpf's `vicerpf.exe`), then a gzip stream, then a trailer at its end:
+
+```
+VCSDLL01, u64 version, u64 builder place, u64 builder size, u64 data place, u64 data length   (.dll)
+VCSCAR01, u64 data place, u64 data length                                                      (.so)
+data (gzip): "vcs1", then per file { i32 name length, name, u64 time (ns), u64 size, bytes }, i32 0
+```
+
+The data ends where the trailer starts. Its files: `mod/vicerpf-mod.json` and each file it lists under
+`mod/`, the licences, and on a `.so` also `vicerpf-<version>` (vicerpf's Linux binary) and a `README.md`.
+
+Autoport tells one by its trailer and never loads it: it reads the trailer, unpacks
+the data (names of at most 4096 bytes, no `..`, no `\`, sizes within an archive's caps) and writes
+only the files below `mod/`, into its cache, where `mod/` is read as a
+[vicerpf mod](#vicerpf-vicerpf-modjson-listetxt). One inside a pack with other car files is read as a
+pack of its own. VI Car Studio shares Vice City Studio's code (its namespace `GTA6TechStudio`), so such
+a mod is refused as [one of Vice City Studio's](#vice-city-studio-mod-vicerpf-modjson-vcs) is when
+it holds the studio's additions. No exported mod was found (GitHub, 2027-01-02): the project's releases
+are the studio itself.
+
+### Keystone data mod (`mod.json`)
+
+Keystone's mods (dazacode/keystone, `docs/spec/mod-json.md`, draft 0.1): `mods/<id>/mod.json` with
+`"spec": 1`, and mods turned off in `mods/.disabled/<id>/`. A data mod for vicerpf,
+
+```json
+{ "spec": 1, "id": "me.car", "kind": "data", "framework": { "id": "vicerpf", "version": ">=0.8" },
+  "entry": "package" }
+```
+
+names its package as `entry`: a folder with `vicerpf-mod.json`, or a `.zip` with it at the top or in
+its one top folder (`tool/src/vicerpf.rs`, `package_name`), which Keystone's tool hands to
+`vicerpf mod install`. Autoport reads the folder as any [vicerpf mod](#vicerpf-vicerpf-modjson-listetxt)
+and the `.zip` as a pack of its own; an `entry` that leaves the mod's folder or is neither is an error
+for the pack, and a mod in `.disabled/` is refused. Scripts, plugins and frameworks (`kind` other
+than `data`) are the files of their own formats, set aside as any pack's. No car mod in this format
+was found (GitHub, 2027-01-02).
+
+### Vice City Studio mod (`vicerpf-mod.json`, `vcs/`)
+
+Vice City Studio's mods (DVS-code/Vice-City-Studio; Torqsmith's GTA VI part builds on it), shared
+on [vicecitymodz.com](https://vicecitymodz.com): a vicerpf mod folder made with the studio's own
+vicerpf (vicerpf 0.3.0 with its changes, `third_party/vicerpf/VCS-CHANGES.md`), plus folders of the
+studio's own (`ModActions.IsProjectDirectory`): `vcs/` (its mod loader's part: `cars.txt`, one line
+`<new car>\t<stock car it was made from>` per car, `actions.txt` buttons, `scripts/*.lua`), and the
+sources of its editors (`tuning/`, `liveries/`, `pictures/`, `vcs-sources/`, `skins/`,
+`animations/`). vicerpf installs none of them, and neither does Autoport: they are no entries of the
+mod.
+
+A download with no `vicerpf-mod.json` is found by the studio's own rule (`Library.cs`, `RootOf`):
+its folder is the one above the first `*.rpf` or `vcs` folder of a file's path, and its files are
+those `mod init` lists, every file in a folder of it but the system's (`Thumbs.db`, `desktop.ini`,
+`.DS_Store`). Such a folder inside or around another is refused, as is one of nothing but the
+studio's own folders.
+
+The studio's vicerpf reads more than vicerpf does: `<file>.vcsadd` JSON changes (`copies`, `lists`,
+`values`, `records`, `words`, `handling`, `root_files`, `models`, `lit`/`unlit`: new cars merged into
+the content list, the class files and the handling, sound words), and 16-byte tags at the end of a
+file (`VCSVIRT\0` and the size of its virtual block, `VCSLIKE\0` and the entry it is made like,
+`VCSDEP\0\0` and a texture it needs). Autoport reads neither, so a mod with any of them is refused,
+naming its first such file. All 8 car mods of vicecitymodz.com checked (2027-01-02: `DRAG GTR`,
+`tmax560`, `tmax560v1`, `tmax530`, `450 YZF no mark`, `lambo countach`, `m3-adro`,
+`Honda Fit Jazz 2003-2008`) have a manifest, a `.vcsadd` and tagged files.
+
+### mod-loader-ext (`rpf/`, `files/`)
+
+mod-loader-ext's data mods (mexht/mod-loader-ext, its README and `src/mod_loader_ext.cpp`): each mod
+a folder beside `mod_loader_ext.dll` in VIctory's or Darner's mods folder,
+
+```
+mods/mod_loader_ext.dll
+mods/<mod>/mod.json                     optional: name, version, requires, files
+mods/<mod>/rpf/<path>.rpf               a whole archive, served in place of the game's <path>.rpf
+mods/<mod>/files/<path>                 a loose file, served in place of the game's <path>
+mods/<mod>/.disabled                    the mod is skipped
+```
+
+Mods load in folder-name order, a later one winning a path. Autoport takes a folder holding `rpf/` or
+`files/` as a mod when it has a `mod.json` that is not Keystone's or lies beside the loader: each
+archive and file is a whole file of the game folder, served at `overrides/g/<path>` as a
+[ViceHook package](#vicehook-package-vicemodjson)'s loose files are; one under a folder named
+`patches` or `.disabled` is left out and named in the log, and a mod with `.disabled` is refused. The
+loader itself is set aside. A whole archive is the one game version's it was rebuilt from. The one mod
+found in this layout, the [DualSense input mod](https://github.com/mexht/dualsense-input-mod) 0.1.0
+(`rpf/data.rpf`, `files/data/ttdb/ui/platform.ttpf`), changes no car.
+
 ### Recognised, not loaded
 
 | Marker | Format |
@@ -2109,3 +2211,4 @@ would refuse is an error for the pack. No car pack in this format was found on g
 | `*.oasis`, or `project.json` (`"version": 1`, `"module": "vehicles"`) | PROJECT OASIS project (`src/ui/11-oasis-home.js`): `project.json` and `source.glb`, the car's id at `settings.values.id` |
 | `*.vmpatch` (`VIMODPT1`) | VI-VehicleMods (lucienlmy, jailbroken PS5) `tools/import/make_patch.py`: a header (version, flags, stock and result sizes and SHA-256s, the archive's offset in its container, the range count, six string lengths), the strings (app path, container `levels_concat.rpf`, car, donor, game id, game version), then per range its offset, length, stored length and bytes (zlib when stored < length) |
 | RSC7 (`.yft`, `.ytd`) | V resources |
+| `index.json` (`"version": 1`, `cars`, each with a `.glb` `file` and `made`) | CarsVIMod's showroom (Lqpv/CarsVIMod-Showroom): per car its model, a `.glb` from the repo's `cars` release, and the settings CarsVIMod's workshop builds it with on the player's game (`made`: `car`, the stock car it is built on, `own`, `size`, `title`); one refused entry per car |

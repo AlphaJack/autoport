@@ -93,7 +93,7 @@ pub(super) fn read_mounted(fs: &dyn Files, pack: &mut Pack, files: &[PathBuf]) {
 /// The path `rel` of a file below a package's `data` folder under vise-vfs's loose mount (`<mount>`,
 /// then each folder and the file's name): `None` for a file at the top of `data/`, in a folder that
 /// is no mount, or in one vise-vfs skips.
-fn mounted_at(rel: &Path) -> Option<Vec<String>> {
+pub(super) fn mounted_at(rel: &Path) -> Option<Vec<String>> {
     let at = part_names(rel);
     let (mount, below) = at.split_first()?;
     let (_, folders) = below.split_last()?;

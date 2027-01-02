@@ -74,6 +74,11 @@ pub enum Format {
     /// mount serves its `overrides/<mount>/<path>`: a ViceHook package's loose
     /// `data/<mount>/<path>`, which vicerpf's loader serves the same way.
     MountedFiles,
+    /// A mod-loader-ext mod (`mods/<mod>/rpf/`, `files/`): whole archives and files of the game
+    /// folder, served in place of the game's as [`Format::MountedFiles`] are.
+    LoaderExt,
+    /// A car of `CarsVIMod`'s showroom (`index.json` and a `.glb`): a 3D source.
+    Showroom,
     /// What vise-vfs takes from a VISE package a pack ships (`packages/<id>/`) besides its
     /// `stream/` and `textures/`: byte ranges (`ranges/ranges.json`), whole game files
     /// (`overrides/<mount>/<path>`) and patches (`patches/`).
@@ -112,6 +117,8 @@ impl fmt::Display for Format {
             Self::OpenSixVehicle => "OpenSix vehicle pack",
             Self::Lncar => "LNcarLoader add-on",
             Self::MountedFiles => "loose game files",
+            Self::LoaderExt => "mod-loader-ext files",
+            Self::Showroom => "CarsVIMod showroom car",
         })
     }
 }

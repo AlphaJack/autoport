@@ -1,5 +1,5 @@
-//! Archives dropped in the packs folder (zip, 7z, rar) are unpacked once into a cache folder, read
-//! and written through the host ([`Host`]) a file at a time.
+//! Archives dropped in the packs folder (zip, 7z, rar, and VI Car Studio's one-file mods) are
+//! unpacked once into a cache folder, read and written through the host ([`Host`]) a file at a time.
 //!
 //! Archives are untrusted: entry names that leave the destination are refused, links are not
 //! created, and the total size and entry count are bounded.
@@ -17,10 +17,21 @@ use autoport_ir::cache::Cache;
 use autoport_ir::error::FileError;
 use autoport_ir::files::{Changes, Files, Host, Op, ReadSeek, Sink};
 
+mod one_file;
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("not a zip, 7z or rar archive")]
+    #[error("not a zip, 7z or rar archive or a one-file mod")]
     NotArchive,
+    /// A one-file mod's stream does not start with `vcs1`.
+    #[error("not VI Car Studio's one-file mod: its data does not start with vcs1")]
+    OneFileMagic,
+    /// A one-file mod's entry name is longer than its loader takes, or not UTF-8.
+    #[error("a one-file mod's entry name is damaged")]
+    OneFileName,
+    /// A one-file mod's entry, by its name, ends before its size.
+    #[error("{0}: cut short")]
+    OneFileShort(String),
     /// A file or folder of the unpacking can't be read or written.
     #[error("{0}")]
     Io(#[from] io::Error),
@@ -65,6 +76,8 @@ pub enum Kind {
     Zip,
     SevenZip,
     Rar,
+    /// VI Car Studio's one-file mod (`.dll`, `.so`): told by its end, not its first bytes.
+    OneFile,
 }
 
 /// Bytes read to tell an archive's kind: its longest signature fits.
@@ -72,7 +85,7 @@ const SNIFF_LEN: usize = 8;
 /// Characters of an archive's name kept in its cache folder's name.
 const MAX_STEM: usize = 80;
 
-/// The archive kind, from the file's first bytes (names lie).
+/// The archive kind, from the file's first bytes, or its last for a one-file mod (names lie).
 #[must_use]
 pub fn sniff(files: &dyn Files, path: &Path) -> Option<Kind> {
     let len = files.meta(path).ok().filter(|m| !m.dir)?.len;
@@ -90,7 +103,7 @@ pub fn sniff(files: &dyn Files, path: &Path) -> Option<Kind> {
     } else if head.starts_with(b"Rar!\x1a\x07") {
         Some(Kind::Rar)
     } else {
-        None
+        one_file::stream(files, path, len).map(|_| Kind::OneFile)
     }
 }
 
@@ -176,6 +189,7 @@ pub fn entries(
         Kind::Zip => unzip(files, archive, sink),
         Kind::SevenZip => un7z(files, archive, sink),
         Kind::Rar => unrar(files, archive, sink),
+        Kind::OneFile => one_file::unpack(files, archive, sink),
     }
 }
 
@@ -257,6 +271,20 @@ fn checked(name: &str, rel: PathBuf) -> Result<PathBuf, Error> {
 struct Total(u64);
 
 impl Total {
+    /// Bytes still allowed.
+    const fn room(&self) -> u64 {
+        MAX_TOTAL.saturating_sub(self.0)
+    }
+
+    /// `n` bytes more, refused past [`MAX_TOTAL`].
+    fn add(&mut self, n: u64) -> Result<(), Error> {
+        self.0 = self.0.saturating_add(n);
+        if self.0 > MAX_TOTAL {
+            return Err(Error::TooLarge);
+        }
+        Ok(())
+    }
+
     /// `r` into `sink` as `rel`, counted.
     fn file(
         &mut self,
@@ -265,18 +293,13 @@ impl Total {
         name: &str,
         r: &mut dyn Read,
     ) -> Result<(), Error> {
-        let room = MAX_TOTAL - self.0;
         let n = sink
-            .file(rel, &mut Read::take(r, room + 1))
+            .file(rel, &mut Read::take(r, self.room() + 1))
             .map_err(|source| Error::Entry {
                 name: name.to_owned(),
                 source,
             })?;
-        self.0 += n;
-        if self.0 > MAX_TOTAL {
-            return Err(Error::TooLarge);
-        }
-        Ok(())
+        self.add(n)
     }
 }
 
@@ -390,10 +413,95 @@ fn unrar(files: &dyn Files, archive: &Path, sink: &mut dyn Sink) -> Result<(), E
 
 #[cfg(test)]
 mod tests {
+    use autoport_testkit::one_file::{Loader, one_file};
     use autoport_testkit::unpack::zip;
 
     use super::*;
     use autoport_ir::files;
+
+    /// A one-file mod's `mod/` entries are unpacked and the loader's own are not; both trailers.
+    #[test]
+    fn one_file_mods_unpack_their_mod_folder() {
+        let host = files::Memory::new();
+        let cache = Cache(Path::new("cache"));
+        for (loader, name) in [(Loader::Dll, "car.dll"), (Loader::So, "car.so")] {
+            let path = Path::new("packs").join(name);
+            let entries: [(&str, &[u8]); 4] = [
+                ("vicerpf-0.4.0", b"\x7fELF tool"),
+                ("LICENSE", b"GPL"),
+                ("mod/vicerpf-mod.json", br#"{"name": "car"}"#),
+                ("mod/stream/akane_hi.zft", b"RSC8"),
+            ];
+            host.put(&path, one_file(loader, &entries).unwrap());
+            assert_eq!(sniff(&host, &path), Some(Kind::OneFile));
+            let out = unpack(&host, &path, cache).unwrap();
+            let got = files::files_under(&host, &out);
+            let rel: Vec<PathBuf> = (got.iter())
+                .filter_map(|f| Some(f.strip_prefix(&out).ok()?.to_path_buf()))
+                .filter(|f| !f.starts_with(DONE))
+                .collect();
+            let json = Path::new("mod").join("vicerpf-mod.json");
+            let zft = Path::new("mod").join("stream").join("akane_hi.zft");
+            assert_eq!(rel, [json.clone(), zft]);
+            assert_eq!(host.get(&out.join(json)).unwrap(), br#"{"name": "car"}"#);
+        }
+    }
+
+    /// `body` gzipped behind a `.so` loader stand-in, with its trailer.
+    fn so_of(body: &[u8]) -> Vec<u8> {
+        let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        io::Write::write_all(&mut z, body).unwrap();
+        let stream = z.finish().unwrap();
+        let mut out = b"\x7fELF".to_vec();
+        let at = u64::try_from(out.len()).unwrap();
+        out.extend(&stream);
+        out.extend(b"VCSCAR01");
+        out.extend(at.to_le_bytes());
+        out.extend(u64::try_from(stream.len()).unwrap().to_le_bytes());
+        out
+    }
+
+    /// An entry head: its name's length, the name, a time and the size it says.
+    fn head_of(name: &[u8], len: u32, size: u64) -> Vec<u8> {
+        let mut b = len.to_le_bytes().to_vec();
+        b.extend(name);
+        b.extend([0; 8]);
+        b.extend(size.to_le_bytes());
+        b
+    }
+
+    /// A trailer that does not place the data right before itself, data that is not `vcs1`, a
+    /// cut entry, a damaged or unsafe name are refused.
+    #[test]
+    fn damaged_one_file_mods_are_refused() {
+        let host = files::Memory::new();
+        let cache = Cache(Path::new("cache"));
+        let path = Path::new("packs").join("car.so");
+        let mut moved = one_file(Loader::So, &[("mod/a", b"abc")]).unwrap();
+        moved.insert(0, 0);
+        host.put(&path, moved);
+        assert_eq!(sniff(&host, &path), None);
+        let unpacked = |bytes: Vec<u8>| {
+            host.put(&path, bytes);
+            unpack(&host, &path, cache).unwrap_err()
+        };
+        assert!(matches!(
+            unpacked(so_of(b"vcsX\0\0\0\0")),
+            Error::OneFileMagic
+        ));
+        let mut cut = b"vcs1".to_vec();
+        cut.extend(head_of(b"mod/a", 5, 100));
+        cut.extend(b"abc");
+        assert!(matches!(unpacked(so_of(&cut)), Error::OneFileShort(n) if n == "mod/a"));
+        let mut long = b"vcs1".to_vec();
+        long.extend(head_of(b"mod/a", 5000, 1));
+        assert!(matches!(unpacked(so_of(&long)), Error::OneFileName));
+        for name in ["mod/../x", "mod\\x"] {
+            let bytes = one_file(Loader::So, &[(name, b"x")]).unwrap();
+            assert!(matches!(unpacked(bytes), Error::UnsafeName(_)));
+        }
+        assert_eq!(host.list(&cache).unwrap(), Vec::<PathBuf>::new());
+    }
 
     /// [`zip`] written at `path` on the disk, for the modules whose tests still use it.
     #[test]

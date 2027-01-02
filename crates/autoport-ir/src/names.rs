@@ -351,6 +351,39 @@ names! {
 }
 
 names! {
+    /// A key of a Keystone `mod.json` (Keystone `docs/spec/mod-json.md`), or of its `framework`.
+    pub KeystoneKey {
+        Spec = "spec",
+        Id = "id",
+        Kind = "kind",
+        Framework = "framework",
+        Entry = "entry",
+    }
+}
+
+names! {
+    /// A key of a mod-loader-ext mod's `mod.json` (mexht/mod-loader-ext, `examples/example-mod`).
+    pub LoaderExtKey {
+        Name = "name",
+        Requires = "requires",
+    }
+}
+
+names! {
+    /// A key of `CarsVIMod`'s showroom list, `index.json`, of one of its cars, or of the settings it
+    /// was made with (`made`).
+    pub ShowroomKey {
+        Version = "version",
+        Cars = "cars",
+        Id = "id",
+        Title = "title",
+        File = "file",
+        Made = "made",
+        Car = "car",
+    }
+}
+
+names! {
     /// A key of ViceHook's `vicemod.json` that its installer requires.
     pub ViceModKey {
         Id = "id",

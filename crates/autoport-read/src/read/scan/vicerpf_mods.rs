@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use super::names::{ext, folder_label, model_stem, stock_or_part};
 use super::walk::ancestor_named;
-use super::{COPY, ReadError};
+use super::{COPY, ReadError, vice_city};
 use crate::model::{CarCopy, Component, CopySource, Pack, PackError, Refusal, Support};
 use crate::read::formats::{mvp1, vicerpf};
 use autoport_ir::files::{Files, Located as _, files_under};
@@ -98,30 +98,31 @@ fn vicerpf_manifest(fs: &dyn Files, f: &Path) -> Result<vicerpf::Manifest, ReadE
     manifest_text(fs, f).and_then(|t| vicerpf::manifest(&t).map_err(ReadError::Vicerpf))
 }
 
-/// A vicerpf mod folder (`vicerpf-mod.json`). Only `stream/` replacements by stock name are vise-vfs
-/// files as they are; a mod with new cars or entries of the game's archives is put in the game's
-/// tables at start, as a car copy is (`copies.rs`).
+/// A vicerpf mod folder (`vicerpf-mod.json`), read as [`read_mod`] reads it.
 pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     let Some(dir) = f.parent() else { return };
-    let m = match vicerpf_manifest(fs, f) {
-        Ok(m) => m,
-        Err(e) => return pack.errors.push(PackError::unread(f, e)),
-    };
-    let stream = files_under(fs, dir)
-        .into_iter()
-        .find_map(|x| ancestor_named(&x, "stream").filter(|s| s.directly_in(dir)));
-    let entries: Vec<String> = files_under(fs, dir)
-        .iter()
-        .filter(|x| x.as_path() != f && stream.as_ref().is_none_or(|s| !x.starts_with(s)))
-        .filter_map(|x| {
-            Some(
-                x.strip_prefix(dir)
-                    .ok()?
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            )
-        })
+    match vicerpf_manifest(fs, f) {
+        Ok(m) => pack.components.push(read_mod(fs, dir, &m)),
+        Err(e) => pack.errors.push(PackError::unread(f, e)),
+    }
+}
+
+/// The vicerpf mod folder `dir` of the manifest `m` (its `vicerpf-mod.json`, or one made from its
+/// layout). Only `stream/` replacements by stock name are vise-vfs files as they are; a mod with new
+/// cars or entries of the game's archives is put in the game's tables at start, as a car copy is
+/// (`copies.rs`). Vice City Studio's own folders are no entries; a mod made for its own vicerpf is
+/// refused.
+pub(super) fn read_mod(fs: &dyn Files, dir: &Path, m: &vicerpf::Manifest) -> Component {
+    let files = files_under(fs, dir);
+    let stream =
+        (files.iter()).find_map(|x| ancestor_named(x, "stream").filter(|s| s.directly_in(dir)));
+    let rels: Vec<String> = (files.iter())
+        .filter(|x| stream.as_ref().is_none_or(|s| !x.starts_with(s)))
+        .filter_map(|x| Some(rel_name(x.strip_prefix(dir).ok()?)))
+        .filter(|rel| !rel.eq_ignore_ascii_case(vicerpf::MANIFEST))
         .collect();
+    let (studio, entries): (Vec<String>, Vec<String>) =
+        rels.into_iter().partition(|rel| vicerpf::studio_own(rel));
     let mut replaces = BTreeSet::new();
     let mut adds: BTreeSet<String> = m.cars.iter().map(|c| c.name.clone()).collect();
     for x in stream
@@ -136,9 +137,10 @@ pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             }
         }
     }
-    let label = vicerpf_label(&m);
+    let label = vicerpf_label(m);
+    let addition = vice_city::addition(fs, dir, &files);
     // only stock models by name: vise-vfs takes them as they are
-    if let (Some(s), true, true) = (&stream, adds.is_empty(), entries.is_empty()) {
+    if let (Some(s), true, true, None) = (&stream, adds.is_empty(), entries.is_empty(), &addition) {
         let mut c = Component::new(Format::ViseStream, s.clone(), label);
         c.replaces = replaces.into_iter().collect();
         c.changes = super::stream::changes_of(&files_under(fs, s));
@@ -146,28 +148,22 @@ pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
             "vicerpf mod `{}`: its stream/ files handed to VISE by name (needs VISE)",
             m.name
         ));
-        return pack.components.push(c);
+        return c;
     }
     let mut c = Component::new(Format::Vicerpf, dir.to_path_buf(), label);
     c.replaces = replaces.into_iter().collect();
     c.adds = adds.into_iter().collect();
     c.tables = tables_of(&entries);
-    c.notes.push(format!(
-        "vicerpf mod `{}` for {}: {} entries of the game's archives{}",
-        m.name,
-        if m.build.is_empty() {
-            "an unnamed build"
-        } else {
-            &m.build
-        },
-        entries.len(),
-        if stream.is_some() {
-            ", plus stream/ files"
-        } else {
-            ""
-        }
-    ));
-    c.support = if let Some(car) = m.cars.first() {
+    c.notes.push(mod_note(m, entries.len(), stream.is_some()));
+    if !studio.is_empty() {
+        c.notes.push(format!(
+            "{} file(s) of Vice City Studio's own folders (its scripts, buttons and sources) left out",
+            studio.len()
+        ));
+    }
+    c.support = if let Some(a) = addition {
+        Support::Refused(Refusal::StudioAdditions(a))
+    } else if let Some(car) = m.cars.first() {
         c.copy = Some(CarCopy {
             name: car.name.clone(),
             shown: car.shown.clone(),
@@ -178,7 +174,26 @@ pub(super) fn read_vicerpf(fs: &dyn Files, pack: &mut Pack, f: &Path) {
     } else {
         Support::Planned(GAME_ENTRIES)
     };
-    pack.components.push(c);
+    c
+}
+
+/// `rel`, a path in a mod folder, as vicerpf names its files: `/` between its parts.
+fn rel_name(rel: &Path) -> String {
+    rel.to_string_lossy().replace('\\', "/")
+}
+
+/// What a vicerpf mod holds, for its notes.
+fn mod_note(m: &vicerpf::Manifest, entries: usize, stream: bool) -> String {
+    format!(
+        "vicerpf mod `{}` for {}: {entries} entries of the game's archives{}",
+        m.name,
+        if m.build.is_empty() {
+            "an unnamed build"
+        } else {
+            &m.build
+        },
+        if stream { ", plus stream/ files" } else { "" }
+    )
 }
 
 /// A vicerpf mod's label: its first car's shown name, else the mod's name.

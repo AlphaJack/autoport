@@ -314,7 +314,7 @@ pub(super) fn opensix_package(host: &Memory, _game: &Path) {
 }
 
 /// What vicerpf's `car copy` makes of `fast` as `name`, from the test game.
-fn car_copy(host: &Memory, game: &Path, (name, shown): (&str, Option<&str>)) -> Package {
+pub(super) fn car_copy(host: &Memory, game: &Path, (name, shown): (&str, Option<&str>)) -> Package {
     let mut g = carcopy::Game::fixture(host, game);
     carcopy::copy(
         &mut g,
@@ -523,7 +523,7 @@ pub(super) fn multivia(host: &Memory, game: &Path) {
     );
 }
 
-/// Formats recognised and not loaded: projects, V resources, a PS5 car patch.
+/// Formats recognised and not loaded: projects, V resources, a PS5 car patch, a showroom car.
 pub(super) fn recognised(host: &Memory, _game: &Path) {
     let project =
         br#"{"version": 1, "module": "vehicles", "settings": {"values": {"id": "ocar"}}}"#;
@@ -559,6 +559,7 @@ pub(super) fn recognised(host: &Memory, _game: &Path) {
         head.extend(s.as_bytes());
     }
     host.put(&cars().join("ps5").join("car.vmpatch"), head);
+    super::wrappers::showroom(host);
 }
 
 /// The car and donor of [`convert_addon`].

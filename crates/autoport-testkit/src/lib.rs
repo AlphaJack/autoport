@@ -16,6 +16,7 @@ pub mod gameconfig;
 pub mod hzsound;
 pub mod lists;
 pub mod lncar;
+pub mod one_file;
 pub mod ranges;
 pub mod register;
 pub mod s21build;

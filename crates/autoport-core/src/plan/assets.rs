@@ -274,6 +274,7 @@ pub fn stages(c: &Component) -> bool {
                     | Format::LooseModels
                     | Format::ViseTextures
                     | Format::MountedFiles
+                    | Format::LoaderExt
                     | Format::VisePackage
                     | Format::OasisIndependent
             ))
