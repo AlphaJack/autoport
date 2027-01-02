@@ -302,6 +302,8 @@ jobs:
           tool: cargo-fuzz@0.13.2
       # cargo-fuzz's release binary is a musl one, whose own target it would build for otherwise.
       - name: Build
+        env:
+          CARGO_LOG: cargo::core::compiler::fingerprint=info
         run: cargo fuzz build --target x86_64-unknown-linux-gnu
       - name: Seeds
         run: |
