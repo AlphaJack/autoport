@@ -12,7 +12,7 @@ use autoport_ir::cache::Cache;
 use autoport_ir::files::{Files, Host};
 use autoport_ir::ir::s21::Fragment;
 use autoport_ir::ir::{Car, Kind, Range, vise};
-use autoport_ir::vise::Staged;
+use autoport_ir::vise::{Staged, package_ids};
 use autoport_read::model::{Component, Pack, Support};
 use autoport_read::read::cars::valet_of;
 use autoport_read::read::formats::s21;
@@ -632,7 +632,7 @@ impl Session {
             return;
         }
         let refs: Vec<&str> = order.iter().map(String::as_str).collect();
-        let off: Vec<&str> = (order.iter().zip(autoport_ir::vise::package_ids(&refs)))
+        let off: Vec<&str> = (order.iter().zip(package_ids(&refs)))
             .filter(|(_, id)| disabled.contains(id))
             .map(|(pack, _)| pack.as_str())
             .collect();

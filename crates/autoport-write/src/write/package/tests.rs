@@ -125,6 +125,29 @@ fn writes_each_pack_s_package_anew_and_removes_the_old() {
             .any(|op| matches!(op, Op::Link { from, .. } if *from == files[0].src))
     );
 
+    // a file no longer staged is gone with the package of the start before
+    let w = write(&host, &packages, &files[..1], None, &Packs::default()).unwrap();
+    assert_eq!(w.removed, std::slice::from_ref(&root));
+    assert!(!host.exists(&root.join(&files[1].rel)));
+    write(&host, &packages, &[], None, &Packs::default()).unwrap();
+    assert!(!host.exists(&root));
+    assert!(host.is_dir(&packages.join("someone_else")));
+    assert!(host.is_dir(&packages.join("autoportx")));
+}
+
+/// The shared package's entry is the menu, each pack's its own scripts.
+#[test]
+fn each_package_runs_its_own_entry() {
+    let host = Memory::new();
+    let src = Path::new("src").join("m.zft");
+    host.put(&src, b"m".as_slice());
+    let files = [Staged {
+        src,
+        rel: "stream/celta_1/m.zft".into(),
+        pack: Some("celta.zip".into()),
+    }];
+    let packages = Path::new("packages");
+    let root = packages.join("autoport-celta");
     // the shared package's menu and the pack's own script, each its package's entry
     let luau = |entry: &str| Luau {
         entry: entry.into(),
@@ -138,9 +161,8 @@ fn writes_each_pack_s_package_anew_and_removes_the_old() {
         }),
         scripts: BTreeMap::from([("celta.zip".to_owned(), luau("-- pack"))]),
     };
-    let w = write(&host, &packages, &files, None, &packs).unwrap();
+    let w = write(&host, packages, &files, None, &packs).unwrap();
     assert_eq!(w.packages, [ID, "autoport-celta"]);
-    assert_eq!(w.removed, [root.clone()]);
     assert_eq!(
         host.get(&root.join(crate::write::runtime::PATH)).unwrap(),
         b"-- module"
@@ -157,15 +179,6 @@ fn writes_each_pack_s_package_anew_and_removes_the_old() {
         (json["load_order"].as_u64(), json["entry"].as_str()),
         (Some(0), Some(spawn_menu::ENTRY))
     );
-
-    // a file no longer staged is gone with the package of the start before
-    write(&host, &packages, &files[..1], None, &Packs::default()).unwrap();
-    assert!(!host.exists(&root.join(&files[1].rel)));
-    assert!(!host.exists(&shared));
-    write(&host, &packages, &[], None, &Packs::default()).unwrap();
-    assert!(!host.exists(&root));
-    assert!(host.is_dir(&packages.join("someone_else")));
-    assert!(host.is_dir(&packages.join("autoportx")));
 }
 
 /// Two packs, each in its package, in their load order; the same pack's package keeps its id.
