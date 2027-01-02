@@ -40,11 +40,10 @@ RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps
 
 ### Fuzzing
 
-CI's `fuzz` job runs the readers of untrusted input (`fuzz/`, the `all` target) for 45 s on every push, so it ends no later than the windows job, each time with a random seed. It is not a required check, so a crash it finds may come from code your PR didn't touch.
-When it fails:
+The readers of untrusted input are fuzzed by hand, not on every push: start `.github/workflows/fuzz.yml` (`gh workflow run fuzz.yml -f seconds=<n>`). When it finds a crash:
 
 1. Download the `fuzz-crash` artifact of the run: `artifacts/min-*` is the minimized input, whose first byte picks the reader family (`FAMILIES` in `fuzz/fuzz_targets/all.rs`); the rest is what that reader got. The job's log shows the panic.
 2. Add the rest, without the selector byte, as a regression test in the crate of the reader that failed (for example `crates/autoport-read`), next to that reader's tests.
 3. Fix the root cause in the reader (a bounds check, a checked length, an error instead of a panic), not in the fuzz target, and open it as a `fix(core):` PR.
 
-For a longer run, start `.github/workflows/fuzz.yml` by hand with the number of seconds.
+
