@@ -294,7 +294,7 @@ jobs:
           workspaces: fuzz -> target
           # the fuzz target too, not only the crates it depends on
           cache-workspace-crates: "true"
-          save-if: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install cargo-fuzz
         uses: taiki-e/install-action@3e258e9f8bebcb4a8b78db183a4c155b8469827b # v2.91.15
         with:
@@ -302,8 +302,6 @@ jobs:
       # cargo-fuzz's release binary is a musl one, whose own target it would build for otherwise. Freshness by checksum:
       # the cached build of the core's crates is used again when they didn't change.
       - name: Build
-        env:
-          CARGO_LOG: cargo::compiler::fingerprint=info
         run: cargo fuzz build --target x86_64-unknown-linux-gnu -Z checksum-freshness
       - name: Seeds
         run: |
@@ -322,7 +320,7 @@ jobs:
           grep -m1 'INFO: Seed:' fuzz.log || true
           tail -n 120 fuzz.log
           exit "$rc"
-      # The first crash, minimized for at most 20 s, and shown with its panic.
+      # The first crash, minimized for at most 20 s and shown with its panic.
       - name: Minimize the crash
         if: failure() && steps.fuzz.outcome == 'failure'
         timeout-minutes: 2
