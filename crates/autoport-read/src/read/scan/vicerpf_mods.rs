@@ -182,9 +182,9 @@ const TAGS: [&[u8]; 3] = [b"VCSVIRT\0", b"VCSLIKE\0", b"VCSDEP\0\0"];
 /// A tag's length with its u64.
 const TAG: usize = 16;
 
-/// The first of `files` of the mod folder `dir` made for Vice City Studio's own vicerpf ([`super::vice_city`]), as a path in
-/// the folder: a `.vcsadd`, or a file ending in one of its tags.
-pub(super) fn addition(fs: &dyn Files, dir: &Path, files: &[PathBuf]) -> Option<String> {
+/// The first of `files` of the mod folder `dir` made for Vice City Studio's own vicerpf
+/// ([`super::vice_city`]), as a path in the folder: a `.vcsadd`, or a file ending in one of its tags.
+fn addition(fs: &dyn Files, dir: &Path, files: &[PathBuf]) -> Option<String> {
     let tagged = |f: &Path| {
         let len = fs.meta(f).map_or(0, |m| m.len);
         let tag = u64::try_from(TAG).ok()?;
