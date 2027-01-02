@@ -1,6 +1,7 @@
-//! The game image's bytes as they are in memory on Windows, for finding code in it
-//! (`autoport_core::signature`): its executable sections, a read where it is committed, and another
-//! mod's patch over code that is not found, with the module it leads into (`held`).
+//! The game image's bytes as they are in memory on Windows, for finding code in it.
+//!
+//! For `autoport_core::signature`: its executable sections, a read where it is committed, and
+//! another mod's patch over code that is not found, with the module it leads into (`held`).
 
 use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;

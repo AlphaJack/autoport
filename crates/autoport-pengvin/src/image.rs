@@ -1,5 +1,6 @@
-//! The game image's own bytes through `PengVIn`'s mod ABI, for finding code in it
-//! (`autoport_core::signature`): its executable sections, read as its executable holds them
+//! The game image's own bytes through `PengVIn`'s mod ABI, for finding code in it.
+//!
+//! For `autoport_core::signature`: its executable sections, read as its executable holds them
 //! (`detours_more.original_bytes`) where the regions query says they are committed, and what holds
 //! a place another mod patched (`held`).
 
