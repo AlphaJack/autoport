@@ -49,6 +49,7 @@ const CONTENT: u64 = 0xfbdb_cf41_2c1e_487f;
 const SHEETS_PATH: &str = "packs.rpf/packs/base/data/vehicles/vehicle_metadata.rpf";
 
 pub use crate::ir::parts::{SHARED, SharedList};
+use crate::ir::parts::TINTS;
 
 /// An entry a car replaces whole, by (file, archive, key): its rows (the whole entry, or a diff of
 /// the stock one), the car.
