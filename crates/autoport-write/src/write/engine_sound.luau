@@ -4,7 +4,7 @@
 -- on the player's vehicle of that model, in place of the game's engine. EFFECTS holds the effects
 -- a model has: pops and a turbo sigh when the throttle lifts after a pull, a start on entering at rest.
 -- What this VISE lacks is logged once and left out.
--- Written by Autoport at every start (crates/autoport-core/src/write/engine_sound.rs), after Hazey
+-- Written by Autoport at every start, after Hazey
 -- Car Loader 2.0's sound.ps1 (SetAudio) and effects.luau (by hazey,
 -- https://github.com/RandomNoob402/Hazey-Car-Loader-2.0).
 

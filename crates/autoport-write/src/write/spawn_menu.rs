@@ -15,7 +15,7 @@ pub const ENTRY: &str = "scripts/main.luau";
 const BODY: &str = include_str!("spawn_menu.luau");
 /// The script when no car loaded: it takes away the page an earlier start left in VISE Menu.
 const EMPTY: &str = "-- Autoport loaded no cars: this clears the page an earlier start left in VISE Menu.\n\
-                     -- Written by Autoport at every start (crates/autoport-core/src/write/spawn_menu.rs).\n\n\
+                     -- Written by Autoport at every start.\n\n\
                      require(\"menu_bridge\").new():sync(true)\n";
 
 /// `s` as a Luau string: printable ASCII as is, every other byte as a `\ddd` escape.
