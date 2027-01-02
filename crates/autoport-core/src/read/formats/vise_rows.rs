@@ -223,10 +223,7 @@ pub fn entries(text: &str) -> Result<Vec<StockEntry>, Error> {
         if key == from {
             return Err(At(&at).fail("key: another key than from"));
         }
-        let ext = (item.get(K::Ext.as_str()))
-            .and_then(serde_json::Value::as_str)
-            .filter(|e| entry_type(e))
-            .ok_or_else(|| At(&at).fail("ext: 1 to 8 lowercase letters or digits"))?;
+        let ext = ext_of(item.get(K::Ext.as_str()), &at)?;
         let (file, archive) = place(item, &at, (K::File, K::Archive))?;
         if out.iter().any(|e| e.key == key) {
             return Err(At(&at).fail("key: given twice"));
@@ -395,6 +392,13 @@ fn place<K: AsRef<str> + Copy>(o: &Object, at: &str, keys: (K, K)) -> Result<(St
     Ok((file, archive))
 }
 
+/// The entry type `v` gives: 1 to 8 lowercase letters or digits.
+fn ext_of<'a>(v: Option<&'a serde_json::Value>, at: &str) -> Result<&'a str, Error> {
+    v.and_then(serde_json::Value::as_str)
+        .filter(|e| entry_type(e))
+        .ok_or_else(|| At(at).fail("ext: 1 to 8 lowercase letters or digits"))
+}
+
 /// Diff `i` of the manifest.
 fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     let at = format!("diffs[{i}]: ");
@@ -421,10 +425,7 @@ fn diff(i: usize, item: &serde_json::Value) -> Result<DiffItem, Error> {
     };
     let ext = match item.get(Key::Ext.as_str()) {
         None => DEFAULT_EXT,
-        Some(e) => e
-            .as_str()
-            .filter(|e| entry_type(e))
-            .ok_or_else(|| At(&at).fail("ext: 1 to 8 lowercase letters or digits"))?,
+        given => ext_of(given, &at)?,
     };
     Ok(DiffItem {
         index: i,
